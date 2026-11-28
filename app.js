@@ -786,15 +786,69 @@
     return '';
   }
 
+  /* ---------- MY PICK · 이 선수의 다음 기념일 · 일정 D-DAY 한 줄 ----------
+   * 생일과 데뷔일 중 가까운 쪽을 크게, 나머지 하나는 잔글씨에 D-day 와 함께 둡니다.
+   * 진행 중인 투표에 이 선수가 후보로 있으면 그 투표도 같은 줄에 붙습니다.
+   * 누르면 캘린더 탭으로 이동합니다(data-tab="official"). */
+  function pickDDayHTML(p) {
+    var b = nextBirthday(p.birthday);
+    var db = nextAnniversary(p.debut);
+    if (!b && !db) return '';
+    var byBirthday = !!b && (!db || b.days <= db.days);
+    var main = byBirthday ? b : db;
+    if (!main || !main.date) return '';
+    var by = /^(\d{4})/.exec(String(p.birthday || ''));
+    var age = (b && by) ? (b.date.getFullYear() - Number(by[1])) : null;
+    var icon = byBirthday ? '🎂' : '🎉';
+    var title = byBirthday
+      ? T('event.birthday', { name: pName(p) })
+      : T('event.debut', { name: pName(p), n: db.years });
+    /* 한글·한자·일본어는 2027.07.22 (목) 꼴, 라틴·태국·베트남어는 짧은 날짜 + 연도 */
+    var l = lang();
+    var dateTxt = (l === 'ko' || l === 'ja' || l === 'zh' || l === 'tw')
+      ? window.I18N.feedDate(main.date)
+      : (window.I18N.shortDate(main.date) + ' ' + main.date.getFullYear());
+    var parts = [];
+    /* 큰 줄이 생일이면 잔글씨에 데뷔 N주년 D-day, 큰 줄이 데뷔면 잔글씨에 생일 D-day 를 둡니다. */
+    if (age != null) parts.push('<b>' + esc(T('home.ddAge', { n: age })) + '</b>');
+    if (byBirthday) {
+      if (db) parts.push('<span>' + esc(T('home.ddDebutOnly', { n: db.years })) + ' ' + esc(ddayText(db.days)) + '</span>');
+    } else {
+      if (b) parts.push('<span>' + esc(T('home.ddBirthdayOnly')) + ' ' + esc(ddayText(b.days)) + '</span>');
+    }
+    /* 진행 중인 투표에 이 선수가 후보면 함께 (예: 쇼메이커 인기상 · 스매쉬 신인상) */
+    var names = [p.nameKo, p.real, p.nameIntl, p.nameEn].filter(Boolean);
+    var vote = null;
+    openVotes().forEach(function (v) {
+      if (vote) return;
+      var cand = String(L(v.candidate) || '').toLowerCase();
+      var hit = names.some(function (n) { return cand.indexOf(String(n).toLowerCase()) > -1; });
+      if (hit) vote = v;
+    });
+    var voteTag = vote
+      ? '<span class="dd-vote">🗳️ ' + esc(L(vote.title)) + ' ' + esc(ddayText(daysUntil(vote.deadline))) + '</span>'
+      : '';
+    var sub = parts.join('<span class="dd-sep" aria-hidden="true"></span>') + voteTag;
+    return '<button class="hm-dday" type="button" data-tab="official"' +
+      ' aria-label="' + esc(T('home.ddAria', { title: title, date: dateTxt, n: Math.max(0, main.days) })) + '">' +
+      '<span class="dd-ic" aria-hidden="true">' + icon + '</span>' +
+      '<span class="dd-tx">' +
+        '<span class="dd-top"><b class="dd-t">' + esc(title) +
+          '<span class="dd-date">' + esc(dateTxt) + '</span></b>' +
+          '<span class="dd-d">' + esc(ddayText(main.days)) + '</span></span>' +
+        (sub ? '<span class="dd-s">' + sub + '</span>' : '') +
+      '</span>' +
+      '<span class="dd-go" aria-hidden="true">›</span>' +
+    '</button>';
+  }
+
   function renderPick() {
     var host = $('#pickBanner');
     if (!host) return;
     var p = current();
     var pinned = p.key === myPick;
     var fav = player(myPick);
-    var r = recent(p, 5);
-    var t = tally(r);
-    var last = p.matches[0];
+    var lv = liveOf(p.key);
     host.innerHTML =
       '<div class="pick-head">' +
         (pinned
@@ -811,18 +865,16 @@
         avatar(p) +
         '<div class="pick-id">' +
           '<div class="pick-name">' + pName(p) + '<em>' + pReal(p) + '</em>' + liveBadge(p.key, 'pick-onair') + '</div>' +
+          (lv
+            ? '<div class="pick-stline is-live"><i class="st-dot" aria-hidden="true"></i>' +
+                T('home.rowLive', { platform: platformText(lv.platform) }) +
+                (lv.startedAt ? '<span class="st-sep">·</span>' + T('live.startedAt', { time: clockOf(new Date(lv.startedAt)) }) : '') +
+              '</div>'
+            : '') +
           '<div class="pick-tier">' + tierText(p) + '<span class="sep">·</span><span class="lp">' + lpText(p) + '</span><span class="sep">·</span>' + winRateText(p) + '</div>' +
         '</div>' +
-        '<div class="pick-form">' +
-          '<span class="lb">' + T('pick.recent5') + '</span>' +
-          '<span class="dots">' + dotsHTML(r) + '</span>' +
-          '<span class="rec">' + wl(t.w, t.l) + '</span>' +
-        '</div>' +
       '</div>' +
-      '<div class="pick-foot">' +
-        '<span class="riot">' + p.riotId + '</span>' +
-        '<span class="rec">' + T('pick.lastGame', { d: matchDate(last.d), t: last.t, champ: champText(last.champ), kda: last.kda, result: T(last.win ? 'result.win' : 'result.lose') }) + '</span>' +
-      '</div>' +
+      pickDDayHTML(p) +
       pickLiveHTML(p) +
       (p.tag ? '<div class="pick-tags">' + tagHTML(p.tag) + '</div>' : '') +
       '<div class="pick-links">' + streamLinksHTML(p) + '</div>';
@@ -834,36 +886,155 @@
     }
   }
 
-  /* ---------- 5인 상태 보드 ---------- */
-  function renderTiles() {
+  /* ---------- 5인 라이브 & 공지 보드 ----------
+   * 방송 중 → `SOOP 방송 중 · 21:00`, 오늘 공지 → `방송 공지 · 19시`, 둘 다 없으면 `방송 없음`.
+   * 행을 누르면 그 선수가 MY PICK 으로 바뀌고, 🔔 로 선수 솔랭 알림을 켜고 끕니다. */
+  function renderBoard() {
     var host = $('#statusGrid');
     if (!host) return;
+    var today = ymd(new Date());
+    var notes = {};
+    var noteCount = 0;
+    calNotices().forEach(function (n) {
+      if (n.date !== today || !calPlayer(n.player)) return;
+      noteCount++;
+      if (!notes[n.player]) notes[n.player] = n;
+    });
+    var liveCount = 0;
     host.innerHTML = PLAYERS.map(function (p) {
-      var active = p.key === state.player;
-      var r = recent(p, 5);
-      var t = tally(r);
-      var last = p.matches[0];
-      var bars = r.map(function (m) {
-        return '<i class="' + (m.win ? 'w' : 'l') + '" style="height:' + barHeight(m) + 'px"></i>';
+      var me = p.key === state.player;
+      var lv = liveOf(p.key);
+      if (lv) liveCount++;
+      var nt = notes[p.key];
+      var st;
+      if (lv) {
+        st = '<i class="d-live"></i>' + esc(T('home.rowLive', { platform: platformText(lv.platform) })) +
+          (lv.startedAt ? '<span class="hr-dim">· ' + esc(clockOf(new Date(lv.startedAt))) + '</span>' : '');
+      } else if (nt) {
+        var t = castNoticeTime(nt);
+        st = '<i class="d-note"></i>' + esc(T('home.rowNotice')) +
+          '<span class="hr-dim">· ' + esc(t ? noticeTimeText(t) : T('cal.today')) + '</span>';
+      } else {
+        var last = p.matches[0];
+        st = '<i class="d-off"></i>' + esc(T('home.rowOff')) +
+          (last ? '<span class="hr-dim">· ' + esc(T('home.lastSolo', { d: relDay(last.d) })) + '</span>' : '');
+      }
+      return '<li class="hm-row' + (lv ? ' is-live' : (nt ? ' is-note' : ' is-off')) + (me ? ' is-me' : '') + '">' +
+        '<button class="hr-open" type="button" data-player="' + p.key + '"' +
+          ' aria-label="' + esc(T('pick.viewAria', { name: pName(p) }) + (p.key === myPick ? T('pick.favSuffix') : '')) + '">' +
+          '<span class="hr-av" aria-hidden="true">' + esc(pAvatar(p)) + '</span>' +
+          '<span class="hr-tx">' +
+            '<span class="hr-nm">' + esc(pName(p)) + '<em>' + esc(pReal(p)) + '</em>' +
+              (p.key === myPick ? '<i class="hr-star" aria-hidden="true">★</i>' : '') + '</span>' +
+            '<span class="hr-st">' + st + '</span>' +
+          '</span>' +
+        '</button>' +
+        bellBtn(p.key) +
+      '</li>';
+    }).join('');
+    var sub = $('#boardSub');
+    if (sub) sub.textContent = T('home.boardSub', { live: liveCount, note: noteCount });
+  }
+
+  /* ---------- 홈 · 다가오는 일정 & 투표 ----------
+   * 진행 중인 투표(마감 가까운 순)와 오늘 방송 공지를 두 장으로 보여 주고,
+   * 둘 다 없으면 가장 가까운 공식 일정을 띄웁니다. 누르면 캘린더 탭으로 갑니다. */
+  function homeSchedHTML() {
+    var cards = [];
+    var today = ymd(new Date());
+    var open = openVotes();
+    if (open.length) {
+      var v = open[0];
+      var dd = daysUntil(v.deadline);
+      cards.push('<button class="hm-ev is-vote" type="button" data-tab="official">' +
+        '<span class="hm-ev-top"><span class="hm-ev-k">🗳️ ' + esc(L(v.event)) + '</span>' +
+          '<span class="hm-ev-d">' + esc(dd == null ? '' : ddayText(dd)) + '</span></span>' +
+        '<b class="hm-ev-t">' + esc(L(v.title)) + '</b>' +
+        '<span class="hm-ev-s">' + esc([L(v.candidate), voteDeadlineText(v)].filter(Boolean).join(' · ')) + '</span>' +
+      '</button>');
+    }
+    var casts = calNotices().filter(function (n) { return n.date === today && calPlayer(n.player); });
+    if (casts.length) {
+      var names = casts.map(function (n) {
+        var p = calPlayer(n.player);
+        var t = castNoticeTime(n);
+        return pName(p) + (t ? ' ' + noticeTimeText(t) : '');
+      }).join(' · ');
+      cards.push('<button class="hm-ev is-cast" type="button" data-tab="official">' +
+        '<span class="hm-ev-top"><span class="hm-ev-k">📣 ' + esc(T('home.castToday')) + '</span>' +
+          '<span class="hm-ev-d is-today">' + esc(T('cal.today')) + '</span></span>' +
+        '<b class="hm-ev-t">' + esc(names) + '</b>' +
+        '<span class="hm-ev-s">' + esc(T('home.castSub')) + '</span>' +
+      '</button>');
+    }
+    if (!cards.length) {
+      var next = null;
+      (typeof EVENTS !== 'undefined' ? EVENTS : []).forEach(function (ev) {
+        var n = daysUntil(ev.date);
+        if (n === null || n < 0) return;
+        if (!next || n < next.n) next = { ev: ev, n: n };
+      });
+      if (next) {
+        var icon = next.ev.kind === 'awards' ? '🏆' : (next.ev.kind === 'vote' ? '🗳️' : '📅');
+        cards.push('<button class="hm-ev" type="button" data-tab="official">' +
+          '<span class="hm-ev-top"><span class="hm-ev-k">' + icon + ' ' + esc(L(next.ev.title)) + '</span>' +
+            '<span class="hm-ev-d">' + esc(ddayText(next.n)) + '</span></span>' +
+          '<b class="hm-ev-t">' + esc(L(next.ev.sub)) + '</b>' +
+          (next.ev.note ? '<span class="hm-ev-s">' + esc(L(next.ev.note)) + '</span>' : '') +
+        '</button>');
+      }
+    }
+    if (!cards.length) return '<p class="hm-empty">' + esc(T('home.noSched')) + '</p>';
+    return cards.slice(0, 2).join('');
+  }
+  function renderHomeSched() {
+    var host = $('#homeSched');
+    if (!host) return;
+    host.innerHTML = homeSchedHTML();
+  }
+
+  /* ---------- 홈 · 지금 뜨는 하이라이트 (최신 아카이브 2편 → 영상 탭/인앱 재생) ---------- */
+  function renderHomeHL() {
+    var host = $('#homeHl');
+    if (!host) return;
+    var list = archiveItems().filter(function (e) { return e.v && e.v.id; });
+    list.sort(function (a, b) {
+      if ((b.v.year || 0) !== (a.v.year || 0)) return (b.v.year || 0) - (a.v.year || 0);
+      return 0;
+    });
+    var pick = list.slice(0, 2);
+    if (!pick.length) { host.innerHTML = '<p class="hm-empty">' + esc(T('video.empty')) + '</p>'; return; }
+    host.innerHTML = pick.map(function (e) {
+      var v = e.v;
+      var title = L(v.point) || L(v.match);
+      var tags = videoChamps(e).slice(0, 3).map(function (k) {
+        return '<i>#' + esc(tagText(k)) + '</i>';
       }).join('');
-      return '<button class="tile' + (active ? ' is-active' : '') + '" type="button" data-player="' + p.key + '"' +
-        ' aria-pressed="' + active + '" aria-label="' + T('pick.viewAria', { name: pName(p) }) + (p.key === myPick ? T('pick.favSuffix') : '') + '">' +
-        '<span class="t-head">' +
-          '<span class="t-pos">' + p.pos + (p.key === myPick ? '<span class="t-fav">' + STAR_ON + T('pick.pinned') + '</span>' : '') + '</span>' +
-          '<span class="t-st"><i class="' + (last.win ? 'w' : 'l') + '"></i>' + relDay(last.d) + '</span>' +
-        '</span>' +
-        '<span class="t-name">' + pName(p) + '<em>' + pReal(p) + '</em></span>' +
-        (liveOf(p.key) ? '<span class="t-onair"><i></i>' + T('live.badge') + '</span>' : '') +
-        '<span class="t-tier">' + tierShort(p) + '<span class="t-dot">·</span><b>' + lpText(p) + '</b></span>' +
-        (liveGameOf(p.key)
-          ? '<span class="t-live is-live" title="' + esc(T('ingame.openAria', { name: pName(p) })) + '"><i></i><span class="t-live-tx">' + esc(liveBadgeText(liveGameOf(p.key))) + '</span></span>'
-          : (p.inGame ? '<span class="t-live"><i></i>' + T('pick.inGame') + '</span>' : '')) +
-        (p.tag ? '<span class="t-mu">' + tagHTML(p.tag, true) + '</span>' : '') +
-        '<span class="bars">' + bars + '</span>' +
-        (active ? '<span class="t-foot"><span class="chipk">' + T('pick.recent5') + ' <b>' + wl(t.w, t.l) + '</b></span><span class="chipk">KDA <b>' + t.kda + '</b></span>' +
-          (p.key === myPick ? '<span class="chipk chipk-fav">' + STAR_ON + T('pick.pinned') + '</span>' : '') + '</span>' : '') +
+      return '<button class="hm-hrow" type="button" data-play="' + esc(v.id) + '" data-title="' + esc(title) + '"' +
+        ' aria-label="' + esc(T('home.hlOpen') + ' · ' + title) + '">' +
+        '<span class="hm-hthumb"><img loading="lazy" src="' + ytThumb(v.id) + '" alt="" width="208" height="124">' +
+          '<i class="hm-hplay" aria-hidden="true">▶</i>' + (v.len ? '<i class="hm-hlen">' + esc(v.len) + '</i>' : '') + '</span>' +
+        '<span class="hm-hb"><b>' + esc(title) + '</b>' +
+          '<span>' + esc(whoText(e)) + ' · ' + esc(L(v.match)) + '</span>' +
+          (tags ? '<span class="hm-htags">' + tags + '</span>' : '') + '</span>' +
       '</button>';
     }).join('');
+  }
+
+  /* ---------- 알림 설정 시트 ---------- */
+  function openAlertSheet() {
+    var host = $('#alertSheet');
+    if (!host) return;
+    host.hidden = false;
+    document.body.classList.add('is-sheet');
+    var close = $('#alertSheetClose');
+    if (close) close.focus();
+  }
+  function closeAlertSheet() {
+    var host = $('#alertSheet');
+    if (!host) return;
+    host.hidden = true;
+    document.body.classList.remove('is-sheet');
   }
 
   /* ---------- 이벤트 · D-DAY ---------- */
@@ -1689,41 +1860,6 @@
     document.body.classList.remove('is-sheet');
   }
 
-  /* ---------- 최근 5경기 하이라이트 ---------- */
-  function renderHighlight() {
-    var host = $('#highlightCard');
-    if (!host) return;
-    var p = current();
-    var r = recent(p, 5);
-    var t = tally(r);
-    var games = r.map(function (m) {
-      return '<div class="g ' + (m.win ? 'w' : 'l') + '">' +
-        '<div class="gc">' + champText(m.champ) + '</div>' +
-        '<div class="gk">' + m.kda + '</div>' +
-        '<div class="gr">' + (m.win ? T('result.w') : T('result.l')) + '</div>' +
-      '</div>';
-    }).join('');
-    var first = r[r.length - 1];
-    var last = r[0];
-    host.innerHTML =
-      '<div class="hl-head">' +
-        '<span class="hl-who">' + pName(p) + '<em>' + pReal(p) + ' · ' + pPos(p) + '</em></span>' +
-        '<span class="hl-tag">' + t.w + 'W ' + t.l + 'L</span>' +
-      '</div>' +
-      '<div class="hl-row">' +
-        '<div class="big"><span class="w">' + t.w + '</span><span class="dash">–</span><span class="l">' + t.l + '</span></div>' +
-        '<div class="hl-brate"><div class="n">' + t.rate + '<small>%</small></div><div class="t">' + T('hl.last5Rate') + '</div></div>' +
-      '</div>' +
-      '<div class="hl-kda">' +
-        '<span class="k"><b>' + t.kda + '</b> ' + T('hl.kda') + '</span>' +
-        '<span class="k">' + t.k + ' / ' + t.d + ' / ' + t.a + '</span>' +
-        '<span class="k">' + T('hl.total', { n: r.length }) + '</span>' +
-      '</div>' +
-      '<div class="games">' + games + '</div>' +
-      '<div class="hl-foot"><span>' + matchDate(first.d) + ' ~ ' + matchDate(last.d) + ' · ' + p.riotId + '</span>' +
-        '<a href="' + p.opgg + '" target="_blank" rel="noopener">' + T('hl.allStats') + '</a></div>';
-  }
-
   /* ---------- 영상 탭 (생중계 · 방송국 · 하이라이트 · 다시보기) ---------- */
   function ytWatch(id) { return 'https://www.youtube.com/watch?v=' + id; }
   function ytThumb(id) { return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; }
@@ -2545,26 +2681,13 @@
     var ctx = canvas.getContext('2d');
     var d = summaryData();
     var now = new Date();
-    var C = {
-      ink: '#EAF6F3', ink2: '#A9C3BD', muted: '#78938D', dim: '#5A736D',
-      mint: '#88DBE1', mint2: '#5CC4CC', red: '#FF6B7A', line: 'rgba(255,255,255,.09)'
-    };
-
-    /* 배경 */
-    var bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#04120F'); bg.addColorStop(.42, '#061A1A'); bg.addColorStop(1, '#03251F');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    var glow = ctx.createRadialGradient(960, 40, 20, 960, 40, 620);
-    glow.addColorStop(0, 'rgba(136,219,225,.20)'); glow.addColorStop(1, 'rgba(136,219,225,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-    var glow2 = ctx.createRadialGradient(80, 1240, 20, 80, 1240, 520);
-    glow2.addColorStop(0, 'rgba(0,196,154,.10)'); glow2.addColorStop(1, 'rgba(0,196,154,0)');
-    ctx.fillStyle = glow2; ctx.fillRect(0, 0, W, H);
+    var C = scColors();
+    scBg(ctx, W, H);
 
     /* 머리: 로고 · 워드마크 · DAILY REPORT */
     if (logo) {
       ctx.save();
-      try { ctx.filter = 'brightness(0) invert(1)'; } catch (e) {}
+      try { ctx.filter = C.logoFilter; } catch (e) {}
       ctx.drawImage(logo, 64, 56, 124, 72);
       ctx.restore();
     } else {
@@ -2745,13 +2868,71 @@
   }
 
   /* ---------- 카드 3종: 경기 없는 날 · 경기 전 · 경기 결과(세트별) ---------- */
-  var scState = { mode: 'solo', matchId: '', sets: [], idx: 0, loading: false, failed: '' };
+  var SC_THEME_KEY = 'dk.signal.sc.theme';
+  var SC_COMMENT_KEY = 'dk.signal.sc.comment';   /* 경기·세트별 코멘트 (이 기기에만) */
+  var scTheme = store.get(SC_THEME_KEY, 'dark') === 'light' ? 'light' : 'dark';
+  var scState = { mode: 'solo', matchId: '', sets: [], idx: 0, loading: false, failed: '', src: 'auto' };
+
+  /* 내 한 줄 코멘트 — 경기·세트별로 이 기기에만 저장합니다. */
+  function scCommentId() {
+    var m = summaryMatch();
+    var base = (m && m.id) ? String(m.id) : 'solo';
+    var set = scState.mode === 'result' ? summarySet() : null;
+    return base + (set ? ':' + set.number : '');
+  }
+  function scComment() {
+    return String(store.get(SC_COMMENT_KEY + '.' + scCommentId(), '') || '');
+  }
+  function setScComment(text) {
+    store.set(SC_COMMENT_KEY + '.' + scCommentId(), String(text || '').slice(0, 60));
+  }
+  function setScTheme(theme) {
+    scTheme = theme === 'light' ? 'light' : 'dark';
+    store.set(SC_THEME_KEY, scTheme);
+    var host = $('#scTheme');
+    if (host) {
+      $$('#scTheme [data-sc-theme]').forEach(function (b) {
+        var on = b.getAttribute('data-sc-theme') === scTheme;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    }
+  }
+
+  /* 공식 POM(경기 MVP) — 지금 세트의 5인 중 같은 이름의 선수를 찾아 챔피언·KDA 를 붙입니다. */
+  function scPomOf(d, set) {
+    if (!d || !d.pom || !d.pom.name) return null;
+    var np = normChamp(d.pom.name);
+    var all = ((set && set.players) || []).concat((set && set.oppPlayers) || []);
+    var row = null;
+    for (var i = 0; i < all.length; i++) {
+      var n = normChamp(all[i].player);
+      if (n && (n === np || (np.length > 2 && (n.indexOf(np) === 0 || np.indexOf(n) === 0)))) { row = all[i]; break; }
+    }
+    var app = row && row.key ? calPlayer(row.key) : null;
+    return {
+      name: app ? pName(app) : (row ? row.player : d.pom.name),
+      team: d.pom.team === 'opp'
+        ? ((d.opponent && (d.opponent.code || d.opponent.name)) || '')
+        : ((d.dk && d.dk.code) || 'DK'),
+      isOpp: d.pom.team === 'opp',
+      champion: row ? row.champion : '',
+      role: row ? row.role : '',
+      kda: row ? (row.k + '/' + row.d + '/' + row.a) : ''
+    };
+  }
 
   function kstTodayKey() {
     var n = new Date();
     return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate());
   }
+  /* 가장 최근에 끝난 공식 경기 — 경기 없는 날에도 결과 카드(공식 POM 포함)를 만들 수 있게. */
+  function scRecentMatch() {
+    var list = mtList().filter(function (g) { return g.state === 'completed'; });
+    return list[0] || null;
+  }
   function summaryMatch() {
+    if (scState.src === 'match') return scRecentMatch();
     var today = kstTodayKey();
     var list = mtList();
     for (var i = 0; i < list.length; i++) {
@@ -2791,6 +2972,18 @@
   }
 
   function scBg(ctx, W, H) {
+    if (scTheme === 'light') {
+      var lb = ctx.createLinearGradient(0, 0, W, H);
+      lb.addColorStop(0, '#F6FFFC'); lb.addColorStop(.45, '#EAFAF4'); lb.addColorStop(1, '#DFF6EE');
+      ctx.fillStyle = lb; ctx.fillRect(0, 0, W, H);
+      var lg = ctx.createRadialGradient(980, 60, 20, 980, 60, 640);
+      lg.addColorStop(0, 'rgba(35,132,138,.16)'); lg.addColorStop(1, 'rgba(35,132,138,0)');
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+      var lg2 = ctx.createRadialGradient(70, 1260, 20, 70, 1260, 520);
+      lg2.addColorStop(0, 'rgba(57,188,198,.14)'); lg2.addColorStop(1, 'rgba(57,188,198,0)');
+      ctx.fillStyle = lg2; ctx.fillRect(0, 0, W, H);
+      return;
+    }
     var bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#04120F'); bg.addColorStop(.42, '#061A1A'); bg.addColorStop(1, '#03251F');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -2801,21 +2994,42 @@
     glow2.addColorStop(0, 'rgba(0,196,154,.10)'); glow2.addColorStop(1, 'rgba(0,196,154,0)');
     ctx.fillStyle = glow2; ctx.fillRect(0, 0, W, H);
   }
+  /* 다크 / 라이트 카드 팔레트 — 캔버스는 CSS 변수를 못 쓰므로 여기서 직접 고릅니다. */
   function scColors() {
+    if (scTheme === 'light') {
+      return {
+        ink: '#0E2C26', ink2: '#2F5750', muted: '#5F7D76', dim: '#7A968F',
+        mint: '#0F7C82', mint2: '#2FA8B0', red: '#C9485A', line: 'rgba(18,60,52,.12)',
+        mintRGB: '15,124,130', glowRGB: '57,188,198', redRGB: '201,72,90',
+        panel: 'rgba(255,255,255,.72)', track: 'rgba(18,60,52,.12)',
+        lineSoft: 'rgba(18,60,52,.12)', line2: 'rgba(18,60,52,.18)', dot: 'rgba(18,60,52,.30)',
+        softPanel: 'rgba(255,255,255,.78)',
+        gradA: 'rgba(255,255,255,.94)', gradB: 'rgba(233,251,245,.96)',
+        statsA: 'rgba(255,255,255,.92)', statsB: 'rgba(235,251,246,.94)',
+        logoFilter: 'brightness(0)', pageInk: '#FFFFFF'
+      };
+    }
     return {
       ink: '#EAF6F3', ink2: '#A9C3BD', muted: '#78938D', dim: '#5A736D',
-      mint: '#88DBE1', mint2: '#5CC4CC', red: '#FF6B7A', line: 'rgba(255,255,255,.09)'
+      mint: '#88DBE1', mint2: '#5CC4CC', red: '#FF6B7A', line: 'rgba(255,255,255,.09)',
+      mintRGB: '136,219,225', glowRGB: '0,196,154', redRGB: '255,107,122',
+      panel: 'rgba(255,255,255,.035)', track: 'rgba(255,255,255,.06)',
+      lineSoft: 'rgba(255,255,255,.08)', line2: 'rgba(255,255,255,.10)', dot: 'rgba(255,255,255,.18)',
+      softPanel: 'rgba(13,22,33,.62)',
+      gradA: 'rgba(9,32,30,.92)', gradB: 'rgba(6,20,20,.96)',
+      statsA: 'rgba(9,38,34,.84)', statsB: 'rgba(5,22,22,.80)',
+      logoFilter: 'brightness(0) invert(1)', pageInk: '#04120F'
     };
   }
   function scHeader(ctx, logo, C, kicker, dateStr) {
     var W = 1080;
     if (logo) {
       ctx.save();
-      try { ctx.filter = 'brightness(0) invert(1)'; } catch (e) {}
+      try { ctx.filter = C.logoFilter; } catch (e) {}
       ctx.drawImage(logo, 64, 56, 124, 72);
       ctx.restore();
     } else {
-      ctx.fillStyle = 'rgba(255,255,255,.10)';
+      ctx.fillStyle = C.line2;
       roundRect(ctx, 64, 56, 124, 72, 14); ctx.fill();
       ctx.fillStyle = C.ink; ctx.font = scFont(34, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('DK', 126, 92);
@@ -2842,9 +3056,9 @@
   }
   /* 상대팀은 이미지 CORS 가 막혀 있어 팀 코드 배지로 그립니다. */
   function scTeamBadge(ctx, C, label, x, y, w, h, accent) {
-    ctx.fillStyle = accent ? 'rgba(255,107,122,.12)' : 'rgba(136,219,225,.10)';
+    ctx.fillStyle = accent ? 'rgba(' + C.redRGB + ',.12)' : 'rgba(' + C.mintRGB + ',.10)';
     roundRect(ctx, x, y, w, h, Math.min(18, h / 2)); ctx.fill();
-    ctx.strokeStyle = accent ? 'rgba(255,107,122,.42)' : 'rgba(136,219,225,.42)';
+    ctx.strokeStyle = accent ? 'rgba(' + C.redRGB + ',.42)' : 'rgba(' + C.mintRGB + ',.42)';
     ctx.lineWidth = 1.6;
     roundRect(ctx, x, y, w, h, Math.min(18, h / 2)); ctx.stroke();
     ctx.fillStyle = accent ? C.red : C.mint;
@@ -2868,10 +3082,10 @@
     /* TODAY'S MATCH 패널 */
     var px = 64, pw = 952, py = 186, ph = 212;
     var g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    g.addColorStop(0, 'rgba(136,219,225,.10)'); g.addColorStop(.5, 'rgba(9,32,30,.92)'); g.addColorStop(1, 'rgba(6,20,20,.96)');
+    g.addColorStop(0, 'rgba(' + C.mintRGB + ',.10)'); g.addColorStop(.5, C.gradA); g.addColorStop(1, C.gradB);
     ctx.fillStyle = g;
     roundRect(ctx, px, py, pw, ph, 28); ctx.fill();
-    ctx.strokeStyle = 'rgba(136,219,225,.32)'; ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.32)'; ctx.lineWidth = 1.8;
     roundRect(ctx, px, py, pw, ph, 28); ctx.stroke();
 
     ctx.fillStyle = C.mint; ctx.font = scFont(15, 900);
@@ -2880,9 +3094,9 @@
     if (league) {
       ctx.font = scFont(17, 800);
       var lw = ctx.measureText(league).width;
-      ctx.fillStyle = 'rgba(136,219,225,.10)';
+      ctx.fillStyle = 'rgba(' + C.mintRGB + ',.10)';
       roundRect(ctx, px + pw - 30 - lw - 30, py + 16, lw + 30, 34, 17); ctx.fill();
-      ctx.strokeStyle = 'rgba(136,219,225,.34)'; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.34)'; ctx.lineWidth = 1.4;
       roundRect(ctx, px + pw - 30 - lw - 30, py + 16, lw + 30, 34, 17); ctx.stroke();
       ctx.fillStyle = C.mint; ctx.textAlign = 'center';
       ctx.fillText(league, px + pw - 30 - lw / 2 - 15, py + 39);
@@ -2892,7 +3106,7 @@
     /* 왼쪽 DK */
     if (logo) {
       ctx.save();
-      try { ctx.filter = 'brightness(0) invert(1)'; } catch (e) {}
+      try { ctx.filter = C.logoFilter; } catch (e) {}
       ctx.drawImage(logo, px + 66, py + 46, 138, 80);
       ctx.restore();
     }
@@ -2920,7 +3134,7 @@
     ctx.textAlign = 'left';
 
     /* 아래줄: WATCH + 시작까지 */
-    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = C.lineSoft; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(px + 24, py + ph - 42); ctx.lineTo(px + pw - 24, py + ph - 42); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.font = scFont(13, 900);
     ctx.fillText(T('summary.watch'), px + 30, py + ph - 16);
@@ -2936,9 +3150,9 @@
     }
     ctx.font = scFont(16, 900);
     var cw2 = ctx.measureText(countdown).width;
-    ctx.fillStyle = 'rgba(136,219,225,.12)';
+    ctx.fillStyle = 'rgba(' + C.mintRGB + ',.12)';
     roundRect(ctx, px + pw - 30 - cw2 - 32, py + ph - 40, cw2 + 32, 32, 16); ctx.fill();
-    ctx.strokeStyle = 'rgba(136,219,225,.44)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.44)'; ctx.lineWidth = 1.4;
     roundRect(ctx, px + pw - 30 - cw2 - 32, py + ph - 40, cw2 + 32, 32, 16); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.textAlign = 'center';
     ctx.fillText(countdown, px + pw - 30 - cw2 / 2 - 16, py + ph - 19);
@@ -2973,10 +3187,10 @@
   function scPlayerRows(ctx, C, d, px, py, pw, rh, gap) {
     var ph = rh * 5 + gap * 2;
     var panelGrad = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    panelGrad.addColorStop(0, 'rgba(9,38,34,.84)'); panelGrad.addColorStop(1, 'rgba(5,22,22,.80)');
+    panelGrad.addColorStop(0, C.statsA); panelGrad.addColorStop(1, C.statsB);
     ctx.fillStyle = panelGrad;
     roundRect(ctx, px, py, pw, ph, 28); ctx.fill();
-    ctx.strokeStyle = 'rgba(136,219,225,.20)'; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.20)'; ctx.lineWidth = 1.6;
     roundRect(ctx, px, py, pw, ph, 28); ctx.stroke();
 
     var k = rh / 168;
@@ -2984,14 +3198,14 @@
       var y = py + 7 + i * rh;
       var p = row.p, t = row.t;
       if (i) {
-        ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1.2;
+        ctx.strokeStyle = C.track; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(px + 22, y - 4); ctx.lineTo(px + pw - 22, y - 4); ctx.stroke();
       }
       var cy = y + 76 * k;
       var ring = ctx.createLinearGradient(96, cy - 46, 184, cy + 46);
-      ring.addColorStop(0, 'rgba(136,219,225,.55)'); ring.addColorStop(1, 'rgba(136,219,225,.12)');
+      ring.addColorStop(0, 'rgba(' + C.mintRGB + ',.55)'); ring.addColorStop(1, 'rgba(' + C.mintRGB + ',.12)');
       ctx.beginPath(); ctx.arc(140, cy, 44 * k, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(136,219,225,.10)'; ctx.fill();
+      ctx.fillStyle = 'rgba(' + C.mintRGB + ',.10)'; ctx.fill();
       ctx.strokeStyle = ring; ctx.lineWidth = 2.4; ctx.stroke();
       var initial = (p.nameKo || p.nameEn || '?').slice(0, 1);
       ctx.fillStyle = C.mint; ctx.font = scFont(40 * k, 900);
@@ -3007,9 +3221,9 @@
       var nameW = ctx.measureText(pName(p)).width;
       if (p.key === myPick) {
         var cw = 118, chh = 30, cx = 210 + nameW + 14, cyy = y + 32 * k;
-        ctx.fillStyle = 'rgba(136,219,225,.16)';
+        ctx.fillStyle = 'rgba(' + C.mintRGB + ',.16)';
         roundRect(ctx, cx, cyy, cw, chh, 15); ctx.fill();
-        ctx.strokeStyle = 'rgba(136,219,225,.5)'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.5)'; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.fillStyle = C.mint; ctx.font = scFont(15, 900);
         ctx.fillText('★ MY PICK', cx + 13, cyy + 21);
       }
@@ -3069,9 +3283,9 @@
   }
 
   function scFoot(ctx, C, d, fy, withAlert, m) {
-    ctx.fillStyle = 'rgba(255,255,255,.035)';
+    ctx.fillStyle = C.panel;
     roundRect(ctx, 64, fy, 730, 78, 20); ctx.fill();
-    ctx.strokeStyle = 'rgba(136,219,225,.22)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.22)'; ctx.lineWidth = 1.4;
     roundRect(ctx, 64, fy, 730, 78, 20); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
     ctx.fillText(withAlert ? T('summary.matchAlert') : T('summary.next'), 92, fy + 28);
@@ -3083,12 +3297,13 @@
       ctx.fillStyle = C.dim; ctx.font = scFont(13, 600);
       ctx.fillText(fitText(ctx, d.nextSub, 320, 13, 600), 92, fy + 74);
     }
-    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = C.lineSoft; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(430, fy + 14); ctx.lineTo(430, fy + 64); ctx.stroke();
+    var cmt = scComment();
     ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
-    ctx.fillText(T('summary.noticeTitle') || T('summary.notice'), 456, fy + 28);
+    ctx.fillText(cmt ? '✍️ ' + T('summary.myComment') : (T('summary.noticeTitle') || T('summary.notice')), 456, fy + 28);
     ctx.fillStyle = C.ink2; ctx.font = scFont(18, 700);
-    ctx.fillText(fitText(ctx, d.notice || T('summary.noticeNone'), 300, 18, 700), 456, fy + 58);
+    ctx.fillText(fitText(ctx, cmt || d.notice || T('summary.noticeNone'), 300, 18, 700), 456, fy + 58);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = C.mint; ctx.font = scFont(17, 800);
@@ -3118,10 +3333,10 @@
     /* FINAL 패널 */
     var py = 182, ph = 212;
     var g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    g.addColorStop(0, 'rgba(136,219,225,.10)'); g.addColorStop(.5, 'rgba(9,32,30,.92)'); g.addColorStop(1, 'rgba(6,20,20,.96)');
+    g.addColorStop(0, 'rgba(' + C.mintRGB + ',.10)'); g.addColorStop(.5, C.gradA); g.addColorStop(1, C.gradB);
     ctx.fillStyle = g;
     roundRect(ctx, px, py, pw, ph, 28); ctx.fill();
-    ctx.strokeStyle = 'rgba(136,219,225,.32)'; ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.32)'; ctx.lineWidth = 1.8;
     roundRect(ctx, px, py, pw, ph, 28); ctx.stroke();
 
     ctx.fillStyle = C.mint; ctx.font = scFont(15, 900);
@@ -3130,9 +3345,9 @@
     if (league) {
       ctx.font = scFont(16, 800);
       var lw = ctx.measureText(league).width;
-      ctx.fillStyle = 'rgba(136,219,225,.10)';
+      ctx.fillStyle = 'rgba(' + C.mintRGB + ',.10)';
       roundRect(ctx, px + pw - 30 - lw - 30, py + 16, lw + 30, 32, 16); ctx.fill();
-      ctx.strokeStyle = 'rgba(136,219,225,.34)'; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.34)'; ctx.lineWidth = 1.4;
       roundRect(ctx, px + pw - 30 - lw - 30, py + 16, lw + 30, 32, 16); ctx.stroke();
       ctx.fillStyle = C.mint; ctx.textAlign = 'center';
       ctx.fillText(league, px + pw - 30 - lw / 2 - 15, py + 38);
@@ -3141,7 +3356,7 @@
 
     if (logo) {
       ctx.save();
-      try { ctx.filter = 'brightness(0) invert(1)'; } catch (e) {}
+      try { ctx.filter = C.logoFilter; } catch (e) {}
       ctx.drawImage(logo, px + 66, py + 44, 138, 80);
       ctx.restore();
     }
@@ -3177,7 +3392,7 @@
     ctx.textAlign = 'left';
 
     /* KILL / GOLD / 시간 */
-    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = C.lineSoft; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(px + 24, py + ph - 40); ctx.lineTo(px + pw - 24, py + ph - 40); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
     ctx.fillText('VOD', px + 30, py + ph - 15);
@@ -3194,9 +3409,9 @@
     var hasBans = !!(set && set.bans && ((set.bans.dk && set.bans.dk.length) || (set.bans.opp && set.bans.opp.length)));
     /* 밴 두 줄 사이: DK 밴 챔피언 이름 라벨과 상대 팀 밴 아이콘이 붙지 않게 4~6px 여유를 둡니다. */
     var by = py + ph + 14, bh = hasBans ? 200 : 118; var banGap = 74;
-    ctx.fillStyle = 'rgba(13,22,33,.62)';
+    ctx.fillStyle = C.softPanel;
     roundRect(ctx, px, by, pw, bh, 24); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.075)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = C.lineSoft; ctx.lineWidth = 1.4;
     roundRect(ctx, px, by, pw, bh, 24); ctx.stroke();
 
     ctx.fillStyle = C.mint; ctx.font = scFont(14, 900);
@@ -3214,9 +3429,9 @@
     tabs.forEach(function (s, i) {
       var on = set && Number(s.number) === Number(set.number);
       var x = tx0 + i * (tabW + gapT);
-      ctx.fillStyle = on ? 'rgba(136,219,225,.22)' : 'rgba(255,255,255,.04)';
+      ctx.fillStyle = on ? 'rgba(' + C.mintRGB + ',.22)' : C.panel;
       roundRect(ctx, x, by + 14, tabW, tabH, 9); ctx.fill();
-      ctx.strokeStyle = on ? 'rgba(136,219,225,.5)' : 'rgba(255,255,255,.08)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = on ? 'rgba(' + C.mintRGB + ',.5)' : C.lineSoft; ctx.lineWidth = 1.2;
       roundRect(ctx, x, by + 14, tabW, tabH, 9); ctx.stroke();
       ctx.fillStyle = on ? C.ink : C.muted; ctx.font = scFont(12, 800); ctx.textAlign = 'center';
       var label = T('mt.setN', { n: s.number }) + (s.win == null ? '' : ' ' + T(s.win ? 'mt.shortWin' : 'mt.shortLose'));
@@ -3234,8 +3449,33 @@
       ctx.fillText(T('mt.banNone'), px + 26, rowY + 4);
     }
 
+    /* 공식 POM 히어로 — Leaguepedia `MatchSchedule.MVP`. 없으면 이 영역을 그리지 않습니다. */
+    var pomInfo = scPomOf(d, set);
+    var pomH = 0;
+    if (pomInfo) {
+      pomH = 58;
+      var py2 = by + bh + 12;
+      var pg = ctx.createLinearGradient(px, py2, px + pw, py2 + pomH);
+      pg.addColorStop(0, 'rgba(' + C.mintRGB + ',.20)');
+      pg.addColorStop(1, 'rgba(' + C.mintRGB + ',.04)');
+      ctx.fillStyle = pg;
+      roundRect(ctx, px, py2, pw, pomH, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.46)'; ctx.lineWidth = 1.6;
+      roundRect(ctx, px, py2, pw, pomH, 18); ctx.stroke();
+      ctx.fillStyle = C.mint; ctx.font = scFont(13, 900);
+      ctx.fillText('🏆 ' + T('summary.pom'), px + 24, py2 + 24);
+      ctx.fillStyle = C.ink; ctx.font = scFont(23, 900);
+      ctx.fillText(fitText(ctx, pomInfo.name, 300, 23, 900), px + 24, py2 + 48);
+      ctx.fillStyle = C.muted; ctx.font = scFont(14, 700);
+      var pomSub = pomInfo.champion
+        ? champText(pomInfo.champion) + ' · ' + roleText(pomInfo.role) + '   ' + pomInfo.kda
+        : T('summary.pomSub');
+      ctx.fillText(fitText(ctx, pomSub, 420, 14, 700), px + 232, py2 + 46);
+      scTeamBadge(ctx, C, pomInfo.team, px + pw - 146, py2 + 11, 122, 36, !pomInfo.isOpp);
+    }
+
     /* 5인 경기 스탯 */
-    var ty = by + bh + 44;
+    var ty = by + bh + 44 + (pomH ? pomH + 12 : 0);
     ctx.font = scFont(38, 900);
     ctx.fillStyle = C.ink; ctx.fillText('5 ', 64, ty);
     ctx.fillStyle = C.mint; ctx.fillText(T('mt.statsTitle'), 64 + ctx.measureText('5 ').width, ty);
@@ -3243,24 +3483,24 @@
     ctx.fillText(T('mt.statsSub', { n: set ? set.number : 1 }), 1016, ty);
     ctx.textAlign = 'left';
 
-    var ry0 = ty + 16, rh = 110, gap2 = 5;
+    var ry0 = ty + 16, rh = 98, gap2 = 5;
     var ph2 = rh * 5 + gap2 * 2;
     var grad = ctx.createLinearGradient(64, ry0, 1016, ry0 + ph2);
-    grad.addColorStop(0, 'rgba(9,38,34,.84)'); grad.addColorStop(1, 'rgba(5,22,22,.80)');
+    grad.addColorStop(0, C.statsA); grad.addColorStop(1, C.statsB);
     ctx.fillStyle = grad;
     roundRect(ctx, 64, ry0, 952, ph2, 26); ctx.fill();
-    ctx.strokeStyle = 'rgba(136,219,225,.20)'; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.20)'; ctx.lineWidth = 1.6;
     roundRect(ctx, 64, ry0, 952, ph2, 26); ctx.stroke();
 
     (set && set.players ? set.players : []).forEach(function (p, i) {
       var y = ry0 + 6 + i * rh;
       if (i) {
-        ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1.2;
+        ctx.strokeStyle = C.track; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(86, y - 3); ctx.lineTo(994, y - 3); ctx.stroke();
       }
       var isPick = p.key && p.key === myPick;
       if (isPick) {
-        ctx.fillStyle = 'rgba(136,219,225,.10)';
+        ctx.fillStyle = 'rgba(' + C.mintRGB + ',.10)';
         roundRect(ctx, 70, y + 2, 940, rh - 6, 14); ctx.fill();
       }
       var ix = 90, iy = y + 16, isz = 66;
@@ -3270,10 +3510,10 @@
         roundRect(ctx, ix, iy, isz, isz, 14); ctx.clip();
         ctx.drawImage(icon, ix, iy, isz, isz);
         ctx.restore();
-        ctx.strokeStyle = isPick ? 'rgba(136,219,225,.7)' : 'rgba(136,219,225,.34)'; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = isPick ? 'rgba(' + C.mintRGB + ',.7)' : 'rgba(' + C.mintRGB + ',.34)'; ctx.lineWidth = 1.6;
         roundRect(ctx, ix, iy, isz, isz, 14); ctx.stroke();
       } else {
-        ctx.fillStyle = 'rgba(255,255,255,.06)';
+        ctx.fillStyle = C.track;
         roundRect(ctx, ix, iy, isz, isz, 14); ctx.fill();
       }
       var app = p.key ? calPlayer(p.key) : null;
@@ -3282,19 +3522,15 @@
       ctx.fillText(nm, 186, y + 50);
       var nw = ctx.measureText(nm).width;
       if (isPick) {
-        ctx.fillStyle = 'rgba(136,219,225,.16)';
+        ctx.fillStyle = 'rgba(' + C.mintRGB + ',.16)';
         roundRect(ctx, 186 + nw + 12, y + 28, 104, 26, 13); ctx.fill();
-        ctx.strokeStyle = 'rgba(136,219,225,.5)'; ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.5)'; ctx.lineWidth = 1.2;
         roundRect(ctx, 186 + nw + 12, y + 28, 104, 26, 13); ctx.stroke();
         ctx.fillStyle = C.mint; ctx.font = scFont(13, 900);
         ctx.fillText('★ MY PICK', 186 + nw + 21, y + 46);
       }
       ctx.fillStyle = C.muted; ctx.font = scFont(17, 600);
-      ctx.fillText(champText(p.champion) + ' · ' + roleText(p.role), 186, y + 76);
-      if (app) {
-        ctx.fillStyle = C.dim; ctx.font = scFont(13, 800);
-        ctx.fillText(pReal(app), 186, y + 100);
-      }
+      ctx.fillText(fitText(ctx, champText(p.champion) + ' · ' + roleText(p.role), 330, 17, 600), 186, y + 78);
 
       /* K/D/A */
       ctx.textAlign = 'center';
@@ -3323,7 +3559,7 @@
       ctx.textAlign = 'right';
       ctx.fillText(T('mt.share'), sx + sw, y + 50);
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(255,255,255,.10)';
+      ctx.fillStyle = C.line2;
       roundRect(ctx, sx, y + 70, sw, 7, 4); ctx.fill();
       if (p.damageShare != null) {
         var wpx = Math.max(4, Math.min(sw, sw * (p.damageShare / 34)));
@@ -3337,25 +3573,29 @@
 
     /* 꼬리 */
     var fy = Math.min(1240, ry0 + ph2 + 18);
-    ctx.fillStyle = 'rgba(255,255,255,.035)';
+    ctx.fillStyle = C.panel;
     roundRect(ctx, 64, fy, 730, 62, 18); ctx.fill();
-    ctx.strokeStyle = 'rgba(136,219,225,.22)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.22)'; ctx.lineWidth = 1.4;
     roundRect(ctx, 64, fy, 730, 62, 18); ctx.stroke();
-    ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
-    ctx.fillText('SET MVP', 92, fy + 24);
     var mvp = null;
     (set && set.players ? set.players : []).forEach(function (p) {
       if (mvp == null || (p.damageShare || 0) > (mvp.damageShare || 0)) mvp = p;
     });
-    ctx.fillStyle = C.ink; ctx.font = scFont(19, 800);
     var mvpApp = mvp && mvp.key ? calPlayer(mvp.key) : null;
-    ctx.fillText(fitText(ctx, mvp ? (mvpApp ? pName(mvpApp) : mvp.player) + ' · ' + champText(mvp.champion) + ' ' + mvp.k + '/' + mvp.d + '/' + mvp.a : '–', 320, 19, 800), 92, fy + 48);
-    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(430, fy + 12); ctx.lineTo(430, fy + 50); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
-    ctx.fillText(T('summary.matchAlert'), 456, fy + 24);
+    ctx.fillText(pomInfo ? '🏆 ' + T('summary.pom') : 'SET MVP', 92, fy + 24);
+    ctx.fillStyle = C.ink; ctx.font = scFont(19, 800);
+    var mvpText = pomInfo
+      ? (pomInfo.name + (pomInfo.champion ? ' · ' + champText(pomInfo.champion) + ' ' + pomInfo.kda : ''))
+      : (mvp ? (mvpApp ? pName(mvpApp) : mvp.player) + ' · ' + champText(mvp.champion) + ' ' + mvp.k + '/' + mvp.d + '/' + mvp.a : '–');
+    ctx.fillText(fitText(ctx, mvpText, 320, 19, 800), 92, fy + 48);
+    ctx.strokeStyle = C.lineSoft; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(430, fy + 12); ctx.lineTo(430, fy + 50); ctx.stroke();
+    var cmt = scComment();
+    ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
+    ctx.fillText(cmt ? '✍️ ' + T('summary.myComment') : T('summary.matchAlert'), 456, fy + 24);
     ctx.fillStyle = C.ink2; ctx.font = scFont(16, 700);
-    ctx.fillText(fitText(ctx, T('summary.alertBody'), 300, 16, 700), 456, fy + 48);
+    ctx.fillText(fitText(ctx, cmt || T('summary.alertBody'), 300, 16, 700), 456, fy + 48);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = C.mint; ctx.font = scFont(17, 800);
@@ -3389,12 +3629,12 @@
         ctx.drawImage(icon, ix, y - 18, size, size);
         ctx.restore();
       } else {
-        ctx.fillStyle = 'rgba(255,255,255,.06)';
+        ctx.fillStyle = C.track;
         roundRect(ctx, ix, y - 18, size, size, 11); ctx.fill();
       }
-      ctx.strokeStyle = isOpp ? 'rgba(255,107,122,.32)' : 'rgba(136,219,225,.28)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = isOpp ? 'rgba(' + C.redRGB + ',.32)' : 'rgba(' + C.mintRGB + ',.28)'; ctx.lineWidth = 1.2;
       roundRect(ctx, ix, y - 18, size, size, 11); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,107,122,.85)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(' + C.redRGB + ',.85)'; ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(ix + 8, y - 18 + size - 8);
       ctx.lineTo(ix + size - 8, y - 18 + 8);
@@ -3408,6 +3648,7 @@
   function renderSummaryPreview() {
     var stage = $('#scStage'), img = $('#scImg'), loading = $('#scLoading');
     if (!stage) return;
+    renderScTools();
     if (loading) loading.hidden = false;
     if (img) img.hidden = true;
 
@@ -3453,6 +3694,50 @@
     });
   }
 
+  /* 시트 안: 공식 POM 표시 · 내 한 줄 코멘트 · 카드 테마 */
+  function renderScTools() {
+    var srcHost = $('#scSrc');
+    if (srcHost) {
+      var recent = scRecentMatch();
+      srcHost.hidden = !recent;
+      if (recent) {
+        var cur = summaryMatch();
+        var onMatch = !cur || String(cur.id) === String(recent.id);
+        srcHost.innerHTML =
+          '<button class="sc-src-b' + (onMatch ? ' is-on' : '') + '" type="button" data-sc-src="match" aria-pressed="' + onMatch + '">' +
+            esc(T('summary.srcMatch')) + '</button>' +
+          '<button class="sc-src-b' + (!onMatch ? ' is-on' : '') + '" type="button" data-sc-src="daily" aria-pressed="' + (!onMatch) + '">' +
+            esc(T('summary.srcDaily')) + '</button>';
+      }
+    }
+    var pomHost = $('#scPom');
+    if (pomHost) {
+      var m = summaryMatch();
+      var d = scState.mode === 'result' ? mtCache[m && m.id] : null;
+      var pom = d ? scPomOf(d, summarySet()) : null;
+      pomHost.hidden = !pom;
+      if (pom) {
+        pomHost.innerHTML = '<span class="sc-pom-k">🏆 ' + esc(T('summary.pom')) + '</span>' +
+          '<b class="sc-pom-n">' + esc(pom.name) + '</b>' +
+          '<span class="sc-pom-s">' + esc([pom.champion ? champText(pom.champion) : '', pom.kda].filter(Boolean).join(' · ') || T('summary.pomSub')) + '</span>' +
+          '<span class="sc-pom-t' + (pom.isOpp ? ' is-opp' : '') + '">' + esc(pom.team) + '</span>' +
+          '<span class="sc-pom-h">' + esc(T('summary.pomFrom')) + '</span>';
+      }
+    }
+    var input = $('#scComment');
+    if (input && document.activeElement !== input) input.value = scComment();
+    var cnt = $('#scCommentCount');
+    if (cnt) cnt.textContent = String(Array.from(scComment()).length) + ' / 60';
+    var host = $('#scTheme');
+    if (host) {
+      $$('#scTheme [data-sc-theme]').forEach(function (b) {
+        var on = b.getAttribute('data-sc-theme') === scTheme;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    }
+  }
+
   function finishPreview(canvas) {
     var img = $('#scImg'), loading = $('#scLoading');
     var url = canvas.toDataURL('image/png');
@@ -3464,6 +3749,7 @@
     var save = $('#scSave');
     if (save) save.disabled = false;
     renderScSets();
+    renderScTools();
   }
 
   function drawSoloPreview() {
@@ -4162,14 +4448,13 @@
   function renderSolo() {
     var p = current();
     var moreLabel = p.key === 'delight' ? T('solo.moreUgg') : T('solo.moreOpgg');
-    $('#soloMeta').textContent = metaText(p);
-    $('#tierRow').innerHTML = tierHTML(p);
-    $('#soloTable').innerHTML = tableHTML(p, 'all');
-    $('#soloOpgg').textContent = p.statsLabel;
-    $('#soloOpgg').href = p.opgg;
-    $('#soloMore').href = p.opgg;
-    $('#soloMore').textContent = moreLabel;
-    $('#soloNoteFeed').textContent = L(p.note) || '';
+    /* 홈의 솔로랭크 카드는 v3.16 에서 뺐습니다 — 경기로그 탭 카드만 갱신합니다. */
+    if ($('#soloMeta')) $('#soloMeta').textContent = metaText(p);
+    if ($('#tierRow')) $('#tierRow').innerHTML = tierHTML(p);
+    if ($('#soloTable')) $('#soloTable').innerHTML = tableHTML(p, 'all');
+    if ($('#soloOpgg')) { $('#soloOpgg').textContent = p.statsLabel; $('#soloOpgg').href = p.opgg; }
+    if ($('#soloMore')) { $('#soloMore').href = p.opgg; $('#soloMore').textContent = moreLabel; }
+    if ($('#soloNoteFeed')) $('#soloNoteFeed').textContent = L(p.note) || '';
 
     var links = $('#soloLinks');
     if (links) links.innerHTML = streamLinksHTML(p);
@@ -4617,12 +4902,22 @@
     } else {
       mid = '<div class="om-score is-vs"><b>' + esc(m.time || 'TBD') + '</b><em class="is-live">' + esc(T('mt.kst')) + '</em></div>';
     }
+    /* 공식 POM (Leaguepedia MatchSchedule.MVP) — 스코어 바 아래에 배지로 붙입니다. */
+    var pom = (d && d.pom && d.pom.name) ? scPomOf(d, mtSetOf(d)) : null;
+    var pomBar = pom
+      ? '<div class="om-pom-bar">' +
+          '<span class="om-pom-k">🏆 ' + esc(T('mt.pomLabel')) + '</span>' +
+          '<b class="om-pom-n">' + esc(pom.name) + '</b>' +
+          (pom.champion ? '<span class="om-pom-s">' + esc(champText(pom.champion)) + (pom.kda ? ' · ' + esc(pom.kda) : '') + '</span>' : '') +
+          '<span class="om-pom-t' + (pom.isOpp ? ' is-opp' : '') + '">' + esc(pom.team) + '</span>' +
+        '</div>'
+      : '';
     return '<section class="card om-bar-card">' +
       '<div class="om-bar">' +
         '<div class="om-side">' + mtLogo(m.dk || { code: 'DK' }, 'om-logo') + '<b>DK</b></div>' +
         '<div class="om-mid">' + mid + '<div class="om-cap">' + esc(caption || '') + '</div></div>' +
         '<div class="om-side is-r"><b>' + esc(mtTeamLabel(opp.code, opp.name)) + '</b>' + mtLogo(opp, 'om-logo') + '</div>' +
-      '</div>' +
+      '</div>' + pomBar +
     '</section>';
   }
 
@@ -4680,48 +4975,73 @@
     return d.sets[d.sets.length - 1];
   }
 
+  /* ---------- 공식 경기 · 10명 한눈에 (2안) ----------
+   * 한 카드에 두 팀 5인을 위아래(데스크톱은 좌우 2열)로 놓고,
+   * 맨 위에 킬·골드·드래곤·바론 `DK : 상대` 비교 바를 둡니다. */
+  function mtCrowHTML(p, isOpp, pomName) {
+    var app = p.key ? calPlayer(p.key) : null;
+    var name = app ? pName(app) : p.player;
+    var share = p.damageShare == null ? null : p.damageShare;
+    var pick = (p.key && p.key === myPick) ? ' is-pick' : '';
+    var isPom = !!pomName && normChamp(p.player) === normChamp(pomName);
+    return '<div class="om-crow' + (isOpp ? ' is-opp' : '') + pick + (isPom ? ' is-pom' : '') + '">' +
+      '<span class="om-cchamp"><img src="' + esc(champImg(champKey(p.champion))) + '" alt="' + esc(champText(p.champion)) + '" loading="lazy"></span>' +
+      '<span class="om-cid"><b>' + esc(name) + (isPom ? '<i class="om-pom-b">🏆 POM</i>' : '') + '</b><span>' + esc(champText(p.champion)) + ' · ' + esc(roleText(p.role)) +
+        '<span class="om-cx"> · CS ' + esc(p.cs) + '</span></span></span>' +
+      '<span class="om-ckda"><b>' + esc(p.k) + '</b><i>/</i><b class="d">' + esc(p.d) + '</b><i>/</i><b>' + esc(p.a) + '</b></span>' +
+      '<span class="om-csh"><b>' + (share == null ? '–' : esc(share) + '%') + '</b>' +
+        '<i class="om-cbar"><i style="width:' + Math.max(2, Math.min(100, (share || 0) * 2.94)) + '%"></i></i></span>' +
+    '</div>';
+  }
+
+  function mtTeamBlockHTML(team, code, side, list, isOpp, pomName) {
+    var sideTxt = side === 'blue' ? T('mt.sideBlue') : (side === 'red' ? T('mt.sideRed') : '');
+    var rows = (list || []).length
+      ? list.map(function (p) { return mtCrowHTML(p, isOpp, pomName); }).join('')
+      : '<p class="om-note">' + esc(T('mt.noStats')) + '</p>';
+    return '<div class="om-tb' + (isOpp ? ' is-opp' : '') + '">' +
+      '<div class="om-tb-hd">' + mtLogo(team, 'om-tb-logo') + '<b>' + esc(code) + '</b>' +
+        (sideTxt ? '<span class="om-tb-side">' + esc(sideTxt) + '</span>' : '') +
+      '</div>' + rows +
+    '</div>';
+  }
+
   function mtBoardHTML() {
     var d = mtDetail();
     if (!d) return '';
     var s = mtSetOf(d);
     if (!s) return '';
     var m = mtCurrent() || {};
-    var rows = (s.players || []).map(function (p) {
-      var app = p.key ? calPlayer(p.key) : null;
-      var name = app ? pName(app) : p.player;
-      var chip = (p.key && p.key === myPick) ? '<span class="om-chip">★ MY PICK</span>' : '';
-      var share = p.damageShare == null ? null : p.damageShare;
-      var bar = share == null ? '' : '<span class="om-dbar"><i style="width:' + Math.max(2, Math.min(100, share * 2.94)) + '%"></i></span>';
-      return '<div class="om-row' + (p.key && p.key === myPick ? ' is-pick' : '') + '">' +
-        '<span class="om-champ"><img src="' + esc(champImg(champKey(p.champion))) + '" alt="' + esc(champText(p.champion)) + '" loading="lazy"></span>' +
-        '<span class="om-id"><span class="om-nm">' + esc(name) + chip + '</span>' +
-          '<span class="om-sub">' + esc(champText(p.champion)) + ' · ' + esc(roleText(p.role)) + '</span></span>' +
-        '<span class="om-kda"><b>' + esc(p.k) + '</b><i>/</i><b class="d">' + esc(p.d) + '</b><i>/</i><b>' + esc(p.a) + '</b></span>' +
-        '<span class="om-dmg"><b>' + (share == null ? '–' : esc(share) + '%') + '</b><span class="om-dmg-l">' + esc(T('mt.share')) + '</span>' + bar + '</span>' +
-        '<span class="om-extra"><b>KDA ' + esc(p.kda) + '</b><span>' + esc(T('mt.kp', { p: p.kp == null ? '–' : p.kp })) + '</span><span>' + esc(T('mt.csGold', { cs: p.cs, g: (p.gold / 1000).toFixed(1) + 'k' })) + '</span></span>' +
-      '</div>';
-    }).join('');
-    var note = (s.players || []).some(function (p) { return !p.key; }) ? '<p class="om-note">' + esc(T('mt.rosterNote')) + '</p>' : '';
-    var bhead = '<div class="om-bhead" aria-hidden="true"><span></span><span>' + esc(T('mt.colWho')) + '</span><span>' + esc(T('mt.colExtra')) + '</span><span>' + esc(T('mt.kdaLabel')) + '</span><span>' + esc(T('mt.colShare')) + '</span></div>';
-    return '<section class="card om-board-card">' +
-      '<div class="om-board-hd"><b>5 <em>' + esc(T('mt.statsTitle')) + '</em></b><span>' + esc(T('mt.statsSub', { n: s.number })) + '</span></div>' +
-      '<div class="om-board">' + bhead + (rows || '<p class="om-note">' + esc(T('mt.noStats')) + '</p>') + '</div>' + note +
+    var dkTeam = d.dk || m.dk || { code: 'DK' };
+    var oppTeam = d.opponent || m.opponent || {};
+    var oppCode = mtTeamLabel(oppTeam.code, oppTeam.name);
+    var t = s.team || {};
+    var tk = t.dk || {};
+    var to = t.opp || {};
+    function cell(label, a, b) {
+      return '<span class="om-h2c"><em>' + esc(label) + '</em><span class="om-h2v"><b>' +
+        esc(a == null ? '-' : a) + '</b><i>:</i><b class="is-opp">' + esc(b == null ? '-' : b) + '</b></span></span>';
+    }
+    var hasTeam = tk.kills != null || to.kills != null;
+    var h2h = hasTeam
+      ? '<div class="om-h2h" role="group" aria-label="' + esc(T('mt.bothAria')) + '">' +
+          cell(T('mt.oKill'), tk.kills, to.kills) +
+          cell(T('mt.oGold'), (Number(tk.gold) / 1000).toFixed(1) + 'k', (Number(to.gold) / 1000).toFixed(1) + 'k') +
+          cell(T('mt.oDragon'), tk.dragons, to.dragons) +
+          cell(T('mt.oBaron'), tk.barons, to.barons) +
+        '</div>'
+      : '';
+    var note = (s.players || []).some(function (p) { return !p.key; })
+      ? '<p class="om-note">' + esc(T('mt.rosterNote')) + '</p>' : '';
+    return '<section class="card om-board-card om-opt2">' +
+      '<div class="om-board-hd"><b>5 : 5 <em>' + esc(T('mt.bothStats')) + '</em></b>' +
+        '<span>' + esc(T('mt.bothSub', { n: s.number })) + '</span></div>' +
+      h2h +
+      '<div class="om-duo">' +
+        mtTeamBlockHTML(dkTeam, 'DK', s.dkSide, s.players, false, d.pom && d.pom.name) +
+        mtTeamBlockHTML(oppTeam, oppCode, s.oppSide, s.oppPlayers, true, d.pom && d.pom.name) +
+      '</div>' + note +
     '</section>';
-  }
-
-  function mtStripHTML() {
-    var d = mtDetail();
-    var s = d ? mtSetOf(d) : null;
-    if (!s || !s.team || !s.team.dk) return '';
-    var cells = [
-      { k: T('mt.oKill'), a: s.team.dk.kills, b: s.team.opp ? s.team.opp.kills : null },
-      { k: T('mt.oGold'), a: (s.team.dk.gold / 1000).toFixed(1) + 'k', b: s.team.opp ? (s.team.opp.gold / 1000).toFixed(1) + 'k' : null },
-      { k: T('mt.oDragon'), a: s.team.dk.dragons, b: s.team.opp ? s.team.opp.dragons : null },
-      { k: T('mt.oBaron'), a: s.team.dk.barons, b: s.team.opp ? s.team.opp.barons : null }
-    ];
-    return '<div class="om-strip">' + cells.map(function (c) {
-      return '<span class="om-cell"><em>' + esc(c.k) + '</em><b>' + esc(c.a) + '<i>:</i>' + esc(c.b == null ? '-' : c.b) + '</b></span>';
-    }).join('') + '</div>';
   }
 
   function mtVodHTML() {
@@ -4773,7 +5093,7 @@
       right = '<section class="card om-empty"><p>' + esc(mtState.error) + '</p><button class="ghost-btn" type="button" data-om-retry="1">' + esc(T('mt.retry')) + '</button></section>';
     } else if (d) {
       if (d.sets && d.sets.length) {
-        right = mtSetsHTML() + mtBoardHTML() + mtStripHTML();
+        right = mtSetsHTML() + mtBoardHTML();
         left += mtBanHTML();
       } else {
         right = '<section class="card om-empty"><p>' + esc(T('mt.beforeNote')) + '</p>' + mtVodHTML() + '</section>';
@@ -5335,7 +5655,7 @@
           var was = LIVE.live && LIVE.live.liveCount;
           LIVE.live = d;
           renderLiveHero();
-          if (was !== d.liveCount) { renderTiles(); renderVideoStations(); }
+          if (was !== d.liveCount) { renderBoard(); renderVideoStations(); }
         }
         scheduleLivePoll();
       });
@@ -5441,8 +5761,9 @@
     renderEvents();
     renderVotes();
     renderPick();
-    renderTiles();
-    renderHighlight();
+    renderBoard();
+    renderHomeSched();
+    renderHomeHL();
     renderVideoPanel();
     renderCheer();
     renderSolo();
@@ -5466,6 +5787,25 @@
     }
     var lgDone = e.target.closest('#lgClose, #lgVeil');
     if (lgDone) { closeLive(); return; }
+    /* 홈 알림 카드의 '선수별 솔랭 알림 · 테스트 알림' → 알림 설정 시트 */
+    /* 요약 카드 시트: 최근 경기 카드 / 오늘의 5인 카드 전환 */
+    var scSrcBtn = e.target.closest('[data-sc-src]');
+    if (scSrcBtn) {
+      scState.src = scSrcBtn.getAttribute('data-sc-src');
+      scState.idx = 0;
+      renderSummaryPreview();
+      return;
+    }
+    /* 요약 카드 시트: 다크/라이트 테마 */
+    var scThemeBtn = e.target.closest('[data-sc-theme]');
+    if (scThemeBtn) {
+      setScTheme(scThemeBtn.getAttribute('data-sc-theme'));
+      renderSummaryPreview();
+      return;
+    }
+    var sheetOpen = e.target.closest('[data-sheet]');
+    if (sheetOpen) { openAlertSheet(); return; }
+    if (e.target.closest('#alertSheetClose, #alertSheetVeil')) { closeAlertSheet(); return; }
     /* 일정&투표: 리스트 | 캘린더 전환 · 필터 · 달 이동 · 날짜 선택 */
     var viewBtn = e.target.closest('[data-official-view]');
     if (viewBtn) {
@@ -5806,6 +6146,17 @@
     if (searchComposing) return;
     state.videoQuery = e.target.value || '';
     renderVideoList();
+  });
+
+  /* 요약 카드: 내 한 줄 코멘트 — 입력할 때마다 저장하고 카드에 반영합니다. */
+  var scCommentTimer = null;
+  document.addEventListener('input', function (e) {
+    if (!e.target || e.target.id !== 'scComment') return;
+    setScComment(e.target.value || '');
+    var cnt = $('#scCommentCount');
+    if (cnt) cnt.textContent = String(Array.from(e.target.value || '').length) + ' / 60';
+    clearTimeout(scCommentTimer);
+    scCommentTimer = setTimeout(function () { renderSummaryPreview(); }, 320);
   });
 
   /* 새 폴더 폼 · 내 링크 폼 */
@@ -6226,6 +6577,8 @@
     if (addLink && !addLink.hidden) { closeAddLink(); return; }
     var votePop = $('#votePop');
     if (votePop && !votePop.hidden) { closeVotePop(); return; }
+    var alertSheet = $('#alertSheet');
+    if (alertSheet && !alertSheet.hidden) { closeAlertSheet(); return; }
     var calSheet = $('#calSheet');
     if (calSheet && !calSheet.hidden) { closeCalSheet(); return; }
     if (lgOpenKey) closeLive();
@@ -6278,7 +6631,7 @@
   setInterval(function () {
     if (LIVE.solo && LIVE.solo.liveGames && LIVE.solo.liveGames.length) {
       renderPick();
-      renderTiles();
+      renderBoard();
       if (lgOpenKey) openLive(lgOpenKey);
     }
   }, 30000);

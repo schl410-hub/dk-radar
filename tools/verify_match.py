@@ -76,7 +76,8 @@ def start_server():
 async def launch(p):
     chrome = pathlib.Path("/workspace/.pw-browsers/chromium-1255/chrome-linux64/chrome")
     args = ["--force-color-profile=srgb", "--font-render-hinting=none",
-            "--disable-dev-shm-usage", "--disable-gpu"]
+                       "--disable-dev-shm-usage", "--disable-gpu",
+                       "--renderer-process-limit=1", "--disable-features=Translate,BackForwardCache"]
     kwargs = {"args": args}
     if chrome.exists():
         kwargs["executable_path"] = str(chrome)
@@ -219,19 +220,46 @@ async def main():
             check("밴 출처 표기", "Leaguepedia" in await page.inner_text(".om-ban-card"),
                   await page.inner_text(".om-ban-card"))
 
-            # ---------- 5. DK 5인 스탯 ----------
-            rows = await page.eval_on_selector_all(".om-row", "e=>e.length")
-            check("5인 행", rows == 5, rows)
-            row_txt = await page.eval_on_selector_all(".om-row", "e=>e.map(x=>x.innerText.replace(/\\n/g,' '))")
+            # ---------- 5. 10명 한눈에(2안): 두 팀 5인 + 비교 바 ----------
+            rows = await page.eval_on_selector_all(".om-crow", "e=>e.length")
+            check("10명 행 (두 팀 5인)", rows == 10, rows)
+            check("팀 블록 2개", await page.eval_on_selector_all(".om-tb", "e=>e.length") == 2)
+            check("상대팀 블록 표시",
+                  await page.eval_on_selector_all(".om-tb.is-opp", "e=>e.length") == 1)
+            h2h = await page.eval_on_selector_all(".om-h2c em", "e=>e.map(x=>x.innerText)")
+            check("비교 바 4항목 (킬·골드·드래곤·바론)", len(h2h) == 4, h2h)
+            h2v = await page.eval_on_selector_all(".om-h2v", "e=>e.map(x=>x.innerText.replace(/\\n/g,''))")
+            check("비교 바 DK : 상대", all(":" in t for t in h2v), h2v)
+            row_txt = await page.eval_on_selector_all(".om-crow", "e=>e.map(x=>x.innerText.replace(/\\n/g,' '))")
             check("챔피언·포지션", all("·" in t for t in row_txt), row_txt[0])
-            check("K/D/A", await page.eval_on_selector_all(".om-kda", "e=>e.length") == 5)
-            share = await page.eval_on_selector_all(".om-dmg b", "e=>e.map(x=>x.innerText)")
-            check("팀 내 딜 비중 %", all("%" in s for s in share), share)
-            check("딜 비중 바", await page.eval_on_selector_all(".om-dbar i", "e=>e.length") == 5)
+            check("K/D/A 10명", await page.eval_on_selector_all(".om-ckda", "e=>e.length") == 10)
+            share = await page.eval_on_selector_all(".om-csh b", "e=>e.map(x=>x.innerText)")
+            check("팀 내 딜 비중 %", len(share) == 10 and all("%" in x for x in share), share[:3])
+            check("딜 비중 바", await page.eval_on_selector_all(".om-cbar i", "e=>e.length") == 10)
             check("선수 이름 (MY PICK 포함)",
                   any("쇼메이커" in t for t in row_txt) and any("스매쉬" in t for t in row_txt), row_txt[:2])
+            opp_names = await page.eval_on_selector_all(".om-tb.is-opp .om-cid b", "e=>e.map(x=>x.innerText)")
+            check("상대팀 5인 이름", len(opp_names) == 5, opp_names)
             check("소스 표기", "LoL Esports" in await page.inner_text(".om-src-foot"),
                   await page.inner_text(".om-src-foot"))
+
+            # ---------- 5-1. 공식 POM (Leaguepedia MatchSchedule.MVP) ----------
+            pom_bar = await page.inner_text(".om-pom-bar") if await page.eval_on_selector_all(".om-pom-bar", "e=>e.length") else ""
+            check("스코어 바 아래 LCK POM 배지", "LCK POM" in pom_bar, pom_bar.replace("\\n", " "))
+            check("POM 선수 이름", "Xun" in pom_bar, pom_bar.replace("\\n", " "))
+            pom_rows = await page.eval_on_selector_all(".om-crow.is-pom", "e=>e.map(x=>x.innerText.replace(/\\n/g,' '))")
+            check("5:5 스탯에서 POM 선수 행 강조", len(pom_rows) == 1, pom_rows)
+            check("POM 행에 🏆 POM 뱃지", len(pom_rows) == 1 and "POM" in pom_rows[0], pom_rows)
+            pom_border = await page.evaluate("(()=>{const r=document.querySelector('.om-crow.is-pom');return r?getComputedStyle(r).boxShadow:''})()")
+            check("POM 행 골드 강조 (inset)", "inset" in pom_border, pom_border)
+            # 세트를 바꾸면 POM 챔피언·KDA도 그 세트 기준으로
+            pom_before = pom_bar
+            await page.click('[data-om-set="1"]')
+            await page.wait_for_timeout(500)
+            pom_after = await page.inner_text(".om-pom-bar") if await page.eval_on_selector_all(".om-pom-bar", "e=>e.length") else ""
+            check("세트를 바꾸면 POM 챔피언도 바뀐다", pom_before != pom_after, (pom_before.replace("\\n", " "), pom_after.replace("\\n", " ")))
+            await page.click('[data-om-set="3"]')
+            await page.wait_for_timeout(500)
 
             # ---------- 6. 세트를 바꾸면 밴·스탯이 바뀐다 ----------
             first_bans = await page.eval_on_selector_all(".om-ban em", "e=>e.map(x=>x.innerText)")
@@ -336,10 +364,22 @@ async def main():
               return { leftOf: ra.right <= rb.left + 2, top: Math.abs(ra.top - rb.top) < 40 };
             }""")
             check("데스크톱 2열 (왼쪽 목록 / 오른쪽 세트·스탯)", bool(cols and cols["leftOf"] and cols["top"]), cols)
-            check("데스크톱 팀 오브젝트 요약", await page.is_visible(".om-strip"),
-                  await page.eval_on_selector_all(".om-cell", "e=>e.map(x=>x.innerText.replace(/\\n/g,' '))"))
-            row_text = await page.inner_text(".om-row")
-            check("데스크톱 킬관여·CS/골드", "킬관여" in row_text and "CS" in row_text, row_text.replace("\n", " "))
+            check("데스크톱 팀 오브젝트 비교 바",
+                  await page.eval_on_selector_all(".om-h2c", "e=>e.length") == 4,
+                  await page.eval_on_selector_all(".om-h2c", "e=>e.map(x=>x.innerText.replace(/\\n/g,' '))"))
+            h2h_txt = await page.inner_text(".om-h2h")
+            check("데스크톱 비교 바 값 (K·GOLD·DRAGON·BARON)",
+                  all(t in h2h_txt for t in ("TOTAL KILL", "GOLD", "DRAGON", "BARON")), h2h_txt)
+            row_text = await page.inner_text(".om-crow")
+            check("데스크톱 CS 표시", "CS" in row_text, row_text.replace("\n", " "))
+            check("데스크톱 두 팀 2열 배치", await page.evaluate("""(() => {
+              const blocks = [...document.querySelectorAll('.om-tb')];
+              if (blocks.length < 2) return false;
+              const a = blocks[0].getBoundingClientRect(), b = blocks[1].getBoundingClientRect();
+              return a.right <= b.left + 2;
+            })()"""))
+            check("데스크톱 POM 배지", await page.is_visible(".om-pom-bar")
+                  and await page.eval_on_selector_all(".om-crow.is-pom", "e=>e.length") == 1)
             await page.screenshot(path=str(OUT / "match-official-desktop.png"))
             await ctx.close()
 
@@ -363,6 +403,29 @@ async def main():
             await page.wait_for_timeout(1200)
             check("2세트 카드로 교체 (선택 표시)",
                   await page.eval_on_selector('[data-sc-set="1"]', "e=>e.classList.contains('is-on')"))
+
+            # ---------- 12-1. 요약 카드: 공식 POM · 내 코멘트 · 다크/라이트 ----------
+            check("시트에 공식 POM 표시", await page.is_visible("#scPom"),
+                  await page.inner_text("#scPom") if await page.is_visible("#scPom") else "")
+            check("POM 선수 이름", "Xun" in await page.inner_text("#scPom"), await page.inner_text("#scPom"))
+            dark_src = await page.eval_on_selector("#scImg", "e=>e.src")
+            await page.fill("#scComment", "3세트 그 이니시 하나로 끝냈잖아 🧡")
+            await page.wait_for_timeout(1400)
+            check("코멘트 저장(기기)", "이니시" in (await page.evaluate("localStorage.getItem(Object.keys(localStorage).filter(k=>k.indexOf('dk.signal.sc.comment')===0)[0]||'')") or ""),
+                  await page.evaluate("Object.keys(localStorage).filter(k=>k.indexOf('dk.signal.sc.comment')===0)"))
+            check("코멘트 글자 수 표시", "/ 60" in await page.inner_text("#scCommentCount"), await page.inner_text("#scCommentCount"))
+            await page.click('[data-sc-theme="light"]')
+            await page.wait_for_timeout(1800)
+            check("라이트 테마 선택 표시",
+                  await page.eval_on_selector('[data-sc-theme="light"]', "e=>e.classList.contains('is-on')"))
+            light_src = await page.eval_on_selector("#scImg", "e=>e.src")
+            check("테마를 바꾸면 카드 이미지가 바뀐다", light_src != dark_src)
+            check("테마 저장", await page.evaluate("localStorage.getItem('dk.signal.sc.theme')") == "light")
+            import base64 as _b64
+            (OUT / "match-summary-light.png").write_bytes(_b64.b64decode(light_src.split(",", 1)[1]))
+            await page.click('[data-sc-theme="dark"]')
+            await page.wait_for_timeout(1600)
+            check("다크로 되돌림", await page.evaluate("localStorage.getItem('dk.signal.sc.theme')") == "dark")
             await page.screenshot(path=str(OUT / "match-summary-set2.png"))
             url = await page.eval_on_selector("#scImg", "e=>e.src")
             data_url = url

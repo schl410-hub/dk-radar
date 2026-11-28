@@ -105,7 +105,8 @@ async def main():
         chrome = pathlib.Path("/workspace/.pw-browsers/chromium-1255/chrome-linux64/chrome")
         # 컨테이너(/dev/shm 64MB)에서도 긴 페이지 full_page 캡처가 되도록
         launch = {"args": ["--force-color-profile=srgb", "--font-render-hinting=none",
-                           "--disable-dev-shm-usage", "--disable-gpu"]}
+                       "--disable-dev-shm-usage", "--disable-gpu",
+                       "--renderer-process-limit=1", "--disable-features=Translate,BackForwardCache"]}
         if chrome.exists():
             launch["executable_path"] = str(chrome)
         browser = await p.chromium.launch(**launch)
@@ -123,7 +124,15 @@ async def main():
 
         check("default theme dark", await page.get_attribute("html", "data-theme") == "dark")
         check("five tabs", await page.eval_on_selector_all(".tab", "e=>e.length") == 5)
-        check("five tiles", await page.eval_on_selector_all(".tile", "e=>e.length") == 5)
+        check("five board rows", await page.eval_on_selector_all("#statusGrid .hm-row", "e=>e.length") == 5)
+        check("board rows have bell + open",
+              await page.eval_on_selector_all("#statusGrid .hm-row",
+                  "e=>e.every(r=>r.querySelector('.hr-open[data-player]') && r.querySelector('.bell-mini[data-solo-toggle]'))"))
+        check("home schedule + highlight",
+              await page.eval_on_selector_all("#homeSched .hm-ev", "e=>e.length") >= 1
+              and await page.eval_on_selector_all("#homeHl .hm-hrow", "e=>e.length") == 2)
+        check("home has no solo stats box",
+              await page.eval_on_selector_all("#highlightCard, #panel-feed .solo-card, #cheerForm", "e=>e.length") == 0)
         check("no horizontal overflow",
               await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),
               await page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
@@ -133,15 +142,15 @@ async def main():
         # ---- 선수 전환 ----
         for key, name in [("kanavi", "카나비"), ("showmaker", "쇼메이커"), ("smash", "스매쉬"),
                           ("delight", "딜라이트"), ("doran", "도란")]:
-            await page.click(f'.tile[data-player="{key}"]')
+            await page.click(f'.hr-open[data-player="{key}"]')
             await page.wait_for_timeout(220)
             pick = await page.inner_text("#pickBanner")
-            active = await page.eval_on_selector_all(".tile.is-active", "e=>e.map(x=>x.dataset.player)")
+            active = await page.eval_on_selector_all(".hm-row.is-me .hr-open", "e=>e.map(x=>x.dataset.player)")
             check(f"select {name}", name in pick and active == [key], active)
-        await page.click('.tile[data-player="kanavi"]')
+        await page.click('.hr-open[data-player="kanavi"]')
         await page.wait_for_timeout(300)
         await page.screenshot(path=str(OUT / "signal-tile-kanavi-dark.png"))
-        await page.click('.tile[data-player="doran"]')
+        await page.click('.hr-open[data-player="doran"]')
         await page.wait_for_timeout(300)
 
         # ---- 탭 4개 ----
@@ -215,10 +224,13 @@ async def main():
         await page.click('[data-tab="feed"]')
         await page.wait_for_timeout(SETTLE)
 
-        # ---- 알림 설정: 초기 상태 ----
+        # ---- 알림 설정: 초기 상태 (선수별 솔랭 토글은 알림 시트 안) ----
         summary = await page.inner_text("#notifySummary")
-        doran_on = await page.get_attribute('[data-solo-toggle="doran"]', "aria-checked")
-        kanavi_on = await page.get_attribute('[data-solo-toggle="kanavi"]', "aria-checked")
+        await page.click("#alertSheetBtn")
+        await page.wait_for_timeout(300)
+        check("alert sheet opens", await page.is_visible("#alertSheet"))
+        doran_on = await page.get_attribute('#alertSheet [data-solo-toggle="doran"]', "aria-checked")
+        kanavi_on = await page.get_attribute('#alertSheet [data-solo-toggle="kanavi"]', "aria-checked")
         official_on = await page.get_attribute('#panel-feed [data-official-toggle]', "aria-checked")
         live_on = await page.get_attribute("[data-live-toggle]", "aria-checked")
         notice_on = await page.get_attribute("[data-notice-toggle]", "aria-checked")
@@ -226,13 +238,17 @@ async def main():
               and official_on == "true" and live_on == "true" and notice_on == "true",
               f"{summary} doran={doran_on} kanavi={kanavi_on} official={official_on} live={live_on} notice={notice_on}")
 
-        # 선수별 토글 + 저장
-        await page.click('[data-solo-toggle="kanavi"]')
+        # 선수별 토글 + 저장 (시트 안)
+        await page.click('#alertSheet [data-solo-toggle="kanavi"]')
         await page.wait_for_timeout(200)
-        check("kanavi alert on", await page.get_attribute('[data-solo-toggle="kanavi"]', "aria-checked") == "true",
+        check("kanavi alert on", await page.get_attribute('#alertSheet [data-solo-toggle="kanavi"]', "aria-checked") == "true",
               await page.evaluate("localStorage.getItem('dk.signal.solo.kanavi')"))
         check("summary counts 5", (await page.inner_text("#notifySummary")).startswith("5개"),
               await page.inner_text("#notifySummary"))
+        # 시트 닫기 (Esc)
+        await page.keyboard.press("Escape")
+        await page.wait_for_timeout(250)
+        check("alert sheet closes", not await page.is_visible("#alertSheet"))
 
         # 공식 경기 알림은 홈/공식일정 두 곳 동기화
         await page.click('#panel-feed [data-official-toggle]')
@@ -250,7 +266,9 @@ async def main():
         await page.click('[data-tab="feed"]')
         await page.wait_for_timeout(SETTLE)
 
-        # ---- 테스트 푸시 (서비스 워커 알림) ----
+        # ---- 테스트 푸시 (서비스 워커 알림) — 테스트 버튼은 알림 시트 안 ----
+        await page.click("#alertSheetBtn")
+        await page.wait_for_timeout(300)
         sw_ready = await page.evaluate("navigator.serviceWorker.ready.then(r=>!!r.active)")
         check("service worker active", sw_ready)
         await page.click("#testBtn")
@@ -264,16 +282,16 @@ async def main():
 
         # 모든 알림 끄면 테스트가 막히는지
         for key in ["doran", "kanavi", "showmaker", "smash", "delight"]:
-            if await page.get_attribute(f'[data-solo-toggle="{key}"]', "aria-checked") == "true":
-                await page.click(f'[data-solo-toggle="{key}"]')
+            if await page.get_attribute(f'#alertSheet [data-solo-toggle="{key}"]', "aria-checked") == "true":
+                await page.click(f'#alertSheet [data-solo-toggle="{key}"]')
                 await page.wait_for_timeout(120)
-        await page.click('#panel-feed [data-official-toggle]')
+        await page.click('#alertSheet [data-official-toggle]')
         await page.wait_for_timeout(200)
-        if await page.get_attribute("[data-live-toggle]", "aria-checked") == "true":
-            await page.click("[data-live-toggle]")
+        if await page.get_attribute("#alertSheet [data-live-toggle]", "aria-checked") == "true":
+            await page.click("#alertSheet [data-live-toggle]")
             await page.wait_for_timeout(150)
-        if await page.get_attribute("[data-notice-toggle]", "aria-checked") == "true":
-            await page.click("[data-notice-toggle]")
+        if await page.get_attribute("#alertSheet [data-notice-toggle]", "aria-checked") == "true":
+            await page.click("#alertSheet [data-notice-toggle]")
             await page.wait_for_timeout(150)
         check("all alerts off", (await page.inner_text("#notifySummary")) == "모두 꺼짐",
               await page.inner_text("#notifySummary"))
@@ -285,22 +303,21 @@ async def main():
         check("fallback banner shown", banner_visible)
         if banner_visible:
             await page.screenshot(path=str(OUT / "signal-push-banner.png"))
-            await page.click("#pbClose")
+            try:
+                await page.click("#pbClose", timeout=2000)
+            except Exception:
+                pass  # 배너는 몇 초 뒤 스스로 사라집니다
             await page.wait_for_timeout(300)
 
         # 다시 켜고 저장 확인
-        await page.click('[data-solo-toggle="doran"]')
-        await page.click('#panel-feed [data-official-toggle]')
-        await page.click("[data-live-toggle]")
+        await page.click('#alertSheet [data-solo-toggle="doran"]')
+        await page.click('#alertSheet [data-official-toggle]')
+        await page.click("#alertSheet [data-live-toggle]")
+        await page.click("#alertSheet [data-notice-toggle]")
         await page.wait_for_timeout(250)
-
-        # ---- 한 줄 응원 ----
-        await page.fill("#cheerInput", "오늘도 화이팅! 도란 🩵")
-        await page.click(".cheer-send")
+        await page.keyboard.press("Escape")
         await page.wait_for_timeout(250)
-        cheer_count = await page.eval_on_selector_all("#cheerList .cheer-item", "e=>e.length")
-        check("cheer added", cheer_count == 1, await page.inner_text("#cheerList"))
-        await page.evaluate("(()=>{const el=document.querySelector('.notify-card'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 88)})()")
+        await page.evaluate("(()=>{const el=document.querySelector('.hm-alertcard'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 88)})()")
         await page.wait_for_timeout(300)
         await page.screenshot(path=str(OUT / "signal-notify-dark.png"))
 
@@ -324,12 +341,15 @@ async def main():
         await page.wait_for_timeout(600)
         check("theme persists after reload", await page.get_attribute("html", "data-theme") == "mint")
         check("alerts persist after reload",
-              await page.get_attribute('[data-solo-toggle="doran"]', "aria-checked") == "true"
-              and await page.get_attribute('#panel-feed [data-official-toggle]', "aria-checked") == "true"
-              and await page.get_attribute("[data-live-toggle]", "aria-checked") == "true")
-        check("cheer persists after reload",
-              await page.eval_on_selector_all("#cheerList .cheer-item", "e=>e.length") == 1)
-        await page.evaluate("(()=>{const el=document.querySelector('.notify-card'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 88)})()")
+              await page.get_attribute('#panel-feed [data-official-toggle]', "aria-checked") == "true"
+              and await page.get_attribute("#panel-feed [data-live-toggle]", "aria-checked") == "true")
+        await page.click("#alertSheetBtn")
+        await page.wait_for_timeout(300)
+        check("solo alert persists after reload",
+              await page.get_attribute('#alertSheet [data-solo-toggle="doran"]', "aria-checked") == "true")
+        await page.keyboard.press("Escape")
+        await page.wait_for_timeout(200)
+        await page.evaluate("(()=>{const el=document.querySelector('.hm-alertcard'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 88)})()")
         await page.wait_for_timeout(300)
         await page.screenshot(path=str(OUT / "signal-notify-mint.png"))
         await page.evaluate("window.scrollTo(0, 0)")
@@ -381,8 +401,8 @@ async def main():
         check("pin invites while browsing",
               await page.get_attribute("#pickBanner .pin-btn", "aria-pressed") == "false"
               and await page.is_visible("#pickBanner .pick-hint"))
-        check("tile follows banner chip",
-              await page.eval_on_selector_all(".tile.is-active", "e=>e.map(x=>x.dataset.player)") == ["kanavi"])
+        check("board follows banner chip",
+              await page.eval_on_selector_all(".hm-row.is-me .hr-open", "e=>e.map(x=>x.dataset.player)") == ["kanavi"])
         check("banner player data switched", "서진혁" in await page.inner_text("#pickBanner"))
         await page.screenshot(path=str(OUT / "signal-mypick-browse-dark.png"))
 
@@ -400,14 +420,14 @@ async def main():
               await page.inner_text("#appToast"))
         await page.screenshot(path=str(OUT / "signal-mypick-pinned-dark.png"))
 
-        # 5인 보드 타일로 다른 선수 구경 후 그 선수를 고정
-        await page.click('.tile[data-player="showmaker"]')
+        # 5인 보드 행으로 다른 선수 구경 후 그 선수를 고정
+        await page.click('.hr-open[data-player="showmaker"]')
         await page.wait_for_timeout(280)
-        check("tile browse shows preview", "미리보기 · 쇼메이커" in await page.inner_text("#pickBanner"))
-        check("browsed tile shows pin invite", await page.is_visible("#pickBanner .pick-hint"))
+        check("board browse shows preview", "미리보기 · 쇼메이커" in await page.inner_text("#pickBanner"))
+        check("browsed row shows pin invite", await page.is_visible("#pickBanner .pick-hint"))
         await page.click("#pickBanner .pin-btn")
         await page.wait_for_timeout(350)
-        check("pin from tile browse",
+        check("pin from board browse",
               await page.evaluate("localStorage.getItem('dk.signal.mypick')") == "showmaker",
               await page.evaluate("localStorage.getItem('dk.signal.mypick')"))
 

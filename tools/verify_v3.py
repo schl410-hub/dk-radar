@@ -158,7 +158,8 @@ async def launch(p):
     chrome = pathlib.Path("/workspace/.pw-browsers/chromium-1255/chrome-linux64/chrome")
     # 컨테이너의 /dev/shm 이 64MB 라 영상 탭처럼 긴 페이지 full_page 캡처가 실패합니다.
     opts = {"args": ["--force-color-profile=srgb", "--font-render-hinting=none",
-                     "--disable-dev-shm-usage", "--disable-gpu"]}
+                       "--disable-dev-shm-usage", "--disable-gpu",
+                       "--renderer-process-limit=1", "--disable-features=Translate,BackForwardCache"]}
     if chrome.exists():
         opts["executable_path"] = str(chrome)
     return await p.chromium.launch(**opts)
@@ -193,7 +194,7 @@ async def main():
             check("default lang ko", await page.get_attribute("html", "lang") == "ko")
             check("brand = 딮기 시그널", await page.inner_text(".brand-sub") == "딮기 시그널", await page.inner_text(".brand-sub"))
             check("five tabs", await page.eval_on_selector_all(".tab", "e=>e.length") == 5)
-            check("five tiles", await page.eval_on_selector_all(".tile", "e=>e.length") == 5)
+            check("five board rows", await page.eval_on_selector_all("#statusGrid .hm-row", "e=>e.length") == 5)
             check("ko tabs", await page.eval_on_selector_all(".tab", "e=>e.map(x=>x.innerText)") ==
                   ["홈", "캘린더", "영상", "경기로그", "기록실"])
             check("no horizontal overflow (ko)",
@@ -202,7 +203,7 @@ async def main():
 
             # ---------- 선수별 방송국·전적 링크 ----------
             for key, expect in PLAYER_STREAMS.items():
-                await page.click(f'.tile[data-player="{key}"]')
+                await page.click(f'.hr-open[data-player="{key}"]')
                 await page.wait_for_timeout(260)
                 hrefs = await page.eval_on_selector_all("#pickBanner .pick-links a", "e=>e.map(x=>x.href)")
                 got = [h for h in hrefs if "op.gg" not in h and "u.gg" not in h]
@@ -282,7 +283,9 @@ async def main():
                 await page.wait_for_timeout(200)
             day_text = await page.inner_text("#calDay")
             check("selected day title", "11월 29일" in day_text, day_text[:80])
-            check("selected day notice", "쇼메이커 방송 공지" in day_text and "SOOP" in day_text, day_text[:200])
+            # v3.16: 시간 없는 SOOP 공지는 `쇼메이커 방송` 으로 짧게 (예전 `방송 공지` 표기는 사라짐)
+            check("selected day notice", "쇼메이커 방송" in day_text and "SOOP" in day_text, day_text[:200])
+            check("selected day notice has no old label", "방송 공지" not in day_text, day_text[:200])
             check("selected day vote", "하이원 e스포츠 대상 투표" in day_text and re.search(r"D-\d+", day_text) is not None, day_text[:200])
             day_links = await page.eval_on_selector_all("#calDayList a.cal-day-go", "e=>e.map(x=>x.href)")
             check("selected day vote link", any("my1pick.com" in h for h in day_links), day_links)
@@ -397,16 +400,14 @@ async def main():
             await page.wait_for_timeout(300)
 
             # ---------- 인게임 레이더 (DK_INGAME_FAKE=1) ----------
-            await page.click('.tile[data-player="doran"]')
+            await page.click('.hr-open[data-player="doran"]')
             await page.wait_for_timeout(350)
             pick_text = await page.inner_text("#pickBanner")
             check("pick in-game badge", "게임 중" in pick_text and "야스오" in pick_text, pick_text[:140])
             check("pick matchup chip", ("내전" in pick_text or "듀오" in pick_text), pick_text[-80:])
-            tiles_live = await page.eval_on_selector_all(".tile .t-live.is-live", "e=>e.map(x=>x.textContent)")
-            check("two tiles in game", len(tiles_live) == 2, tiles_live)
-            check("tile live has champion + minutes", any("야스오" in t and "분" in t for t in tiles_live), tiles_live)
-            tile_mu = await page.eval_on_selector_all(".tile .t-mu .mu", "e=>e.map(x=>x.textContent)")
-            check("tile matchup chips", len(tile_mu) >= 4, tile_mu)
+            # v3.16 보드 행은 '방송·공지' 상태만 보여 주고, 인게임 레이더는 MY PICK 카드가 맡습니다.
+            board_rows = await page.eval_on_selector_all("#statusGrid .hm-row", "e=>e.length")
+            check("board rows still 5", board_rows == 5, board_rows)
 
             await page.click("#pickBanner .pick-live")
             await page.wait_for_timeout(700)
@@ -429,10 +430,11 @@ async def main():
             check("sheet closes with Esc", await page.get_attribute("#lgModal", "hidden") is not None)
 
             # 라이브 타일은 배지가 정보용이고, 타일을 누르면 그 선수로 전환됩니다(시트는 MY PICK 에서)
-            await page.click('.tile[data-player="kanavi"]')
+            await page.click('.hr-open[data-player="kanavi"]')
             await page.wait_for_timeout(400)
-            check("tile click keeps sheet closed", await page.get_attribute("#lgModal", "hidden") is not None)
-            check("tile click switches my pick", await page.get_attribute('.tile[data-player="kanavi"]', "aria-pressed") == "true")
+            check("row click keeps sheet closed", await page.get_attribute("#lgModal", "hidden") is not None)
+            check("row click switches my pick",
+                  await page.eval_on_selector_all(".hm-row.is-me .hr-open", "e=>e.map(x=>x.dataset.player)") == ["kanavi"])
             check("kanavi pick shows live row", "게임 중" in await page.inner_text("#pickBanner"))
             await page.click("#pickBanner .pick-live")
             await page.wait_for_timeout(500)
@@ -441,12 +443,13 @@ async def main():
             await page.wait_for_timeout(300)
             check("sheet closes with button", await page.get_attribute("#lgModal", "hidden") is not None)
             # 원래 상태(도란 · 내 최애)로 되돌려 뒤 검사에 영향을 주지 않게 합니다.
-            await page.click('.tile[data-player="doran"]')
+            await page.click('.hr-open[data-player="doran"]')
             await page.wait_for_timeout(300)
             if "미리보기" in await page.inner_text("#pickBanner"):
                 await page.click('[data-pin]')
                 await page.wait_for_timeout(300)
-            check("restored my pick doran", await page.get_attribute('.tile[data-player="doran"]', "aria-pressed") == "true")
+            check("restored my pick doran",
+                  await page.eval_on_selector_all(".hm-row.is-me .hr-open", "e=>e.map(x=>x.dataset.player)") == ["doran"])
 
             # 경기로그 표에도 같은 판 매치업 배지
             await page.click('[data-tab="solo"]')
@@ -903,25 +906,27 @@ async def main():
             check("live stream title", "솔랭 빠짐없이 갑니다" in await page.inner_text("#videoStations"))
             await page.click('[data-tab="feed"]')
             await page.wait_for_timeout(500)
-            tiles = await page.eval_on_selector_all(".tile", "e=>e.filter(x=>x.querySelector('.t-onair')).map(x=>x.dataset.player)")
-            check("live tile badges", tiles == ["doran", "delight"], tiles)
+            live_rows = await page.eval_on_selector_all("#statusGrid .hm-row.is-live .hr-open", "e=>e.map(x=>x.dataset.player)")
+            check("live board rows", live_rows == ["doran", "delight"], live_rows)
+            live_txt = await page.inner_text("#statusGrid")
+            check("board live status text", "방송 중" in live_txt, live_txt[:80])
             check("live pick badge", await page.is_visible("#pickBanner .pick-onair"))
-            check("live alert toggle on", await page.get_attribute("[data-live-toggle]", "aria-checked") == "true")
+            check("live alert toggle on", await page.get_attribute("#panel-feed [data-live-toggle]", "aria-checked") == "true")
             check("live alert summary with live", "4개" in await page.inner_text("#notifySummary"),
                   await page.inner_text("#notifySummary"))
-            await page.click("[data-live-toggle]")
+            await page.click("#panel-feed [data-live-toggle]")
             await page.wait_for_timeout(250)
-            check("live alert toggle off", await page.get_attribute("[data-live-toggle]", "aria-checked") == "false")
+            check("live alert toggle off", await page.get_attribute("#panel-feed [data-live-toggle]", "aria-checked") == "false")
             check("live alert saved", await page.evaluate("localStorage.getItem('dk.signal.live')") == "0")
             check("live alert summary counts", "3개" in await page.inner_text("#notifySummary"),
                   await page.inner_text("#notifySummary"))
-            await page.click("[data-live-toggle]")
+            await page.click("#panel-feed [data-live-toggle]")
             await page.wait_for_timeout(250)
-            check("live alert toggle back on", await page.get_attribute("[data-live-toggle]", "aria-checked") == "true")
+            check("live alert toggle back on", await page.get_attribute("#panel-feed [data-live-toggle]", "aria-checked") == "true")
             await page.screenshot(path=str(OUT / "13-live-badges-ko.png"))
             await page.click('[data-tab="feed"]')
             await page.wait_for_timeout(350)
-            await page.click('.tile[data-player="doran"]')
+            await page.click('.hr-open[data-player="doran"]')
             await page.wait_for_timeout(300)
 
             # ---------- 공식일정: 생중계·VOD·하이라이트 ----------
@@ -981,16 +986,20 @@ async def main():
                   ["Home", "Calendar", "Videos", "Match log", "Records"],
                   await page.eval_on_selector_all(".panel", "e=>e.map(x=>x.getAttribute('aria-label'))"))
             check("en theme label", (await page.inner_text("#themeTxt")) in ("Dark", "Soft"), await page.inner_text("#themeTxt"))
-            check("en board title", "Squad status board" in await page.inner_text("#panel-feed"))
+            check("en board title", "5-player live & notices" in await page.inner_text("#panel-feed"))
             pick = await page.inner_text("#pickBanner")
-            check("en pick banner", "MY PICK" in pick and "Doran" in pick and "Last 5" in pick and "승률" not in pick, pick[:80])
+            check("en pick banner", "MY PICK" in pick and "Doran" in pick and "Last 5" not in pick, pick[:80])
+            check("en pick dday line", "birthday" in (await page.inner_text(".hm-dday")) or "debut" in (await page.inner_text(".hm-dday")),
+                  await page.inner_text(".hm-dday"))
             grid_text = await page.inner_text("#statusGrid")
-            check("en tile names", all(n in grid_text for n in ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"]))
-            hl = await page.inner_text("#highlightCard")
-            check("en highlight card", "Last 5 win rate" in hl and "KDA" in hl and "games" in hl, hl[:60])
-            check("en champion names", "Renekton" in hl and "레넥톤" not in hl, hl[:120])
-            notify = await page.inner_text(".notify-card")
-            check("en notify card", "Alerts" in notify and "Send a test alert" in notify and "Solo queue" not in notify, notify[:60])
+            check("en board names", all(n in grid_text for n in ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"]))
+            hl = await page.inner_text("#homeHl")
+            check("en home highlights", "Trending highlights" in await page.inner_text("#panel-feed") and len(hl) > 10, hl[:60])
+            check("en no korean solo stats on home",
+                  "Last 5" not in await page.inner_text("#panel-feed"))
+            notify = await page.inner_text(".hm-alertcard")
+            check("en notify card", "Alerts" in notify and "This device only" in notify, notify[:60])
+            check("en schedule block", "Upcoming schedule & votes" in await page.inner_text("#panel-feed"))
             check("en notify summary", "on" in await page.inner_text("#notifySummary") or "off" in await page.inner_text("#notifySummary"))
             await page.click('[data-tab="video"]')
             await page.wait_for_timeout(600)
@@ -1019,10 +1028,11 @@ async def main():
             await page.screenshot(path=str(OUT / "09-video-en-dark.png"))
             await page.click('[data-tab="feed"]')
             await page.wait_for_timeout(400)
-            check("en cheer", "One-line cheer" in await page.inner_text(".cheer-card"))
-            check("en roster", "Dplus KIA’s five for 2027" in await page.inner_text(".roster-card"))
+            check("en home alert card", "Alerts" in await page.inner_text(".hm-alertcard"))
+            check("en schedule + highlights", "Upcoming schedule & votes" in await page.inner_text("#panel-feed")
+                  and "Trending highlights" in await page.inner_text("#panel-feed"))
             check("no korean leftovers in home chrome",
-                  "5인 상태 보드" not in await page.inner_text("#panel-feed"))
+                  "5인 라이브 & 공지" not in await page.inner_text("#panel-feed"))
             await page.evaluate("window.scrollTo(0, 0)")
             await page.wait_for_timeout(300)
             await page.screenshot(path=str(OUT / "01-home-en-dark.png"))
@@ -1064,9 +1074,9 @@ async def main():
             check("ja tabs", await page.eval_on_selector_all(".tab", "e=>e.map(x=>x.innerText)") ==
                   ["ホーム", "カレンダー", "動画", "試合ログ", "記録室"])
             ja = await page.inner_text("#panel-feed")
-            check("ja board", "5人のステータスボード" in ja)
-            check("ja video jump", "ライブ・ハイライト" in ja)
-            check("ja champion", "レネクトン" in await page.inner_text("#highlightCard"))
+            check("ja board", "5人の配信＆告知" in ja)
+            check("ja highlight title", "いま注目のハイライト" in ja)
+            check("ja schedule block", "今後の予定＆投票" in ja)
             await page.click('[data-tab="video"]')
             await page.wait_for_timeout(600)
             ja_video = await page.inner_text("#panel-video")
@@ -1085,7 +1095,7 @@ async def main():
             await page.screenshot(path=str(OUT / "10-video-ja-dark.png"))
             await page.click('[data-tab="feed"]')
             await page.wait_for_timeout(300)
-            check("ja cheer", "ひとこと応援" in ja)
+            check("ja alert card", "通知設定" in await page.inner_text(".hm-alertcard"))
             check("no horizontal overflow (ja)",
                   await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),
                   await page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
@@ -1112,25 +1122,23 @@ async def main():
             await page.wait_for_timeout(500)
             check("back to dark", await page.get_attribute("html", "data-theme") == "dark")
 
-            # ---------- 알림·응원 회귀 (JA) ----------
-            await page.click('[data-solo-toggle="kanavi"]')
+            # ---------- 알림 회귀 (JA) — 선수별 솔랭 토글은 알림 시트 안 ----------
+            await page.click("#alertSheetBtn")
+            await page.wait_for_timeout(350)
+            check("ja alert sheet opens", await page.is_visible("#alertSheet"))
+            check("ja alert sheet title", "通知設定" in await page.inner_text("#alertSheet"))
+            await page.click('#alertSheet [data-solo-toggle="kanavi"]')
             await page.wait_for_timeout(250)
             check("ja alert summary", "件オン" in await page.inner_text("#notifySummary"), await page.inner_text("#notifySummary"))
             check("alert saved", await page.evaluate("localStorage.getItem('dk.signal.solo.kanavi')") == "1")
-            await page.fill("#cheerInput", "ドラン ファイティン！")
-            await page.click(".cheer-send")
-            await page.wait_for_timeout(300)
-            check("ja cheer added", await page.eval_on_selector_all("#cheerList .cheer-item", "e=>e.length") == 1)
+            await page.keyboard.press("Escape")
+            await page.wait_for_timeout(250)
 
             # ---------- KO 복귀 ----------
             await pick_lang(page, "ko")
             await page.wait_for_timeout(1200)
             check("back to ko", await page.get_attribute("html", "lang") == "ko")
-            check("ko restored", "5인 상태 보드" in await page.inner_text("#panel-feed"))
-            # 스크린샷용 정리: 테스트로 남긴 응원 삭제 · 맨 위로
-            if await page.eval_on_selector_all("#cheerList .cx", "e=>e.length"):
-                await page.click("#cheerList .cx")
-                await page.wait_for_timeout(250)
+            check("ko restored", "5인 라이브 & 공지" in await page.inner_text("#panel-feed"))
             await page.evaluate("window.scrollTo(0, 0)")
             await page.wait_for_timeout(400)
             await page.screenshot(path=str(OUT / "00-home-ko-dark.png"))
@@ -1149,15 +1157,14 @@ async def main():
                   await page.eval_on_selector_all(".panel", "e=>e.map(x=>x.getAttribute('aria-label'))") ==
                   ["首页", "日历", "视频", "对局记录", "记录室"])
             zh_home = await page.inner_text("#panel-feed")
-            check("zh board", "五人状态板" in zh_home)
+            check("zh board", "5人直播与公告" in zh_home)
             check("zh pick banner", "今天的 多兰" in zh_home and "我的最爱" in zh_home, zh_home[:120])
             zh_grid = await page.inner_text("#statusGrid")
             check("zh player names", all(n in zh_grid for n in ["多兰", "卡纳维", "秀梅克", "斯马什", "迪莱特"]),
                   zh_grid[:60])
-            check("zh champion names", "荒漠屠夫" in await page.inner_text("#highlightCard"),
-                  await page.inner_text("#highlightCard"))
-            check("zh notify", "通知设置" in await page.inner_text(".notify-card"))
-            check("zh cheer", "一句应援" in await page.inner_text(".cheer-card"))
+            check("zh highlights title", "热门精彩片段" in zh_home)
+            check("zh notify", "通知设置" in await page.inner_text(".hm-alertcard"))
+            check("zh alert sheet button", "测试通知" in await page.inner_text(".hm-alertcard"))
             check("no horizontal overflow (zh)",
                   await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),
                   await page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
@@ -1208,12 +1215,11 @@ async def main():
                   await page.eval_on_selector_all(".panel", "e=>e.map(x=>x.getAttribute('aria-label'))") ==
                   ["Trang chủ", "Lịch", "Video", "Nhật ký đấu", "Thành tích"])
             vi_home = await page.inner_text("#panel-feed")
-            check("vi board", "Bảng trạng thái 5 người" in vi_home)
+            check("vi board", "5 người phát sóng & thông báo" in vi_home)
             check("vi pick banner", "MY PICK · Doran hôm nay" in vi_home, vi_home[:120])
-            vi_hl = await page.inner_text("#highlightCard")
-            check("vi champion names", "Renekton" in vi_hl, vi_hl[:120])
-            check("vi notify", "Cài đặt thông báo" in await page.inner_text(".notify-card"))
-            check("vi cheer", "Một dòng cổ vũ" in await page.inner_text(".cheer-card"))
+            vi_hl = await page.inner_text("#homeHl")
+            check("vi highlights", len(vi_hl) > 10, vi_hl[:60])
+            check("vi notify", "Cài đặt thông báo" in await page.inner_text(".hm-alertcard"))
             check("vi install button", "Cài app" in await page.inner_text("#installBtn"))
             check("no horizontal overflow (vi)",
                   await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),

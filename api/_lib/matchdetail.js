@@ -260,6 +260,41 @@ async function leaguepediaGames(startIso) {
   return [];
 }
 
+/* ---------- 공식 POM (경기 MVP) ----------
+ * LoL Esports 응답에는 MVP 가 없지만 Leaguepedia `MatchSchedule.MVP` 에 공식 POM 이 있습니다.
+ * 예) "ShowMaker", "Xun", "Lucid (Choi Yong-hyeok)" → 괄호 안 영문명은 떼고 이름만 씁니다. */
+function pomName(raw) {
+  return String(raw || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+}
+
+async function leaguepediaPom(startIso) {
+  const start = Date.parse(startIso);
+  if (!Number.isFinite(start)) return '';
+  const url = LP + '?' + new URLSearchParams({
+    action: 'cargoquery',
+    format: 'json',
+    tables: 'MatchSchedule=MS',
+    fields: 'MS.Team1,MS.Team2,MS.MVP,MS.DateTime_UTC',
+    where: '(MS.Team1="Dplus Kia" OR MS.Team2="Dplus Kia")' +
+      ' AND MS.DateTime_UTC >= "' + lpTime(start - 3 * 3600 * 1000) + '"' +
+      ' AND MS.DateTime_UTC <= "' + lpTime(start + 8 * 3600 * 1000) + '"',
+    order_by: 'MS.DateTime_UTC',
+    limit: '5'
+  }).toString();
+  const data = await fetchJson(url, {
+    timeout: 7000,
+    label: 'leaguepedia mvp',
+    headers: { 'User-Agent': UA, Accept: 'application/json', 'Accept-Encoding': 'identity' }
+  });
+  if (data && data.error) throw new Error('leaguepedia mvp ' + (data.error.code || 'error'));
+  const rows = ((data && data.cargoquery) || []).map(function (r) { return (r && r.title) || r || {}; });
+  for (let i = 0; i < rows.length; i++) {
+    const name = pomName(rows[i].MVP);
+    if (name) return name;
+  }
+  return '';
+}
+
 function bansOf(str) {
   return String(str || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 5);
 }
@@ -288,6 +323,30 @@ function lpForSet(rows, setNumber, dkName, oppName) {
   };
 }
 
+/* 한 팀 5인의 챔피언·K/D/A·CS·골드·딜 비중 (DK · 상대팀 같은 계산) */
+function statPlayers(meta, statsById, dById) {
+  return meta.map(function (p) {
+    const s = statsById[p.participantId] || {};
+    const d = dById[p.participantId] || {};
+    const k = Number(s.kills) || 0, dd = Number(s.deaths) || 0, a = Number(s.assists) || 0;
+    const share = Number.isFinite(Number(d.championDamageShare)) ? Number(d.championDamageShare) * 100 : null;
+    const kp = Number.isFinite(Number(d.killParticipation)) ? Number(d.killParticipation) * 100 : null;
+    const key = PLAYER_KEYS[norm(p.player)] || '';
+    return {
+      key: key,
+      player: p.player,
+      role: p.role,
+      champion: p.champion,
+      k: k, d: dd, a: a,
+      kda: dd ? Math.round(((k + a) / dd) * 10) / 10 : (k + a),
+      kp: kp == null ? null : Math.round(kp),
+      cs: Number(s.creepScore) || 0,
+      gold: Number(s.totalGold) || 0,
+      damageShare: share == null ? null : Math.round(share * 10) / 10
+    };
+  });
+}
+
 /* ---------- 세트 하나 ---------- */
 
 async function buildSet(game, ctx) {
@@ -302,6 +361,7 @@ async function buildSet(game, ctx) {
     bans: null,
     bansSource: '',
     players: [],
+    oppPlayers: [],
     team: null
   };
   const sides = Array.isArray(game.teams) ? game.teams : [];
@@ -344,27 +404,12 @@ async function buildSet(game, ctx) {
       (t && t.participants ? t.participants : []).forEach(function (p) { statsById[p.participantId] = p; });
     });
 
+    /* DK 5인 + 상대팀 5인 — 한 세트에 10명을 같은 방식으로 계산합니다. */
     const dkMeta = playerList(ff.metadata, out.dkSide, ctx.dkTeam);
-    out.players = dkMeta.map(function (p) {
-      const s = statsById[p.participantId] || {};
-      const d = dById[p.participantId] || {};
-      const k = Number(s.kills) || 0, dd = Number(s.deaths) || 0, a = Number(s.assists) || 0;
-      const share = Number.isFinite(Number(d.championDamageShare)) ? Number(d.championDamageShare) * 100 : null;
-      const kp = Number.isFinite(Number(d.killParticipation)) ? Number(d.killParticipation) * 100 : null;
-      const key = PLAYER_KEYS[norm(p.player)] || '';
-      return {
-        key: key,
-        player: p.player,
-        role: p.role,
-        champion: p.champion,
-        k: k, d: dd, a: a,
-        kda: dd ? Math.round(((k + a) / dd) * 10) / 10 : (k + a),
-        kp: kp == null ? null : Math.round(kp),
-        cs: Number(s.creepScore) || 0,
-        gold: Number(s.totalGold) || 0,
-        damageShare: share == null ? null : Math.round(share * 10) / 10
-      };
-    });
+    out.players = statPlayers(dkMeta, statsById, dById);
+    const oppMeta = (out.oppSide === 'blue' || out.oppSide === 'red')
+      ? playerList(ff.metadata, out.oppSide, ctx.oppTeam) : [];
+    out.oppPlayers = statPlayers(oppMeta, statsById, dById);
 
     const dkTotals = teamTotals(last[out.dkSide === 'blue' ? 'blueTeam' : 'redTeam']);
     const oppTotals = teamTotals(last[out.oppSide === 'blue' ? 'blueTeam' : 'redTeam']);
@@ -433,12 +478,46 @@ async function getMatchDetail(matchId, options) {
     dkTeamId: dkTeam.id,
     dkTeam: dkTeam,
     dkName: dkTeam.name || 'Dplus Kia',
+    oppTeam: oppTeam,
     oppName: (oppTeam && oppTeam.name) || '',
     lpRows: lpRows
   };
   const sets = [];
   for (let i = 0; i < completed.length; i++) {
     sets.push(await buildSet(completed[i], ctx));
+  }
+
+  /* 공식 POM: 완료된 경기에서만 한 번 조회합니다 (실패해도 카드에는 POM 영역이 빠질 뿐입니다). */
+  let pom = null;
+  if (completed.length && startIso) {
+    let pomRaw = '';
+    try { pomRaw = await leaguepediaPom(startIso); } catch (e) { pomRaw = ''; }
+    if (pomRaw) {
+      const np = norm(pomRaw);
+      const findPom = function (list) {
+        for (let i = 0; i < (list || []).length; i++) {
+          const pl = list[i];
+          const n = norm(pl.player);
+          if (n === np || (np.length > 2 && (n.indexOf(np) === 0 || np.indexOf(n) === 0))) return pl;
+        }
+        return null;
+      };
+      let hit = null, team = '';
+      for (let i = 0; i < sets.length && !hit; i++) {
+        hit = findPom(sets[i].players);
+        if (hit) team = 'DK';
+      }
+      for (let i = 0; i < sets.length && !hit; i++) {
+        hit = findPom(sets[i].oppPlayers);
+        if (hit) team = 'opp';
+      }
+      pom = {
+        name: pomRaw,
+        team: team,
+        key: (hit && hit.key) || '',
+        player: (hit && hit.player) || pomRaw
+      };
+    }
   }
 
   const dkWins = dkTeam.result && typeof dkTeam.result.gameWins === 'number' ? dkTeam.result.gameWins : null;
@@ -463,6 +542,7 @@ async function getMatchDetail(matchId, options) {
     win: (dkWins != null && oppWins != null && dkWins !== oppWins) ? dkWins > oppWins
       : (dkTeam.result && dkTeam.result.outcome === 'win' ? true : (dkTeam.result && dkTeam.result.outcome === 'loss' ? false : null)),
     sets: sets,
+    pom: pom,
     vod: completed.length ? vodFor(completed, langKey) : null,
     bans: sets.some(function (s) { return s.bans; }) ? 'leaguepedia' : ''
   };

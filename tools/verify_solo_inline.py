@@ -76,7 +76,8 @@ def start_server():
 async def launch(p):
     chrome = pathlib.Path("/workspace/.pw-browsers/chromium-1255/chrome-linux64/chrome")
     args = ["--force-color-profile=srgb", "--font-render-hinting=none",
-            "--disable-dev-shm-usage", "--disable-gpu"]
+                       "--disable-dev-shm-usage", "--disable-gpu",
+                       "--renderer-process-limit=1", "--disable-features=Translate,BackForwardCache"]
     kwargs = {"args": args}
     if chrome.exists():
         kwargs["executable_path"] = str(chrome)
@@ -313,18 +314,18 @@ async def main():
             check("더 보기 끝: 안내 문구", await page.is_visible("#soloMoreEnd"),
                   await page.inner_text("#soloMoreEnd"))
 
-            # 홈 → 경기로그 이동
+            # 홈에서는 솔로랭크 전적 표를 뺐습니다 (v3.16) — MY PICK 의 D-DAY 한 줄이 캘린더로 이어집니다.
             await page.click('[data-tab="feed"]')
             await page.wait_for_timeout(400)
-            go = await page.eval_on_selector_all("#soloTable tr.is-go", "e=>e.length")
-            check("홈 전적 행이 눌러지는 행", go >= 1, go)
-            target_id = await page.eval_on_selector("#soloTable tr.is-go", "e=>e.getAttribute('data-si-open')")
-            await page.click("#soloTable tr.is-go")
-            await page.wait_for_timeout(1200)
-            check("홈 행 → 경기로그 탭으로 이동", await page.is_visible("#panel-solo"))
-            opened_ids = await page.eval_on_selector_all(
-                "#soloList .si-item.is-open .si-head", "e=>e.map(x=>x.getAttribute('data-si-toggle'))")
-            check("홈에서 누른 그 판이 펼쳐짐", target_id in opened_ids, f"{target_id} / {opened_ids}")
+            check("홈에는 솔로랭크 전적 표가 없음",
+                  await page.eval_on_selector_all("#soloTable, #panel-feed .solo-card", "e=>e.length") == 0)
+            check("홈 MY PICK D-DAY 한 줄", await page.is_visible(".hm-dday"),
+                  await page.inner_text(".hm-dday"))
+            await page.click(".hm-dday")
+            await page.wait_for_timeout(700)
+            check("D-DAY 한 줄 → 캘린더 탭", await page.is_visible("#panel-official"))
+            await page.click('[data-tab="solo"]')
+            await page.wait_for_timeout(600)
 
             # ================= 2. 데스크톱 2단 =================
             desk = await browser.new_context(viewport={"width": 1440, "height": 900}, locale="ko-KR", color_scheme="dark")
@@ -391,7 +392,9 @@ async def main():
                         bars_ko = await pg.eval_on_selector_all(
                             "#calGrid .cal-bar", "e=>e.map(x=>(x.innerText||'').replace(/\\s+/g,' ').trim())")
                         check("ko 달력 배지: 시간 있는 공지 → '쇼메이커 19시 방송'", any("쇼메이커 19시 방송" in b for b in bars_ko), bars_ko)
-                        check("ko 달력 배지: 시간 없는 공지 → '도란 방송 공지'", any("도란 방송 공지" in b for b in bars_ko), bars_ko)
+                        # v3.16: 시간 없는 공지는 '도란 방송' (예전 '방송 공지' 표기는 없음)
+                        check("ko 달력 배지: 시간 없는 공지 → '도란 방송'", any("도란 방송" in b for b in bars_ko), bars_ko)
+                        check("ko 달력 배지에 '방송 공지' 없음", not any("방송 공지" in b for b in bars_ko), bars_ko)
                     if width == 390:
                         withbar = await pg.evaluate("""() => {
                           const b = document.querySelector('#calGrid .cal-bar');

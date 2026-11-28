@@ -73,7 +73,8 @@ def check(name, ok, detail=""):
 async def launch(p):
     chrome = pathlib.Path("/workspace/.pw-browsers/chromium-1255/chrome-linux64/chrome")
     opts = {"args": ["--force-color-profile=srgb", "--font-render-hinting=none",
-                     "--disable-dev-shm-usage", "--disable-gpu"]}
+                       "--disable-dev-shm-usage", "--disable-gpu",
+                       "--renderer-process-limit=1", "--disable-features=Translate,BackForwardCache"]}
     if chrome.exists():
         opts["executable_path"] = str(chrome)
     return await p.chromium.launch(**opts)

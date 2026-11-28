@@ -282,18 +282,23 @@ async def test_desktop(browser):
     check("PC install button label", "PC" in (await page.text_content("#installBtn")),
           (await page.text_content("#installBtn") or "").strip())
 
-    # ---------- 홈 2단 ----------
+    # ---------- 홈 3단 (좌 MY PICK·알림 / 중 5인 보드 / 우 일정·하이라이트) ----------
     geo = await page.evaluate("""() => {
-      const g = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {x:b.x,y:b.y,w:b.width,h:b.height}; };
-      const tiles = [...document.querySelectorAll('#statusGrid .tile')].map(t => { const b = t.getBoundingClientRect(); return {x:Math.round(b.x), y:Math.round(b.y), w:Math.round(b.width)}; });
-      return { pick: g('#pickBanner'), board: g('#statusGrid'), tiles, solo: g('.desk-home .solo-card'), main: g('main') };
+      const g = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.width),h:Math.round(b.height)}; };
+      const rows = [...document.querySelectorAll('#statusGrid .hm-row')].map(t => { const b = t.getBoundingClientRect(); return {x:Math.round(b.x), y:Math.round(b.y), w:Math.round(b.width)}; });
+      return { pick: g('#pickBanner'), board: g('.hm-block-board'), rows, alert: g('.hm-alertcard'), sched: g('.hm-block-sched'), hl: g('.hm-hl'), main: g('main') };
     }""")
-    check("home two columns", geo["pick"] and geo["board"] and geo["pick"]["x"] < geo["board"]["x"],
+    check("home left column (MY PICK above alert)", geo["pick"] and geo["alert"] and geo["pick"]["x"] < geo["board"]["x"]
+          and geo["pick"]["y"] < geo["alert"]["y"],
           (geo["pick"]["x"], geo["board"]["x"]) if geo["pick"] else None)
-    check("board has 3 columns (favourite spans 2)",
-          len({t["x"] for t in geo["tiles"]}) == 3 and max(t["w"] for t in geo["tiles"]) > 1.6 * min(t["w"] for t in geo["tiles"]),
-          geo["tiles"])
-    check("solo table in right column", geo["solo"] and geo["solo"]["x"] > geo["board"]["x"] - 5)
+    check("5-player board is the middle column", geo["board"] and geo["board"]["x"] > geo["pick"]["x"]
+          and geo["board"]["x"] < geo["sched"]["x"], (geo["pick"]["x"], geo["board"]["x"], geo["sched"]["x"]))
+    check("board rows stack in one column",
+          len(geo["rows"]) == 5 and max(t["x"] for t in geo["rows"]) - min(t["x"] for t in geo["rows"]) <= 8,
+          geo["rows"][:2])
+    check("schedule + highlight on the right", geo["sched"] and geo["hl"]
+          and geo["sched"]["x"] > geo["board"]["x"] and geo["hl"]["y"] > geo["sched"]["y"],
+          (geo["sched"]["x"], geo["hl"]["y"]))
     await page.screenshot(path=str(OUT / "desktop-home.png"))
 
     # 요약 카드 (데스크톱)

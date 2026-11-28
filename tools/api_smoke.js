@@ -434,6 +434,18 @@ async function main() {
         (s0.players || []).every(function (p) { return p.champion && p.role && typeof p.k === 'number' && typeof p.d === 'number' && typeof p.a === 'number' && typeof p.damageShare === 'number'; }),
         JSON.stringify((s0.players || [])[0] || {}));
       check('match live damage share in %', (s0.players || []).every(function (p) { return p.damageShare >= 0 && p.damageShare <= 100; }), (s0.players || []).map(function (p) { return p.damageShare; }).join(','));
+      /* v3.16: 상대팀 5인(10명 한눈에) + 공식 POM */
+      check('match live 5 opp players', (s0.oppPlayers || []).length === 5, (s0.oppPlayers || []).length);
+      check('match opp player fields',
+        (s0.oppPlayers || []).every(function (p) { return p.player && p.champion && typeof p.k === 'number' && typeof p.damageShare === 'number'; }),
+        JSON.stringify((s0.oppPlayers || [])[0] || {}));
+      check('match opp roles cover 5 positions',
+        ['TOP', 'JGL', 'MID', 'BOT', 'SUP'].every(function (r) { return (s0.oppPlayers || []).some(function (p) { return p.role === r; }); }),
+        (s0.oppPlayers || []).map(function (p) { return p.role; }).join(','));
+      const pom = md.json.pom;
+      check('match pom shape', pom === null || (typeof pom.name === 'string' && (pom.team === 'DK' || pom.team === 'opp')),
+        JSON.stringify(pom));
+      if (pom) console.log('     · 공식 POM: ' + pom.name + ' (' + pom.team + ')');
       check('match live team objectives', !!(s0.team && s0.team.dk && typeof s0.team.dk.kills === 'number'), s0.team && JSON.stringify(s0.team.dk));
       check('match live startIso +09:00', /\+09:00$/.test(md.json.startIso || ''), md.json.startIso);
       const withBans = sets.filter(function (s) { return s.bans && s.bans.dk && s.bans.dk.length === 5; });

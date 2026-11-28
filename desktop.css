@@ -66,67 +66,67 @@
   #panel-official, #panel-solo, #panel-records { max-width: 960px; margin: 0 auto; }
 
   /* =====================================================================
-     홈 — 좌: MY PICK / 설치 / 하이라이트 / 영상 / 응원 · 우: 5인 보드 / 최근 솔랭
+     홈 — 좌: MY PICK / 알림 · 중: 5인 라이브&공지 보드 · 우: 일정&투표 / 하이라이트
      ===================================================================== */
   .feed-meta { padding: 2px 2px 0; font-size: 11px; gap: 7px; }
 
-  .desk-home {
+  .hm {
     display: grid;
-    grid-template-columns: minmax(0, 372px) minmax(0, 1fr);
-    gap: 18px;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr) minmax(0, 330px);
+    grid-template-areas: "left board right";
     align-items: start;
-    margin-top: 12px;
+    gap: 14px;
+    padding: 12px 0 26px;
   }
-  .col { display: flex; flex-direction: column; min-width: 0; }
-  .col-right { padding-top: 0; }
+  .hm-left, .hm-right { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .hm-left { grid-area: left; }
+  .hm-right { grid-area: right; }
+  .hm-block-board { grid-area: board; }
 
-  /* --- 왼쪽: MY PICK --- */
-  .desk-home .pick { margin: 0; padding: 16px 16px 14px; border-radius: 22px; }
-  .desk-home .pick-tools { gap: 6px; }
+  .hm > .pick { padding: 16px 16px 15px; border-radius: 24px; }
+  .hm-block { padding: 14px 14px 12px; border-radius: 22px; }
+  .hm-hl { padding: 15px 16px 16px; border-radius: 22px; }
 
-  /* --- 왼쪽: 설치 · 하이라이트 · 영상 바로가기 · 응원 --- */
-  .desk-home .install-card { margin: 10px 0 0; }
-  .desk-home .hl-card { margin: 10px 0 0; }
-  .desk-home .video-jump { width: 100%; margin: 10px 0 0; }
-  .desk-home .cheer-card { margin: 10px 0 0; }
+  .hm-sec { padding: 2px 4px 9px; }
+  .hm-sec b { font-size: 13.5px; }
+  .hm-sec .hs-sub { font-size: 9.5px; }
+  .hm-sec .sum-btn { height: 30px; padding: 0 13px; font-size: 10px; gap: 6px; }
+  .hm-sec .sum-btn svg { width: 13px; height: 13px; }
 
-  /* --- 오른쪽: 5인 상태 보드 --- */
-  .desk-home .sec { padding: 0 2px 9px; align-items: center; gap: 10px; }
-  .desk-home .sec b { font-size: 14px; }
-  .desk-home .sec .sec-sub { font-size: 10px; }
-  .desk-home .sum-btn { height: 30px; padding: 0 13px; font-size: 10px; }
-  .desk-home .sum-btn svg { width: 13px; height: 13px; }
+  /* MY PICK */
+  .hm .pick-name { font-size: 19px; }
+  .hm .pav { width: 58px; height: 58px; font-size: 21px; }
+  .pick-stline { font-size: 10px; }
 
-  /* 5인 상태 보드: 최애 타일이 2칸을 차지하는 3열 보드 */
-  .desk-home .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 9px;
-    padding: 0;
-  }
-  .desk-home .tile { padding: 13px 14px 12px; border-radius: 16px; }
-  .desk-home .tile.is-active { grid-column: span 2; }
-  .desk-home .tile.is-active .t-name { font-size: 18px; margin-top: 8px; }
-  .desk-home .tile.is-active .t-tier { font-size: 12px; margin-top: 6px; }
-  .desk-home .tile.is-active .bars { height: 20px; }
-  .desk-home .t-name { font-size: 15.5px; }
-  .desk-home .t-tier { font-size: 10.5px; }
-  .desk-home .t-pos { font-size: 9.5px; }
-  .desk-home .t-st { font-size: 9.5px; }
-  .desk-home .bars { height: 17px; margin-top: 9px; gap: 3px; }
-  .desk-home .board-note { padding: 8px 2px 0; font-size: 9.5px; }
+  /* 5인 보드 */
+  .hm-row { padding: 3px 6px; gap: 8px; }
+  .hm-row.is-me { padding: 5px 10px; }
+  .hr-open { gap: 11px; padding: 6px; }
+  .hr-av { width: 34px; height: 34px; font-size: 13px; }
+  .hr-nm { font-size: 12.5px; }
+  .hr-nm em { font-size: 9px; }
+  .hr-st { font-size: 9.5px; margin-top: 3px; }
+  .hm-row .bell-mini { width: 29px; height: 29px; }
 
-  /* --- 오른쪽: 최근 솔로랭크 전적 --- */
-  .desk-home .solo-card { margin: 12px 0 0; }
+  /* 일정·투표 */
+  .hm-sched { gap: 9px; }
+  .hm-ev { padding: 12px 13px 12px; border-radius: 17px; }
+  .hm-ev-k { font-size: 9px; }
+  .hm-ev-t { font-size: 12.5px; }
+  .hm-ev-s { font-size: 9px; }
+  .hm-more { font-size: 9.5px; padding: 10px 12px; }
+  .hm-more2 { font-size: 9px; padding: 9px 11px; }
 
-  /* --- 아래: 알림 · 로스터 2단 --- */
-  .desk-below {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-    align-items: start;
-    margin-top: 18px;
-  }
-  .desk-below > .card { margin: 0; }
+  /* 알림 */
+  .hm-arow { padding: 7px 4px; font-size: 10.5px; }
+  .hm-alertcard .toggle.sm { transform: scale(1.02); }
+
+  /* 하이라이트 */
+  .hm-hrow { gap: 12px; }
+  .hm-hthumb { width: 128px; height: 74px; border-radius: 13px; }
+  .hm-hb b { font-size: 12px; -webkit-line-clamp: 2; }
+  .hm-hb > span { font-size: 8.5px; }
+  .hm-htags i { font-size: 8px; }
 
   /* =====================================================================
      영상 — 상단 LIVE NOW + 생중계·공식 채널 / 공식 재생목록 6열 / 아카이브 4열
