@@ -270,16 +270,19 @@ async def main():
             anniv_bars = await page.eval_on_selector_all(
                 "#calGrid .cal-bar.cat-anniv", "e=>e.map(x=>x.textContent.replace(/\\s+/g,' ').trim())")
             check("debut badge shows player name",
-                  any(t.startswith("쇼메이커") and "데뷔 9주년" in t for t in anniv_bars), anniv_bars)
+                  any(("쇼메이커" in t) and ("🎉" in t) for t in anniv_bars), anniv_bars)
             check("birthday badge shows player name",
                   any(t.startswith("🎂") and "카나비" in t for t in anniv_bars), anniv_bars)
             check("calendar no CHZZK in broadcast", "CHZZK" not in await page.inner_text("#officialCalView"))
 
             await page.click('[data-cal-day="2026-11-29"]')
-            await page.wait_for_timeout(400)
+            await page.wait_for_timeout(500)
+            if await page.is_visible("#calSheet"):
+                await page.click("#calSheetClose")
+                await page.wait_for_timeout(200)
             day_text = await page.inner_text("#calDay")
             check("selected day title", "11월 29일" in day_text, day_text[:80])
-            check("selected day notice", "쇼메이커 11월 29일 방송공지" in day_text and "SOOP" in day_text, day_text[:200])
+            check("selected day notice", "쇼메이커 방송 공지" in day_text and "SOOP" in day_text, day_text[:200])
             check("selected day vote", "하이원 e스포츠 대상 투표" in day_text and re.search(r"D-\d+", day_text) is not None, day_text[:200])
             day_links = await page.eval_on_selector_all("#calDayList a.cal-day-go", "e=>e.map(x=>x.href)")
             check("selected day vote link", any("my1pick.com" in h for h in day_links), day_links)
@@ -448,7 +451,7 @@ async def main():
             # 경기로그 표에도 같은 판 매치업 배지
             await page.click('[data-tab="solo"]')
             await page.wait_for_timeout(500)
-            log_mu = await page.eval_on_selector_all("#soloTable2 .mu-row .mu", "e=>e.map(x=>x.textContent)")
+            log_mu = await page.eval_on_selector_all("#soloList .mu", "e=>e.map(x=>x.textContent)")
             check("matchlog matchup chips", len(log_mu) > 0, log_mu[:3])
             await page.screenshot(path=str(OUT / "32-matchlog-mu-ko.png"))
             await page.click('[data-tab="feed"]')
@@ -575,7 +578,10 @@ async def main():
             # 선수 필터
             for key, ids in PLAYER_VIDEOS.items():
                 await page.click(f'#videoFilters [data-video-filter="{key}"]')
-                await page.wait_for_timeout(220)
+                await page.wait_for_timeout(480)  # 썸네일(외부 이미지)이 다 뜬 뒤에 확인
+                # lazy 썸네일은 화면에 들어와야 받으므로 끝까지 스크롤한 뒤 확인합니다.
+                await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+                await page.wait_for_timeout(450)
                 got = await page.eval_on_selector_all("#videoList .vc-item", "e=>e.map(x=>x.dataset.play)")
                 check(f"{key} filter", set(got) == set(ids), got)
                 check(f"{key} filter keeps one group", await page.eval_on_selector_all(".hl-group", "e=>e.length") == 1)
@@ -1026,7 +1032,7 @@ async def main():
             await page.click('[data-tab="solo"]')
             await page.wait_for_timeout(700)
             solo = await page.inner_text("#panel-solo")
-            check("en match log", "Time (KST)" in solo and "Champion" in solo and "Wins" in solo and "패배" not in solo, solo[:80])
+            check("en match log", "Recent solo queue" in solo and "Wins" in solo and "패배" not in solo, solo[:80])
             check("en panel meta", "last" in await page.inner_text("#soloPanelMeta"))
             await page.screenshot(path=str(OUT / "05-matchlog-en-dark.png"))
             await page.click('[data-tab="official"]')

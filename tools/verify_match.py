@@ -303,10 +303,14 @@ async def main():
             cell = page.locator(f'#calGrid [data-cal-day="{day}"]').first
             check("캘린더에 그 날짜 칸", await cell.count() > 0)
             await cell.click()
-            await page.wait_for_timeout(400)
-            day_btn = page.locator("#calDayList [data-om-open]").first
-            check("캘린더 날짜 모달에 '밴픽 보기'", await day_btn.count() > 0 and await day_btn.is_visible(),
-                  await page.eval_on_selector_all("#calDayList [data-om-open]", "e=>e.length"))
+            await page.wait_for_timeout(500)
+            # 날짜 칸을 누르면 그 자리에서 상세 팝업(바텀시트)이 먼저 열립니다.
+            check("날짜 칸 → 상세 팝업", await page.is_visible("#calSheet"))
+            day_btn = page.locator("#calSheetList [data-om-open]").first
+            if not await day_btn.count():
+                day_btn = page.locator("#calDayList [data-om-open]").first
+            check("캘린더 날짜 상세에 '밴픽 보기'", await day_btn.count() > 0 and await day_btn.is_visible(),
+                  await page.eval_on_selector_all("#calSheetList [data-om-open], #calDayList [data-om-open]", "e=>e.length"))
             if await day_btn.count() and await day_btn.is_visible():
                 await page.screenshot(path=str(OUT / "match-calendar-link.png"))
                 await day_btn.click()

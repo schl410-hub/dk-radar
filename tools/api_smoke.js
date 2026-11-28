@@ -115,13 +115,70 @@ function mockMatch(id, puuid, opts) {
     });
   });
   parts.push({ puuid: 'someone-else', championName: '이렐리아', teamPosition: 'BOTTOM', kills: 1, deaths: 5, assists: 2, win: !(o.win === undefined ? true : o.win), teamId: 200 });
+  parts.forEach(function (p, i) { p.participantId = i + 1; });
   return {
-    metadata: { matchId: id },
+    metadata: { matchId: id, participants: parts.map(function (p) { return p.puuid; }) },
     info: {
       gameCreation: end - 1800000,
+      gameStartTimestamp: end - 1800000,
       gameEndTimestamp: end,
       gameDuration: o.duration || 1452,
+      gameVersion: '16.23.1.5123',
       queueId: 420,
+      teams: [
+        { teamId: 100, win: true, bans: [{ championId: 150 }, { championId: 254 }, { championId: 61 }, { championId: 89 }, { championId: 497 }],
+          objectives: { baron: { kills: 1 }, dragon: { kills: 3 }, tower: { kills: 8 } } },
+        { teamId: 200, win: false, bans: [{ championId: 64 }, { championId: 103 }, { championId: 268 }, { championId: 498 }, { championId: 526 }],
+          objectives: { baron: { kills: 0 }, dragon: { kills: 1 }, tower: { kills: 2 } } }
+      ],
+      participants: parts
+    }
+  };
+}
+
+/* 10명 상세용 한 판 — 블루/레드 5:5 · 밴 · 아이템 · 룬 · 딜량이 모두 들어 있는 픽스처 */
+function mockFullMatch(id) {
+  const roles = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
+  const blue = [
+    ['puuid:어리고싶다', '어리고싶다', 'KR1', 'Aurora', 893, 1],
+    ['puuid:vinaka', 'vinaka', 'KR1', 'LeeSin', 64, 2],
+    ['puuid:mid', '미드장인', 'KR2', 'Ahri', 103, 3],
+    ['puuid:adc', '원딜왕', 'KR1', 'Xayah', 498, 4],
+    ['puuid:sup', '서폿', 'KR3', 'Rakan', 497, 5]
+  ];
+  const red = [
+    ['puuid:zeus', 'Athene', 'lll', 'Gnar', 150, 6],
+    ['puuid:jgl', '정글러', 'KR1', 'Vi', 254, 7],
+    ['puuid:faker', 'Hide on bush', 'KR1', 'Azir', 268, 8],
+    ['puuid:bot', '봇듀오', 'KR2', 'Ashe', 22, 9],
+    ['puuid:sup2', '서포터2', 'KR1', 'Rell', 526, 10]
+  ];
+  const mk = function (row, teamId, i, win) {
+    return {
+      participantId: row[5], puuid: row[0], riotIdGameName: row[1], riotIdTagline: row[2],
+      championName: row[3], championId: row[4], teamId: teamId, teamPosition: roles[i],
+      kills: 6 - i, deaths: i, assists: 7 + i, win: win, champLevel: 15,
+      totalMinionsKilled: 180 + i * 4, neutralMinionsKilled: i === 1 ? 92 : 8,
+      totalDamageDealtToChampions: 28000 - i * 3000, goldEarned: 14000 - i * 900,
+      item0: 3110, item1: 3157, item2: 6655, item3: 4645, item4: 1056, item5: 3020, item6: 3340,
+      summoner1Id: 4, summoner2Id: i === 0 ? 12 : 14,
+      perks: { styles: [{ description: 'primaryStyle', style: 8000, selections: [{ perk: 8010 }] }] }
+    };
+  };
+  const parts = blue.map(function (r, i) { return mk(r, 100, i, true); })
+    .concat(red.map(function (r, i) { return mk(r, 200, i, false); }));
+  const end = Date.now() - 30 * 60000;
+  return {
+    metadata: { matchId: id, participants: parts.map(function (p) { return p.puuid; }) },
+    info: {
+      gameCreation: end - 1481000, gameStartTimestamp: end - 1481000, gameEndTimestamp: end,
+      gameDuration: 1481, gameVersion: '16.23.1.5123', queueId: 420,
+      teams: [
+        { teamId: 100, win: true, bans: [{ championId: 150 }, { championId: 254 }, { championId: 61 }, { championId: 89 }, { championId: 497 }],
+          objectives: { baron: { kills: 1 }, dragon: { kills: 3 }, tower: { kills: 8 } } },
+        { teamId: 200, win: false, bans: [{ championId: 64 }, { championId: 103 }, { championId: 268 }, { championId: 498 }, { championId: 526 }],
+          objectives: { baron: { kills: 0 }, dragon: { kills: 1 }, tower: { kills: 2 } } }
+      ],
       participants: parts
     }
   };
@@ -162,10 +219,13 @@ function startMockRiot() {
       }
       if ((m = /^\/lol\/match\/v5\/matches\/by-puuid\/([^/]+)\/ids$/.exec(url.pathname))) {
         const puuid = decodeURIComponent(m[1]);
-        return send(200, idsFor(puuid).map(function (r) { return r.id; }));
+        const start = Number(url.searchParams.get('start') || 0);
+        const count = Number(url.searchParams.get('count') || 5);
+        return send(200, idsFor(puuid).slice(start, start + count).map(function (r) { return r.id; }));
       }
       if ((m = /^\/lol\/match\/v5\/matches\/([^/]+)$/.exec(url.pathname))) {
         const id = decodeURIComponent(m[1]);
+        if (id === 'KR_DETAIL') return send(200, mockFullMatch(id));
         let found = null;
         Object.keys(riotState.matchIds).forEach(function (k) {
           (riotState.matchIds[k] || []).forEach(function (r) { if (r.id === id) found = r; });
@@ -421,6 +481,50 @@ async function main() {
   const sm = liveSolo.json && liveSolo.json.players.filter(function (p) { return p.key === 'showmaker'; })[0];
   check('solo riot → empty player ok', !!sm && sm.status === 'ok' && sm.matches.length === 0 && sm.tier === '마스터', sm && (sm.status + ' ' + sm.tier));
   check('solo riot → no secret leak', assertNoSecrets(liveSolo.json));
+
+  /* --- 4-0. 솔로랭크 한 판 10명 상세 (/api/solo?detail=) --- */
+  const det = await call(solo, { url: '/api/solo?detail=KR_DETAIL' });
+  const dj = det.json || {};
+  check('solo detail ok', dj.ok === true && dj.matchId === 'KR_DETAIL', dj.ok + ' ' + dj.matchId);
+  check('solo detail 5:5', !!dj.blue && !!dj.red && dj.blue.players.length === 5 && dj.red.players.length === 5,
+    dj.blue && dj.blue.players.length + ':' + (dj.red && dj.red.players.length));
+  check('solo detail bans 5:5', dj.blue && dj.blue.bans.length === 5 && dj.red.bans.length === 5,
+    dj.blue && dj.blue.bans.join(','));
+  check('solo detail patch/duration', dj.patch === '16.23.1' && dj.duration === 1481, dj.patch + ' ' + dj.duration);
+  const dkRow = dj.blue && dj.blue.players.filter(function (p) { return p.dkKey; })[0];
+  check('solo detail DK 배지', !!dkRow && dkRow.dkKey === 'doran' && dj.dkKeys.indexOf('doran') > -1,
+    dkRow && dkRow.dkKey);
+  const proRow = dj.red && dj.red.players.filter(function (p) { return p.pro; })[0];
+  check('solo detail 프로 배지', !!proRow && proRow.pro.nameKo === '제우스' && proRow.pro.team === 'HLE',
+    proRow && JSON.stringify(proRow.pro));
+  const me = dj.blue && dj.blue.players[0];
+  check('solo detail 아이템·장신구', !!me && me.items.length === 6 && me.trinket === 3340,
+    me && me.items.length + '+' + me.trinket);
+  check('solo detail 딜량·CS·KDA', !!me && me.dmg === 28000 && me.cs === 188 && me.kda === 13,
+    me && (me.dmg + ' ' + me.cs + ' ' + me.kda));
+  check('solo detail 룬·스펠', !!me && me.rune === 8010 && me.spellKeys[0] === 'Flash',
+    me && (me.rune + ' ' + me.spellKeys.join('/')));
+  check('solo detail 팀 합계', dj.blue.kills === 20 && dj.blue.dragons === 3 && dj.blue.barons === 1 && dj.blue.towers === 8,
+    dj.blue.kills + ' ' + dj.blue.dragons + ' ' + dj.blue.barons + ' ' + dj.blue.towers);
+  check('solo detail 시작 시각 KST', /^\d{2}\.\d{2}\.$/.test(dj.d || '') && /^\d{2}:\d{2}$/.test(dj.t || ''), (dj.d || '') + ' ' + (dj.t || ''));
+  const detBad = await call(solo, { url: '/api/solo?detail=bad id!' });
+  check('solo detail 잘못된 id → 400', detBad.status === 400, detBad.status);
+
+  /* --- 4-0b. 더 보기 (+5판) (/api/solo?player=&start=&count=) --- */
+  const keepDoran = riotState.matchIds['puuid:어리고싶다'];
+  riotState.matchIds['puuid:어리고싶다'] = Array.from({ length: 8 }, function (_, i) {
+    return { id: 'KR_M' + i, puuid: 'puuid:어리고싶다', champ: '카밀이', kills: 3, deaths: 2, assists: 5, win: i % 2 === 0 };
+  });
+  const more = await call(solo, { url: '/api/solo?player=doran&start=1&count=5' });
+  check('solo more 5판', more.json && more.json.ok && more.json.matches.length === 5 && more.json.start === 1,
+    more.json && (more.json.matches.length + ' @' + more.json.start));
+  check('solo more hasMore', more.json && more.json.hasMore === true, more.json && more.json.hasMore);
+  const moreEnd = await call(solo, { url: '/api/solo?player=doran&start=6&count=5' });
+  check('solo more 끝 판정', moreEnd.json && moreEnd.json.matches.length === 2 && moreEnd.json.hasMore === false,
+    moreEnd.json && (moreEnd.json.matches.length + ' ' + moreEnd.json.hasMore));
+  const moreBad = await call(solo, { url: '/api/solo?player=nobody&start=0&count=5' });
+  check('solo more 없는 선수 → 400', moreBad.status === 400, moreBad.status);
+  riotState.matchIds['puuid:어리고싶다'] = keepDoran;
 
   /* --- 4-1. 인게임 레이더(Spectator-V5) · 내전/프로 매치업 --- */
   const filler = ['a', 'b', 'c', 'd', 'e', 'f'];

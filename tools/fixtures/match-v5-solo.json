@@ -1,0 +1,788 @@
+{
+ "metadata": {
+  "dataVersion": "2",
+  "matchId": "KR_8474999999",
+  "participants": [
+   "puuid-doran-fixture-0001",
+   "puuid-kanavi-fixture-0002",
+   "puuid-x3",
+   "puuid-x4",
+   "puuid-x5",
+   "puuid-zeus-fixture-0006",
+   "puuid-x7",
+   "puuid-faker-fixture-0008",
+   "puuid-x9",
+   "puuid-x10"
+  ]
+ },
+ "info": {
+  "gameCreation": 1795890240000,
+  "gameDuration": 1481,
+  "gameEndTimestamp": 1795891721000,
+  "gameId": 8474999999,
+  "gameMode": "CLASSIC",
+  "gameType": "MATCHED_GAME",
+  "gameVersion": "16.23.1.5123",
+  "mapId": 11,
+  "platformId": "KR",
+  "queueId": 420,
+  "teams": [
+   {
+    "teamId": 100,
+    "win": true,
+    "bans": [
+     {
+      "championId": 150,
+      "pickTurn": 1
+     },
+     {
+      "championId": 254,
+      "pickTurn": 3
+     },
+     {
+      "championId": 61,
+      "pickTurn": 5
+     },
+     {
+      "championId": 497,
+      "pickTurn": 7
+     },
+     {
+      "championId": 89,
+      "pickTurn": 9
+     }
+    ],
+    "objectives": {
+     "baron": {
+      "first": true,
+      "kills": 1
+     },
+     "champion": {
+      "first": true,
+      "kills": 28
+     },
+     "dragon": {
+      "first": true,
+      "kills": 3
+     },
+     "inhibitor": {
+      "first": true,
+      "kills": 2
+     },
+     "riftHerald": {
+      "first": true,
+      "kills": 1
+     },
+     "tower": {
+      "first": true,
+      "kills": 8
+     }
+    }
+   },
+   {
+    "teamId": 200,
+    "win": false,
+    "bans": [
+     {
+      "championId": 64,
+      "pickTurn": 2
+     },
+     {
+      "championId": 103,
+      "pickTurn": 4
+     },
+     {
+      "championId": 268,
+      "pickTurn": 6
+     },
+     {
+      "championId": 498,
+      "pickTurn": 8
+     },
+     {
+      "championId": 526,
+      "pickTurn": 10
+     }
+    ],
+    "objectives": {
+     "baron": {
+      "first": false,
+      "kills": 0
+     },
+     "champion": {
+      "first": false,
+      "kills": 9
+     },
+     "dragon": {
+      "first": false,
+      "kills": 1
+     },
+     "inhibitor": {
+      "first": false,
+      "kills": 0
+     },
+     "riftHerald": {
+      "first": false,
+      "kills": 0
+     },
+     "tower": {
+      "first": false,
+      "kills": 2
+     }
+    }
+   }
+  ],
+  "participants": [
+   {
+    "assists": 7,
+    "champLevel": 15,
+    "deaths": 2,
+    "doubleKills": 0,
+    "goldEarned": 14200,
+    "kills": 6,
+    "item0": 3110,
+    "item1": 3157,
+    "item2": 6655,
+    "item3": 4645,
+    "item4": 1056,
+    "item5": 3020,
+    "item6": 3340,
+    "neutralMinionsKilled": 12,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 28400,
+    "totalMinionsKilled": 198,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 1,
+    "puuid": "puuid-doran-fixture-0001",
+    "riotIdGameName": "어리고싶다",
+    "riotIdTagline": "KR1",
+    "championId": 893,
+    "championName": "Aurora",
+    "teamId": 100,
+    "teamPosition": "TOP",
+    "summoner1Id": 4,
+    "summoner2Id": 12,
+    "win": true
+   },
+   {
+    "assists": 11,
+    "champLevel": 15,
+    "deaths": 3,
+    "doubleKills": 0,
+    "goldEarned": 12800,
+    "kills": 4,
+    "item0": 6692,
+    "item1": 3111,
+    "item2": 3053,
+    "item3": 3075,
+    "item4": 1028,
+    "item5": 0,
+    "item6": 3364,
+    "neutralMinionsKilled": 96,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 19100,
+    "totalMinionsKilled": 132,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 2,
+    "puuid": "puuid-kanavi-fixture-0002",
+    "riotIdGameName": "Kanavi",
+    "riotIdTagline": "KR1",
+    "championId": 64,
+    "championName": "LeeSin",
+    "teamId": 100,
+    "teamPosition": "JUNGLE",
+    "summoner1Id": 4,
+    "summoner2Id": 11,
+    "win": true
+   },
+   {
+    "assists": 9,
+    "champLevel": 15,
+    "deaths": 1,
+    "doubleKills": 0,
+    "goldEarned": 15100,
+    "kills": 8,
+    "item0": 6655,
+    "item1": 3020,
+    "item2": 4645,
+    "item3": 3116,
+    "item4": 1058,
+    "item5": 0,
+    "item6": 3340,
+    "neutralMinionsKilled": 8,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 31200,
+    "totalMinionsKilled": 221,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 3,
+    "puuid": "puuid-x3",
+    "riotIdGameName": "미드장인",
+    "riotIdTagline": "KR2",
+    "championId": 103,
+    "championName": "Ahri",
+    "teamId": 100,
+    "teamPosition": "MIDDLE",
+    "summoner1Id": 4,
+    "summoner2Id": 14,
+    "win": true
+   },
+   {
+    "assists": 6,
+    "champLevel": 15,
+    "deaths": 0,
+    "doubleKills": 0,
+    "goldEarned": 16800,
+    "kills": 9,
+    "item0": 6672,
+    "item1": 3006,
+    "item2": 3031,
+    "item3": 3072,
+    "item4": 1018,
+    "item5": 0,
+    "item6": 3340,
+    "neutralMinionsKilled": 6,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 34100,
+    "totalMinionsKilled": 264,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 4,
+    "puuid": "puuid-x4",
+    "riotIdGameName": "원딜왕",
+    "riotIdTagline": "KR1",
+    "championId": 498,
+    "championName": "Xayah",
+    "teamId": 100,
+    "teamPosition": "BOTTOM",
+    "summoner1Id": 4,
+    "summoner2Id": 7,
+    "win": true
+   },
+   {
+    "assists": 18,
+    "champLevel": 15,
+    "deaths": 4,
+    "doubleKills": 0,
+    "goldEarned": 9400,
+    "kills": 1,
+    "item0": 3869,
+    "item1": 3190,
+    "item2": 3107,
+    "item3": 3050,
+    "item4": 1029,
+    "item5": 0,
+    "item6": 3364,
+    "neutralMinionsKilled": 2,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 7200,
+    "totalMinionsKilled": 24,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 5,
+    "puuid": "puuid-x5",
+    "riotIdGameName": "서폿",
+    "riotIdTagline": "KR3",
+    "championId": 497,
+    "championName": "Rakan",
+    "teamId": 100,
+    "teamPosition": "UTILITY",
+    "summoner1Id": 4,
+    "summoner2Id": 3,
+    "win": true
+   },
+   {
+    "assists": 4,
+    "champLevel": 15,
+    "deaths": 5,
+    "doubleKills": 0,
+    "goldEarned": 11200,
+    "kills": 2,
+    "item0": 3047,
+    "item1": 6333,
+    "item2": 3053,
+    "item3": 0,
+    "item4": 0,
+    "item5": 0,
+    "item6": 3340,
+    "neutralMinionsKilled": 10,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 15800,
+    "totalMinionsKilled": 189,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 6,
+    "puuid": "puuid-zeus-fixture-0006",
+    "riotIdGameName": "Athene",
+    "riotIdTagline": "lll",
+    "championId": 150,
+    "championName": "Gnar",
+    "teamId": 200,
+    "teamPosition": "TOP",
+    "summoner1Id": 4,
+    "summoner2Id": 12,
+    "win": false
+   },
+   {
+    "assists": 5,
+    "champLevel": 15,
+    "deaths": 6,
+    "doubleKills": 0,
+    "goldEarned": 9800,
+    "kills": 3,
+    "item0": 6631,
+    "item1": 3047,
+    "item2": 3053,
+    "item3": 0,
+    "item4": 0,
+    "item5": 0,
+    "item6": 3340,
+    "neutralMinionsKilled": 72,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 13400,
+    "totalMinionsKilled": 118,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 7,
+    "puuid": "puuid-x7",
+    "riotIdGameName": "정글러",
+    "riotIdTagline": "KR1",
+    "championId": 254,
+    "championName": "Vi",
+    "teamId": 200,
+    "teamPosition": "JUNGLE",
+    "summoner1Id": 4,
+    "summoner2Id": 11,
+    "win": false
+   },
+   {
+    "assists": 6,
+    "champLevel": 15,
+    "deaths": 4,
+    "doubleKills": 0,
+    "goldEarned": 12400,
+    "kills": 3,
+    "item0": 6655,
+    "item1": 3020,
+    "item2": 4645,
+    "item3": 0,
+    "item4": 0,
+    "item5": 0,
+    "item6": 3340,
+    "neutralMinionsKilled": 8,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 24900,
+    "totalMinionsKilled": 236,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 8,
+    "puuid": "puuid-faker-fixture-0008",
+    "riotIdGameName": "Hide on bush",
+    "riotIdTagline": "KR1",
+    "championId": 268,
+    "championName": "Azir",
+    "teamId": 200,
+    "teamPosition": "MIDDLE",
+    "summoner1Id": 4,
+    "summoner2Id": 12,
+    "win": false
+   },
+   {
+    "assists": 3,
+    "champLevel": 15,
+    "deaths": 7,
+    "doubleKills": 0,
+    "goldEarned": 10100,
+    "kills": 1,
+    "item0": 6672,
+    "item1": 3006,
+    "item2": 3031,
+    "item3": 0,
+    "item4": 0,
+    "item5": 0,
+    "item6": 3340,
+    "neutralMinionsKilled": 4,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 11800,
+    "totalMinionsKilled": 241,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 9,
+    "puuid": "puuid-x9",
+    "riotIdGameName": "봇듀오",
+    "riotIdTagline": "KR2",
+    "championId": 22,
+    "championName": "Ashe",
+    "teamId": 200,
+    "teamPosition": "BOTTOM",
+    "summoner1Id": 4,
+    "summoner2Id": 7,
+    "win": false
+   },
+   {
+    "assists": 8,
+    "champLevel": 15,
+    "deaths": 8,
+    "doubleKills": 0,
+    "goldEarned": 8200,
+    "kills": 0,
+    "item0": 3869,
+    "item1": 3190,
+    "item2": 3107,
+    "item3": 0,
+    "item4": 0,
+    "item5": 0,
+    "item6": 3364,
+    "neutralMinionsKilled": 1,
+    "pentaKills": 0,
+    "quadraKills": 0,
+    "tripleKills": 0,
+    "totalDamageDealtToChampions": 5400,
+    "totalMinionsKilled": 21,
+    "perks": {
+     "statPerks": {
+      "defense": 5002,
+      "flex": 5008,
+      "offense": 5005
+     },
+     "styles": [
+      {
+       "description": "primaryStyle",
+       "style": 8000,
+       "selections": [
+        {
+         "perk": 8010,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      },
+      {
+       "description": "subStyle",
+       "style": 8300,
+       "selections": [
+        {
+         "perk": 8347,
+         "var1": 0,
+         "var2": 0,
+         "var3": 0
+        }
+       ]
+      }
+     ]
+    },
+    "participantId": 10,
+    "puuid": "puuid-x10",
+    "riotIdGameName": "서포터2",
+    "riotIdTagline": "KR1",
+    "championId": 526,
+    "championName": "Rell",
+    "teamId": 200,
+    "teamPosition": "UTILITY",
+    "summoner1Id": 4,
+    "summoner2Id": 14,
+    "win": false
+   }
+  ]
+ }
+}

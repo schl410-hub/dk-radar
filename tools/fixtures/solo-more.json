@@ -1,0 +1,69 @@
+{
+ "matches": [
+  {
+   "matchId": "KR_8474900010",
+   "d": "11.27.",
+   "t": "01:12",
+   "ts": 1795883040000,
+   "champ": "Irelia",
+   "role": "탑",
+   "roleKey": "TOP",
+   "win": true,
+   "kda": "3/2/5",
+   "dur": "30:00",
+   "perfect": false
+  },
+  {
+   "matchId": "KR_8474900011",
+   "d": "11.27.",
+   "t": "02:12",
+   "ts": 1795875840000,
+   "champ": "Gwen",
+   "role": "탑",
+   "roleKey": "TOP",
+   "win": false,
+   "kda": "4/3/6",
+   "dur": "29:01",
+   "perfect": false
+  },
+  {
+   "matchId": "KR_8474900012",
+   "d": "11.27.",
+   "t": "03:12",
+   "ts": 1795868640000,
+   "champ": "Renekton",
+   "role": "탑",
+   "roleKey": "TOP",
+   "win": true,
+   "kda": "5/4/7",
+   "dur": "28:02",
+   "perfect": false
+  },
+  {
+   "matchId": "KR_8474900013",
+   "d": "11.27.",
+   "t": "04:12",
+   "ts": 1795861440000,
+   "champ": "Jax",
+   "role": "탑",
+   "roleKey": "TOP",
+   "win": false,
+   "kda": "6/5/8",
+   "dur": "27:03",
+   "perfect": false
+  },
+  {
+   "matchId": "KR_8474900014",
+   "d": "11.27.",
+   "t": "05:12",
+   "ts": 1795854240000,
+   "champ": "Kennen",
+   "role": "탑",
+   "roleKey": "TOP",
+   "win": true,
+   "kda": "7/6/9",
+   "dur": "26:04",
+   "perfect": false
+  }
+ ]
+}

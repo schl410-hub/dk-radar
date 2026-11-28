@@ -59,9 +59,10 @@ async function spectator(puuid) {
   }
 }
 
-async function matchIds(puuid, count) {
+async function matchIds(puuid, count, start) {
   const data = await riotGet(ASIA,
-    '/lol/match/v5/matches/by-puuid/' + enc(puuid) + '/ids?queue=' + RANKED_SOLO_QUEUE + '&start=0&count=' + (count || 5));
+    '/lol/match/v5/matches/by-puuid/' + enc(puuid) + '/ids?queue=' + RANKED_SOLO_QUEUE +
+    '&start=' + Math.max(0, Number(start) || 0) + '&count=' + (count || 5));
   return Array.isArray(data) ? data : [];
 }
 
@@ -151,11 +152,13 @@ function mapMatch(match, puuid) {
   return rowFromSummary(summarizeMatch(match), puuid);
 }
 
-/* 끝난 경기 상세를 한 번만 받아 공용 캐시에 두는 도우미 */
-function summaryCache(store) {
+/* 끝난 경기 상세를 한 번만 받아 공용 캐시에 두는 도우미
+ *  ttl 을 주면 그만큼 길게 둡니다(솔로랭크 '더 보기'는 끝난 판이라 30일). */
+function summaryCache(store, ttl) {
+  const life = Number(ttl) || MATCH_TTL;
   return {
     get: function (id) { return store.getJSON('dk:riot:mv5:' + id); },
-    set: function (id, summary) { return store.setJSON('dk:riot:mv5:' + id, summary, MATCH_TTL); }
+    set: function (id, summary) { return store.setJSON('dk:riot:mv5:' + id, summary, life); }
   };
 }
 

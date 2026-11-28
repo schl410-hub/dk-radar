@@ -66,6 +66,34 @@ if (process.env.DK_MATCH_FIXTURE === '1') {
   };
 }
 
+/* DK_SOLO_FIXTURE=1: Riot 키 없이도 솔로랭크 화면을 같은 모습으로 검증합니다.
+ *  - /api/solo            → tools/fixtures/solo-live.json (실제 응답을 떠 둔 것)
+ *  - /api/solo?detail=    → tools/fixtures/match-v5-solo.json 을 서버 코드로 정리한 10명 상세
+ *  - /api/solo?player=    → tools/fixtures/solo-more.json (더 보기 +5판 · start=10 이면 끝) */
+if (process.env.DK_SOLO_FIXTURE === '1') {
+  const solodetail = require('../api/_lib/solodetail');
+  const { proForRiotId } = require('../api/_lib/pros');
+  const soloLive = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'solo-live.json'), 'utf8'));
+  const rawMatch = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'match-v5-solo.json'), 'utf8'));
+  const moreRows = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'solo-more.json'), 'utf8')).matches;
+  const dkMap = { 'puuid-doran-fixture-0001': 'doran', 'puuid-kanavi-fixture-0002': 'kanavi' };
+  const detail = solodetail.decorate(solodetail.normalize(rawMatch), dkMap, proForRiotId);
+  detail.d = '11.27.'; detail.t = '03:24';
+  HANDLERS['/api/solo'] = function (req, res) {
+    const u = new URL(req.url || '/api/solo', 'http://127.0.0.1');
+    let body;
+    if (u.searchParams.get('detail')) body = Object.assign({ ok: true, source: 'riot', servedFrom: 'fixture' }, detail);
+    else if (u.searchParams.get('player')) {
+      const start = Number(u.searchParams.get('start') || 0);
+      body = start >= 10
+        ? { ok: true, source: 'riot', player: u.searchParams.get('player'), start: start, count: 5, matches: [], hasMore: false }
+        : { ok: true, source: 'riot', player: u.searchParams.get('player'), start: start, count: 5, matches: moreRows, hasMore: true };
+    } else body = soloLive;
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
+}
+
 /* DK_LIVE_FAKE=1: 실제 방송이 없을 때도 라이브 배지 UI 를 검증할 수 있게 가짜 상태를 돌려줍니다. */
 if (process.env.DK_LIVE_FAKE === '1' || process.env.DK_LIVE_FAKE === 'off') {
   HANDLERS['/api/live'] = function (req, res) {

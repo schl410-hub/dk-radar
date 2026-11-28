@@ -530,7 +530,7 @@
 
       <div id="soloPane">
         <div class="pills pills-flat" id="pillsSolo" role="tablist" aria-label="선수 선택"></div>
-        <section class="card solo-card">
+        <section class="card solo-card" id="soloInlineCard">
           <div class="card-head">
             <div>
               <div class="eyebrow">RANKED SOLO / DUO</div>
@@ -547,7 +547,19 @@
             <button class="chip" type="button" data-filter="win" data-i18n="solo.filter.win">승리</button>
             <button class="chip" type="button" data-filter="lose" data-i18n="solo.filter.lose">패배</button>
           </div>
-          <div class="table-wrap" id="soloTable2"></div>
+          <div class="solo-inline" id="soloInline">
+            <div class="solo-list-col">
+              <div class="solo-list" id="soloList" aria-live="polite"></div>
+              <button class="si-more" id="soloMoreBtn" type="button" data-si-more="1" aria-busy="false">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="si-more-t" data-i18n="solo.moreBtn">더 보기</span>
+                <span class="si-more-n" data-i18n="solo.moreN">+5판</span>
+              </button>
+              <p class="si-more-end" id="soloMoreEnd" hidden></p>
+              <p class="si-more-err" id="soloMoreErr" hidden></p>
+            </div>
+            <div class="solo-detail" id="soloDetail" role="region" data-i18n-attr="aria-label:solo.siDetailAria" aria-label="선택한 판 10명 상세"></div>
+          </div>
           <a class="table-more" id="soloMore2" href="#" target="_blank" rel="noopener">OP.GG에서 전체 전적 보기 ↗</a>
         </section>
         <footer class="foot"><p id="soloFooter">솔로랭크 기록은 각 선수 계정의 공개 전적을 기준으로 표시합니다.</p></footer>
@@ -590,6 +602,19 @@
       <button class="lg-close" id="lgClose" type="button" data-i18n-attr="aria-label:ingame.close" aria-label="닫기">✕</button>
     </div>
     <div class="lg-body" id="lgBody"></div>
+  </div>
+</div>
+
+<!-- 캘린더 날짜 상세: 날짜 칸·일정 배지를 누르면 아래로 내려가지 않고 그 자리에서 열립니다 -->
+<div class="lg-modal cal-sheet-modal" id="calSheet" hidden>
+  <div class="lg-veil" id="calSheetVeil"></div>
+  <div class="lg-sheet cal-sheet" role="dialog" aria-modal="true" aria-labelledby="calSheetTitle">
+    <div class="lg-head">
+      <b class="lg-title" id="calSheetTitle"></b>
+      <button class="lg-close" id="calSheetClose" type="button" data-i18n-attr="aria-label:ingame.close" aria-label="닫기">✕</button>
+    </div>
+    <p class="cal-sheet-sub" id="calSheetSub"></p>
+    <ul class="cal-day-list cal-sheet-list" id="calSheetList"></ul>
   </div>
 </div>
 

@@ -1097,9 +1097,13 @@
         if (out[i].player !== item.player) continue;
         var prev = out[i];
         if (Number(item.titleNo) === Number(prev.titleNo) && prev.title) {
-          /* 같은 공지면 번역해 둔 제목(data.js)을 그대로 살립니다. */
+          /* 같은 공지면 번역해 둔 제목(data.js)을 그대로 살립니다.
+           * 다만 방송 시간은 원문 제목에만 있으므로 titleName 은 새 값으로 채웁니다. */
           prev.posted = item.posted || prev.posted;
           prev.url = item.url || prev.url;
+          if (item.titleName) prev.titleName = item.titleName;
+          /* 제목에서 읽은 방송 날짜가 있으면 그 날짜로 (오래된 스냅샷 날짜에 묶이지 않게) */
+          if (item.date) prev.date = item.date;
           return;
         }
         if (Number(item.titleNo || 0) >= Number(prev.titleNo || 0)) out[i] = item;
@@ -1121,6 +1125,76 @@
         title: null, titleName: name, url: n.url });
     });
     return out;
+  }
+
+  /* ---------- SOOP 방송 공지 짧은 표기 ----------
+   * 공지 제목에 방송 시간이 있으면 `쇼메이커 19시 방송`, 없으면 `쇼메이커 방송 공지`.
+   * 19시 · 저녁 7시 · 오후 8시 · 20:00 · 19시 30분 같은 표기를 읽습니다. */
+  function noticeTime(text) {
+    var s = String(text || '');
+    if (!s) return null;
+    var m;
+    m = /(오전|오후|아침|점심|저녁|밤|새벽)\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/.exec(s);
+    if (m) {
+      var h1 = Number(m[2]); var mi1 = Number(m[3] || 0);
+      if (h1 > 12) return null;
+      if ((m[1] === '오후' || m[1] === '저녁' || m[1] === '밤') && h1 < 12) h1 += 12;
+      if ((m[1] === '오전' || m[1] === '새벽') && h1 === 12) h1 = 0;
+      if (h1 > 23 || mi1 > 59) return null;
+      return { h: h1, m: mi1 };
+    }
+    m = /(?:^|[^\d])(\d{1,2})\s*[:：]\s*(\d{2})(?:[^\d]|$)/.exec(s);
+    if (m) {
+      var h2 = Number(m[1]); var mi2 = Number(m[2]);
+      if (h2 <= 23 && mi2 <= 59) return { h: h2, m: mi2 };
+    }
+    m = /(?:^|[^\d])(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/.exec(s);
+    if (m) {
+      var h3 = Number(m[1]); var mi3 = Number(m[2] || 0);
+      if (h3 <= 23 && mi3 <= 59) return { h: h3, m: mi3 };
+    }
+    return null;
+  }
+
+  function noticeTimeText(t) {
+    var l = lang();
+    var mm = t.m || 0;
+    if (l === 'ko') return t.h + '시' + (mm ? ' ' + mm + '분' : '');
+    if (l === 'ja') return t.h + '時' + (mm ? mm + '分' : '');
+    if (l === 'zh') return t.h + '点' + (mm ? mm + '分' : '');
+    if (l === 'tw') return t.h + '點' + (mm ? mm + '分' : '');
+    return pad(t.h) + ':' + pad(mm);
+  }
+
+  /* 공지 제목에서 방송 시간만 뽑아 둡니다(목록·팝업용과 칸용 문구가 함께 씁니다). */
+  function castNoticeTime(n) {
+    var cands = [n.titleName];
+    if (n.title) {
+      if (typeof n.title === 'string') cands.push(n.title);
+      else { cands.push(n.title.ko); cands.push(L(n.title)); }
+    }
+    for (var i = 0; i < cands.length; i++) {
+      var t = noticeTime(cands[i]);
+      if (t) return t;
+    }
+    return null;
+  }
+
+  /* 목록·팝업: '쇼메이커 19시 방송' / '쇼메이커 방송 공지' */
+  function castNoticeLabel(p, n) {
+    var name = pName(p);
+    var t = castNoticeTime(n);
+    if (!t) return T('cal.castNotice', { name: name });
+    return T('cal.castAt', { name: name, time: noticeTimeText(t) });
+  }
+
+  /* 달력 칸(좁은 배지): 이름이 길면 낱말 경계에서 줄이 바뀌게 <wbr> 를 넣습니다. */
+  function castNoticeBarHTML(p, n) {
+    var name = barNameHTML(pBarName(p));
+    var t = castNoticeTime(n);
+    if (!t) return T('cal.castBarNotice', { name: name + '<br>' });
+    /* 좁은 칸에서는 이름과 시간을 각각 한 줄로 두어 두 줄 안에 들어가게 합니다. */
+    return T('cal.castBarAt', { name: name + '<br>', time: noticeTimeText(t) });
   }
 
   /* 투표는 같은 대회·같은 기간을 한 묶음으로 보여줍니다 (인기상·신인상 → 하이원 본선 투표). */
@@ -1170,8 +1244,9 @@
       var dd = new Date(year, db.getMonth(), db.getDate());
       push({
         cat: 'anniv', start: ymd(dd), end: ymd(dd),
-        bar: T('cal.debutBar', { name: pBarName(p), n: n, o: enOrdinal(n) }),
-        barHtml: T('cal.debutBar', { name: barNameHTML(pBarName(p)), n: n, o: enOrdinal(n) }),
+        /* 칸이 좁아 배지는 '🎉 이름'으로만, 전체 문구('데뷔 N주년')는 목록·팝업 제목에 있습니다. */
+        bar: '🎉 ' + pBarName(p),
+        barHtml: '🎉 ' + barNameHTML(pBarName(p)),
         title: T('cal.debutTitle', { name: pName(p), n: n }) + ' 🎉',
         sub: T('cal.debutSub', { real: pReal(p), note: L(p.debutNote) }),
         emoji: '🎉'
@@ -1238,7 +1313,7 @@
       var dd = Math.round((startOfDay(last) - startOfDay(new Date())) / 86400000);
       push({
         cat: 'vote', start: ymd(g.start), end: ymd(g.end),
-        bar: L(g.label),
+        bar: T('cal.voteBar'),
         title: T('cal.voteTitle', { event: L(g.event) }),
         sub: sameDay(g.start, g.end)
           ? T('cal.voteSame', { md: voteMd(g.items[0]) })
@@ -1262,9 +1337,9 @@
       var p = calPlayer(n.player);
       if (!p || !n.date) return;
       var st = soopOf(p);
+      var label = castNoticeLabel(p, n);
       push({ cat: 'cast', start: n.date, end: n.date,
-        bar: pName(p) + ' ' + (n.title ? L(n.title) : n.titleName),
-        title: pName(p) + ' ' + (n.title ? L(n.title) : n.titleName),
+        bar: label, barHtml: castNoticeBarHTML(p, n), title: label,
         sub: T('cal.castSub', { handle: (st && st.handle) || n.soop }),
         url: n.url, action: 'cal.noticeLink' });
     });
@@ -1341,7 +1416,9 @@
       for (var d = 0; d < 7; d++) week.push(new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + w * 7 + d));
       if (w === 5 && week[0].getMonth() !== m) break;
       var bars = calWeekBars(week, events);
-      var rows = 1 + bars.rows;
+      /* 모바일은 배지 두 줄 높이를 항상 확보해 셀이 납작해지거나 배지가 잘리지 않게 합니다. */
+      var minLanes = (window.matchMedia && window.matchMedia('(max-width: 600px)').matches) ? 2 : 0;
+      var rows = 1 + Math.max(minLanes, bars.rows);
       var cells = week.map(function (day, i) {
         var out = day.getMonth() !== m;
         var cls = 'cal-cell' + (out ? ' is-out' : '') + (sameDay(day, today) ? ' is-today' : '') + (ymd(day) === calState.sel ? ' is-sel' : '');
@@ -1370,15 +1447,10 @@
   }
 
   var CAL_ORDER = { cast: 0, match: 1, vote: 2, anniv: 3 };
-  function renderCalDay(selDate, events) {
-    var titleEl = $('#calDayTitle'), listEl = $('#calDayList'), countEl = $('#calDayCount');
-    if (titleEl) titleEl.textContent = window.I18N.dayLabel(selDate);
-    var day = events.filter(function (ev) { return ev.startDate <= selDate && ev.endDate >= selDate; });
-    day.sort(function (a, b) { return (CAL_ORDER[a.cat] || 0) - (CAL_ORDER[b.cat] || 0); });
-    if (countEl) countEl.textContent = T('cal.dayCount', { n: day.length });
-    if (!listEl) return;
-    if (!day.length) { listEl.innerHTML = '<li class="cal-empty">' + esc(T('cal.emptyDay')) + '</li>'; return; }
-    listEl.innerHTML = day.map(function (ev) {
+  /* 하루 일정 목록 — 아래 SELECTED DAY 카드와 날짜 탭 팝업이 같은 마크업을 씁니다. */
+  function calDayItemsHTML(day) {
+    if (!day.length) return '<li class="cal-empty">' + esc(T('cal.emptyDay')) + '</li>';
+    return day.map(function (ev) {
       var tag = T('cal.' + ev.cat);
       if (ev.cat === 'vote') tag = ev.closed ? T('cal.voteClosed') : (T('cal.voteOngoing') + (ev.dday != null ? ' ' + ddayText(ev.dday) : ''));
       return '<li class="cal-day-item">' +
@@ -1390,6 +1462,44 @@
           esc(T(ev.action || (ev.cat === 'cast' ? 'cal.noticeLink' : 'vote.cta'))) + '</a>' : '')) +
       '</li>';
     }).join('');
+  }
+
+  function renderCalDay(selDate, events) {
+    var titleEl = $('#calDayTitle'), listEl = $('#calDayList'), countEl = $('#calDayCount');
+    if (titleEl) titleEl.textContent = window.I18N.dayLabel(selDate);
+    var day = events.filter(function (ev) { return ev.startDate <= selDate && ev.endDate >= selDate; });
+    day.sort(function (a, b) { return (CAL_ORDER[a.cat] || 0) - (CAL_ORDER[b.cat] || 0); });
+    if (countEl) countEl.textContent = T('cal.dayCount', { n: day.length });
+    if (!listEl) return;
+    listEl.innerHTML = calDayItemsHTML(day);
+  }
+
+  /* 날짜 칸/배지를 누르면 그 자리에서 바로 뜨는 상세 팝업(바텀시트) */
+  function calDayEventsFor(sel) {
+    var events = calEvents(calState.year).filter(function (ev) {
+      return calInMonth(ev, calState.year, calState.month) && (calState.cat === 'all' || ev.cat === calState.cat);
+    });
+    return events.filter(function (ev) { return ev.startDate <= sel && ev.endDate >= sel; });
+  }
+
+  function openCalSheet(key) {
+    var host = $('#calSheet');
+    if (!host) return;
+    var sel = dateOf(key) || new Date();
+    var day = calDayEventsFor(sel);
+    day.sort(function (a, b) { return (CAL_ORDER[a.cat] || 0) - (CAL_ORDER[b.cat] || 0); });
+    var title = $('#calSheetTitle'), sub = $('#calSheetSub'), list = $('#calSheetList');
+    if (title) title.textContent = window.I18N.dayLabel(sel);
+    if (sub) sub.textContent = T('cal.dayCount', { n: day.length });
+    if (list) list.innerHTML = calDayItemsHTML(day);
+    host.hidden = false;
+    document.body.classList.add('is-sheet');
+  }
+
+  function closeCalSheet() {
+    var host = $('#calSheet');
+    if (host) host.hidden = true;
+    document.body.classList.remove('is-sheet');
   }
 
   function renderCalMonth(y, m, events) {
@@ -2419,7 +2529,12 @@
     var notices = calNotices().slice().sort(function (a, b) {
       return String(b.posted || b.date || '').localeCompare(String(a.posted || a.date || ''));
     });
-    var notice = notices.length ? (notices[0].title ? L(notices[0].title) : (notices[0].titleName || '')) : '';
+    var notice = '';
+    if (notices.length) {
+      var np = calPlayer(notices[0].player);
+      notice = np ? castNoticeLabel(np, notices[0])
+        : (notices[0].title ? L(notices[0].title) : (notices[0].titleName || ''));
+    }
     return { rows: rows, w: w, l: l, nextMain: nextMain, nextSub: nextSub, notice: notice };
   }
 
@@ -2432,7 +2547,7 @@
     var now = new Date();
     var C = {
       ink: '#EAF6F3', ink2: '#A9C3BD', muted: '#78938D', dim: '#5A736D',
-      mint: '#00F5C4', mint2: '#00C49A', red: '#FF6B7A', line: 'rgba(255,255,255,.09)'
+      mint: '#88DBE1', mint2: '#5CC4CC', red: '#FF6B7A', line: 'rgba(255,255,255,.09)'
     };
 
     /* 배경 */
@@ -2440,7 +2555,7 @@
     bg.addColorStop(0, '#04120F'); bg.addColorStop(.42, '#061A1A'); bg.addColorStop(1, '#03251F');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     var glow = ctx.createRadialGradient(960, 40, 20, 960, 40, 620);
-    glow.addColorStop(0, 'rgba(0,245,196,.20)'); glow.addColorStop(1, 'rgba(0,245,196,0)');
+    glow.addColorStop(0, 'rgba(136,219,225,.20)'); glow.addColorStop(1, 'rgba(136,219,225,0)');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
     var glow2 = ctx.createRadialGradient(80, 1240, 20, 80, 1240, 520);
     glow2.addColorStop(0, 'rgba(0,196,154,.10)'); glow2.addColorStop(1, 'rgba(0,196,154,0)');
@@ -2502,7 +2617,7 @@
     panelGrad.addColorStop(0, 'rgba(9,38,34,.84)'); panelGrad.addColorStop(1, 'rgba(5,22,22,.80)');
     ctx.fillStyle = panelGrad;
     roundRect(ctx, px, py, pw, ph, 30); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.20)'; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(136,219,225,.20)'; ctx.lineWidth = 1.6;
     roundRect(ctx, px, py, pw, ph, 30); ctx.stroke();
 
     d.rows.forEach(function (row, i) {
@@ -2515,9 +2630,9 @@
       var cy = y + 76;
       /* 아바타 */
       var ring = ctx.createLinearGradient(96, cy - 46, 184, cy + 46);
-      ring.addColorStop(0, 'rgba(0,245,196,.55)'); ring.addColorStop(1, 'rgba(0,245,196,.12)');
+      ring.addColorStop(0, 'rgba(136,219,225,.55)'); ring.addColorStop(1, 'rgba(136,219,225,.12)');
       ctx.beginPath(); ctx.arc(140, cy, 44, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,245,196,.10)'; ctx.fill();
+      ctx.fillStyle = 'rgba(136,219,225,.10)'; ctx.fill();
       ctx.strokeStyle = ring; ctx.lineWidth = 2.4; ctx.stroke();
       var initial = (p.nameKo || p.nameEn || '?').slice(0, 1);
       ctx.fillStyle = C.mint; ctx.font = scFont(40, 900);
@@ -2534,9 +2649,9 @@
       var nameW = ctx.measureText(pName(p)).width;
       if (p.key === myPick) {
         var cw = 118, chh = 30, cx = 210 + nameW + 14, cyy = y + 32;
-        ctx.fillStyle = 'rgba(0,245,196,.16)';
+        ctx.fillStyle = 'rgba(136,219,225,.16)';
         roundRect(ctx, cx, cyy, cw, chh, 15); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,245,196,.5)'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.strokeStyle = 'rgba(136,219,225,.5)'; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.fillStyle = C.mint; ctx.font = scFont(15, 900);
         ctx.fillText('★ MY PICK', cx + 13, cyy + 21);
       }
@@ -2562,7 +2677,7 @@
         var bx = 510 + bi * (bw + bgap);
         var hgt = barHeight(m) * 4.6;
         var grd = ctx.createLinearGradient(bx, baseY - hgt, bx, baseY);
-        if (m.win) { grd.addColorStop(0, '#00F5C4'); grd.addColorStop(1, '#00A783'); }
+        if (m.win) { grd.addColorStop(0, '#88DBE1'); grd.addColorStop(1, '#47AEB8'); }
         else { grd.addColorStop(0, '#FF8C97'); grd.addColorStop(1, '#C44756'); }
         ctx.fillStyle = grd;
         roundRect(ctx, bx, baseY - hgt, bw, hgt, 7); ctx.fill();
@@ -2602,7 +2717,7 @@
     var fy = 1206;
     ctx.fillStyle = 'rgba(255,255,255,.035)';
     roundRect(ctx, 64, fy, 730, 104, 20); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.22)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(136,219,225,.22)'; ctx.lineWidth = 1.4;
     roundRect(ctx, 64, fy, 730, 104, 20); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.font = scFont(13, 800);
     ctx.fillText(T('summary.next'), 92, fy + 32);
@@ -2680,7 +2795,7 @@
     bg.addColorStop(0, '#04120F'); bg.addColorStop(.42, '#061A1A'); bg.addColorStop(1, '#03251F');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     var glow = ctx.createRadialGradient(960, 40, 20, 960, 40, 620);
-    glow.addColorStop(0, 'rgba(0,245,196,.20)'); glow.addColorStop(1, 'rgba(0,245,196,0)');
+    glow.addColorStop(0, 'rgba(136,219,225,.20)'); glow.addColorStop(1, 'rgba(136,219,225,0)');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
     var glow2 = ctx.createRadialGradient(80, 1240, 20, 80, 1240, 520);
     glow2.addColorStop(0, 'rgba(0,196,154,.10)'); glow2.addColorStop(1, 'rgba(0,196,154,0)');
@@ -2689,7 +2804,7 @@
   function scColors() {
     return {
       ink: '#EAF6F3', ink2: '#A9C3BD', muted: '#78938D', dim: '#5A736D',
-      mint: '#00F5C4', mint2: '#00C49A', red: '#FF6B7A', line: 'rgba(255,255,255,.09)'
+      mint: '#88DBE1', mint2: '#5CC4CC', red: '#FF6B7A', line: 'rgba(255,255,255,.09)'
     };
   }
   function scHeader(ctx, logo, C, kicker, dateStr) {
@@ -2727,9 +2842,9 @@
   }
   /* 상대팀은 이미지 CORS 가 막혀 있어 팀 코드 배지로 그립니다. */
   function scTeamBadge(ctx, C, label, x, y, w, h, accent) {
-    ctx.fillStyle = accent ? 'rgba(255,107,122,.12)' : 'rgba(0,245,196,.10)';
+    ctx.fillStyle = accent ? 'rgba(255,107,122,.12)' : 'rgba(136,219,225,.10)';
     roundRect(ctx, x, y, w, h, Math.min(18, h / 2)); ctx.fill();
-    ctx.strokeStyle = accent ? 'rgba(255,107,122,.42)' : 'rgba(0,245,196,.42)';
+    ctx.strokeStyle = accent ? 'rgba(255,107,122,.42)' : 'rgba(136,219,225,.42)';
     ctx.lineWidth = 1.6;
     roundRect(ctx, x, y, w, h, Math.min(18, h / 2)); ctx.stroke();
     ctx.fillStyle = accent ? C.red : C.mint;
@@ -2753,10 +2868,10 @@
     /* TODAY'S MATCH 패널 */
     var px = 64, pw = 952, py = 186, ph = 212;
     var g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    g.addColorStop(0, 'rgba(0,245,196,.10)'); g.addColorStop(.5, 'rgba(9,32,30,.92)'); g.addColorStop(1, 'rgba(6,20,20,.96)');
+    g.addColorStop(0, 'rgba(136,219,225,.10)'); g.addColorStop(.5, 'rgba(9,32,30,.92)'); g.addColorStop(1, 'rgba(6,20,20,.96)');
     ctx.fillStyle = g;
     roundRect(ctx, px, py, pw, ph, 28); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.32)'; ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(136,219,225,.32)'; ctx.lineWidth = 1.8;
     roundRect(ctx, px, py, pw, ph, 28); ctx.stroke();
 
     ctx.fillStyle = C.mint; ctx.font = scFont(15, 900);
@@ -2765,9 +2880,9 @@
     if (league) {
       ctx.font = scFont(17, 800);
       var lw = ctx.measureText(league).width;
-      ctx.fillStyle = 'rgba(0,245,196,.10)';
+      ctx.fillStyle = 'rgba(136,219,225,.10)';
       roundRect(ctx, px + pw - 30 - lw - 30, py + 16, lw + 30, 34, 17); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,245,196,.34)'; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(136,219,225,.34)'; ctx.lineWidth = 1.4;
       roundRect(ctx, px + pw - 30 - lw - 30, py + 16, lw + 30, 34, 17); ctx.stroke();
       ctx.fillStyle = C.mint; ctx.textAlign = 'center';
       ctx.fillText(league, px + pw - 30 - lw / 2 - 15, py + 39);
@@ -2821,9 +2936,9 @@
     }
     ctx.font = scFont(16, 900);
     var cw2 = ctx.measureText(countdown).width;
-    ctx.fillStyle = 'rgba(0,245,196,.12)';
+    ctx.fillStyle = 'rgba(136,219,225,.12)';
     roundRect(ctx, px + pw - 30 - cw2 - 32, py + ph - 40, cw2 + 32, 32, 16); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.44)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(136,219,225,.44)'; ctx.lineWidth = 1.4;
     roundRect(ctx, px + pw - 30 - cw2 - 32, py + ph - 40, cw2 + 32, 32, 16); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.textAlign = 'center';
     ctx.fillText(countdown, px + pw - 30 - cw2 / 2 - 16, py + ph - 19);
@@ -2861,7 +2976,7 @@
     panelGrad.addColorStop(0, 'rgba(9,38,34,.84)'); panelGrad.addColorStop(1, 'rgba(5,22,22,.80)');
     ctx.fillStyle = panelGrad;
     roundRect(ctx, px, py, pw, ph, 28); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.20)'; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(136,219,225,.20)'; ctx.lineWidth = 1.6;
     roundRect(ctx, px, py, pw, ph, 28); ctx.stroke();
 
     var k = rh / 168;
@@ -2874,9 +2989,9 @@
       }
       var cy = y + 76 * k;
       var ring = ctx.createLinearGradient(96, cy - 46, 184, cy + 46);
-      ring.addColorStop(0, 'rgba(0,245,196,.55)'); ring.addColorStop(1, 'rgba(0,245,196,.12)');
+      ring.addColorStop(0, 'rgba(136,219,225,.55)'); ring.addColorStop(1, 'rgba(136,219,225,.12)');
       ctx.beginPath(); ctx.arc(140, cy, 44 * k, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,245,196,.10)'; ctx.fill();
+      ctx.fillStyle = 'rgba(136,219,225,.10)'; ctx.fill();
       ctx.strokeStyle = ring; ctx.lineWidth = 2.4; ctx.stroke();
       var initial = (p.nameKo || p.nameEn || '?').slice(0, 1);
       ctx.fillStyle = C.mint; ctx.font = scFont(40 * k, 900);
@@ -2892,9 +3007,9 @@
       var nameW = ctx.measureText(pName(p)).width;
       if (p.key === myPick) {
         var cw = 118, chh = 30, cx = 210 + nameW + 14, cyy = y + 32 * k;
-        ctx.fillStyle = 'rgba(0,245,196,.16)';
+        ctx.fillStyle = 'rgba(136,219,225,.16)';
         roundRect(ctx, cx, cyy, cw, chh, 15); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,245,196,.5)'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.strokeStyle = 'rgba(136,219,225,.5)'; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.fillStyle = C.mint; ctx.font = scFont(15, 900);
         ctx.fillText('★ MY PICK', cx + 13, cyy + 21);
       }
@@ -2917,7 +3032,7 @@
         var bx = 510 + bi * (bw + bgap);
         var hgt = barHeight(mg) * 4.6 * k;
         var grd = ctx.createLinearGradient(bx, baseY - hgt, bx, baseY);
-        if (mg.win) { grd.addColorStop(0, '#00F5C4'); grd.addColorStop(1, '#00A783'); }
+        if (mg.win) { grd.addColorStop(0, '#88DBE1'); grd.addColorStop(1, '#47AEB8'); }
         else { grd.addColorStop(0, '#FF8C97'); grd.addColorStop(1, '#C44756'); }
         ctx.fillStyle = grd;
         roundRect(ctx, bx, baseY - hgt, bw, hgt, 7); ctx.fill();
@@ -2956,7 +3071,7 @@
   function scFoot(ctx, C, d, fy, withAlert, m) {
     ctx.fillStyle = 'rgba(255,255,255,.035)';
     roundRect(ctx, 64, fy, 730, 78, 20); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.22)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(136,219,225,.22)'; ctx.lineWidth = 1.4;
     roundRect(ctx, 64, fy, 730, 78, 20); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
     ctx.fillText(withAlert ? T('summary.matchAlert') : T('summary.next'), 92, fy + 28);
@@ -3003,10 +3118,10 @@
     /* FINAL 패널 */
     var py = 182, ph = 212;
     var g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    g.addColorStop(0, 'rgba(0,245,196,.10)'); g.addColorStop(.5, 'rgba(9,32,30,.92)'); g.addColorStop(1, 'rgba(6,20,20,.96)');
+    g.addColorStop(0, 'rgba(136,219,225,.10)'); g.addColorStop(.5, 'rgba(9,32,30,.92)'); g.addColorStop(1, 'rgba(6,20,20,.96)');
     ctx.fillStyle = g;
     roundRect(ctx, px, py, pw, ph, 28); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.32)'; ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(136,219,225,.32)'; ctx.lineWidth = 1.8;
     roundRect(ctx, px, py, pw, ph, 28); ctx.stroke();
 
     ctx.fillStyle = C.mint; ctx.font = scFont(15, 900);
@@ -3015,9 +3130,9 @@
     if (league) {
       ctx.font = scFont(16, 800);
       var lw = ctx.measureText(league).width;
-      ctx.fillStyle = 'rgba(0,245,196,.10)';
+      ctx.fillStyle = 'rgba(136,219,225,.10)';
       roundRect(ctx, px + pw - 30 - lw - 30, py + 16, lw + 30, 32, 16); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,245,196,.34)'; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(136,219,225,.34)'; ctx.lineWidth = 1.4;
       roundRect(ctx, px + pw - 30 - lw - 30, py + 16, lw + 30, 32, 16); ctx.stroke();
       ctx.fillStyle = C.mint; ctx.textAlign = 'center';
       ctx.fillText(league, px + pw - 30 - lw / 2 - 15, py + 38);
@@ -3077,7 +3192,8 @@
 
     /* BAN / PICK 패널 (밴 기록이 없으면 한 줄짜리 안내로 줄입니다) */
     var hasBans = !!(set && set.bans && ((set.bans.dk && set.bans.dk.length) || (set.bans.opp && set.bans.opp.length)));
-    var by = py + ph + 14, bh = hasBans ? 190 : 118;
+    /* 밴 두 줄 사이: DK 밴 챔피언 이름 라벨과 상대 팀 밴 아이콘이 붙지 않게 4~6px 여유를 둡니다. */
+    var by = py + ph + 14, bh = hasBans ? 200 : 118; var banGap = 74;
     ctx.fillStyle = 'rgba(13,22,33,.62)';
     roundRect(ctx, px, by, pw, bh, 24); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.075)'; ctx.lineWidth = 1.4;
@@ -3098,9 +3214,9 @@
     tabs.forEach(function (s, i) {
       var on = set && Number(s.number) === Number(set.number);
       var x = tx0 + i * (tabW + gapT);
-      ctx.fillStyle = on ? 'rgba(0,245,196,.22)' : 'rgba(255,255,255,.04)';
+      ctx.fillStyle = on ? 'rgba(136,219,225,.22)' : 'rgba(255,255,255,.04)';
       roundRect(ctx, x, by + 14, tabW, tabH, 9); ctx.fill();
-      ctx.strokeStyle = on ? 'rgba(0,245,196,.5)' : 'rgba(255,255,255,.08)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = on ? 'rgba(136,219,225,.5)' : 'rgba(255,255,255,.08)'; ctx.lineWidth = 1.2;
       roundRect(ctx, x, by + 14, tabW, tabH, 9); ctx.stroke();
       ctx.fillStyle = on ? C.ink : C.muted; ctx.font = scFont(12, 800); ctx.textAlign = 'center';
       var label = T('mt.setN', { n: s.number }) + (s.win == null ? '' : ' ' + T(s.win ? 'mt.shortWin' : 'mt.shortLose'));
@@ -3112,7 +3228,7 @@
     var rowY = by + 64;
     if (hasBans) {
       scBanRow(ctx, C, (d.dk && (d.dk.code || 'DK')) || 'DK', px + 26, rowY, set.bans.dk, icons, false);
-      scBanRow(ctx, C, opp.code || opp.name || 'TBD', px + 26, rowY + 62, set.bans.opp, icons, true);
+      scBanRow(ctx, C, opp.code || opp.name || 'TBD', px + 26, rowY + banGap, set.bans.opp, icons, true);
     } else {
       ctx.fillStyle = C.dim; ctx.font = scFont(16, 600);
       ctx.fillText(T('mt.banNone'), px + 26, rowY + 4);
@@ -3127,13 +3243,13 @@
     ctx.fillText(T('mt.statsSub', { n: set ? set.number : 1 }), 1016, ty);
     ctx.textAlign = 'left';
 
-    var ry0 = ty + 16, rh = 112, gap2 = 5;
+    var ry0 = ty + 16, rh = 110, gap2 = 5;
     var ph2 = rh * 5 + gap2 * 2;
     var grad = ctx.createLinearGradient(64, ry0, 1016, ry0 + ph2);
     grad.addColorStop(0, 'rgba(9,38,34,.84)'); grad.addColorStop(1, 'rgba(5,22,22,.80)');
     ctx.fillStyle = grad;
     roundRect(ctx, 64, ry0, 952, ph2, 26); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.20)'; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(136,219,225,.20)'; ctx.lineWidth = 1.6;
     roundRect(ctx, 64, ry0, 952, ph2, 26); ctx.stroke();
 
     (set && set.players ? set.players : []).forEach(function (p, i) {
@@ -3144,7 +3260,7 @@
       }
       var isPick = p.key && p.key === myPick;
       if (isPick) {
-        ctx.fillStyle = 'rgba(0,245,196,.10)';
+        ctx.fillStyle = 'rgba(136,219,225,.10)';
         roundRect(ctx, 70, y + 2, 940, rh - 6, 14); ctx.fill();
       }
       var ix = 90, iy = y + 16, isz = 66;
@@ -3154,7 +3270,7 @@
         roundRect(ctx, ix, iy, isz, isz, 14); ctx.clip();
         ctx.drawImage(icon, ix, iy, isz, isz);
         ctx.restore();
-        ctx.strokeStyle = isPick ? 'rgba(0,245,196,.7)' : 'rgba(0,245,196,.34)'; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = isPick ? 'rgba(136,219,225,.7)' : 'rgba(136,219,225,.34)'; ctx.lineWidth = 1.6;
         roundRect(ctx, ix, iy, isz, isz, 14); ctx.stroke();
       } else {
         ctx.fillStyle = 'rgba(255,255,255,.06)';
@@ -3166,9 +3282,9 @@
       ctx.fillText(nm, 186, y + 50);
       var nw = ctx.measureText(nm).width;
       if (isPick) {
-        ctx.fillStyle = 'rgba(0,245,196,.16)';
+        ctx.fillStyle = 'rgba(136,219,225,.16)';
         roundRect(ctx, 186 + nw + 12, y + 28, 104, 26, 13); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,245,196,.5)'; ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(136,219,225,.5)'; ctx.lineWidth = 1.2;
         roundRect(ctx, 186 + nw + 12, y + 28, 104, 26, 13); ctx.stroke();
         ctx.fillStyle = C.mint; ctx.font = scFont(13, 900);
         ctx.fillText('★ MY PICK', 186 + nw + 21, y + 46);
@@ -3212,7 +3328,7 @@
       if (p.damageShare != null) {
         var wpx = Math.max(4, Math.min(sw, sw * (p.damageShare / 34)));
         var bg2 = ctx.createLinearGradient(sx, 0, sx + wpx, 0);
-        bg2.addColorStop(0, '#00C49A'); bg2.addColorStop(1, '#00F5C4');
+        bg2.addColorStop(0, '#5CC4CC'); bg2.addColorStop(1, '#88DBE1');
         ctx.fillStyle = bg2;
         roundRect(ctx, sx, y + 70, wpx, 7, 4); ctx.fill();
       }
@@ -3223,7 +3339,7 @@
     var fy = Math.min(1240, ry0 + ph2 + 18);
     ctx.fillStyle = 'rgba(255,255,255,.035)';
     roundRect(ctx, 64, fy, 730, 62, 18); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,245,196,.22)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(136,219,225,.22)'; ctx.lineWidth = 1.4;
     roundRect(ctx, 64, fy, 730, 62, 18); ctx.stroke();
     ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
     ctx.fillText('SET MVP', 92, fy + 24);
@@ -3276,7 +3392,7 @@
         ctx.fillStyle = 'rgba(255,255,255,.06)';
         roundRect(ctx, ix, y - 18, size, size, 11); ctx.fill();
       }
-      ctx.strokeStyle = isOpp ? 'rgba(255,107,122,.32)' : 'rgba(0,245,196,.28)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = isOpp ? 'rgba(255,107,122,.32)' : 'rgba(136,219,225,.28)'; ctx.lineWidth = 1.2;
       roundRect(ctx, ix, y - 18, size, size, 11); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,107,122,.85)'; ctx.lineWidth = 2;
       ctx.beginPath();
@@ -4026,7 +4142,9 @@
     });
     if (!rows.length) return '<p class="empty">' + T('solo.empty') + '</p>';
     var body = rows.map(function (m) {
-      return '<tr>' +
+      /* 홈의 전적 행을 누르면 경기로그의 그 판 상세로 이어집니다. */
+      var go = m.matchId ? ' class="is-go" data-si-open="' + esc(m.matchId) + '" data-si-player="' + esc(p.key) + '"' : '';
+      return '<tr' + go + '>' +
         '<td class="c-when">' + matchDate(m.d) + ' ' + m.t + (m.srv ? '<span class="srv">' + m.srv + '</span>' : '') + '</td>' +
         '<td class="c-champ">' + champText(m.champ) + matchTagsHTML(m.matchId) + '</td>' +
         '<td class="c-role">' + roleText(m.role) + '</td>' +
@@ -4059,16 +4177,346 @@
     var meta2 = $('#soloMeta2');
     if (meta2) {
       meta2.textContent = metaText(p);
-      $('#soloTable2').innerHTML = tableHTML(p, state.filter);
+      renderSoloInline();
       $('#soloOpgg2').textContent = p.statsLabel;
       $('#soloOpgg2').href = p.opgg;
       $('#soloMore2').href = p.opgg;
       $('#soloMore2').textContent = moreLabel;
       $('#soloNote').textContent = L(p.note) || '';
-      $('#soloPanelMeta').textContent = T('solo.panelMeta', { name: pName(p), n: p.matches.length });
+      $('#soloPanelMeta').textContent = T('solo.panelMeta', { name: pName(p), n: siRows().length });
     }
     var title = $('#soloTitle');
     if (title) title.textContent = T('solo.title');
+  }
+
+  /* ---------- 솔로랭크 인라인 상세 (최근 1판 기본 펼침 · 10명 상세 · 더 보기) ---------- */
+  var siState = {
+    player: '',        /* 지금 목록을 그린 선수 */
+    openId: '',        /* 선택한 판 */
+    closed: false,     /* openId 판을 사용자가 접었는지 */
+    detail: {},        /* matchId → 상세 응답 */
+    loading: {},       /* matchId → 불러오는 중 */
+    err: {},           /* matchId → 오류 문구 */
+    extra: {},         /* playerKey → 더 보기로 받은 판 */
+    moreStart: {},     /* playerKey → 다음 start */
+    moreEnd: {},       /* playerKey → 더 없음 */
+    moreBusy: false,
+    moreErr: ''
+  };
+  var SI_RUNE_MAP = null, SI_RUNE_ASKED = false;
+
+  function siRows() {
+    var p = current();
+    var rows = (p.riotMatches && p.riotMatches.length ? p.riotMatches : p.matches).slice();
+    (siState.extra[p.key] || []).forEach(function (m) {
+      var dup = false;
+      for (var i = 0; i < rows.length; i++) if (rows[i].matchId && rows[i].matchId === m.matchId) { dup = true; break; }
+      if (!dup) rows.push(m);
+    });
+    return rows;
+  }
+
+  function siFiltered() {
+    return siRows().filter(function (m) {
+      return state.filter === 'all' || (state.filter === 'win' ? m.win : !m.win);
+    });
+  }
+
+  function siFind(id) {
+    var rows = siRows();
+    for (var i = 0; i < rows.length; i++) if (rows[i].matchId === id) return rows[i];
+    return null;
+  }
+
+  /* 선수가 바뀌거나 목록에 없는 판이 선택돼 있으면 그 목록의 가장 최근 1판을 펼칩니다. */
+  function siSyncPlayer() {
+    var p = current();
+    if (siState.player !== p.key) {
+      siState.player = p.key;
+      siState.openId = '';
+      siState.closed = false;
+      siState.moreErr = '';
+    }
+    var rows = siFiltered();
+    var has = false;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].matchId && rows[i].matchId === siState.openId) { has = true; break; }
+    }
+    if (!has) {
+      siState.openId = '';
+      siState.closed = false;
+      for (var j = 0; j < rows.length; j++) {
+        if (rows[j].matchId) { siState.openId = rows[j].matchId; break; }
+      }
+    }
+  }
+
+  function siShort(n) {
+    var v = Number(n) || 0;
+    if (v >= 1000) return (v / 1000).toFixed(1) + 'k';
+    return String(Math.round(v));
+  }
+
+  function siKdaHTML(kda) {
+    var parts = String(kda || '').split('/');
+    if (parts.length < 3) return '<span class="si-kda-v">' + esc(kda || '') + '</span>';
+    return '<span class="si-kda-v"><b>' + esc(parts[0]) + '</b><i>/</i><em>' + esc(parts[1]) + '</em><i>/</i><b>' + esc(parts[2]) + '</b></span>';
+  }
+
+  /* 핵심 룬 아이콘: Data Dragon runesReforged 를 한 번만 받아 id→경로 표를 만듭니다. */
+  function siLoadRunes() {
+    if (SI_RUNE_ASKED) return;
+    SI_RUNE_ASKED = true;
+    fetch((typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/data/en_US/runesReforged.json', { cache: 'force-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (list) {
+        var map = {};
+        (list || []).forEach(function (tree) {
+          (tree.slots || []).forEach(function (slot) {
+            (slot.runes || []).forEach(function (r) { if (r && r.id) map[r.id] = r.icon; });
+          });
+        });
+        SI_RUNE_MAP = map;
+        if ($('#soloInline')) renderSoloInline();
+      })
+      .catch(function () { SI_RUNE_MAP = {}; });
+  }
+
+  function siRuneHTML(id) {
+    if (!id) return '';
+    if (SI_RUNE_MAP === null) { siLoadRunes(); return '<span class="si-rune is-ph" aria-hidden="true"></span>'; }
+    var path = SI_RUNE_MAP[id];
+    if (!path) return '';
+    var base = (typeof DD_CDN !== 'undefined' ? DD_CDN : '').replace(/\/cdn\/[0-9.]+$/, '/cdn');
+    return '<img class="si-rune" src="' + esc(base + '/img/' + path) + '" alt="" loading="lazy">';
+  }
+
+  function siItemHTML(id) {
+    if (!id) return '';
+    return '<img class="si-it" src="' + esc((typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/item/' + id + '.png') + '" alt="" loading="lazy">';
+  }
+
+  function siBansHTML(list) {
+    if (!list || !list.length) return '<span class="si-ban-empty">' + esc(T('mt.banEmpty')) + '</span>';
+    return list.map(function (b) {
+      return '<span class="si-ban" title="' + esc(champText(b)) + '"><img src="' + esc(champImg(champKey(b))) + '" alt="' + esc(champText(b)) + '" loading="lazy"></span>';
+    }).join('');
+  }
+
+  function siPlayerHTML(p, maxDmg) {
+    var star = p.dkKey && p.dkKey === state.player;
+    var badges = '';
+    if (p.dkKey) {
+      badges += '<span class="si-badge is-dk">' + esc(star ? T('solo.siMyPick') : T('solo.siDk', { name: playerNameByKey(p.dkKey) })) + '</span>';
+    }
+    if (p.pro && (p.pro.name || p.pro.nameKo)) {
+      var proName = lang() === 'ko' ? (p.pro.nameKo || p.pro.name) : p.pro.name;
+      badges += '<span class="si-badge is-pro">' + esc(T('solo.siVsPro', { pro: proName })) + '</span>';
+    }
+    var pct = maxDmg ? Math.max(2, Math.round((p.dmg / maxDmg) * 100)) : 0;
+    var items = (p.items || []).map(siItemHTML).join('');
+    var spell = function (key, i) {
+      if (!key) return '';
+      var file = (typeof SPELL_IMG !== 'undefined' && SPELL_IMG[key]) ? SPELL_IMG[key] : key;
+      return '<img class="si-sp" src="' + esc((typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/spell/' + file + '.png') + '" alt="' + esc(key) + '" loading="lazy">';
+    };
+    return '<div class="si-prow' + (p.dkKey ? (star ? ' is-me' : ' is-dk') : '') + (p.pro ? ' is-pro' : '') + '">' +
+      '<span class="si-champ"><span class="si-spells">' + spell((p.spellKeys || [])[0], 0) + spell((p.spellKeys || [])[1], 1) + '</span>' +
+        '<span class="si-chwrap"><img class="si-ch" src="' + esc(champImg(champKey(p.champion))) + '" alt="' + esc(champText(p.champion)) + '" loading="lazy">' + siRuneHTML(p.rune) + '</span></span>' +
+      '<span class="si-p1"><span class="si-nm">' + esc(p.name || '') + (p.tag ? '<em>#' + esc(p.tag) + '</em>' : '') + '</span>' + badges +
+        '<span class="si-pkda">' + siKdaHTML(p.k + '/' + p.d + '/' + p.a) + '<em class="si-kav">' + (p.kda == null ? '-' : p.kda) + '</em></span></span>' +
+      '<span class="si-p2"><b>' + esc(champText(p.champion)) + '</b>' + (p.role ? '<i>·</i>' + esc(roleText(p.role)) : '') +
+        '<span class="si-cs">CS ' + (p.cs || 0) + '</span></span>' +
+      '<span class="si-items">' + items + (p.trinket ? siItemHTML(p.trinket).replace('class="si-it"', 'class="si-it is-trinket"') : '') + '</span>' +
+      '<span class="si-dmg"><span class="si-bar"><i style="width:' + pct + '%"></i></span><b>' + siShort(p.dmg) + '</b><em>' + esc(T('solo.siDmg')) + '</em></span>' +
+    '</div>';
+  }
+
+  function siTeamHTML(team, side, maxDmg) {
+    var isBlue = side === 'blue';
+    var rows = (team.players || []).map(function (p) { return siPlayerHTML(p, maxDmg); }).join('');
+    return '<div class="si-team is-' + side + '">' +
+      '<div class="si-thead">' +
+        '<span class="si-side is-' + side + '"><i></i>' + esc(T(isBlue ? 'solo.siBlue' : 'solo.siRed')) + '</span>' +
+        '<span class="si-tres ' + (team.win ? 'win' : 'lose') + '">' + esc(T(team.win ? 'result.win' : 'result.lose')) + '</span>' +
+        '<span class="si-tstat"><b>' + (team.kills || 0) + '</b> ' + esc(T('solo.siKills')) + ' <i>·</i> <b>' + siShort(team.gold) + '</b> ' + esc(T('solo.siGold')) + '</span>' +
+      '</div>' +
+      '<p class="si-obj">' + esc(T('solo.siDragons')) + ' ' + (team.dragons || 0) + ' · ' + esc(T('solo.siBarons')) + ' ' + (team.barons || 0) + ' · ' + esc(T('solo.siTowers')) + ' ' + (team.towers || 0) + '</p>' +
+      rows + '</div>';
+  }
+
+  function siDetailHTML(m, d) {
+    var blue = d.blue || { players: [], bans: [] };
+    var red = d.red || { players: [], bans: [] };
+    var maxDmg = 0;
+    [blue, red].forEach(function (t) { (t.players || []).forEach(function (p) { if (p.dmg > maxDmg) maxDmg = p.dmg; }); });
+    var info = [T('mt.tabSolo'), d.duration ? mtDur(d.duration) : '', d.patch ? T('solo.siPatch', { v: d.patch }) : '', ((d.d || m.d) + ' ' + (d.t || m.t)).trim()]
+      .filter(Boolean).join(' · ');
+    var bans = (blue.bans || []).length + (red.bans || []).length;
+    return '<div class="si-top">' +
+        '<span class="si-top-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
+        '<span class="si-top-k"><b>' + (blue.kills || 0) + '</b><i>:</i><b>' + (red.kills || 0) + '</b><em>KILLS</em></span>' +
+        '<span class="si-top-info">' + esc(info) + '</span>' +
+      '</div>' +
+      '<div class="si-bans">' +
+        '<span class="si-ban-side">' + siBansHTML(blue.bans) + '</span>' +
+        '<span class="si-ban-mid">BAN ' + (blue.bans || []).length + ' : ' + (red.bans || []).length + '</span>' +
+        '<span class="si-ban-side is-red">' + siBansHTML(red.bans) + '</span>' +
+      '</div>' +
+      siTeamHTML(blue, 'blue', maxDmg) + siTeamHTML(red, 'red', maxDmg) +
+      (bans ? '' : '<p class="si-src">' + esc(T('solo.siBanNone')) + '</p>');
+  }
+
+  function siBodyHTML(m) {
+    if (!m || !m.matchId) return '<div class="si-state"><p>' + esc(T('solo.msgNoKey')) + '</p></div>';
+    var d = siState.detail[m.matchId];
+    if (!d) {
+      if (siState.err[m.matchId]) {
+        return '<div class="si-state is-err"><p>' + esc(siState.err[m.matchId]) + '</p>' +
+          '<button class="ghost-btn" type="button" data-si-retry="' + esc(m.matchId) + '">' + esc(T('mt.retry')) + '</button></div>';
+      }
+      return '<div class="si-state"><span class="si-spin" aria-hidden="true"></span><p>' + esc(T('solo.siLoading')) + '</p></div>';
+    }
+    return siDetailHTML(m, d);
+  }
+
+  function siItemHTMLCard(m) {
+    var open = !!m.matchId && m.matchId === siState.openId && !siState.closed;
+    return '<article class="si-item' + (open ? ' is-open' : '') + '" role="listitem">' +
+      '<button class="si-head" type="button" data-si-toggle="' + esc(m.matchId || '') + '" aria-expanded="' + open + '"' +
+        (open ? ' aria-controls="siBody"' : '') + '>' +
+        '<span class="si-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
+        '<span class="si-champ-sm"><img src="' + esc(champImg(champKey(m.champ))) + '" alt="" loading="lazy"></span>' +
+        '<span class="si-info">' +
+          '<span class="si-l1"><b>' + esc(champText(m.champ)) + '</b>' +
+            (m.role ? '<span class="si-role">' + esc(roleText(m.role)) + '</span>' : '') + matchTagsHTML(m.matchId) +
+            (open ? '<span class="si-open-tag">' + esc(T('solo.siOpenTag')) + '</span>' : '') + '</span>' +
+          '<span class="si-l2">' + esc(matchDate(m.d)) + ' ' + esc(m.t || '') + (m.dur ? ' · ' + esc(m.dur) : '') + '</span>' +
+        '</span>' +
+        '<span class="si-kda">' + siKdaHTML(m.kda) + (m.perfect ? '<span class="perfect">P</span>' : '') + '</span>' +
+        '<span class="si-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+      '</button>' +
+      (open ? '<div class="si-body" id="siBody" role="region" aria-label="' + esc(T('solo.siDetailAria')) + '">' + siBodyHTML(m) + '</div>' : '') +
+    '</article>';
+  }
+
+  function renderSiDetailPanel() {
+    var host = $('#soloDetail');
+    if (!host) return;
+    var m = siState.closed ? null : siFind(siState.openId);
+    if (!m) {
+      host.innerHTML = '<div class="si-panel-empty"><p>' + esc(T('solo.siPickHint')) + '</p></div>';
+      return;
+    }
+    host.innerHTML = '<div class="si-panel" data-si-match="' + esc(m.matchId) + '">' + siBodyHTML(m) + '</div>';
+  }
+
+  function renderSoloInline() {
+    var host = $('#soloList');
+    if (!host) return;
+    var p = current();
+    siSyncPlayer();
+    var rows = siFiltered();
+    var openCard = false;
+    for (var i = 0; i < rows.length; i++) if (rows[i].matchId && rows[i].matchId === siState.openId) openCard = true;
+    if (!rows.length) {
+      host.innerHTML = '<p class="empty">' + esc(T('solo.empty')) + '</p>';
+    } else {
+      host.innerHTML = rows.map(siItemHTMLCard).join('');
+    }
+    renderSiDetailPanel();
+
+    var btn = $('#soloMoreBtn'), end = $('#soloMoreEnd'), err = $('#soloMoreErr');
+    if (btn) {
+      btn.hidden = !!siState.moreEnd[p.key];
+      btn.disabled = !!siState.moreBusy;
+      btn.setAttribute('aria-busy', siState.moreBusy ? 'true' : 'false');
+      var mt = btn.querySelector('.si-more-t');
+      if (mt) mt.textContent = T(siState.moreBusy ? 'solo.moreLoading' : 'solo.moreBtn');
+    }
+    if (end) {
+      end.hidden = !siState.moreEnd[p.key];
+      end.textContent = T('solo.moreEnd', { n: siRows().length });
+    }
+    if (err) {
+      err.hidden = !siState.moreErr;
+      err.textContent = siState.moreErr || '';
+    }
+    if (openCard && !siState.closed && siState.openId) siEnsureDetail(siState.openId);
+  }
+
+  function siEnsureDetail(id) {
+    if (!id || siState.detail[id] || siState.loading[id] || siState.err[id]) return;
+    siState.loading[id] = true;
+    apiGet('./api/solo?detail=' + encodeURIComponent(id)).then(function (d) {
+      siState.loading[id] = false;
+      if (d && d.ok) siState.detail[id] = d;
+      else siState.err[id] = (d && d.error) || T('solo.siLoadFail');
+      if ($('#soloInline')) renderSoloInline();
+    }).catch(function () {
+      siState.loading[id] = false;
+      siState.err[id] = T('solo.siLoadFail');
+      if ($('#soloInline')) renderSoloInline();
+    });
+  }
+
+  function siToggle(id) {
+    if (!id) return;
+    if (siState.openId === id) {
+      siState.closed = !siState.closed;
+    } else {
+      siState.openId = id;
+      siState.closed = false;
+    }
+    renderSoloInline();
+    if (!siState.closed) siEnsureDetail(siState.openId);
+  }
+
+  function siMore() {
+    var p = current();
+    if (siState.moreBusy || siState.moreEnd[p.key]) return;
+    var extra = siState.extra[p.key] || [];
+    var start = siState.moreStart[p.key] != null ? siState.moreStart[p.key] : (5 + extra.length);
+    siState.moreBusy = true;
+    siState.moreErr = '';
+    renderSoloInline();
+    apiGet('./api/solo?player=' + encodeURIComponent(p.key) + '&start=' + start + '&count=5').then(function (d) {
+      siState.moreBusy = false;
+      if (!d || !d.ok) {
+        siState.moreErr = (d && d.error) || T('solo.siLoadFail');
+        if ($('#soloInline')) renderSoloInline();
+        return;
+      }
+      var seen = {};
+      p.matches.concat(extra).forEach(function (m) { if (m.matchId) seen[m.matchId] = true; });
+      (d.matches || []).forEach(function (m) { if (m.matchId && !seen[m.matchId]) { extra.push(m); seen[m.matchId] = true; } });
+      siState.extra[p.key] = extra;
+      siState.moreStart[p.key] = start + (d.count || 5);
+      if (!d.hasMore || !(d.matches || []).length) siState.moreEnd[p.key] = true;
+      if ($('#soloInline')) renderSoloInline();
+    }).catch(function () {
+      siState.moreBusy = false;
+      siState.moreErr = T('solo.siLoadFail');
+      if ($('#soloInline')) renderSoloInline();
+    });
+  }
+
+  /* 홈 전적 행 → 경기로그의 그 판 상세로 이동 */
+  function openSoloMatch(key, id) {
+    if (key && key !== state.player) selectPlayer(key);
+    siState.openId = id || '';
+    siState.closed = false;
+    mtState.view = 'solo';
+    store.set(MT_VIEW_KEY, 'solo');
+    switchTab('solo');
+    renderMatchLog();
+    renderSoloInline();
+    setTimeout(function () {
+      var el = $('#soloInlineCard');
+      if (el && el.scrollIntoView) {
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { el.scrollIntoView(); }
+      }
+    }, 90);
   }
 
   /* ================= 경기로그: 솔로랭크 | 공식 경기 ================= */
@@ -4349,7 +4797,7 @@
         b.setAttribute('aria-selected', String(on));
       });
     }
-    if (meta) meta.textContent = mtState.view === 'official' ? T('mt.panelSub') : T('solo.panelMeta', { name: pName(current()), n: current().matches.length });
+    if (meta) meta.textContent = mtState.view === 'official' ? T('mt.panelSub') : T('solo.panelMeta', { name: pName(current()), n: siRows().length });
     if (solo) solo.hidden = mtState.view !== 'solo';
     if (off) off.hidden = mtState.view !== 'official';
     if (mtState.view === 'official') renderOfficialPane();
@@ -4825,6 +5273,9 @@
         var seen = {};
         sp.matches.forEach(function (m) { seen[m.d + m.t + m.champ] = true; });
         var extra = p.matches.filter(function (m) { return !seen[m.d + m.t + m.champ]; });
+        /* 서버(Riot)가 준 최근 판은 matchId 가 있어 10명 상세를 열 수 있습니다.
+         * 스냅샷에서 합쳐 둔 지난 기록과 구분하려고 따로 남깁니다(경기로그 인라인 상세용). */
+        p.riotMatches = sp.matches.slice();
         p.matches = sp.matches.concat(extra).slice(0, 15);
       } else if (Array.isArray(sp.matches) && sp.matches.length) {
         /* 스냅샷 모드에서도 서버가 준 matchId 를 붙여 두면 매치업 배지를 표에 쓸 수 있습니다. */
@@ -5065,8 +5516,13 @@
         calState.month = picked.getMonth();
       }
       renderCalendar();
+      /* 아래 SELECTED DAY 카드까지 내려가지 않아도 되게 그 자리에서 상세 팝업을 엽니다. */
+      openCalSheet(ymd(picked));
       return;
     }
+    if (e.target.closest('#calSheetClose, #calSheetVeil')) { closeCalSheet(); return; }
+    /* 팝업 안의 '밴픽 보기·공지 보기·투표하기'를 누르면 팝업은 닫고 그 동작으로 넘어갑니다. */
+    if (e.target.closest('#calSheet .cal-day-go')) closeCalSheet();
     var langBtn = e.target.closest('[data-lang]');
     if (langBtn) {
       var code = langBtn.getAttribute('data-lang');
@@ -5200,7 +5656,31 @@
     if (chip) {
       state.filter = chip.getAttribute('data-filter');
       $$('#filterRow .chip').forEach(function (c) { c.classList.toggle('is-active', c === chip); });
-      $('#soloTable2').innerHTML = tableHTML(current(), state.filter);
+      renderSoloInline();
+      return;
+    }
+    /* 솔로랭크 인라인 상세: 판 펼치기/접기 · 더 보기 · 다시 시도 · 홈에서 그 판 열기 */
+    var siToggleBtn = e.target.closest('[data-si-toggle]');
+    if (siToggleBtn) {
+      siToggle(siToggleBtn.getAttribute('data-si-toggle'));
+      return;
+    }
+    if (e.target.closest('[data-si-more]')) {
+      siMore();
+      return;
+    }
+    var siRetry = e.target.closest('[data-si-retry]');
+    if (siRetry) {
+      var retryId = siRetry.getAttribute('data-si-retry');
+      delete siState.err[retryId];
+      siState.loading[retryId] = false;
+      renderSoloInline();
+      siEnsureDetail(retryId);
+      return;
+    }
+    var siGo = e.target.closest('[data-si-open]');
+    if (siGo) {
+      openSoloMatch(siGo.getAttribute('data-si-player'), siGo.getAttribute('data-si-open'));
       return;
     }
     var vidChip = e.target.closest('[data-video-filter]');
@@ -5746,6 +6226,8 @@
     if (addLink && !addLink.hidden) { closeAddLink(); return; }
     var votePop = $('#votePop');
     if (votePop && !votePop.hidden) { closeVotePop(); return; }
+    var calSheet = $('#calSheet');
+    if (calSheet && !calSheet.hidden) { closeCalSheet(); return; }
     if (lgOpenKey) closeLive();
   });
 
