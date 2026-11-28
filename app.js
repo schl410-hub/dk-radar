@@ -1007,6 +1007,10 @@
     host.innerHTML = pick.map(function (e) {
       var v = e.v;
       var title = L(v.point) || L(v.match);
+      /* 부제: 선수 이름이 이미 경기명에 있으면(예: '도란 · 도베사') 한 번만 씁니다. */
+      var who = whoText(e);
+      var where = L(v.match) || '';
+      var sub = (!where || where.toLowerCase().indexOf(String(who).toLowerCase()) > -1) ? where : (who + ' · ' + where);
       var tags = videoChamps(e).slice(0, 3).map(function (k) {
         return '<i>#' + esc(tagText(k)) + '</i>';
       }).join('');
@@ -1015,7 +1019,7 @@
         '<span class="hm-hthumb"><img loading="lazy" src="' + ytThumb(v.id) + '" alt="" width="208" height="124">' +
           '<i class="hm-hplay" aria-hidden="true">▶</i>' + (v.len ? '<i class="hm-hlen">' + esc(v.len) + '</i>' : '') + '</span>' +
         '<span class="hm-hb"><b>' + esc(title) + '</b>' +
-          '<span>' + esc(whoText(e)) + ' · ' + esc(L(v.match)) + '</span>' +
+          (sub ? '<span>' + esc(sub) + '</span>' : '') +
           (tags ? '<span class="hm-htags">' + tags + '</span>' : '') + '</span>' +
       '</button>';
     }).join('');
