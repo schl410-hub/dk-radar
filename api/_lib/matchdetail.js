@@ -446,7 +446,8 @@ async function getMatchDetail(matchId, options) {
   const hl = opts.hl || 'ko-KR';
   const langKey = opts.lang || 'ko';
   const fresh = !!opts.refresh;
-  const key = 'dk:match:' + matchId + ':' + hl;
+  /* v3.16: 응답 모양이 바뀌어(상대팀 5인·공식 POM) 예전 캐시를 건너뛰도록 키에 판을 붙입니다. */
+  const key = 'dk:match:v2:' + matchId + ':' + hl;
 
   if (!fresh) {
     try {
