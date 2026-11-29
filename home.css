@@ -9,6 +9,13 @@
 .hm-col > * { margin: 0; }
 .hm .hc-card, .hm .hm-block, .hm .pick, .hm .install-card, .hm .hm-hl { margin: 0; }
 
+/* ---------- 날짜 줄: ⚙️ 버튼이 둘째 줄로 내려가지 않게 한 줄 유지 ---------- */
+@media (max-width: 1023px) {
+  .feed-meta { flex-wrap: nowrap; row-gap: 0; }
+  .feed-meta .upd, .feed-meta > .live-chip, .feed-meta .hx-gear { flex: none; }
+  .feed-meta #feedNames { min-width: 0; flex: 1 1 auto; }
+}
+
 /* ---------- 날짜 줄 끝 ⚙️ 홈 꾸미기 버튼 ---------- */
 .hx-gear {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -170,8 +177,7 @@ html[data-theme="mint"] .mn-day.sat { color: #2A6FC4; }
 }
 .mn-day.is-today.sun, .mn-day.is-today.sat { color: var(--accent-ink); }
 .mn-day.is-today .dots i { background: rgba(4, 18, 15, .55) !important; }
-.mn-day.has-ev { background: var(--chip-bg); }
-.mn-day.is-today.has-ev { background: linear-gradient(160deg, #9BE7EC, #6FD3DA); }
+.mn-day.has-ev { font-weight: 800; }
 .mn-d-match { background: #FF6B7A; }
 .mn-d-anniv { background: #C79BFF; }
 .mn-d-vote { background: #88DBE1; }
