@@ -90,6 +90,7 @@ async def hide_vote_pop(ctx):
         var d = new Date();
         var t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
         localStorage.setItem('dk.signal.votePop.hide', t);
+        localStorage.setItem('dk.signal.supPop.hide', t);   /* v3.17.1: 쇼메이커 9주년 서포트 안내 팝업 */
       } catch (e) {}
     """)
 
@@ -222,7 +223,9 @@ CLIP_OK = ("si-nm", "si-l2", "si-l1 b", "si-p2 b", "om-mc-op", "board-note", "me
            "cal-bar", "cal-row-title", "gc", "lh-cap", "vc-title", "vc-who", "vc-list", "vc-card",
            "t-tier", "t-name", "t-head", "t-pos", "t-foot",
            # v3.17: 홈 카드의 한 줄 말줄임(공지 목록·영상 제목·폴더 칩)은 의도된 생략입니다
-           "mn-t", "mn-vbody b", "mn-p", "fl-nt")
+           "mn-t", "mn-vbody b", "mn-p", "fl-nt",
+           # v3.17.1: 홈 날짜 줄의 5인 이름은 좁은 화면에서 한 줄 말줄임(의도)
+           "roster-line")
 
 
 async def audit(page):

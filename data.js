@@ -1143,6 +1143,21 @@ const SOOP_NOTICES = [
   }
 ];
 
+/* 🎁 쇼메이커 9주년 서포트(쇼랑단 구함) — 2026-11-29 주최자 원문 X 공지에서 확인한 값만
+ *  · 모금 2026.11.29 ~ 12.28 · 메시지북 2026.11.29 ~ 12.21 · 드랍 전달 예정 2027.01.19(2군 챌코 기준 9주년)
+ *  문구는 i18n.js(sup.*) 10개국어, 날짜·링크·포스터만 여기서 고칩니다. */
+const SUPPORT = {
+  id: 'showmaker-9th',
+  host: '쇼랑단 구함',
+  url: 'https://x.com/O722O119/status/2126914903198072863',
+  poster: './assets/showmaker-9th-support.jpg',
+  fund: { start: '2026-11-29', end: '2026-12-28' },
+  messagebook: { start: '2026-11-29', end: '2026-12-21' },
+  deliver: { date: '2027-01-19' },
+  /* 포스터에 적힌 입금·문의 정보 — 한 곳만 고치면 팝업·캘린더 상세에 모두 반영됩니다. */
+  account: { bankNo: '3333-23-2643386 ㅈㄱㅁ', paypal: 'smk23zip@gmail.com', email: 'smk23zip@gmail.com', minKrw: 10000 }
+};
+
 /* Data Dragon 이미지 CDN (챔피언·스펠 아이콘) — api/_lib/champions.js 와 같은 버전 */
 const DD_CDN = 'https://ddragon.leagueoflegends.com/cdn/16.23.1';
 

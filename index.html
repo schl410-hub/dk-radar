@@ -107,7 +107,7 @@
     <section class="panel is-active" id="panel-feed" role="tabpanel" data-i18n-attr="aria-label:tab.feed" aria-label="홈">
       <div class="feed-meta">
         <b id="feedDate">2026.11.26 (목)</b><span class="dot2"></span>
-        <span id="feedNames">도란 · 카나비 · 쇼메이커 · 스매쉬 · 딜라이트</span>
+        <span id="feedNames" class="roster-line">도란 · 카나비 · 쇼메이커 · 스매쉬 · 딜라이트</span>
         <span class="upd" id="checkedAt">17:07 확인</span>
         <span class="live-chip" id="liveChip" hidden>실시간</span>
         <!-- ⚙️ 홈 꾸미기: 카드 순서·표시를 바꾸는 버튼 (PC는 글자, 모바일은 아이콘만) -->
@@ -818,6 +818,38 @@
       <button class="vp-done" id="votePopDone" type="button" data-i18n="votePop.closeBtn">닫기</button>
     </div>
     <p class="vp-note" data-i18n="votePop.note">투표는 공식 페이지에서 진행돼요.</p>
+  </div>
+</div>
+
+<!-- 진입 안내 2/2 · 쇼메이커 9주년 서포트(쇼랑단 구함): 투표 팝업을 닫으면 이어서 뜹니다 -->
+<div class="lg-modal vote-pop sup-pop" id="supPop" hidden>
+  <div class="lg-veil" id="supPopVeil"></div>
+  <div class="lg-sheet vp-sheet sup-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="supPopTitle" aria-describedby="supPopSub">
+    <div class="lg-head">
+      <div class="vp-head-txt">
+        <span class="vp-kicker" data-i18n="sup.kicker">FAN SUPPORT · 안내 2 / 2</span>
+        <b class="lg-title" id="supPopTitle"><span data-i18n="sup.title">쇼메이커 9주년 서포트</span> <em data-i18n="sup.titleEm">(쇼랑단)</em></b>
+      </div>
+      <button class="lg-close" id="supPopClose" type="button" data-i18n-attr="aria-label:votePop.close" aria-label="닫기">✕</button>
+    </div>
+    <p class="vp-sub" id="supPopSub" data-i18n="sup.sub">투표 안내에 이어, 진행 중인 팬 서포트예요.</p>
+    <div class="sup-body">
+      <a class="sup-poster" id="supPosterLink" href="./assets/showmaker-9th-support.jpg" target="_blank" rel="noopener">
+        <img id="supPoster" src="./assets/showmaker-9th-support.jpg" alt="쇼메이커 9주년 서포트 포스터" data-i18n-attr="alt:sup.posterAlt" loading="lazy" decoding="async">
+      </a>
+      <div class="sup-detail">
+        <div class="sup-top"><span class="sup-event">🎁 <span data-i18n="sup.event">팬 서포트 안내</span></span>
+          <span class="sup-dd" id="supPopDday">D-22</span></div>
+        <b class="sup-name" data-i18n="sup.name">모금 · 메시지북 모집</b>
+        <ul class="sup-lines" id="supPopLines"></ul>
+        <a class="vp-go" id="supPopGo" href="https://x.com/O722O119/status/2126914903198072863" target="_blank" rel="noopener"><span data-i18n="sup.cta">원문 공지 보러가기</span> ↗</a>
+      </div>
+    </div>
+    <div class="vp-actions">
+      <button class="vp-hide" id="supPopHide" type="button" data-i18n="votePop.hideToday">오늘 하루 보지 않기</button>
+      <button class="vp-done" id="supPopDone" type="button" data-i18n="votePop.closeBtn">닫기</button>
+    </div>
+    <p class="vp-note" data-i18n="sup.note">계좌·문의는 원문 X 공지에서 확인해 주세요.</p>
   </div>
 </div>
 

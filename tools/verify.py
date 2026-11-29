@@ -79,6 +79,7 @@ async def dk_hide_vote_pop(ctx):
         var d = new Date();
         var t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
         localStorage.setItem('dk.signal.votePop.hide', t);
+        localStorage.setItem('dk.signal.supPop.hide', t);   /* v3.17.1: 쇼메이커 9주년 서포트 안내 팝업 */
       } catch (e) {}
     """)
 

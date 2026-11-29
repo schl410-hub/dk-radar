@@ -123,6 +123,7 @@ async def dk_hide_vote_pop(ctx):
         var d = new Date();
         var t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
         localStorage.setItem('dk.signal.votePop.hide', t);
+        localStorage.setItem('dk.signal.supPop.hide', t);   /* v3.17.1: 쇼메이커 9주년 서포트 안내 팝업 */
       } catch (e) {}
     """)
 
@@ -416,7 +417,7 @@ async def main():
             await page.click('.hr-open[data-player="doran"]')
             await page.wait_for_timeout(350)
             pick_text = await page.inner_text("#pickBanner")
-            check("pick in-game badge", "게임 중" in pick_text and "야스오" in pick_text, pick_text[:140])
+            check("pick in-game badge", "솔랭 중" in pick_text and "야스오" in pick_text, pick_text[:140])
             check("pick matchup chip", ("내전" in pick_text or "듀오" in pick_text), pick_text[-80:])
             # v3.16 보드 행은 '방송·공지' 상태만 보여 주고, 인게임 레이더는 MY PICK 카드가 맡습니다.
             board_rows = await page.eval_on_selector_all("#statusGrid .hm-row", "e=>e.length")
@@ -448,7 +449,7 @@ async def main():
             check("row click keeps sheet closed", await page.get_attribute("#lgModal", "hidden") is not None)
             check("row click switches my pick",
                   await page.eval_on_selector_all(".hm-row.is-me .hr-open", "e=>e.map(x=>x.dataset.player)") == ["kanavi"])
-            check("kanavi pick shows live row", "게임 중" in await page.inner_text("#pickBanner"))
+            check("kanavi pick shows live row", "솔랭 중" in await page.inner_text("#pickBanner"))
             await page.click("#pickBanner .pick-live")
             await page.wait_for_timeout(500)
             check("kanavi live sheet opens", await page.is_visible("#lgModal"))
@@ -477,17 +478,17 @@ async def main():
             await pick_lang(page, "en")
             await page.wait_for_timeout(700)
             en_feed = await page.inner_text("#panel-feed")
-            check("en in-game badge", "In game" in en_feed, en_feed[:120])
+            check("en in-game badge", "Ranked Solo" in en_feed, en_feed[:120])
             en_mu = await page.eval_on_selector_all("#pickBanner .mu", "e=>e.map(x=>x.textContent)")
             check("en matchup words", any(("duo" in t or "same game" in t or "with" in t or "vs" in t) for t in en_mu), en_mu)
             await pick_lang(page, "ja")
             await page.wait_for_timeout(700)
             ja_feed = await page.inner_text("#panel-feed")
-            check("ja in-game badge", "ゲーム中" in ja_feed, ja_feed[:120])
+            check("ja in-game badge", "ランクソロ中" in ja_feed, ja_feed[:120])
             await pick_lang(page, "zh")
             await page.wait_for_timeout(700)
             zh_feed = await page.inner_text("#panel-feed")
-            check("zh in-game badge", "游戏中" in zh_feed, zh_feed[:120])
+            check("zh in-game badge", "单双排中" in zh_feed, zh_feed[:120])
             await page.click("#pickBanner .pick-live")
             await page.wait_for_timeout(600)
             zh_sheet = await page.inner_text("#lgBody")
@@ -920,7 +921,8 @@ async def main():
             await page.click('[data-tab="feed"]')
             await page.wait_for_timeout(500)
             live_rows = await page.eval_on_selector_all("#statusGrid .hm-row.is-live .hr-open", "e=>e.map(x=>x.dataset.player)")
-            check("live board rows", live_rows == ["doran", "delight"], live_rows)
+            # v3.17.1: 인게임 중인 선수도 보드에서 상태(모드)와 함께 라이브 줄로 보입니다
+            check("live board rows", live_rows == ["doran", "kanavi", "delight"], live_rows)
             live_txt = await page.inner_text("#statusGrid")
             check("board live status text", "방송 중" in live_txt, live_txt[:80])
             check("live pick badge", await page.is_visible("#pickBanner .pick-onair"))

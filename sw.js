@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v26';
+const CACHE = 'dk-signal-v27';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const ASSETS = [
   './icons/icon-maskable-512.png',
   './icons/badge-96.png',
   './icons/favicon-32.png',
+  './assets/showmaker-9th-support.jpg',
   './fonts/pretendard-subset.woff2',
   './fonts/notothai.css',
   './fonts/notosansthai.woff2'

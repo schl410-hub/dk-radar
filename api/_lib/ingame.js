@@ -9,8 +9,8 @@
 const { championName, spellName } = require('./champions');
 
 const QUEUES = {
-  400: 'normal', 420: 'solo', 430: 'normal', 440: 'flex', 450: 'aram',
-  490: 'normal', 700: 'clash', 720: 'clash', 900: 'urf', 1020: 'ofa', 0: 'custom'
+  400: 'normal', 420: 'solo', 430: 'normal', 440: 'flex', 450: 'aram', 2400: 'aram',
+  490: 'normal', 700: 'clash', 720: 'clash', 900: 'urf', 1020: 'ofa', 1700: 'arena', 0: 'custom'
 };
 
 function queueKey(queueId, mode) {

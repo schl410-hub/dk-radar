@@ -507,7 +507,8 @@ async function main() {
   check('solo detail DK 배지', !!dkRow && dkRow.dkKey === 'doran' && dj.dkKeys.indexOf('doran') > -1,
     dkRow && dkRow.dkKey);
   const proRow = dj.red && dj.red.players.filter(function (p) { return p.pro; })[0];
-  check('solo detail 프로 배지', !!proRow && proRow.pro.nameKo === '제우스' && proRow.pro.team === 'HLE',
+  /* 2026-11-29 2027 LCK 스토브리그: 제우스 HLE → T1 (구단 공식 11-25) */
+  check('solo detail 프로 배지', !!proRow && proRow.pro.nameKo === '제우스' && proRow.pro.team === 'T1',
     proRow && JSON.stringify(proRow.pro));
   const me = dj.blue && dj.blue.players[0];
   check('solo detail 아이템·장신구', !!me && me.items.length === 6 && me.trinket === 3340,

@@ -781,7 +781,7 @@
         '<span class="pl-go">' + T('ingame.detail') + ' ›</span></button>';
     }
     if (p.inGame) {
-      return '<span class="pick-live is-plain"><i class="pl-dot" aria-hidden="true"></i><b class="pl-text">' + T('pick.inGame') + '</b></span>';
+      return '<span class="pick-live is-plain"><i class="pl-dot" aria-hidden="true"></i><b class="pl-text">' + esc(T('ingame.mode.other')) + '</b></span>';
     }
     return '';
   }
@@ -876,7 +876,7 @@
       '</div>' +
       pickDDayHTML(p) +
       pickLiveHTML(p) +
-      (p.tag ? '<div class="pick-tags">' + tagHTML(p.tag) + '</div>' : '') +
+      pickTagsHTML(p) +
       '<div class="pick-links">' + streamLinksHTML(p) + '</div>';
     if (!pinned) {
       var hint = document.createElement('p');
@@ -904,12 +904,16 @@
     host.innerHTML = PLAYERS.map(function (p) {
       var me = p.key === state.player;
       var lv = liveOf(p.key);
+      var ig = liveGameOf(p.key);
       if (lv) liveCount++;
       var nt = notes[p.key];
       var st;
       if (lv) {
         st = '<i class="d-live"></i>' + esc(T('home.rowLive', { platform: platformText(lv.platform) })) +
           (lv.startedAt ? '<span class="hr-dim">· ' + esc(clockOf(new Date(lv.startedAt))) + '</span>' : '');
+      } else if (ig) {
+        /* 게임 중이면 어떤 모드인지(솔랭·자유랭·칼바람·아레나) 바로 보이게 */
+        st = '<i class="d-live"></i>' + esc(liveBadgeText(ig));
       } else if (nt) {
         var t = castNoticeTime(nt);
         st = '<i class="d-note"></i>' + esc(T('home.rowNotice')) +
@@ -919,7 +923,7 @@
         st = '<i class="d-off"></i>' + esc(T('home.rowOff')) +
           (last ? '<span class="hr-dim">· ' + esc(T('home.lastSolo', { d: relDay(last.d) })) + '</span>' : '');
       }
-      return '<li class="hm-row' + (lv ? ' is-live' : (nt ? ' is-note' : ' is-off')) + (me ? ' is-me' : '') + '">' +
+      return '<li class="hm-row' + ((lv || ig) ? ' is-live' : (nt ? ' is-note' : ' is-off')) + (me ? ' is-me' : '') + '">' +
         '<button class="hr-open" type="button" data-player="' + p.key + '"' +
           ' aria-label="' + esc(T('pick.viewAria', { name: pName(p) }) + (p.key === myPick ? T('pick.favSuffix') : '')) + '">' +
           '<span class="hr-av" aria-hidden="true">' + esc(pAvatar(p)) + '</span>' +
@@ -936,12 +940,84 @@
     if (sub) sub.textContent = T('home.boardSub', { live: liveCount, note: noteCount });
   }
 
+  /* ---------- 🎁 쇼메이커 9주년 서포트 (쇼랑단 구함) ----------
+   * 진입 안내 2/2 팝업 · 홈 '다가오는 일정 & 투표' 카드 · 캘린더 기간 배지가 같은 값을 씁니다.
+   * 값(기간·링크·포스터)은 data.js `SUPPORT`, 문구는 i18n.js `sup.*`(10개국어). */
+  var SUP_POP_KEY = 'dk.signal.supPop.hide';
+  var supPopShown = false;   /* 이번 화면에서 안내 팝업이 이미 떴는지 */
+
+  function supportSrc() { return (typeof SUPPORT !== 'undefined') ? SUPPORT : null; }
+  /* 서포트 기간(모금 마감까지) 안이면 남은 일수, 밖이면 null */
+  function supportDays() {
+    var s = supportSrc();
+    if (!s) return null;
+    var start = dateOf(s.fund.start), end = dateOf(s.fund.end);
+    if (!start || !end) return null;
+    var now = new Date();
+    var t = startOfDay(now);
+    if (t < startOfDay(start) || t > startOfDay(end)) return null;
+    return Math.round((startOfDay(end) - t) / 86400000);
+  }
+  function supDate(iso) {
+    var d = dateOf(iso);
+    return d ? d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) : '';
+  }
+  /* 팝업·캘린더 상세가 함께 쓰는 3줄(모금 · 메시지북 · 9주년 전달) */
+  function supLinesHTML() {
+    var s = supportSrc();
+    if (!s) return '';
+    var fundDd = daysUntil(s.fund.end), msgDd = daysUntil(s.messagebook.end);
+    return '<li><span>' + esc(T('sup.fund')) + '</span><b>' + esc(supDate(s.fund.start) + ' ~ ' + supDate(s.fund.end)) + '</b>' +
+        '<i>' + esc(T('sup.due', { dday: ddayText(fundDd) })) + '</i></li>' +
+      '<li><span>' + esc(T('sup.messagebook')) + '</span><b>' + esc(supDate(s.messagebook.start) + ' ~ ' + supDate(s.messagebook.end)) + '</b>' +
+        '<i>' + esc(T('sup.due', { dday: ddayText(msgDd) })) + '</i></li>' +
+      '<li><span>' + esc(T('sup.deliver')) + '</span><b>' + esc(supDate(s.deliver.date)) + '</b>' +
+        '<i class="is-note">' + esc(T('sup.deliverNote')) + '</i></li>';
+  }
+
+  /* 캘린더 날짜 상세용 — 포스터 안의 입금계좌·특전·안내까지 */
+  function supInfoHTML() {
+    var s = supportSrc();
+    if (!s || !s.account) return '';
+    var a = s.account;
+    return '<div class="sup-info">' +
+      '<div class="sup-block">' +
+        '<span class="sup-bl">' + esc(T('sup.accounts')) + '</span>' +
+        '<div class="sup-kv"><span>' + esc(T('sup.bank')) + '</span><b>' + esc(a.bankNo) + '</b></div>' +
+        '<div class="sup-kv"><span>PayPal</span><b>' + esc(a.paypal) + '</b></div>' +
+        '<i class="sup-note">' + esc(T('sup.accNote', { n: Number(a.minKrw).toLocaleString('en-US') })) + '</i>' +
+      '</div>' +
+      '<div class="sup-block">' +
+        '<span class="sup-bl">' + esc(T('sup.perks')) + '</span>' +
+        '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.perk1')) + '</b></div>' +
+        '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.perk2')) + '</b></div>' +
+      '</div>' +
+      '<div class="sup-block">' +
+        '<span class="sup-bl">' + esc(T('sup.guide')) + '</span>' +
+        '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide1')) + '</b></div>' +
+        '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide2', { email: a.email })) + '</b></div>' +
+      '</div>' +
+    '</div>';
+  }
+
   /* ---------- 홈 · 다가오는 일정 & 투표 ----------
    * 진행 중인 투표(마감 가까운 순)와 오늘 방송 공지를 두 장으로 보여 주고,
    * 둘 다 없으면 가장 가까운 공식 일정을 띄웁니다. 누르면 캘린더 탭으로 갑니다. */
   function homeSchedHTML() {
     var cards = [];
     var today = ymd(new Date());
+    /* 🎁 쇼메이커 9주년 서포트 — 진행 중이면 맨 위에 */
+    var supDays = supportDays();
+    var sup = supportSrc();
+    if (sup && supDays != null) {
+      var supDd = daysUntil(sup.messagebook.end);
+      cards.push('<button class="hm-ev is-support" type="button" data-sup-open="1">' +
+        '<span class="hm-ev-top"><span class="hm-ev-k">🎁 ' + esc(T('sup.home')) + '</span>' +
+          '<span class="hm-ev-d">' + esc(supDd == null ? '' : ddayText(supDd)) + '</span></span>' +
+        '<b class="hm-ev-t">' + esc(T('sup.homeSub', { msg: calMd(dateOf(sup.messagebook.end)), fund: calMd(dateOf(sup.fund.end)) })) + '</b>' +
+        '<span class="hm-ev-s">' + esc(sup.host + ' · ' + T('sup.deliverShort', { date: supDate(sup.deliver.date) })) + '</span>' +
+      '</button>');
+    }
     var open = openVotes();
     if (open.length) {
       var v = open[0];
@@ -985,7 +1061,7 @@
       }
     }
     if (!cards.length) return '<p class="hm-empty">' + esc(T('home.noSched')) + '</p>';
-    return cards.slice(0, 2).join('');
+    return cards.slice(0, 3).join('');
   }
   function renderHomeSched() {
     var host = $('#homeSched');
@@ -1026,10 +1102,11 @@
   }
 
   /* =========================================================================
-     v3.17.0 · ⚙️ 홈 꾸미기 — 카드 9종 · 원클릭 프리셋 · 순서/표시 설정
+     v3.17 · ⚙️ 홈 꾸미기 — 카드 9종 · 원클릭 프리셋 · 순서/표시 설정
      - 고정 카드: MY PICK(1열 맨 위) · 5인 라이브&공지(2열 맨 위)
      - 편집 카드 9종은 정한 순서대로 '지금 가장 짧은 열'에 담아 3열 높이를 맞춥니다.
      - 설정은 이 기기 브라우저(localStorage)에만 저장됩니다. (다른 팬에게 적용되지 않음)
+     - v3.17.1: 기념일 카드 2안(전체·🎉 데뷔일·🎂 생일) · 🎁 쇼메이커 9주년 서포트 카드
      ========================================================================= */
   var HOME_KEY = 'dk.signal.homeCards';
 
@@ -1040,7 +1117,7 @@
     { id: 'video',  em: '🎬', tone: 'is-video', name: 'hc.video',  sub: 'hc.videoSub',  h: 400 },
     { id: 'sched',  em: '🗓️', tone: 'is-sched', name: 'home.schedTitle', sub: 'home.schedSub', h: 280 },
     { id: 'hot',    em: '🔥', tone: 'is-hot',   name: 'home.hlTitle', sub: 'hc.hotSub',    h: 400 },
-    { id: 'anni',   em: '🎂', tone: 'is-anni',  name: 'hc.anni',   sub: 'hc.anniSub',   h: 230 },
+    { id: 'anni',   em: '🎂', tone: 'is-anni',  name: 'hc.anni',   sub: 'hc.anniSub',   h: 330 },
     { id: 'bell',   em: '🔔', tone: 'is-bell',  name: 'hc.bell',   sub: 'hc.bellSub',   h: 210 },
     { id: 'solo',   em: '⚔️', tone: 'is-solo',  name: 'hc.solo',   sub: 'hc.soloSub',   h: 250, baseOff: true }
   ];
@@ -1270,6 +1347,16 @@
     card.innerHTML = html;
   }
 
+  /* 홈 카드에서 쓰는 일정 종류 이름 */
+  function homeCatLabel(ev) {
+    if (!ev) return '';
+    if (ev.cat === 'vote') return T('hc.vote');
+    if (ev.cat === 'match') return T('hc.match');
+    if (ev.cat === 'anniv') return T('hc.anniv');
+    if (ev.cat === 'support') return T('sup.tag');
+    return T('hc.cast');
+  }
+
   /* ---------- ② 이번 달 미니 캘린더 ---------- */
   function homeCalShiftBy(delta) {
     homeCalShift += delta;
@@ -1329,18 +1416,23 @@
     }
     var pickLine = pickEv
       ? '<button class="mn-pick" type="button" data-tab="official" aria-label="' + esc(pickEv.title) + '">' +
-          '<span class="mn-pk-today">' + esc(pickEv.cat === 'vote' ? T('hc.vote') : (pickEv.cat === 'match' ? T('hc.match') : (pickEv.cat === 'anniv' ? T('hc.anniv') : T('hc.cast')))) + '</span>' +
+          '<span class="mn-pk-today">' + esc(homeCatLabel(pickEv)) + '</span>' +
           '<span class="mn-pk-t">' + esc(pickEv.title) + '</span><span class="mn-pk-go" aria-hidden="true">›</span></button>'
       : '';
 
-    /* 다가오는 일정 2건 (투표 마감 · 기념일 · 경기) */
+    /* 다가오는 일정 2건 (투표 마감 · 기념일 · 경기) — 해를 넘기는 목록(올해+내년)에서 같은 일정은 한 번만 */
+    var soonSeen = {};
     var soon = calEvents(y).concat(calEvents(y + 1)).filter(function (ev) {
       var dd = Math.round((startOfDay(ev.endDate) - startOfDay(new Date())) / 86400000);
-      return dd >= 0;
+      if (dd < 0) return false;
+      var key = ev.cat + '|' + ev.title + '|' + ev.start + '|' + ev.end;
+      if (soonSeen[key]) return false;
+      soonSeen[key] = true;
+      return true;
     }).sort(function (a, b) { return a.endDate - b.endDate; });
     var soonHtml = soon.slice(0, 2).map(function (ev) {
       var dd = Math.round((startOfDay(ev.endDate) - startOfDay(new Date())) / 86400000);
-      var kind = ev.cat === 'vote' ? T('hc.vote') : (ev.cat === 'anniv' ? T('hc.anniv') : (ev.cat === 'match' ? T('hc.match') : T('hc.cast')));
+      var kind = homeCatLabel(ev);
       var when = window.I18N.shortDate(ev.endDate) + (ev.cat === 'vote' ? ' ' + T('hc.due') : '');
       return '<li><span class="fl-nk">' + esc(kind) + '</span>' +
         '<span class="fl-nt">' + esc(ev.title) + '</span>' +
@@ -1509,36 +1601,122 @@
     renderHomeHL();
   }
 
-  /* ---------- ⑦ 5인 다가오는 기념일 ---------- */
-  function homeAnniList() {
-    var out = [];
-    PLAYERS.forEach(function (p) {
-      var b = nextBirthday(p.birthday);
-      if (b && b.date) out.push({ p: p, kind: 'birthday', days: b.days, date: b.date });
-      var db = nextAnniversary(p.debut);
-      if (db && db.date) out.push({ p: p, kind: 'debut', days: db.days, date: db.date, years: db.years });
+  /* ---------- ⑦ 5인 다가오는 기념일 (2안 — 전체 · 🎉 데뷔일 · 🎂 생일) ----------
+   *  · 전체: 선수 5명을 로스터 순으로 한 줄씩, 🎉 데뷔 N주년과 🎂 생일을 나란히 두고 가장 가까운 하나만 강조.
+   *  · 데뷔일 / 생일: 가까운 순으로 5명. 데뷔일은 그 선수의 데뷔 대회(data.js debutNote)까지 함께.
+   *  · 칩 선택은 이 기기(localStorage)에만 저장됩니다. */
+  var ANVIEW_KEY = 'dk.signal.anniView';
+  function anniViewName(v) { return (v === 'debut' || v === 'birthday') ? v : 'all'; }
+  var anniView = anniViewName(store.get(ANVIEW_KEY, 'all'));
+
+  /* 선수 한 명의 '다음 데뷔 기념일 · 다음 생일' — 오늘 기준으로 남은 날과 주년·만 나이를 함께 셉니다. */
+  function anniOf(p) {
+    var b = nextBirthday(p.birthday);
+    var db = nextAnniversary(p.debut);
+    return {
+      p: p,
+      birthday: b ? { md: b.md, days: b.days,
+                      age: b.date.getFullYear() - Number(String(p.birthday).slice(0, 4)) } : null,
+      debut: db ? { md: db.md, days: db.days, years: db.years } : null
+    };
+  }
+  /* 10건(데뷔 5 + 생일 5) 중 가장 가까운 하나 — 같은 날이면 데뷔일을 먼저. */
+  function anniNearest(list) {
+    var best = null;
+    list.forEach(function (a) {
+      if (!a) return;
+      if (a.debut && (!best || a.debut.days < best.days)) best = { a: a, kind: 'debut', days: a.debut.days };
+      if (a.birthday && (!best || a.birthday.days < best.days)) best = { a: a, kind: 'birthday', days: a.birthday.days };
     });
-    out.sort(function (a, b) { return a.days - b.days; });
-    return out;
+    return best;
+  }
+  function homeAnniList() {
+    return PLAYERS.map(anniOf).filter(function (a) { return a && (a.debut || a.birthday); });
+  }
+  function anniChipsHTML() {
+    var items = [['all', 'an.all', ''], ['debut', 'an.debut', '🎉'], ['birthday', 'an.birth', '🎂']];
+    return '<div class="view-switch an-sw" role="tablist" aria-label="' + esc(T('an.aria')) + '">' +
+      items.map(function (it) {
+        var on = it[0] === anniView;
+        return '<button class="vs-btn' + (on ? ' is-on' : '') + '" type="button" role="tab" aria-selected="' + on + '"' +
+            ' data-an-view="' + it[0] + '">' +
+          (it[2] ? '<span class="vs-ico" aria-hidden="true">' + it[2] + '</span>' : '') +
+          '<span>' + esc(T(it[1])) + '</span></button>';
+      }).join('') + '</div>';
+  }
+  /* 전체 보기의 한 칸: 아이콘 · (데뷔 N주년 / 생일 + 날짜) · D-DAY */
+  function anniPillHTML(kind, o, isNext) {
+    var cls = 'an-p' + (isNext ? ' is-next' : '');
+    var title = kind === 'debut' ? T('an.debutN', { n: o.years }) : T('hc.birthday');
+    var sub = kind === 'debut' ? o.md : o.md + ' · ' + T('an.age', { n: o.age });
+    return '<span class="' + cls + '">' +
+      '<i class="an-ic" aria-hidden="true">' + (kind === 'debut' ? '🎉' : '🎂') + '</i>' +
+      '<span class="an-tx"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></span>' +
+      '<em>' + esc(ddayText(o.days)) + '</em></span>';
+  }
+  function anniAllHTML(list, nk) {
+    return '<div class="an-list">' + list.map(function (a) {
+      if (!a) return '';
+      return '<div class="an-row" title="' + esc(pName(a.p) + ' · ' + pPos(a.p)) + '">' +
+        '<span class="an-who"><b>' + esc(pName(a.p)) + '</b></span>' +
+        '<span class="an-pills">' +
+          (a.debut ? anniPillHTML('debut', a.debut, !!(nk && nk.a === a && nk.kind === 'debut')) : '') +
+          (a.birthday ? anniPillHTML('birthday', a.birthday, !!(nk && nk.a === a && nk.kind === 'birthday')) : '') +
+        '</span>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+  /* 데뷔일 / 생일 보기: 가까운 순 5명 (기존 hc-row 모양 그대로) */
+  function anniListHTML(kind, list) {
+    var rows = list.filter(function (a) { return a && a[kind]; })
+      .sort(function (x, y) { return x[kind].days - y[kind].days; });
+    return rows.map(function (a) {
+      var o = a[kind];
+      var meta = kind === 'debut'
+        ? T('an.debutMeta', { n: o.years, md: o.md, event: L(a.p.debutNote) })
+        : T('an.birthMeta', { md: o.md, age: o.age });
+      var dcls = o.days <= 0 ? ' is-today' : (o.days <= 30 ? ' is-soon' : '');
+      return '<div class="hc-row">' +
+        '<span class="hc-r-ic" aria-hidden="true">' + (kind === 'debut' ? '🎉' : '🎂') + '</span>' +
+        '<span class="hc-r-tx"><b>' + esc(pName(a.p)) + '<i class="an-pos">' + esc(pPos(a.p)) + '</i></b>' +
+          '<span class="an-meta">' + esc(meta) + '</span></span>' +
+        '<span class="hc-r-d' + dcls + '">' + esc(ddayText(o.days)) + '</span>' +
+      '</div>';
+    }).join('');
   }
   function renderHomeAnni() {
     var card = homeNodes.anni;
     if (!card) return;
-    var list = homeAnniList().slice(0, 4);
-    var html = hcHead('anni', T('hc.anniSub'));
-    if (!list.length) html += '<p class="hc-empty">' + esc(T('hc.anniEmpty')) + '</p>';
-    else {
-      html += list.map(function (a) {
-        var label = a.kind === 'birthday' ? T('hc.birthday') : T('hc.debutN', { n: a.years });
-        var dcls = a.days === 0 ? ' is-today' : (a.days <= 7 ? ' is-soon' : '');
-        return '<div class="hc-row">' +
-          '<span class="hc-r-ic" aria-hidden="true">' + (a.kind === 'birthday' ? '🎂' : '🎉') + '</span>' +
-          '<span class="hc-r-tx"><b>' + esc(pName(a.p)) + '</b><span>' + esc(label) + ' · ' + esc(window.I18N.shortDate(a.date)) + '</span></span>' +
-          '<span class="hc-r-d' + dcls + '">' + esc(ddayText(a.days)) + '</span>' +
-        '</div>';
-      }).join('');
+    var list = homeAnniList();
+    var nk = anniNearest(list);
+    var sub = T('an.subAll'), right = '';
+    if (anniView === 'debut') {
+      sub = T('an.subDebut');
+      right = '<span class="hc-tag">' + esc(T('an.count', { n: list.filter(function (a) { return a.debut; }).length })) + '</span>';
+    } else if (anniView === 'birthday') {
+      sub = T('an.subBirth');
+      right = '<span class="hc-tag">' + esc(T('an.count', { n: list.filter(function (a) { return a.birthday; }).length })) + '</span>';
+    } else if (nk) {
+      right = '<span class="hc-tag is-next">' + esc(T('an.next', { name: pName(nk.a.p), dday: ddayText(nk.days) })) + '</span>';
     }
+    var html = hcHead('anni', sub, right);
+    if (!list.length) {
+      card.innerHTML = html + '<p class="hc-empty">' + esc(T('hc.anniEmpty')) + '</p>';
+      return;
+    }
+    html += anniChipsHTML();
+    html += anniView === 'all' ? anniAllHTML(list, nk) : anniListHTML(anniView, list);
     card.innerHTML = html;
+  }
+  /* 칩을 누르면 그 보기로 다시 그리고, PC 3열은 높이가 달라진 만큼 다시 나눕니다. */
+  function setAnniView(v) {
+    anniView = anniViewName(v);
+    store.set(ANVIEW_KEY, anniView);
+    renderHomeAnni();
+    if (!isWideHome()) return;
+    var order = homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
+      .map(function (id) { return homeNodes[id]; });
+    window.requestAnimationFrame(function () { measureHomeLanes(order); });
   }
 
   /* ---------- ⑧ 알림 설정 (토글은 문서 클릭 위임으로 동작) ---------- */
@@ -2237,7 +2415,32 @@
       });
     });
 
-    /* 4) 방송 — 시상식 일정 + SOOP 방송국 공지 */
+    /* 4) 팬 서포트 — 쇼메이커 9주년(쇼랑단 구함): 모금 기간 배지 + 드랍 전달 예정일 */
+    var supData = supportSrc();
+    if (supData) {
+      var supStart = dateOf(supData.fund.start), supEnd = dateOf(supData.fund.end);
+      if (supStart && supEnd && year >= supStart.getFullYear() && year <= supEnd.getFullYear()) {
+        push({
+          cat: 'support', start: supData.fund.start, end: supData.fund.end,
+          bar: T('sup.calBar'),
+          title: T('sup.calTitle'),
+          sub: T('sup.homeSub', { msg: calMd(dateOf(supData.messagebook.end)), fund: calMd(supEnd) }),
+          url: supData.url, action: 'sup.ctaX', support: true
+        });
+      }
+      var supDeliver = dateOf(supData.deliver.date);
+      if (supDeliver && year === supDeliver.getFullYear()) {
+        push({
+          cat: 'support', start: supData.deliver.date, end: supData.deliver.date,
+          bar: T('sup.calDeliverBar'),
+          title: T('sup.calDeliverTitle'),
+          sub: T('sup.deliverNote'),
+          url: supData.url, action: 'sup.ctaX'
+        });
+      }
+    }
+
+    /* 5) 방송 — 시상식 일정 + SOOP 방송국 공지 */
     (typeof EVENTS !== 'undefined' ? EVENTS : []).forEach(function (ev) {
       if (ev.kind !== 'awards') return;
       push({ cat: 'cast', start: ev.date, end: ev.date, bar: L(ev.title),
@@ -2360,11 +2563,36 @@
     renderCalMonth(y, m, events);
   }
 
-  var CAL_ORDER = { cast: 0, match: 1, vote: 2, anniv: 3 };
+  var CAL_ORDER = { support: 0, cast: 1, match: 2, vote: 3, anniv: 4 };
   /* 하루 일정 목록 — 아래 SELECTED DAY 카드와 날짜 탭 팝업이 같은 마크업을 씁니다. */
   function calDayItemsHTML(day) {
     if (!day.length) return '<li class="cal-empty">' + esc(T('cal.emptyDay')) + '</li>';
     return day.map(function (ev) {
+      if (ev.cat === 'support') {
+        /* 팬 서포트는 기간 3줄 + 포스터 썸네일 + 입금계좌·특전·안내까지 한 카드에 */
+        return (ev.support
+          ? '<li class="cal-day-item sup-item">' +
+              '<div class="sup-head">' +
+                '<span class="sup-tag">🎁 ' + esc(T('sup.tag')) + '</span>' +
+                '<b class="sup-title">' + esc(ev.title) + ' <em>' + esc(T('sup.titleEm')) + '</em></b>' +
+                '<span class="sup-dd">' + esc(ddayText(daysUntil(supportSrc().messagebook.end))) + '</span>' +
+              '</div>' +
+              '<div class="sup-media">' +
+                '<a class="sup-thumb" href="' + esc(supportSrc().poster) + '" target="_blank" rel="noopener"' +
+                  ' aria-label="' + esc(T('sup.posterView')) + '">' +
+                  '<img src="' + esc(supportSrc().poster) + '" alt="' + esc(T('sup.posterAlt')) + '" loading="lazy" decoding="async"></a>' +
+                '<ul class="sup-rows">' + supLinesHTML() + '</ul>' +
+              '</div>' +
+              supInfoHTML() +
+              '<div class="sup-foot"><span class="sup-host">' + esc(T('sup.host', { host: supportSrc().host })) + '</span>' +
+                '<a class="sup-go" href="' + esc(ev.url) + '" target="_blank" rel="noopener">' + esc(T('sup.ctaX')) + ' ↗</a></div>' +
+            '</li>'
+          : '<li class="cal-day-item">' +
+              '<span class="cal-tag is-support">' + esc(T('sup.tag')) + '</span>' +
+              '<span class="cal-day-body"><b>' + esc(ev.title) + '</b><span>' + esc(ev.sub) + '</span></span>' +
+              (ev.url ? '<a class="cal-day-go" href="' + esc(ev.url) + '" target="_blank" rel="noopener">' + esc(T(ev.action || 'sup.ctaX')) + '</a>' : '') +
+            '</li>');
+      }
       var tag = T('cal.' + ev.cat);
       if (ev.cat === 'vote') tag = ev.closed ? T('cal.voteClosed') : (T('cal.voteOngoing') + (ev.dday != null ? ' ' + ddayText(ev.dday) : ''));
       return '<li class="cal-day-item">' +
@@ -2462,8 +2690,16 @@
   function liveBadgeText(g) {
     var champ = (g && (g.champion || (g.me && g.me.champion))) || '';
     var n = liveMinutes(g);
-    return champ ? T('ingame.badge', { champ: champText(champ), n: n }) : T('ingame.elapsed', { n: n });
+    var mode = liveModeText(g);
+    return champ ? T('ingame.badge', { mode: mode, champ: champText(champ), n: n }) : T('ingame.modeTime', { mode: mode, n: n });
   }
+  /* 게임 모드 — queueId(420 솔랭 · 440 자유랭 · 450/2400 칼바람 · 1700 아레나 · 그 외 일반/기타) */
+  function liveModeKey(g) {
+    var k = (g && g.queueKey) || 'other';
+    if (k === 'solo' || k === 'flex' || k === 'aram' || k === 'arena' || k === 'normal') return k;
+    return 'other';
+  }
+  function liveModeText(g) { return T('ingame.mode.' + liveModeKey(g)); }
   function champImg(name) {
     if (!name) return '';
     return (typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/champion/' + encodeURIComponent(name) + '.png';
@@ -2503,6 +2739,21 @@
   }
 
   /* 같은 판 매치업 배지 — 내전/듀오는 DK 5인끼리, with/vs 는 타 팀 프로 선수 */
+  /* MY PICK 매치업 배지 — 인게임이면 '지금 그 판'의 프로만, 아니면 과거 전적임을 밝혀서 보여 줍니다.
+   * (예전에는 인게임 중에도 지난 솔랭 상대가 그대로 붙어 지금 판에 그 선수가 있는 것처럼 보였습니다.) */
+  function pickTagsHTML(p) {
+    if (!p) return '';
+    if (p.inGame) {
+      var g = liveGameOf(p.key);
+      var live = (g && g.tags) || [];
+      if (!live.length) return '';
+      return '<div class="pick-tags is-live-tags">' + live.map(function (t) { return tagHTML(t); }).join('') + '</div>';
+    }
+    if (!p.tag) return '';
+    return '<div class="pick-tags is-past">' +
+      '<span class="pt-when">' + esc(T('pick.tagPast')) + '</span>' + tagHTML(p.tag) + '</div>';
+  }
+
   function tagHTML(tag, compact) {
     if (!tag) return '';
     var a, b;
@@ -2582,7 +2833,7 @@
     var foes = (g.teams || []).filter(function (t) { return t.teamId !== myTeam; });
     var tags = (g.tags || []).map(function (t) { return tagHTML(t); }).join('');
     body.innerHTML =
-      '<p class="lg-live"><i class="lg-dot" aria-hidden="true"></i><b>' + esc(T('ingame.queue.' + (g.queueKey || 'other'))) + '</b><span>' + esc(T('ingame.elapsed', { n: liveMinutes(g) })) + '</span></p>' +
+      '<p class="lg-live"><i class="lg-dot" aria-hidden="true"></i><b>' + esc(liveModeText(g)) + '</b><span>' + esc(T('ingame.elapsed', { n: liveMinutes(g) })) + '</span></p>' +
       (tags ? '<div class="lg-tags">' + tags + '</div>' : '') +
       '<div class="lg-grid">' +
         (ally ? lgTeamHTML(ally, true) : '') +
@@ -3676,6 +3927,8 @@
   }
   function summaryMatch() {
     if (scState.src === 'match') return scRecentMatch();
+    /* 'daily' = 오늘의 5인 카드 고정 — 오늘 경기가 있어도 경기 카드로 바뀌지 않게. */
+    if (scState.src === 'daily') return null;
     var today = kstTodayKey();
     var list = mtList();
     for (var i = 0; i < list.length; i++) {
@@ -4445,7 +4698,7 @@
       srcHost.hidden = !recent;
       if (recent) {
         var cur = summaryMatch();
-        var onMatch = !cur || String(cur.id) === String(recent.id);
+        var onMatch = !!cur && String(cur.id) === String(recent.id);
         srcHost.innerHTML =
           '<button class="sc-src-b' + (onMatch ? ' is-on' : '') + '" type="button" data-sc-src="match" aria-pressed="' + onMatch + '">' +
             esc(T('summary.srcMatch')) + '</button>' +
@@ -4677,8 +4930,11 @@
   }
   function closeVotePop() {
     var modal = $('#votePop');
+    var wasOpen = !!(modal && !modal.hidden);
     if (modal) modal.hidden = true;
     document.body.classList.remove('is-sheet');
+    /* 투표 안내(1/2)를 닫으면 쇼메이커 9주년 서포트(2/2) 안내로 이어집니다. */
+    if (wasOpen) queueSupportPop(420);
   }
   function hideVotePopToday() {
     var d = new Date();
@@ -4686,16 +4942,74 @@
     closeVotePop();
   }
   function initVotePop() {
-    if (!openVotes().length) return;
+    if (!openVotes().length) {
+      /* 투표 팝업이 없을 때는 서포트 안내만 톡 띄웁니다. */
+      queueSupportPop(900);
+      return;
+    }
     var d = new Date();
     var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    if (store.get(VOTE_POP_KEY, '') === today) return;
+    if (store.get(VOTE_POP_KEY, '') === today) {
+      /* 오늘 투표 팝업은 보지 않기로 했어도 서포트 안내는 따로 한 번 띄웁니다. */
+      queueSupportPop(900);
+      return;
+    }
     setTimeout(function () {
       var modal = $('#votePop');
       if (!modal || !modal.hidden) return;
       if (document.hidden) return;
       openVotePop();
     }, 900);
+  }
+
+  /* ---------- 🎁 쇼메이커 9주년 서포트 안내 (진입 2/2) ---------- */
+  function supPopAllowed() {
+    if (supPopShown) return false;
+    if (supportDays() == null) return false;
+    return store.get(SUP_POP_KEY, '') !== ymd(new Date());
+  }
+  function renderSupPop() {
+    var lines = $('#supPopLines'), dd = $('#supPopDday'), s = supportSrc();
+    if (lines) lines.innerHTML = supLinesHTML();
+    if (dd && s) dd.textContent = ddayText(daysUntil(s.messagebook.end));
+    var go = $('#supPopGo');
+    if (go && s) go.href = s.url;
+    var link = $('#supPosterLink'), img = $('#supPoster');
+    if (s) {
+      if (link) link.href = s.poster;
+      if (img && img.getAttribute('src') !== s.poster) img.src = s.poster;
+    }
+  }
+  function openSupportPop() {
+    var modal = $('#supPop');
+    if (!modal) return;
+    renderSupPop();
+    supPopShown = true;
+    modal.hidden = false;
+    document.body.classList.add('is-sheet');
+    var sheet = modal.querySelector('.lg-sheet');
+    if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeSupportPop() {
+    var modal = $('#supPop');
+    if (modal) modal.hidden = true;
+    document.body.classList.remove('is-sheet');
+  }
+  function hideSupportPopToday() {
+    store.set(SUP_POP_KEY, ymd(new Date()));
+    closeSupportPop();
+  }
+  /* 투표 팝업을 닫은 뒤(또는 투표 팝업이 없을 때) 한 번만 띄웁니다. */
+  function queueSupportPop(delay) {
+    if (!supPopAllowed()) return;
+    setTimeout(function () {
+      if (document.hidden) return;
+      var vote = $('#votePop');
+      if (vote && !vote.hidden) return;      /* 투표 팝업이 열려 있으면 그게 닫힐 때 이어서 */
+      var sup = $('#supPop');
+      if (sup && !sup.hidden) return;
+      openSupportPop();
+    }, delay || 400);
   }
 
   /* ---------- 인앱 유튜브 플레이어 (찜 목록 연속 재생 · 다음 영상 · MY LIST) ---------- */
@@ -6588,6 +6902,12 @@
     var sheetOpen = e.target.closest('[data-sheet]');
     if (sheetOpen) { openAlertSheet(); return; }
     if (e.target.closest('#alertSheetClose, #alertSheetVeil')) { closeAlertSheet(); return; }
+    /* 5인 다가오는 기념일: 전체 | 🎉 데뷔일 | 🎂 생일 */
+    var anViewBtn = e.target.closest('[data-an-view]');
+    if (anViewBtn) {
+      setAnniView(anViewBtn.getAttribute('data-an-view'));
+      return;
+    }
     /* 일정&투표: 리스트 | 캘린더 전환 · 필터 · 달 이동 · 날짜 선택 */
     var viewBtn = e.target.closest('[data-official-view]');
     if (viewBtn) {
@@ -6724,6 +7044,12 @@
       closeVotePop(); return;
     }
     if (e.target.closest('#votePopHide')) { hideVotePopToday(); return; }
+    /* 🎁 쇼메이커 9주년 서포트 안내 */
+    if (e.target.closest('#supPopClose') || e.target.closest('#supPopDone') || e.target.closest('#supPopVeil')) {
+      closeSupportPop(); return;
+    }
+    if (e.target.closest('#supPopHide')) { hideSupportPopToday(); return; }
+    if (e.target.closest('[data-sup-open]')) { openSupportPop(); return; }
 
     var cheerDel = e.target.closest('[data-cheer]');
     if (cheerDel) {
@@ -6741,6 +7067,7 @@
       store.set(soloKey(key), isSoloOn(key) ? '0' : '1');
       renderNotify();
       renderPick();
+      renderBoard();   /* 5인 라이브 & 공지 보드의 🔔 아이콘도 즉시 ON/OFF */
       syncPush(true);
       return;
     }
@@ -7357,6 +7684,8 @@
     if (summary && !summary.hidden) { closeSummary(); return; }
     var addLink = $('#addLinkModal');
     if (addLink && !addLink.hidden) { closeAddLink(); return; }
+    var supPop = $('#supPop');
+    if (supPop && !supPop.hidden) { closeSupportPop(); return; }
     var votePop = $('#votePop');
     if (votePop && !votePop.hidden) { closeVotePop(); return; }
     var alertSheet = $('#alertSheet');
@@ -7385,6 +7714,7 @@
     renderAll();
     applyLiveStatus();
     if ($('#votePop') && !$('#votePop').hidden) renderVotePop();
+    if ($('#supPop') && !$('#supPop').hidden) renderSupPop();
     if (canUseApi() && !LIVE.offline) refreshLive();
   });
 

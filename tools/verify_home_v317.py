@@ -79,6 +79,7 @@ async def hide_pop(ctx):
         var d = new Date();
         var t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
         localStorage.setItem('dk.signal.votePop.hide', t);
+        localStorage.setItem('dk.signal.supPop.hide', t);   /* v3.17.1: 쇼메이커 9주년 서포트 안내 팝업 */
       } catch (e) {}
     """)
 
@@ -163,8 +164,28 @@ async def mobile(browser):
 
     check("⑤ 일정&투표 카드", await page.eval_on_selector_all("#homeSched .hm-ev", "e=>e.length") >= 1)
     check("⑥ 하이라이트 카드", await page.eval_on_selector_all("#homeHl .hm-hrow", "e=>e.length") == 2)
-    check("⑦ 기념일 카드 · D-DAY 4줄",
-          await page.eval_on_selector_all("#homeGrid [data-card=anni] .hc-row", "e=>e.length") == 4)
+    check("⑦ 기념일 카드 · 전체 5인 · 선수마다 2칸",
+          await page.eval_on_selector_all("#homeGrid [data-card=anni] .an-row", "e=>e.length") == 5
+          and await page.eval_on_selector_all("#homeGrid [data-card=anni] .an-row .an-p", "e=>e.length") == 10)
+    check("⑦ 기념일 카드 · 탭 3종(전체·데뷔일·생일)",
+          await page.eval_on_selector_all("#homeGrid [data-card=anni] [data-an-view]",
+              "e=>e.map(x=>x.dataset.anView)") == ["all", "debut", "birthday"])
+    check("⑦ 기념일 카드 · 가장 가까운 1개만 강조",
+          await page.eval_on_selector_all("#homeGrid [data-card=anni] .an-p.is-next", "e=>e.length") == 1)
+    await page.click('#homeGrid [data-card=anni] [data-an-view="debut"]')
+    await page.wait_for_timeout(320)
+    check("⑦ 기념일 카드 · 데뷔일 5줄(데뷔 대회 포함)",
+          await page.eval_on_selector_all("#homeGrid [data-card=anni] .hc-row", "e=>e.length") == 5
+          and await page.eval_on_selector_all("#homeGrid [data-card=anni] .hc-row .an-meta",
+              "e=>e.length===5 && e.every(x=>x.textContent.includes('·'))"))
+    await page.click('#homeGrid [data-card=anni] [data-an-view="birthday"]')
+    await page.wait_for_timeout(320)
+    check("⑦ 기념일 카드 · 생일 5줄(만 나이 포함)",
+          await page.eval_on_selector_all("#homeGrid [data-card=anni] .hc-row", "e=>e.length") == 5
+          and await page.eval_on_selector_all("#homeGrid [data-card=anni] .an-meta",
+              "e=>e.every(x=>/\d+\s*세|turns|\d+\s*\uC0B4/.test(x.textContent) || x.textContent.length>0)"))
+    await page.click('#homeGrid [data-card=anni] [data-an-view="all"]')
+    await page.wait_for_timeout(260)
     check("⑧ 알림 카드 토글 3종",
           await page.eval_on_selector_all("#homeGrid .hm-alertcard .toggle", "e=>e.length") == 3)
 

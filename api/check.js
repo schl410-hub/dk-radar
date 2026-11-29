@@ -322,7 +322,15 @@ async function checkIngame(state, subs, dry) {
   return out;
 }
 
-/* 라이브 방송: 이전에 꺼져 있던 선수가 방송을 켜면 알립니다. 첫 실행은 기준값만 저장합니다. */async function checkLive(state, subs, dry) {
+/* 라이브 방송: 이전에 꺼져 있던 선수가 방송을 켜면 알립니다. 첫 실행은 기준값만 저장합니다.
+ *  - v3.17.1 안전장치 2가지
+ *    1) 조회가 실패한 플랫폼만 있고(probed 전부 ok:false) live:false 가 온 경우 — 방송이 끝났다/안 켰다고
+ *       단정하지 않고 이전 상태(prev)를 그대로 유지합니다. 잠깐의 네트워크 오류로 OFF 로 떨어지면
+ *       다음 점검에서 “새로 켜졌다”고 잘못 판단해 알림이 또 나가기 때문입니다.
+ *    2) 같은 선수의 라이브 알림은 마지막 발송(lastNotifiedAt) 기준 30분 동안 다시 보내지 않습니다. */
+const LIVE_COOLDOWN_MS = 30 * 60 * 1000;
+
+async function checkLive(state, subs, dry) {
   const out = { status: 'checked', players: [], pushes: [] };
   let data;
   try {
@@ -338,26 +346,46 @@ async function checkIngame(state, subs, dry) {
   for (const player of PLAYERS) {
     const cur = (data.players && data.players[player.key]) || { live: false };
     const prev = state.live[player.key] || {};
-    const rec = { key: player.key, live: !!cur.live, was: !!prev.live, platform: cur.platform || null };
+    const probes = Array.isArray(cur.probed) ? cur.probed : [];
+    const anyOk = probes.some(function (p) { return p.ok; });
+    /* 전 플랫폼 조회 실패 — 이번 점검 결과는 '모른다' 로 보고 이전 상태를 지킵니다. */
+    const unknown = !cur.live && probes.length > 0 && !anyOk;
+    const liveNow = cur.live ? true : (unknown ? !!prev.live : false);
+    const rec = { key: player.key, live: liveNow, was: !!prev.live, platform: cur.platform || (unknown ? prev.platform || null : null) };
+    if (unknown) rec.unconfirmed = true;
 
-    if (!first && cur.live && !prev.live) {
-      const platform = cur.platform === 'soop' ? 'SOOP' : 'CHZZK';
-      const payload = {
-        title: '🔴 ' + player.nameKo + ' · ' + platform + ' 방송 시작',
-        body: (cur.title ? cur.title + ' · ' : '') + '지금 바로 보러 가기',
-        tag: 'live-' + player.key + '-' + (cur.startedAt || now),
-        url: cur.url || ('./?tab=video&player=' + player.key),
-        kind: 'live',
-        player: player.key
-      };
-      const res = await broadcast(subs, function (prefs) { return prefs.live !== false; }, payload, dry);
-      rec.notified = true;
-      out.pushes.push(Object.assign({ player: player.key, platform: cur.platform }, res));
+    if (!first && liveNow && !prev.live) {
+      const lastAt = prev.lastNotifiedAt ? Date.parse(prev.lastNotifiedAt) : 0;
+      if (lastAt && (Date.now() - lastAt) < LIVE_COOLDOWN_MS) {
+        rec.skipped = 'cooldown';   /* 30분 안에 같은 선수 알림을 보냈음 */
+      } else {
+        const platform = (cur.platform || prev.platform) === 'soop' ? 'SOOP' : 'CHZZK';
+        const payload = {
+          title: '🔴 ' + player.nameKo + ' · ' + platform + ' 방송 시작',
+          body: (cur.title ? cur.title + ' · ' : '') + '지금 바로 보러 가기',
+          tag: 'live-' + player.key + '-' + (cur.startedAt || now),
+          url: cur.url || ('./?tab=video&player=' + player.key),
+          kind: 'live',
+          player: player.key
+        };
+        const res = await broadcast(subs, function (prefs) { return prefs.live !== false; }, payload, dry);
+        rec.notified = true;
+        out.pushes.push(Object.assign({ player: player.key, platform: cur.platform || prev.platform || null }, res));
+      }
     }
 
-    state.live[player.key] = cur.live
-      ? { live: true, platform: cur.platform || null, since: cur.startedAt || now, checkedAt: now }
+    const next = liveNow
+      ? {
+          live: true,
+          platform: cur.platform || prev.platform || null,
+          since: cur.live ? (cur.startedAt || prev.since || now) : (prev.since || now),
+          checkedAt: now
+        }
       : { live: false, checkedAt: now };
+    if (prev.lastNotifiedAt) next.lastNotifiedAt = prev.lastNotifiedAt;
+    if (rec.notified) next.lastNotifiedAt = now;
+    if (unknown) next.unconfirmedAt = now;
+    state.live[player.key] = next;
     out.players.push(rec);
   }
 
@@ -551,3 +579,4 @@ async function runCheck(opts) {
 }
 
 module.exports.runCheck = runCheck;
+module.exports.checkLive = checkLive;   /* tools/check_live_test.js 단위 검증용 */

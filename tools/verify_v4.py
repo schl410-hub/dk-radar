@@ -71,15 +71,21 @@ async def pick_lang(page, code):
 
 
 async def close_vote_pop(page):
-    """첫 화면 투표 팝업은 실제 동작이지만, 다른 검증을 가리지 않게 닫고 시작합니다."""
+    """첫 화면 투표 팝업은 실제 동작이지만, 다른 검증을 가리지 않게 닫고 시작합니다.
+    v3.17.1: 투표 팝업을 닫으면 쇼메이커 9주년 서포트 안내(2/2)가 이어서 뜨므로 함께 닫습니다."""
+    hit = False
     try:
         if await page.is_visible("#votePop"):
             await page.click("#votePopDone")
-            await page.wait_for_timeout(120)
-            return True
+            await page.wait_for_timeout(700)
+            hit = True
+        if await page.is_visible("#supPop"):
+            await page.click("#supPopDone")
+            await page.wait_for_timeout(200)
+            hit = True
     except Exception:
         pass
-    return False
+    return hit
 
 
 async def open_page(ctx, url=BASE, wait=1400, popup=False):
@@ -118,8 +124,12 @@ async def test_mobile(browser):
           await page.is_visible("#votePopHide") and await page.is_visible("#votePopDone"))
     await page.screenshot(path=str(OUT / "mobile-vote-popup.png"))
     await page.click("#votePopHide")
-    await page.wait_for_timeout(250)
+    await page.wait_for_timeout(900)
     check("vote popup closes on hide-today", not await page.is_visible("#votePop"))
+    # v3.17.1: 투표 팝업을 닫으면 쇼메이커 9주년 서포트 안내(2/2)가 이어서 뜹니다
+    if await page.is_visible("#supPop"):
+        await page.click("#supPopHide")
+        await page.wait_for_timeout(250)
     await page.reload(wait_until="load")
     await page.wait_for_timeout(1600)
     check("vote popup hidden after hide-today on reload", not await page.is_visible("#votePop"))

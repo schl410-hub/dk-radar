@@ -11,6 +11,10 @@
  *
  * 출처: 2026-11-27 JJANG.GG 프로게이머 솔랭 목록(현역 57명 · 팀·포지션·Riot ID)과
  *       각 선수 공개 프로필(위키백과·Sheep Esports)에 같은 아이디가 적힌 것을 함께 확인했습니다.
+ *       2026-11-29 기준 2027 LCK 스토브리그 팀 이동을 반영했습니다
+ *       (연합뉴스 11-29 · JJANG.GG 스토브리그 현황판 11-29 10:47 · LCK PULSE 11-29 18:01 · 구단 공식 발표).
+ *       공식 발표가 없는 선수는 추측하지 않고 team: 'FA' 로 둡니다(듀로 · 리헨즈).
+ *       라이프는 2027 시즌 HLE 코치로 남아 팀 표기는 HLE 그대로입니다.
  *       명단은 api/_lib/pros.js 한 곳만 고치면 앱·검증·문서에 모두 반영됩니다.
  */
 const { PLAYERS } = require('./players');
@@ -25,20 +29,20 @@ const PROS = [
   { slug: 'keria',     nameKo: '케리아',   name: 'Keria',     team: 'T1',    role: 'UTILITY',   riotId: 'keria#zxcv' },
   { slug: 'peyz',      nameKo: '페이즈',   name: 'Peyz',      team: 'T1',    role: 'BOTTOM',    riotId: 'Peyz#KR11' },
   { slug: 'chovy',     nameKo: '쵸비',     name: 'Chovy',     team: 'GEN',   role: 'MIDDLE',    riotId: '허거덩#0303' },
-  { slug: 'kiin',      nameKo: '기인',     name: 'Kiin',      team: 'GEN',   role: 'TOP',       riotId: 'kiin#KR1' },
-  { slug: 'canyon',    nameKo: '캐니언',   name: 'Canyon',    team: 'GEN',   role: 'JUNGLE',    riotId: 'JUGKlNG#kr' },
+  { slug: 'kiin',      nameKo: '기인',     name: 'Kiin',      team: 'HLE',   role: 'TOP',       riotId: 'kiin#KR1' },
+  { slug: 'canyon',    nameKo: '캐니언',   name: 'Canyon',    team: 'HLE',   role: 'JUNGLE',    riotId: 'JUGKlNG#kr' },
   { slug: 'ruler',     nameKo: '룰러',     name: 'Ruler',     team: 'GEN',   role: 'BOTTOM',    riotId: '강 철#샤 넬' },
-  { slug: 'duro',      nameKo: '듀로',     name: 'Duro',      team: 'GEN',   role: 'UTILITY',   riotId: 'Duro#Gen' },
+  { slug: 'duro',      nameKo: '듀로',     name: 'Duro',      team: 'FA',   role: 'UTILITY',   riotId: 'Duro#Gen' },
   { slug: 'gumayusi',  nameKo: '구마유시', name: 'Gumayusi',  team: 'HLE',   role: 'BOTTOM',    riotId: 'HLE Gumayusi#0298' },
-  { slug: 'zeus',      nameKo: '제우스',   name: 'Zeus',      team: 'HLE',   role: 'TOP',       riotId: 'Athene#lll' },
+  { slug: 'zeus',      nameKo: '제우스',   name: 'Zeus',      team: 'T1',   role: 'TOP',       riotId: 'Athene#lll' },
   { slug: 'zeka',      nameKo: '제카',     name: 'Zeka',      team: 'HLE',   role: 'MIDDLE',    riotId: 'suis#kr7' },
   { slug: 'life',      nameKo: '라이프',   name: 'Life',      team: 'HLE',   role: 'UTILITY',   riotId: '홍부장#표지섭' },
   { slug: 'bdd',       nameKo: '비디디',   name: 'Bdd',       team: 'KT',    role: 'MIDDLE',    riotId: '메탈가루몬#0509' },
   { slug: 'perfect',   nameKo: '퍼펙트',   name: 'PerfecT',   team: 'KT',    role: 'TOP',       riotId: 'PerfecT#132' },
   { slug: 'cuzz',      nameKo: '커즈',     name: 'Cuzz',      team: 'DNS',   role: 'JUNGLE',    riotId: 'Cuzz#KR1' },
-  { slug: 'pyosik',    nameKo: '표식',     name: 'Pyosik',    team: 'DNS',   role: 'JUNGLE',    riotId: 'DNS Pyosik#KR2' },
+  { slug: 'pyosik',    nameKo: '표식',     name: 'Pyosik',    team: 'NS',   role: 'JUNGLE',    riotId: 'DNS Pyosik#KR2' },
   { slug: 'kingen',    nameKo: '킹겐',     name: 'Kingen',    team: 'NS',    role: 'TOP',       riotId: 'Kingen#KR1' },
-  { slug: 'lehends',   nameKo: '리헨즈',   name: 'Lehends',   team: 'NS',    role: 'UTILITY',   riotId: 'Lehends#KR1' },
+  { slug: 'lehends',   nameKo: '리헨즈',   name: 'Lehends',   team: 'FA',    role: 'UTILITY',   riotId: 'Lehends#KR1' },
   { slug: 'teddy',     nameKo: '테디',     name: 'Teddy',     team: 'BRO',   role: 'BOTTOM',    riotId: 'Teddy#sss' },
   { slug: 'casting',   nameKo: '캐스팅',   name: 'Casting',   team: 'BRO',   role: 'TOP',       riotId: 'Casting#KR11' }
 ];
