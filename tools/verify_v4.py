@@ -86,7 +86,10 @@ async def open_page(ctx, url=BASE, wait=1400, popup=False):
     page = await ctx.new_page()
     errs = []
     page.on("pageerror", lambda e: errs.append(str(e)))
-    page.on("console", lambda m: errs.append("console:" + m.text) if m.type == "error" else None)
+    # Chrome 이 문서 정책과 무관하게 내보내는 알림(앱 코드 아님)은 콘솔 오류로 보지 않습니다.
+    SKIP = ("Permissions policy violation: compute-pressure",)
+    page.on("console", lambda m: errs.append("console:" + m.text)
+            if m.type == "error" and not any(k in m.text for k in SKIP) else None)
     await page.goto(url, wait_until="load")
     await page.wait_for_timeout(wait)
     if not popup:
@@ -282,23 +285,35 @@ async def test_desktop(browser):
     check("PC install button label", "PC" in (await page.text_content("#installBtn")),
           (await page.text_content("#installBtn") or "").strip())
 
-    # ---------- 홈 3단 (좌 MY PICK·알림 / 중 5인 보드 / 우 일정·하이라이트) ----------
+    # ---------- 홈 3열 (v3.17: 좌 MY PICK · 중 5인 보드 · 카드는 높이 균형으로 3열에) ----------
     geo = await page.evaluate("""() => {
       const g = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.width),h:Math.round(b.height)}; };
       const rows = [...document.querySelectorAll('#statusGrid .hm-row')].map(t => { const b = t.getBoundingClientRect(); return {x:Math.round(b.x), y:Math.round(b.y), w:Math.round(b.width)}; });
-      return { pick: g('#pickBanner'), board: g('.hm-block-board'), rows, alert: g('.hm-alertcard'), sched: g('.hm-block-sched'), hl: g('.hm-hl'), main: g('main') };
+      const cols = [...document.querySelectorAll('#homeGrid .hm-col')].map(c => {
+        const b = c.getBoundingClientRect();
+        return {x: Math.round(b.x), w: Math.round(b.width), ids: [...c.children].map(e => e.id || e.getAttribute('data-card') || 'board')};
+      });
+      const cards = [...document.querySelectorAll('#homeGrid [data-card]')].map(e => { const b = e.getBoundingClientRect();
+        return {id: e.getAttribute('data-card'), x: Math.round(b.x), y: Math.round(b.y), h: Math.round(b.height)}; });
+      return { pick: g('#pickBanner'), board: g('.hm-block-board'), rows, alert: g('.hm-alertcard'), cols, cards, main: g('main') };
     }""")
+    cols = geo["cols"]
+    check("home has three columns", len(cols) == 3 and cols[0]["x"] < cols[1]["x"] < cols[2]["x"],
+          [c["x"] for c in cols])
+    check("MY PICK starts the first column", cols and cols[0]["ids"][:1] == ["pickBanner"], cols[0]["ids"] if cols else None)
+    check("5-player board starts the middle column", len(cols) == 3 and cols[1]["ids"][:1] == ["board"],
+          cols[1]["ids"] if len(cols) == 3 else None)
     check("home left column (MY PICK above alert)", geo["pick"] and geo["alert"] and geo["pick"]["x"] < geo["board"]["x"]
           and geo["pick"]["y"] < geo["alert"]["y"],
           (geo["pick"]["x"], geo["board"]["x"]) if geo["pick"] else None)
-    check("5-player board is the middle column", geo["board"] and geo["board"]["x"] > geo["pick"]["x"]
-          and geo["board"]["x"] < geo["sched"]["x"], (geo["pick"]["x"], geo["board"]["x"], geo["sched"]["x"]))
     check("board rows stack in one column",
           len(geo["rows"]) == 5 and max(t["x"] for t in geo["rows"]) - min(t["x"] for t in geo["rows"]) <= 8,
           geo["rows"][:2])
-    check("schedule + highlight on the right", geo["sched"] and geo["hl"]
-          and geo["sched"]["x"] > geo["board"]["x"] and geo["hl"]["y"] > geo["sched"]["y"],
-          (geo["sched"]["x"], geo["hl"]["y"]))
+    by_id = {c["id"]: c for c in geo["cards"]}
+    check("schedule + highlight cards rendered", "sched" in by_id and "hot" in by_id, sorted(by_id))
+    # 3열 높이 균형: 가장 긴 열과 가장 짧은 열의 차이가 900px 안쪽이면 충분히 고르게 담긴 것
+    lane_h = [sum(c["h"] for c in geo["cards"] if c["x"] == col["x"]) + (400 if col["ids"][:1] in ([['pickBanner']], [['board']]) else 0) for col in cols]
+    check("3-column heights balanced", max(lane_h) - min(lane_h) < 900, lane_h)
     await page.screenshot(path=str(OUT / "desktop-home.png"))
 
     # 요약 카드 (데스크톱)

@@ -1025,6 +1025,745 @@
     }).join('');
   }
 
+  /* =========================================================================
+     v3.17.0 · ⚙️ 홈 꾸미기 — 카드 9종 · 원클릭 프리셋 · 순서/표시 설정
+     - 고정 카드: MY PICK(1열 맨 위) · 5인 라이브&공지(2열 맨 위)
+     - 편집 카드 9종은 정한 순서대로 '지금 가장 짧은 열'에 담아 3열 높이를 맞춥니다.
+     - 설정은 이 기기 브라우저(localStorage)에만 저장됩니다. (다른 팬에게 적용되지 않음)
+     ========================================================================= */
+  var HOME_KEY = 'dk.signal.homeCards';
+
+  var HOME_CARDS = [
+    { id: 'notice', em: '📢', tone: 'is-cast',  name: 'hc.notice', sub: 'hc.noticeSub', h: 330 },
+    { id: 'cal',    em: '📅', tone: 'is-cal',   name: 'hc.cal',    sub: 'hc.calSub',    h: 440 },
+    { id: 'score',  em: '🏆', tone: 'is-score', name: 'hc.score',  sub: 'hc.scoreSub',  h: 330 },
+    { id: 'video',  em: '🎬', tone: 'is-video', name: 'hc.video',  sub: 'hc.videoSub',  h: 400 },
+    { id: 'sched',  em: '🗓️', tone: 'is-sched', name: 'home.schedTitle', sub: 'home.schedSub', h: 280 },
+    { id: 'hot',    em: '🔥', tone: 'is-hot',   name: 'home.hlTitle', sub: 'hc.hotSub',    h: 400 },
+    { id: 'anni',   em: '🎂', tone: 'is-anni',  name: 'hc.anni',   sub: 'hc.anniSub',   h: 230 },
+    { id: 'bell',   em: '🔔', tone: 'is-bell',  name: 'hc.bell',   sub: 'hc.bellSub',   h: 210 },
+    { id: 'solo',   em: '⚔️', tone: 'is-solo',  name: 'hc.solo',   sub: 'hc.soloSub',   h: 250, baseOff: true }
+  ];
+
+  /* 원클릭 프리셋 — 선택형 2종(알림 설정 · 5인 솔랭)은 프리셋에서 뺍니다. */
+  var HOME_PRESETS = [
+    { id: 'all',   em: '✨', label: 'hc.presetAll',   on: ['notice', 'cal', 'score', 'video', 'sched', 'hot', 'anni', 'bell'] },
+    { id: 'light', em: '⚡', label: 'hc.presetLight', on: ['notice', 'cal', 'score', 'sched'] },
+    { id: 'media', em: '🎥', label: 'hc.presetMedia', on: ['notice', 'video', 'hot'] }
+  ];
+
+  function homeCardMeta(id) {
+    for (var i = 0; i < HOME_CARDS.length; i++) if (HOME_CARDS[i].id === id) return HOME_CARDS[i];
+    return null;
+  }
+  function homeDefault() {
+    var on = {};
+    HOME_CARDS.forEach(function (c) { on[c.id] = !c.baseOff; });
+    return { order: HOME_CARDS.map(function (c) { return c.id; }), on: on };
+  }
+  /* 저장된 설정 → 없거나 깨졌으면 기본 구성으로 되돌립니다. */
+  var homeCfg = (function () {
+    var base = homeDefault();
+    var raw = null;
+    try { raw = JSON.parse(store.get(HOME_KEY, 'null')); } catch (e) { raw = null; }
+    if (!raw || !Array.isArray(raw.order)) return base;
+    var seen = {}, order = [];
+    raw.order.forEach(function (id) {
+      if (!id || seen[id] || !homeCardMeta(id)) return;
+      seen[id] = true; order.push(id);
+    });
+    HOME_CARDS.forEach(function (c) { if (!seen[c.id]) order.push(c.id); });
+    var on = {};
+    HOME_CARDS.forEach(function (c) {
+      on[c.id] = (raw.on && typeof raw.on[c.id] === 'boolean') ? raw.on[c.id] : !c.baseOff;
+    });
+    return { order: order, on: on };
+  })();
+  function saveHomeCfg(cfg) {
+    homeCfg = { order: cfg.order.slice(), on: Object.assign({}, cfg.on) };
+    store.set(HOME_KEY, JSON.stringify(homeCfg));
+  }
+  function homeActiveSet(cfg) {
+    return cfg.order.filter(function (id) { return !!cfg.on[id]; }).sort().join(',');
+  }
+  function homePresetOf(cfg) {
+    var cur = homeActiveSet(cfg);
+    for (var i = 0; i < HOME_PRESETS.length; i++) {
+      if (HOME_PRESETS[i].on.slice().sort().join(',') === cur) return HOME_PRESETS[i].id;
+    }
+    return null;
+  }
+
+  var homeNodes = {};      /* id → 카드 엘리먼트 (한 번 만들고 계속 씁니다) */
+  var homeLaneH = {};      /* id → 실측 높이(px) — 3열 배치에 씁니다 */
+  var homeCalShift = 0;    /* 미니 캘린더: 이번 달 기준 ±개월 */
+  var homeMatchCache = {}; /* 경기 id → /api/match 상세 (세트 시간·POM) */
+  var homeMatchTried = {};
+
+  function homeLive() { return (LIVE && LIVE.showtube) || []; }
+  function showtubeChannels() {
+    return homeLive().filter(function (c) { return c && Array.isArray(c.videos) && c.videos.length; });
+  }
+  function showtubeOne() {
+    var list = showtubeChannels();
+    return list[0] || null;
+  }
+  function showtubeVideos(n) {
+    var out = [];
+    showtubeChannels().forEach(function (ch) {
+      ch.videos.slice(0, n || 2).forEach(function (v) { out.push({ ch: ch, v: v }); });
+    });
+    return out;
+  }
+
+  /* ---------- 카드 노드 · 3열 배치 ---------- */
+  function makeHomeCard(c) {
+    var el = document.createElement('section');
+    el.className = 'hm-block hc-card';
+    el.setAttribute('data-card', c.id);
+    el.setAttribute('aria-label', window.I18N.t(c.name));
+    return el;
+  }
+  function isWideHome() {
+    return !!(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+  }
+  function homeEstimate(id) {
+    if (homeLaneH[id]) return homeLaneH[id];
+    var c = homeCardMeta(id);
+    return (c && c.h) || 300;
+  }
+  function homeCols() {
+    var grid = $('#homeGrid');
+    if (!grid) return null;
+    return [grid.querySelector('[data-col="a"]'), grid.querySelector('[data-col="b"]'), grid.querySelector('[data-col="c"]')];
+  }
+  function packHomeLanes(cols, list) {
+    var pick = $('#pickBanner');
+    var board = $('.hm-block-board');
+    var install = $('#installCard');
+    [pick, install, board].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
+    if (pick) cols[0].appendChild(pick);
+    if (install) cols[0].appendChild(install);
+    if (board) cols[1].appendChild(board);
+    var h = [360 + (install && !install.hidden ? 96 : 0), 430, 0];
+    list.forEach(function (el) {
+      var id = el.getAttribute('data-card');
+      var li = 0;
+      for (var i = 1; i < 3; i++) if (h[i] < h[li] - 1) li = i;
+      cols[li].appendChild(el);
+      h[li] += homeEstimate(id);
+    });
+  }
+  function measureHomeLanes(list) {
+    var changed = false;
+    $$('#homeGrid [data-card]').forEach(function (el) {
+      var id = el.getAttribute('data-card');
+      var h = Math.round(el.getBoundingClientRect().height);
+      if (h > 0 && Math.abs((homeLaneH[id] || 0) - h) > 28) { homeLaneH[id] = h; changed = true; }
+    });
+    if (changed && list && list.length) {
+      var cols = homeCols();
+      if (cols) packHomeLanes(cols, list);
+    }
+    return changed;
+  }
+  function layoutHome() {
+    var cols = homeCols();
+    if (!cols || !cols[0] || !cols[1] || !cols[2]) return;
+    var list = [];
+    homeCfg.order.forEach(function (id) {
+      if (!homeCfg.on[id]) return;
+      var c = homeCardMeta(id);
+      if (!c) return;
+      if (!homeNodes[id]) homeNodes[id] = makeHomeCard(c);
+      list.push(homeNodes[id]);
+    });
+    /* 꺼 둔 카드는 화면에서 뺍니다 (다시 켜면 그 자리에 다시 붙습니다). */
+    Object.keys(homeNodes).forEach(function (id) {
+      var el = homeNodes[id];
+      if (list.indexOf(el) < 0 && el.parentNode) el.parentNode.removeChild(el);
+    });
+
+    if (!isWideHome()) {
+      /* 모바일 1열: MY PICK → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
+      var pick = $('#pickBanner'), board = $('.hm-block-board'), install = $('#installCard');
+      if (pick) { pick.style.order = '1'; cols[0].appendChild(pick); }
+      if (board) { board.style.order = '2'; cols[1].appendChild(board); }
+      if (install) { install.style.order = '3'; cols[0].appendChild(install); }
+      list.forEach(function (el, i) { el.style.order = String(i + 4); cols[2].appendChild(el); });
+      return;
+    }
+    packHomeLanes(cols, list);
+  }
+
+  /* ---------- 카드 헤더 ---------- */
+  function hcHead(id, sub, right) {
+    var c = homeCardMeta(id);
+    if (!c) return '';
+    return '<div class="hm-sec">' +
+      '<span class="hs-left">' +
+        '<b class="hc-title"><i class="hc-em ' + c.tone + '" aria-hidden="true">' + c.em + '</i>' + esc(T(c.name)) + '</b>' +
+        (sub ? '<span class="hs-sub">' + esc(sub) + '</span>' : '') +
+      '</span>' + (right || '') +
+    '</div>';
+  }
+
+  /* ---------- ① 오늘의 방송 공지 · 최근 소식 ---------- */
+  function noticeTitleOf(n) {
+    if (!n) return '';
+    return n.titleName || L(n.title) || T('hc.noticeTitle');
+  }
+  function noticeWhen(n) {
+    var d = n && n.posted ? dateOf(n.posted) : null;
+    return d ? window.I18N.shortDate(d) : '';
+  }
+  function renderHomeNotice() {
+    var card = homeNodes.notice;
+    if (!card) return;
+    var today = ymd(new Date());
+    var list = calNotices().slice().sort(function (a, b) {
+      return String(b.posted || '').localeCompare(String(a.posted || ''));
+    });
+    var todays = list.filter(function (n) { return n.date === today; });
+    var feat = todays[0] || list[0] || null;
+    var rest = list.filter(function (n) { return n !== feat; }).slice(0, 2);
+    var html = hcHead('notice',
+      T('hc.noticeSubN', { today: todays.length, past: Math.max(0, list.length - todays.length) }),
+      '<span class="hc-tag">' + esc(window.I18N.dayLabel(new Date())) + '</span>');
+
+    if (feat) {
+      var p = calPlayer(feat.player);
+      var name = p ? pName(p) : (feat.player || '');
+      var st = p ? soopOf(p) : null;
+      var t = castNoticeTime(feat);
+      var meta = t ? noticeTimeText(t) + ' ' + T('hc.cast') : '';
+      html += '<a class="mn-feat" href="' + esc(feat.url || '#') + '" target="_blank" rel="noopener">' +
+        '<div class="mn-feat-top">' +
+          '<span class="mn-av" aria-hidden="true">' + esc(String(name).slice(0, 1)) + '</span>' +
+          '<span class="mn-who"><b>' + esc(name) + ' <i>SOOP</i></b><span>' + esc(meta) + '</span></span>' +
+          (feat.date === today ? '<span class="mn-today">' + esc(T('cal.today')) + '</span>' : '') +
+        '</div>' +
+        '<span class="mn-title">' + esc(noticeTitleOf(feat)) + '</span>' +
+        '<div class="mn-feat-foot"><em>' + esc(T('hc.noticePosted', { d: noticeWhen(feat) })) + '</em>' +
+          '<span class="mn-feat-go">' + esc(T('hc.noticeOpen')) + ' ↗</span></div>' +
+      '</a>';
+      if (rest.length) {
+        html += '<ul class="mn-list">' + rest.map(function (n) {
+          var pp = calPlayer(n.player);
+          var src = pp && soopOf(pp) && /chzzk/i.test(soopOf(pp).platform) ? 'is-chzzk' : 'is-soop';
+          return '<li><span class="mn-src ' + src + '" aria-hidden="true"></span>' +
+            '<span class="mn-p">' + esc(pp ? pName(pp) : (n.player || '')) + '</span>' +
+            '<span class="mn-t">' + esc(noticeTitleOf(n)) + '</span>' +
+            '<span class="mn-d">' + esc(noticeWhen(n)) + '</span></li>';
+        }).join('') + '</ul>';
+      }
+      html += '<p class="mn-note">ⓘ <span>' + esc(T('hc.noticeNote')) + '</span></p>';
+    } else {
+      /* 공지가 아직 없을 때: DK 공식 유튜브 최신 소식으로 채웁니다. */
+      var vids = (LIVE.dkYt && Array.isArray(LIVE.dkYt.videos) ? LIVE.dkYt.videos : []).slice(0, 2);
+      if (!vids.length) { html += '<p class="hc-empty">' + esc(T('hc.noticeEmpty')) + '</p>'; }
+      else {
+        html += '<div class="fl-glab"><b>' + esc(T('hc.recentNews')) + '</b><span>DK 공식 유튜브</span></div>' +
+          '<div class="fl-vids">' + vids.map(function (v) { return homeVidRow(v, { ch: 'DK', isTube: false }); }).join('') + '</div>';
+      }
+    }
+    card.innerHTML = html;
+  }
+
+  /* ---------- ② 이번 달 미니 캘린더 ---------- */
+  function homeCalShiftBy(delta) {
+    homeCalShift += delta;
+    renderHomeCal();
+  }
+  function renderHomeCal() {
+    var card = homeNodes.cal;
+    if (!card) return;
+    var now = new Date();
+    var base = new Date(now.getFullYear(), now.getMonth() + homeCalShift, 1);
+    var y = base.getFullYear(), m = base.getMonth();
+    var todayKey = ymd(new Date());
+    var events = calEvents(y).filter(function (ev) { return calInMonth(ev, y, m); });
+
+    var byDay = {};
+    events.forEach(function (ev) {
+      var start = ev.startDate, end = ev.endDate;
+      var first = new Date(y, m, 1);
+      var d = start > first ? new Date(start.getTime()) : first;
+      for (; d <= end && d.getMonth() === m; d.setDate(d.getDate() + 1)) {
+        var k = ymd(d);
+        if (!byDay[k]) byDay[k] = [];
+        if (byDay[k].indexOf(ev.cat) < 0) byDay[k].push(ev.cat);
+      }
+    });
+
+    var right = '<span class="mn-month">' +
+      '<button type="button" data-hc-cal="-1" aria-label="' + esc(T('hc.prevMonth')) + '">' + '‹' + '</button>' +
+      '<b>' + esc(window.I18N.monthLabel(base)) + '</b>' +
+      '<button type="button" data-hc-cal="1" aria-label="' + esc(T('hc.nextMonth')) + '">' + '›' + '</button>' +
+    '</span>';
+
+    var dow = window.I18N.wdShort();
+    var firstDow = new Date(y, m, 1).getDay();
+    var days = new Date(y, m + 1, 0).getDate();
+    var cells = '';
+    for (var i = 0; i < firstDow; i++) cells += '<span class="mn-day is-out"></span>';
+    for (var d = 1; d <= days; d++) {
+      var key = y + '-' + pad2(m + 1) + '-' + pad2(d);
+      var wd = (firstDow + d - 1) % 7;
+      var cats = byDay[key] || [];
+      var cls = 'mn-day' + (wd === 0 ? ' sun' : (wd === 6 ? ' sat' : '')) + (key === todayKey ? ' is-today' : '') + (cats.length ? ' has-ev' : '');
+      cells += '<span class="' + cls + '">' + d +
+        (cats.length ? '<span class="dots">' + cats.map(function (c) { return '<i class="mn-d-' + esc(c) + '"></i>'; }).join('') + '</span>' : '') +
+      '</span>';
+    }
+    var trail = (7 - ((firstDow + days) % 7)) % 7;
+    for (var t2 = 0; t2 < trail; t2++) cells += '<span class="mn-day is-out"></span>';
+
+    /* 오늘 일정 → 없으면 이번 달에서 가장 가까운 일정 */
+    var pickEv = null;
+    for (var e1 = 0; e1 < events.length; e1++) if (events[e1].startDate <= new Date() && events[e1].endDate >= new Date()) pickEv = pickEv || events[e1];
+    if (!pickEv) {
+      for (var e2 = 0; e2 < events.length; e2++) {
+        if (events[e2].startDate >= new Date()) { pickEv = events[e2]; break; }
+      }
+    }
+    var pickLine = pickEv
+      ? '<button class="mn-pick" type="button" data-tab="official" aria-label="' + esc(pickEv.title) + '">' +
+          '<span class="mn-pk-today">' + esc(pickEv.cat === 'vote' ? T('hc.vote') : (pickEv.cat === 'match' ? T('hc.match') : (pickEv.cat === 'anniv' ? T('hc.anniv') : T('hc.cast')))) + '</span>' +
+          '<span class="mn-pk-t">' + esc(pickEv.title) + '</span><span class="mn-pk-go" aria-hidden="true">›</span></button>'
+      : '';
+
+    /* 다가오는 일정 2건 (투표 마감 · 기념일 · 경기) */
+    var soon = calEvents(y).concat(calEvents(y + 1)).filter(function (ev) {
+      var dd = Math.round((startOfDay(ev.endDate) - startOfDay(new Date())) / 86400000);
+      return dd >= 0;
+    }).sort(function (a, b) { return a.endDate - b.endDate; });
+    var soonHtml = soon.slice(0, 2).map(function (ev) {
+      var dd = Math.round((startOfDay(ev.endDate) - startOfDay(new Date())) / 86400000);
+      var kind = ev.cat === 'vote' ? T('hc.vote') : (ev.cat === 'anniv' ? T('hc.anniv') : (ev.cat === 'match' ? T('hc.match') : T('hc.cast')));
+      var when = window.I18N.shortDate(ev.endDate) + (ev.cat === 'vote' ? ' ' + T('hc.due') : '');
+      return '<li><span class="fl-nk">' + esc(kind) + '</span>' +
+        '<span class="fl-nt">' + esc(ev.title) + '</span>' +
+        '<span class="fl-nd">' + esc(dd === 0 ? T('event.today') : ddayText(dd)) + ' · ' + esc(when) + '</span></li>';
+    }).join('');
+
+    card.innerHTML = hcHead('cal', T('hc.calSubN', { n: events.length }), right) +
+      '<div class="mn-dow">' + dow.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</div>' +
+      '<div class="mn-grid">' + cells + '</div>' +
+      '<div class="mn-legend">' +
+        '<span><i class="mn-d-match"></i>' + esc(T('hc.match')) + '</span>' +
+        '<span><i class="mn-d-anniv"></i>' + esc(T('hc.anniv')) + '</span>' +
+        '<span><i class="mn-d-vote"></i>' + esc(T('hc.vote')) + '</span>' +
+        '<span><i class="mn-d-cast"></i>' + esc(T('hc.cast')) + '</span>' +
+      '</div>' +
+      pickLine +
+      (soonHtml ? '<ul class="fl-news">' + soonHtml + '</ul>' : '') +
+      '<button class="hc-more" type="button" data-tab="official"><span>' + esc(T('home.schedMore')) + '</span><span aria-hidden="true">›</span></button>';
+  }
+
+  /* ---------- ③ 공식 경기 스코어보드 ---------- */
+  function mmss(sec) {
+    var n = Number(sec);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    var m = Math.floor(n / 60), s = Math.round(n % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function ensureHomeMatch(id) {
+    if (!id || homeMatchTried[id] || !canUseApi() || LIVE.offline) return;
+    homeMatchTried[id] = true;
+    apiGet('./api/match?id=' + encodeURIComponent(id) + '&lang=' + lang()).then(function (d) {
+      if (d && d.ok) { homeMatchCache[id] = d; renderHomeScore(); }
+    });
+  }
+  function renderHomeScore() {
+    var card = homeNodes.score;
+    if (!card) return;
+    var off = LIVE.official;
+    var recent = (off && off.ok && Array.isArray(off.recent)) ? off.recent.filter(function (g) { return g.state === 'completed'; }) : [];
+    var g = recent[0] || null;
+    var head = hcHead('score', T('hc.scoreSub'),
+      g ? '<span class="hc-tag is-dim">' + esc(blockText(g.block) || leagueName(g.league) || '') + '</span>' : '');
+    if (!g) {
+      card.innerHTML = head + '<p class="hc-empty">' + esc(T('hc.scoreEmpty')) + '</p>';
+      return;
+    }
+    var opp = g.opponent || {};
+    var oppCode = opp.code || opp.name || 'TBD';
+    var d = homeMatchCache[g.id] || null;
+    if (!d) ensureHomeMatch(g.id);
+    var sets = (d && Array.isArray(d.sets)) ? d.sets : [];
+    var lastSet = sets.length ? sets[sets.length - 1] : null;
+    var pom = d ? scPomOf(d, lastSet) : null;
+    var score = String(g.score || '').replace(/\s*:\s*/, ' : ');
+    var parts = score.split(':');
+    var dkWins = (parts[0] || '').trim();
+    var opWins = (parts[1] || '').trim();
+    var dkLogo = (g.dk && g.dk.image) ? '<img class="mn-l-dk" src="' + esc(mtHttps(g.dk.image)) + '" alt="Dplus KIA" loading="lazy">' : '<span class="mn-tl">DK</span>';
+    var opLogo = opp.image ? '<img class="mn-l-opp" src="' + esc(mtHttps(opp.image)) + '" alt="' + esc(oppCode) + '" loading="lazy">' : '<span class="mn-tl">' + esc(oppCode) + '</span>';
+    var meta = [eventDate(g), g.time, blockText(g.block), g.bo ? 'BO' + g.bo : ''].filter(Boolean).join(' · ');
+    var res = g.win === true ? '<b class="is-w">' + esc(T('result.win')) + '</b>' : (g.win === false ? '<b class="is-l">' + esc(T('result.lose')) + '</b>' : '');
+
+    var setsHtml = sets.length
+      ? '<div class="mn-sets">' + sets.map(function (s) {
+          return '<span class="mn-set' + (s.win ? ' is-win' : '') + '"><em>SET ' + esc(s.number) + '</em>' + esc(mmss(s.duration) || '-') + '</span>';
+        }).join('') + '</div>'
+      : '';
+    var pomHtml = pom
+      ? '<div class="mn-pom"><span class="mn-pom-k">' + esc(T('hc.pom')) + '</span><b>' + esc(pom.team + ' ' + pom.name) + '</b>' +
+          (pom.champion ? '<span>· ' + esc(champText(pom.champion)) + '</span>' : '') + '</div>'
+      : '';
+    var next = (off && off.next) ? off.next : null;
+    var nextHtml = next
+      ? '<div class="mn-next"><span class="mn-nx-k">' + esc(T('hc.nextLabel')) + '</span>' +
+          '<span>DK vs ' + esc((next.opponent && (next.opponent.code || next.opponent.name)) || 'TBD') + ' · ' + esc(eventDate(next)) + (next.time ? ' ' + esc(next.time) : '') + '</span></div>'
+      : '<div class="mn-next"><span class="mn-nx-k">' + esc(T('hc.nextLabel')) + '</span><span>' + esc(T('hc.nextTbd')) + '</span></div>';
+
+    card.innerHTML = head +
+      '<div class="mn-sc">' +
+        '<div class="mn-sc-meta"><span>' + esc(meta) + '</span>' + res + '</div>' +
+        '<div class="mn-sc-row">' +
+          '<div class="mn-team">' + dkLogo + '<span class="mn-tn"><b>DK</b><span>Dplus KIA</span></span></div>' +
+          '<div class="mn-score"><b class="' + (g.win === false ? 'is-lose' : '') + '">' + esc(dkWins || '-') + '</b><i>:</i><b>' + esc(opWins || '-') + '</b></div>' +
+          '<div class="mn-team is-r">' + opLogo + '<span class="mn-tn"><b>' + esc(oppCode) + '</b><span>' + esc(opp.name || '') + '</span></span></div>' +
+        '</div>' +
+        setsHtml + pomHtml +
+      '</div>' +
+      nextHtml +
+      '<button class="hc-more" type="button" data-tab="solo"><span>' + esc(T('hc.scoreMore')) + '</span><span aria-hidden="true">›</span></button>';
+  }
+
+  /* ---------- ④ 내 재생목록 · DK & 쇼튜브 영상 ---------- */
+  function homeVidRow(v, opt) {
+    var o = opt || {};
+    var chLabel = o.ch || 'DK';
+    var meta = [window.I18N.shortDate(new Date(v.published))]
+      .concat(v.views ? [compactViews(v.views) + (lang() === 'ko' || lang() === 'ja' ? '' : '')] : [])
+      .filter(Boolean).join(' · ');
+    return '<button class="mn-vid" type="button" data-play="' + esc(v.id) + '" data-title="' + esc(v.title) + '"' +
+        ' aria-label="' + esc(v.title) + '">' +
+      '<span class="mn-vthumb"><img loading="lazy" src="' + ytThumb(v.id) + '" alt="" width="160" height="90">' +
+        '<span class="mn-vplay"><i></i></span></span>' +
+      '<span class="mn-vbody"><b>' + esc(v.title) + '</b>' +
+        '<span class="mn-vmeta"><span class="mn-vch' + (o.isTube ? ' is-tube' : '') + '">' + esc(chLabel) + '</span>' +
+          '<span>' + esc(meta) + '</span>' + (o.isNew ? '<span class="mn-new">NEW</span>' : '') + '</span></span>' +
+    '</button>';
+  }
+  function isNewUpload(iso, days) {
+    var t = Date.parse(iso || '');
+    if (!t) return false;
+    return (Date.now() - t) < (days || 3) * 86400000;
+  }
+  function renderHomeVideo() {
+    var card = homeNodes.video;
+    if (!card) return;
+    var seen = {}, total = 0;
+    mine.folders.forEach(function (f) {
+      f.ids.forEach(function (id) { if (!seen[id]) { seen[id] = 1; total++; } });
+    });
+    var folders = mine.folders.slice(0, 3).map(function (f) {
+      return '<span class="mn-folder' + (mine.active === f.id ? ' is-on' : '') + '">' + esc(folderName(f)) + ' <i>' + f.ids.length + '</i></span>';
+    }).join('');
+    folders += '<button class="mn-folder is-add" type="button" data-tab="video">' + esc(T('mine.newFolder')) + '</button>';
+
+    var dkVids = (LIVE.dkYt && Array.isArray(LIVE.dkYt.videos) ? LIVE.dkYt.videos : []).slice(0, 2);
+    var tube = showtubeOne();
+    var tubeVids = tube ? tube.videos.slice(0, 2) : [];
+    var html = hcHead('video', T('hc.videoSubN', { n: total }), '<button class="hc-tag is-btn" type="button" data-tab="video">' + esc(T('hc.videoOpen')) + ' ↗</button>') +
+      '<div class="mn-folders">' + folders + '</div>';
+
+    html += '<div class="fl-glab"><b>' + esc(T('hc.dkChannel')) + '</b><span class="fl-gtag">@DplusKia_LOL</span></div>' +
+      (dkVids.length
+        ? '<div class="fl-vids">' + dkVids.map(function (v) { return homeVidRow(v, { ch: 'DK', isNew: isNewUpload(v.published, 3) }); }).join('') + '</div>'
+        : '<p class="hc-empty">' + esc(T('hc.videoEmpty')) + '</p>');
+
+    if (tube) {
+      html += '<div class="fl-rule"></div>' +
+        '<div class="fl-glab"><b>' + esc(tube.label || '쇼튜브') + ' · ' + esc(tube.nameKo || '') + '</b>' +
+          '<span class="fl-gtag is-tube">SHOWTUBE</span>' +
+          '<a class="fl-go" href="' + esc(tube.url) + '" target="_blank" rel="noopener">' + esc(T('showtube.open')) + ' ↗</a></div>' +
+        '<div class="fl-vids">' + tubeVids.map(function (v) {
+          return homeVidRow(v, { ch: tube.label || '쇼튜브', isTube: true, isNew: isNewUpload(v.published, 3) });
+        }).join('') + '</div>';
+    }
+    html += '<button class="hc-more" type="button" data-tab="video"><span>' + esc(T('hc.videoMore')) + '</span><span aria-hidden="true">›</span></button>';
+    card.innerHTML = html;
+  }
+
+  /* ---------- ⑤ 다가오는 일정 & 투표 (기존 홈 카드 내용) ---------- */
+  function renderHomeSchedCard() {
+    var card = homeNodes.sched;
+    if (!card) return;
+    card.innerHTML = hcHead('sched', T('home.schedSub')) +
+      '<div class="hm-sched" id="homeSched"></div>' +
+      '<button class="hc-more" type="button" data-tab="official"><span>' + esc(T('home.schedMore')) + '</span><span aria-hidden="true">›</span></button>';
+    renderHomeSched();
+  }
+
+  /* ---------- ⑥ 지금 뜨는 하이라이트 ---------- */
+  function renderHomeHLCard() {
+    var card = homeNodes.hot;
+    if (!card) return;
+    card.innerHTML = hcHead('hot', T('hc.hotSub'),
+      '<button class="hc-tag is-btn" type="button" data-tab="video">' + esc(T('home.hlMore')) + ' ↗</button>') +
+      '<div class="hm-hl-list" id="homeHl"></div>';
+    renderHomeHL();
+  }
+
+  /* ---------- ⑦ 5인 다가오는 기념일 ---------- */
+  function homeAnniList() {
+    var out = [];
+    PLAYERS.forEach(function (p) {
+      var b = nextBirthday(p.birthday);
+      if (b && b.date) out.push({ p: p, kind: 'birthday', days: b.days, date: b.date });
+      var db = nextAnniversary(p.debut);
+      if (db && db.date) out.push({ p: p, kind: 'debut', days: db.days, date: db.date, years: db.years });
+    });
+    out.sort(function (a, b) { return a.days - b.days; });
+    return out;
+  }
+  function renderHomeAnni() {
+    var card = homeNodes.anni;
+    if (!card) return;
+    var list = homeAnniList().slice(0, 4);
+    var html = hcHead('anni', T('hc.anniSub'));
+    if (!list.length) html += '<p class="hc-empty">' + esc(T('hc.anniEmpty')) + '</p>';
+    else {
+      html += list.map(function (a) {
+        var label = a.kind === 'birthday' ? T('hc.birthday') : T('hc.debutN', { n: a.years });
+        var dcls = a.days === 0 ? ' is-today' : (a.days <= 7 ? ' is-soon' : '');
+        return '<div class="hc-row">' +
+          '<span class="hc-r-ic" aria-hidden="true">' + (a.kind === 'birthday' ? '🎂' : '🎉') + '</span>' +
+          '<span class="hc-r-tx"><b>' + esc(pName(a.p)) + '</b><span>' + esc(label) + ' · ' + esc(window.I18N.shortDate(a.date)) + '</span></span>' +
+          '<span class="hc-r-d' + dcls + '">' + esc(ddayText(a.days)) + '</span>' +
+        '</div>';
+      }).join('');
+    }
+    card.innerHTML = html;
+  }
+
+  /* ---------- ⑧ 알림 설정 (토글은 문서 클릭 위임으로 동작) ---------- */
+  function renderHomeBell() {
+    var card = homeNodes.bell;
+    if (!card) return;
+    card.className = 'hm-block hc-card hm-alertcard';
+    card.innerHTML = hcHead('bell', '', '<span class="hs-sub"><span id="notifySummary"></span> · ' + esc(T('home.deviceOnly')) + '</span>') +
+      '<div class="hm-alertlist">' +
+        '<div class="hm-arow"><span>' + esc(T('notify.official')) + '</span>' +
+          '<button class="toggle sm" data-official-toggle type="button" role="switch" aria-checked="true"><span></span></button></div>' +
+        '<div class="hm-arow"><span>' + esc(T('notify.live')) + '</span>' +
+          '<button class="toggle sm" data-live-toggle type="button" role="switch" aria-checked="true"><span></span></button></div>' +
+        '<div class="hm-arow"><span>' + esc(T('notify.notice')) + '</span>' +
+          '<button class="toggle sm" data-notice-toggle type="button" role="switch" aria-checked="true"><span></span></button></div>' +
+      '</div>' +
+      '<button class="hm-more2" id="alertSheetBtn" type="button" data-sheet="alertSheet">' +
+        '<span>' + esc(T('home.alertMore')) + '</span><span aria-hidden="true">›</span></button>';
+    renderNotify();
+  }
+
+  /* ---------- ⑨ 5인 최근 솔랭 현황 (기본 OFF) ---------- */
+  function renderHomeSoloMini() {
+    var card = homeNodes.solo;
+    if (!card) return;
+    var html = hcHead('solo', T('hc.soloSub'));
+    html += PLAYERS.map(function (p) {
+      var m = p.matches && p.matches[0];
+      var t = tally(recent(p, 5));
+      var last = m
+        ? '<span class="hc-r-wl ' + (m.win ? 'is-w' : 'is-l') + '">' + esc(m.win ? T('result.win') : T('result.lose')) + '</span>' +
+          '<span class="hc-r-d">' + esc(champText(m.champ)) + ' · ' + esc(m.kda) + '</span>'
+        : '<span class="hc-r-d">' + esc(T('hc.soloNone')) + '</span>';
+      return '<div class="hc-row">' +
+        '<span class="hc-r-av" aria-hidden="true">' + esc(String(pName(p)).slice(0, 1)) + '</span>' +
+        '<span class="hc-r-tx"><b>' + esc(pName(p)) + '</b><span>' + esc(tierShort(p) + ' · ' + lpText(p)) + ' · ' + esc(wl(t.w, t.l)) + '</span></span>' +
+        (m ? '<span class="hc-r-wl ' + (m.win ? 'is-w' : 'is-l') + '">' + esc(m.win ? T('result.win') : T('result.lose')) + '</span>' +
+             '<span class="hc-r-d">' + esc(champText(m.champ)) + '</span>' : '') +
+      '</div>';
+    }).join('');
+    card.innerHTML = html;
+  }
+
+  /* ---------- 홈 카드 전체 렌더 ---------- */
+  function renderHomeCards() {
+    layoutHome();
+    renderHomeNotice();
+    renderHomeCal();
+    renderHomeScore();
+    renderHomeVideo();
+    renderHomeSchedCard();
+    renderHomeHLCard();
+    renderHomeAnni();
+    renderHomeBell();
+    renderHomeSoloMini();
+    renderPick();
+    renderBoard();
+    if (isWideHome()) {
+      var order = homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
+        .map(function (id) { return homeNodes[id]; });
+      requestAnimationFrame(function () { measureHomeLanes(order); });
+    }
+  }
+
+  /* =========================================================================
+     ⚙️ 홈 꾸미기 모달 / 바텀시트
+     ========================================================================= */
+  var hcDraft = null;   /* 열려 있는 동안의 임시 구성 — 저장을 눌러야 적용됩니다. */
+
+  var HC_UP = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.6 7.6 6 4.2l3.4 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var HC_DOWN = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.6 4.4 6 7.8l3.4-3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function hcRowHTML(id, i, n) {
+    var c = homeCardMeta(id);
+    if (!c) return '';
+    var on = !!hcDraft.on[id];
+    return '<li class="hc-row' + (on ? '' : ' is-off') + '" data-hc-id="' + esc(c.id) + '">' +
+      '<span class="hc-n">' + (i + 1) + '</span>' +
+      '<span class="hc-em2 ' + c.tone + '" aria-hidden="true">' + c.em + '</span>' +
+      '<span class="hc-txt"><b>' + esc(T(c.name)) + '</b><span>' + esc(T(c.sub)) +
+        (!on ? '<i class="hc-off-chip' + (c.baseOff ? ' is-base' : '') + '">' + esc(T(c.baseOff ? 'hc.baseOff' : 'hc.hiddenChip')) + '</i>' : '') +
+      '</span></span>' +
+      '<span class="hc-ord">' +
+        '<button type="button" data-hc-move="up" aria-label="' + esc(T('hc.moveUp')) + '"' + (i === 0 ? ' disabled' : '') + '>' + HC_UP + '</button>' +
+        '<button type="button" data-hc-move="down" aria-label="' + esc(T('hc.moveDown')) + '"' + (i === n - 1 ? ' disabled' : '') + '>' + HC_DOWN + '</button>' +
+      '</span>' +
+      '<button class="hc-sw' + (on ? ' is-on' : '') + '" type="button" role="switch" aria-checked="' + on + '"' +
+        ' data-hc-sw="' + esc(c.id) + '" aria-label="' + esc(T('hc.showCard', { name: T(c.name) })) + '"><i></i></button>' +
+    '</li>';
+  }
+
+  function renderHomeCustom() {
+    if (!hcDraft) return;
+    var list = $('#hcList');
+    if (list) list.innerHTML = hcDraft.order.map(function (id, i) { return hcRowHTML(id, i, hcDraft.order.length); }).join('');
+    var on = 0;
+    HOME_CARDS.forEach(function (c) { if (hcDraft.on[c.id]) on++; });
+    var sum = $('#hcSum');
+    if (sum) {
+      sum.innerHTML = T('hc.summary', { total: HOME_CARDS.length, on: on }) +
+        (on < HOME_CARDS.length ? ' <span class="hc-off-n">· ' + T('hc.summaryOff', { n: HOME_CARDS.length - on }) + '</span>' : '');
+    }
+    var active = homePresetOf(hcDraft);
+    $$('#hcChips .hc-chip').forEach(function (ch) {
+      var pid = ch.getAttribute('data-preset');
+      ch.classList.toggle('is-on', pid === active);
+      ch.setAttribute('aria-pressed', String(pid === active));
+    });
+    var nEl = $('#hcCardsN');
+    if (nEl) nEl.textContent = T('hc.cardsN', { n: HOME_CARDS.length });
+  }
+
+  function renderHcChips() {
+    var host = $('#hcChips');
+    if (!host) return;
+    host.innerHTML = HOME_PRESETS.map(function (p) {
+      return '<button class="hc-chip" type="button" data-preset="' + p.id + '" aria-pressed="false">' +
+        '<span class="c-em" aria-hidden="true">' + p.em + '</span>' + esc(T(p.label)) + '</button>';
+    }).join('');
+  }
+
+  function openHomeCustom() {
+    var wrap = $('#homeCustom');
+    if (!wrap) return;
+    hcDraft = { order: homeCfg.order.slice(), on: Object.assign({}, homeCfg.on) };
+    renderHcChips();
+    renderHomeCustom();
+    wrap.classList.add('is-open');
+    wrap.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('hc-open');
+    var btn = $('#homeCustomBtn');
+    if (btn) btn.classList.add('is-on');
+    var x = wrap.querySelector('.hc-x');
+    if (x) { try { x.focus(); } catch (e) {} }
+  }
+  function closeHomeCustom() {
+    var wrap = $('#homeCustom');
+    if (!wrap) return;
+    hcDraft = null;
+    wrap.classList.remove('is-open');
+    wrap.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('hc-open');
+    var btn = $('#homeCustomBtn');
+    if (btn) { btn.classList.remove('is-on'); try { btn.focus(); } catch (e) {} }
+  }
+  function saveHomeCustom() {
+    if (!hcDraft) return;
+    saveHomeCfg(hcDraft);
+    renderHomeCards();
+    closeHomeCustom();
+    toast(T('hc.saved'));
+  }
+
+  var homeCustomBtn = $('#homeCustomBtn');
+  if (homeCustomBtn) homeCustomBtn.addEventListener('click', openHomeCustom);
+  var hcSaveBtn = $('#hcSave');
+  if (hcSaveBtn) hcSaveBtn.addEventListener('click', saveHomeCustom);
+  var hcResetBtn = $('#hcReset');
+  if (hcResetBtn) hcResetBtn.addEventListener('click', function () {
+    if (!hcDraft) return;
+    hcDraft = homeDefault();
+    renderHomeCustom();
+  });
+  var hcWrap = $('#homeCustom');
+  if (hcWrap) {
+    hcWrap.addEventListener('click', function (e) {
+      if (!hcDraft) return;
+      if (e.target.closest('[data-hc-close]')) { closeHomeCustom(); return; }
+      var preset = e.target.closest('[data-preset]');
+      if (preset) {
+        var pid = preset.getAttribute('data-preset');
+        var p = null;
+        for (var i = 0; i < HOME_PRESETS.length; i++) if (HOME_PRESETS[i].id === pid) p = HOME_PRESETS[i];
+        if (p) {
+          HOME_CARDS.forEach(function (c) { hcDraft.on[c.id] = p.on.indexOf(c.id) > -1; });
+          renderHomeCustom();
+        }
+        return;
+      }
+      var row = e.target.closest('[data-hc-id]');
+      if (!row) return;
+      var id = row.getAttribute('data-hc-id');
+      var idx = hcDraft.order.indexOf(id);
+      if (idx < 0) return;
+      if (e.target.closest('[data-hc-sw]')) {
+        hcDraft.on[id] = !hcDraft.on[id];
+        renderHomeCustom();
+        return;
+      }
+      var mv = e.target.closest('[data-hc-move]');
+      if (mv) {
+        var to = idx + (mv.getAttribute('data-hc-move') === 'up' ? -1 : 1);
+        if (to < 0 || to >= hcDraft.order.length) return;
+        var tmp = hcDraft.order[idx];
+        hcDraft.order[idx] = hcDraft.order[to];
+        hcDraft.order[to] = tmp;
+        renderHomeCustom();
+        var focusBtn = $('#hcList [data-hc-id="' + id + '"] [data-hc-move="' + mv.getAttribute('data-hc-move') + '"]');
+        if (focusBtn && !focusBtn.disabled) { try { focusBtn.focus(); } catch (err) {} }
+      }
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Escape' || e.key === 'Esc') && hcDraft) closeHomeCustom();
+  });
+  /* 미니 캘린더 ‹ › (모달 밖 카드) */
+  document.addEventListener('click', function (e) {
+    var cal = e.target.closest('[data-hc-cal]');
+    if (!cal) return;
+    homeCalShiftBy(Number(cal.getAttribute('data-hc-cal')) || 1);
+  });
+
+  /* 창 폭이 바뀌면 3열/1열 배치를 다시 맞춥니다. */
+  var homeResizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (homeResizeTimer) clearTimeout(homeResizeTimer);
+    homeResizeTimer = setTimeout(function () {
+      layoutHome();
+      if (isWideHome()) requestAnimationFrame(function () {
+        measureHomeLanes(homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
+          .map(function (id) { return homeNodes[id]; }));
+      });
+    }, 200);
+  });
+
   /* ---------- 알림 설정 시트 ---------- */
   function openAlertSheet() {
     var host = $('#alertSheet');
@@ -4281,6 +5020,45 @@
     }
   }
 
+  /* ---------- 선수 개인 유튜브(쇼튜브) — /api/dk-youtube 의 players ----------
+   * api/_lib/showtube.js CHANNELS 에 채널을 추가하면 이 카드에 그대로 늘어납니다. */
+  function renderShowtube() {
+    var host = $('#showtubeWrap');
+    if (!host) return;
+    var count = $('#showtubeCount');
+    var open = $('#showtubeOpen');
+    var list = showtubeChannels();
+    if (!list.length) {
+      var msg = (LIVE.offline || !canUseApi()) ? T('showtube.empty') : T('showtube.empty');
+      host.innerHTML = '<div class="dy-grid"><p class="dy-empty">' + esc(msg) + '</p></div>';
+      if (count) count.textContent = '';
+      return;
+    }
+    if (open) open.href = list[0].url || open.href;
+    var total = 0;
+    list.forEach(function (ch) { total += ch.videos.length; });
+    if (count) count.textContent = T('showtube.count', { n: total });
+    host.innerHTML = list.map(function (ch) {
+      var head = list.length > 1
+        ? '<div class="st-chan"><b>' + esc(ch.label || '') + ' · ' + esc(ch.nameKo || '') + '</b>' +
+            (ch.subscribers ? '<span>' + esc(T('showtube.subs', { n: ch.subscribers })) + '</span>' : '') +
+            '<a href="' + esc(ch.url) + '" target="_blank" rel="noopener">' + esc(T('showtube.open')) + ' ↗</a></div>'
+        : '';
+      var items = ch.videos.map(function (v) {
+        return '<button class="dy-item" type="button" data-play="' + esc(v.id) + '" data-title="' + esc(v.title) + '"' +
+            ' aria-label="' + esc(v.title) + '">' +
+          '<span class="dy-thumb"><img loading="lazy" src="' + esc(v.thumb) + '" alt="" width="320" height="180">' +
+            '<i class="dy-play" aria-hidden="true">▶</i></span>' +
+          '<b class="dy-title">' + esc(v.title) + '</b>' +
+          '<span class="dy-meta"><span class="dy-date">' + esc(dkDate(v.published)) + '</span>' +
+            (v.views ? '<span class="dy-views">' + esc(T('video.dkViews', { n: compactViews(v.views) })) + '</span>' : '') +
+            (isNewUpload(v.published, 3) ? '<span class="dy-new">' + esc(T('showtube.new')) + '</span>' : '') + '</span>' +
+        '</button>';
+      }).join('');
+      return head + '<div class="dy-grid">' + (items || '<p class="dy-empty">' + esc(T('showtube.empty')) + '</p>') + '</div>';
+    }).join('');
+  }
+
   function renderVideoPanel() {
     var more = $('#videoMore');
     if (more) more.href = CHANNELS.dkYoutube;
@@ -4290,6 +5068,7 @@
     renderVideoChannels();
     renderVideoStations();
     renderDkYoutube();
+    renderShowtube();
     renderPlaylists();
     renderVideoChamps();
     renderVideoCats();
@@ -5274,6 +6053,7 @@
     solo: null,
     live: null,
     dkYt: null,
+    showtube: null,
     notices: null,
     soloSource: 'snapshot',
     offline: false,
@@ -5635,6 +6415,7 @@
       if (off) { LIVE.official = off; invalidateCalendar(); }
       if (live && live.ok) LIVE.live = live;
       if (dkYt) LIVE.dkYt = dkYt;
+      if (dkYt && Array.isArray(dkYt.players)) LIVE.showtube = dkYt.players;
       if (notes && notes.ok && Array.isArray(notes.notices)) { LIVE.notices = notes.notices; invalidateCalendar(); }
       if (solo) { LIVE.solo = solo; if (solo.source) LIVE.soloSource = solo.source; mergeSolo(solo); }
       LIVE.lastSync = Date.now();
@@ -5764,10 +6545,7 @@
     renderPills();
     renderEvents();
     renderVotes();
-    renderPick();
-    renderBoard();
-    renderHomeSched();
-    renderHomeHL();
+    renderHomeCards();
     renderVideoPanel();
     renderCheer();
     renderSolo();

@@ -18,7 +18,7 @@
       "maxDuration": 20
     },
     "api/dk-youtube.js": {
-      "maxDuration": 15
+      "maxDuration": 25
     },
     "api/notices.js": {
       "maxDuration": 20

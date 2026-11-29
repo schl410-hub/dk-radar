@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="./desktop.css">
 <link rel="stylesheet" href="./fonts/notothai.css">
 <link rel="stylesheet" href="./langmenu.css">
+<link rel="stylesheet" href="./home.css">
 <script>
 /* 저장된 테마·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
 (function () {
@@ -109,33 +110,18 @@
         <span id="feedNames">도란 · 카나비 · 쇼메이커 · 스매쉬 · 딜라이트</span>
         <span class="upd" id="checkedAt">17:07 확인</span>
         <span class="live-chip" id="liveChip" hidden>실시간</span>
+        <!-- ⚙️ 홈 꾸미기: 카드 순서·표시를 바꾸는 버튼 (PC는 글자, 모바일은 아이콘만) -->
+        <button class="hx-gear" id="homeCustomBtn" type="button"
+                data-i18n-attr="aria-label:hc.openAria" aria-label="홈 꾸미기 — 홈 카드 순서·표시 설정">
+          <span class="g-em" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M19.5 14.9a1.7 1.7 0 0 0 .34 1.87l.06.06a2.05 2.05 0 1 1-2.9 2.9l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.55V21a2.05 2.05 0 1 1-4.1 0v-.1a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2.05 2.05 0 1 1-2.9-2.9l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1.03H3a2.05 2.05 0 1 1 0-4.1h.1A1.7 1.7 0 0 0 4.65 8.7a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2.05 2.05 0 1 1 2.9-2.9l.06.06a1.7 1.7 0 0 0 1.87.34H9.2a1.7 1.7 0 0 0 1.03-1.55V2.6a2.05 2.05 0 1 1 4.1 0v.1a1.7 1.7 0 0 0 1.03 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2.05 2.05 0 1 1 2.9 2.9l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1.03H21a2.05 2.05 0 1 1 0 4.1h-.1a1.7 1.7 0 0 0-1.4 1.01Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+          <span class="g-t" data-i18n="hc.open">홈 꾸미기</span>
+        </button>
       </div>
 
-      <div class="hm">
-        <div class="hm-left">
+      <div class="hm" id="homeGrid">
+        <div class="hm-col" data-col="a">
           <!-- 1) MY PICK · 최애 카드 (별 · 🔔 알림 · OP.GG · 방송국 바로가기) -->
           <section class="pick hm-pick" id="pickBanner" aria-live="polite"></section>
-
-          <!-- 3) 알림 설정 (홈 카드 + 시트) -->
-          <div class="hm-block hm-alertcard">
-            <div class="hm-sec">
-              <b><span class="ac-bell" aria-hidden="true">
-                <svg viewBox="0 0 20 20" width="11" height="11" fill="none"><path d="M4.7 13.2V9.4a5.3 5.3 0 0 1 10.6 0v3.8l1.2 1.5H3.5l1.2-1.5Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.3 16.6a1.85 1.85 0 0 0 3.4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              </span><span data-i18n="notify.title">알림 설정</span></b>
-              <span class="hs-sub"><span id="notifySummary">2개 켜짐</span> · <span data-i18n="home.deviceOnly">이 기기에서만</span></span>
-            </div>
-            <div class="hm-alertlist">
-              <div class="hm-arow"><span data-i18n="notify.official">DK 공식 경기 알림</span>
-                <button class="toggle sm" data-official-toggle type="button" role="switch" aria-checked="true" aria-label="DK 공식 경기 알림 끄기"><span></span></button></div>
-              <div class="hm-arow"><span data-i18n="notify.live">선수 라이브 방송 알림</span>
-                <button class="toggle sm" data-live-toggle type="button" role="switch" aria-checked="true" aria-label="선수 라이브 방송 알림 끄기"><span></span></button></div>
-              <div class="hm-arow"><span data-i18n="notify.notice">방송국 공지 알림</span>
-                <button class="toggle sm" data-notice-toggle type="button" role="switch" aria-checked="true" aria-label="방송국 공지 알림 끄기"><span></span></button></div>
-            </div>
-            <button class="hm-more2" id="alertSheetBtn" type="button" data-sheet="alertSheet">
-              <span data-i18n="home.alertMore">선수별 솔랭 알림 · 테스트 알림</span><span aria-hidden="true">›</span>
-            </button>
-          </div>
 
           <!-- 앱 설치 배너: 스탠드얼론(설치됨)이 아니면 어떤 브라우저에서든 보입니다 -->
           <section class="install-card" id="installCard" hidden>
@@ -149,47 +135,25 @@
           </section>
         </div>
 
-        <!-- 2) 5인 라이브 & 공지 보드 -->
-        <div class="hm-block hm-block-board">
-          <div class="hm-sec hm-sec-board">
-            <span class="hs-left">
-              <b data-i18n="home.boardTitle">5인 라이브 &amp; 공지</b>
-              <span class="hs-sub" id="boardSub"></span>
-            </span>
-            <button class="sum-btn" id="summaryBtn" type="button" data-i18n-attr="aria-label:summary.aria" aria-label="오늘의 DK 요약 카드 만들기">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.6" y="4.2" width="14.8" height="11.6" rx="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M2.6 7.6h14.8M6 11.2h3.2M6 13.4h5.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-              <span data-i18n="summary.btn">오늘 요약 카드</span>
-            </button>
+        <div class="hm-col" data-col="b">
+          <!-- 2) 5인 라이브 & 공지 보드 (항상 고정) -->
+          <div class="hm-block hm-block-board">
+            <div class="hm-sec hm-sec-board">
+              <span class="hs-left">
+                <b data-i18n="home.boardTitle">5인 라이브 &amp; 공지</b>
+                <span class="hs-sub" id="boardSub"></span>
+              </span>
+              <button class="sum-btn" id="summaryBtn" type="button" data-i18n-attr="aria-label:summary.aria" aria-label="오늘의 DK 요약 카드 만들기">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.6" y="4.2" width="14.8" height="11.6" rx="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M2.6 7.6h14.8M6 11.2h3.2M6 13.4h5.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span data-i18n="summary.btn">오늘 요약 카드</span>
+              </button>
+            </div>
+            <ul class="hm-board" id="statusGrid" data-i18n-attr="aria-label:home.boardAria" aria-label="5인 방송 · 공지 상태"></ul>
           </div>
-          <ul class="hm-board" id="statusGrid" data-i18n-attr="aria-label:home.boardAria" aria-label="5인 방송 · 공지 상태"></ul>
         </div>
 
-
-        <div class="hm-right">
-          <!-- 4) 다가오는 일정 & 투표 -->
-          <div class="hm-block hm-block-sched">
-            <div class="hm-sec">
-              <b data-i18n="home.schedTitle">다가오는 일정 &amp; 투표</b>
-              <span class="hs-sub" data-i18n="home.schedSub">누르면 캘린더로 이동</span>
-            </div>
-            <div class="hm-sched" id="homeSched"></div>
-            <button class="hm-more" id="homeSchedMore" type="button" data-tab="official">
-              <span data-i18n="home.schedMore">캘린더 · 투표 전체 보기</span><span aria-hidden="true">›</span>
-            </button>
-          </div>
-
-          <!-- 5) 지금 뜨는 하이라이트 (영상 탭 연결) -->
-          <section class="card hm-hl">
-            <div class="card-head">
-              <div>
-                <div class="eyebrow">HIGHLIGHT</div>
-                <h2 class="card-title" data-i18n="home.hlTitle">지금 뜨는 하이라이트</h2>
-              </div>
-              <button class="ghost-btn" id="homeHlMore" type="button" data-tab="video"><span data-i18n="home.hlMore">영상 탭</span> ↗</button>
-            </div>
-            <div class="hm-hl-list" id="homeHl"></div>
-          </section>
-        </div>
+        <!-- 3열: ⚙️ 홈 꾸미기로 고른 카드가 순서대로 담깁니다 (app.js 가 그립니다) -->
+        <div class="hm-col" data-col="c"></div>
       </div>
 
       <footer class="foot">
@@ -441,6 +405,19 @@
         <p class="board-note" id="dkYtNote"></p>
       </section>
 
+      <!-- 🎬 쇼튜브 · 선수 개인 유튜브 (api/dk-youtube 의 players) -->
+      <section class="card dy-card" id="showtubeCard">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">SHOWTUBE · PLAYER YOUTUBE</div>
+            <h3 class="card-title" data-i18n="showtube.tabTitle">쇼튜브 · 선수 개인 유튜브</h3>
+          </div>
+          <a class="ghost-btn" id="showtubeOpen" href="https://www.youtube.com/@showtube722" target="_blank" rel="noopener" data-i18n="showtube.open">채널 바로가기 ↗</a>
+        </div>
+        <p class="vc-sub"><span data-i18n="showtube.tabSub">쇼메이커의 개인 채널 최신 영상이에요.</span> <span class="vc-count" id="showtubeCount"></span></p>
+        <div id="showtubeWrap" aria-live="polite"></div>
+      </section>
+
       <section class="card">
         <div class="eyebrow">PLAYER STREAMS</div>
         <h3 class="card-title" data-i18n="video.stationsTitle">선수별 개인 방송국</h3>
@@ -544,6 +521,46 @@
       <footer class="foot"><p data-i18n="foot.records">2026 시즌 대회 기록은 KO.LOL 공개 데이터를 옮겼어요.</p></footer>
     </section>
   </main>
+</div>
+
+<!-- ⚙️ 홈 꾸미기: 프리셋 3종 + 카드 9종 순서·표시 설정 (PC 모달 / 모바일 바텀시트) -->
+<div class="hc" id="homeCustom" aria-hidden="true">
+  <div class="hc-bd" data-hc-close></div>
+  <div class="hc-panel" role="dialog" aria-modal="true" aria-labelledby="hcTitle">
+    <span class="hc-grip" aria-hidden="true"></span>
+    <div class="hc-head">
+      <span class="hc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M19.5 14.9a1.7 1.7 0 0 0 .34 1.87l.06.06a2.05 2.05 0 1 1-2.9 2.9l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.55V21a2.05 2.05 0 1 1-4.1 0v-.1a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2.05 2.05 0 1 1-2.9-2.9l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1.03H3a2.05 2.05 0 1 1 0-4.1h.1A1.7 1.7 0 0 0 4.65 8.7a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2.05 2.05 0 1 1 2.9-2.9l.06.06a1.7 1.7 0 0 0 1.87.34H9.2a1.7 1.7 0 0 0 1.03-1.55V2.6a2.05 2.05 0 1 1 4.1 0v.1a1.7 1.7 0 0 0 1.03 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2.05 2.05 0 1 1 2.9 2.9l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1.03H21a2.05 2.05 0 1 1 0 4.1h-.1a1.7 1.7 0 0 0-1.4 1.01Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+      <span class="hc-tt"><b id="hcTitle"><span data-i18n="hc.title">홈 꾸미기</span><em id="hcCardsN">카드 9종</em></b>
+        <span data-i18n="hc.sub">홈에 보일 카드를 고르고, 위아래로 순서를 바꿔요</span></span>
+      <button class="hc-x" type="button" data-hc-close data-i18n-attr="aria-label:hc.close" aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="hc-presets">
+      <div class="hc-ps-top"><b data-i18n="hc.presetsTitle">⚡ 원클릭 프리셋</b><span data-i18n="hc.presetsNote">선택형 2종(알림 설정 · 5인 솔랭)은 프리셋에서 빼 두었어요</span></div>
+      <div class="hc-chips" id="hcChips" role="group" data-i18n-attr="aria-label:hc.presetsTitle"></div>
+    </div>
+
+    <div class="hc-fix">
+      <span class="hc-fix-ico" aria-hidden="true">🔒</span>
+      <span class="hc-fix-t"><b data-i18n="hc.fixedTitle">기본 고정</b><strong data-i18n="hc.fixedNames">MY PICK · 5인 라이브&amp;공지</strong> <span data-i18n="hc.fixedNote">는 항상 맨 위에 있어요</span></span>
+      <span class="hc-fix-tag" data-i18n="hc.fixedTag">고정</span>
+    </div>
+
+    <div class="hc-bar"><span class="hc-sum" id="hcSum"></span>
+      <span class="hc-hint"><kbd>↑</kbd><kbd>↓</kbd> <span data-i18n="hc.orderHint">순서 변경</span></span></div>
+    <div class="hc-listwrap"><ul class="hc-list" id="hcList"></ul></div>
+    <p class="hc-note">ⓘ <span data-i18n="hc.note">끈 카드는 홈에서 숨겨지고, 저장을 눌러야 적용돼요.</span></p>
+    <div class="hc-foot">
+      <button class="hc-reset" type="button" id="hcReset">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10.2A8 8 0 1 1 6.6 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.4 4.8v5.6h5.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="hc.reset">초기화</span> <em data-i18n="hc.resetSub">(기본 구성)</em>
+      </button>
+      <span class="hc-foot-gap"></span>
+      <button class="hc-save" type="button" id="hcSave" data-i18n="hc.save">저장</button>
+    </div>
+  </div>
 </div>
 
 <!-- 알림 설정 시트: 홈 알림 카드의 '선수별 솔랭 알림 · 테스트 알림'에서 엽니다 -->

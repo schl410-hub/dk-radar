@@ -165,6 +165,19 @@ async def launch(p):
     return await p.chromium.launch(**opts)
 
 
+
+async def shot(page, path, full=False):
+    """스크린샷은 기록용입니다 — 페이지가 매우 길어(16384px 초과) 캡처가 실패하면
+    화면 캡처로 대체하고 검증은 계속합니다."""
+    try:
+        await page.screenshot(path=str(path), full_page=full)
+    except Exception as e:
+        print("screenshot fallback:", pathlib.Path(str(path)).name, str(e)[:80])
+        try:
+            await page.screenshot(path=str(path))
+        except Exception:
+            pass
+
 async def main():
     archive_globals()
     print("archive:", TOTAL_VIDEOS, "videos |", {k: len(v) for k, v in PLAYER_VIDEOS.items()})
@@ -295,14 +308,14 @@ async def main():
             check("month list debut", "쇼메이커 데뷔 9주년" in month_text, month_text[:200])
             check("month list match", "2026 월즈 8강" in month_text, month_text[:200])
             await page.screenshot(path=str(OUT / "60-calendar-ko.png"))
-            await page.screenshot(path=str(OUT / "60-calendar-ko-full.png"), full_page=True)
+            await shot(page, OUT / "60-calendar-ko-full.png", full=True)
 
             await page.click('[data-cal-cat="vote"]')
             await page.wait_for_timeout(400)
             vote_month = await page.eval_on_selector_all("#calMonthList .cal-row", "e=>e.map(x=>x.className)")
             check("vote filter only votes", len(vote_month) == 2 and all("cat-vote" in c for c in vote_month), vote_month)
             check("vote filter day item", "하이원 e스포츠 대상 투표" in await page.inner_text("#calDayList"))
-            await page.screenshot(path=str(OUT / "61-calendar-vote-ko.png"), full_page=True)
+            await shot(page, OUT / "61-calendar-vote-ko.png", full=True)
             check("calendar has no vote hub", await page.eval_on_selector_all("#officialCalView .vote-card", "e=>e.length") == 0)
             await page.click('[data-official-view="votes"]')
             await page.wait_for_timeout(500)
@@ -310,7 +323,7 @@ async def main():
             check("vote card open + closed", "인기상" in votes_text and "하이원 신인상" in votes_text and "업비트" in votes_text, votes_text[:200])
             vote_links = await page.eval_on_selector_all("#votesHost .vote-link", "e=>e.map(x=>x.href)")
             check("vote card direct links", len(vote_links) == 3 and all(h.startswith("https://") for h in vote_links), vote_links)
-            await page.screenshot(path=str(OUT / "61-votes-open-ko.png"), full_page=True)
+            await shot(page, OUT / "61-votes-open-ko.png", full=True)
             await page.click('[data-official-view="calendar"]')
             await page.wait_for_timeout(400)
 
@@ -318,7 +331,7 @@ async def main():
             await page.wait_for_timeout(350)
             anniv_rows = await page.eval_on_selector_all("#calMonthList .cal-row", "e=>e.map(x=>x.className)")
             check("anniv filter only milestones", len(anniv_rows) >= 2 and all("cat-anniv" in c for c in anniv_rows), anniv_rows)
-            await page.screenshot(path=str(OUT / "62-calendar-anniv-ko.png"), full_page=True)
+            await shot(page, OUT / "62-calendar-anniv-ko.png", full=True)
 
             await page.click('[data-cal-cat="all"]')
             await page.wait_for_timeout(300)
@@ -326,7 +339,7 @@ async def main():
             await page.wait_for_timeout(400)
             check("calendar next month", "12월" in await page.inner_text("#calMonth") and
                   "2026 LCK 어워드" in await page.inner_text("#calMonthList"), await page.inner_text("#calMonth"))
-            await page.screenshot(path=str(OUT / "63-calendar-dec-ko.png"), full_page=True)
+            await shot(page, OUT / "63-calendar-dec-ko.png", full=True)
             await page.click("#calToday")
             await page.wait_for_timeout(400)
             check("calendar today", "11월" in await page.inner_text("#calMonth"))
@@ -389,7 +402,7 @@ async def main():
                     check(f"votes badge {code} @{w}", vote_chip["badge"] == "2", vote_chip)
                     await page.click('[data-official-view="calendar"]')
                     await page.wait_for_timeout(250)
-                await page.screenshot(path=str(OUT / f"64-calendar-{code}-390.png"), full_page=True)
+                await shot(page, OUT / f"64-calendar-{code}-390.png", full=True)
                 await page.set_viewport_size({"width": 390, "height": 844})
                 await page.wait_for_timeout(250)
             await pick_lang(page, "ko")
@@ -968,7 +981,7 @@ async def main():
                   len(hl_hrefs) >= 4 and all("youtube.com/results?search_query=" in h for h in hl_hrefs),
                   hl_hrefs[:2])
             await page.screenshot(path=str(OUT / "08-video-ko-dark.png"))
-            await page.screenshot(path=str(OUT / "08-video-ko-dark-full.png"), full_page=True)
+            await shot(page, OUT / "08-video-ko-dark-full.png", full=True)
 
             # ---------- EN 전환: UI 전체가 바뀌는지 ----------
             await page.click('[data-tab="feed"]')
@@ -1036,7 +1049,7 @@ async def main():
             await page.evaluate("window.scrollTo(0, 0)")
             await page.wait_for_timeout(300)
             await page.screenshot(path=str(OUT / "01-home-en-dark.png"))
-            await page.screenshot(path=str(OUT / "01-home-en-dark-full.png"), full_page=True)
+            await shot(page, OUT / "01-home-en-dark-full.png", full=True)
 
             # EN 상태에서 표·일정·기록
             await page.click('[data-tab="solo"]')
@@ -1102,7 +1115,7 @@ async def main():
             await page.evaluate("window.scrollTo(0, 0)")
             await page.wait_for_timeout(300)
             await page.screenshot(path=str(OUT / "02-home-ja-dark.png"))
-            await page.screenshot(path=str(OUT / "02-home-ja-dark-full.png"), full_page=True)
+            await shot(page, OUT / "02-home-ja-dark-full.png", full=True)
 
             # ---------- 새로고침 후 언어 유지 ----------
             await page.reload(wait_until="networkidle")
@@ -1117,7 +1130,7 @@ async def main():
             await page.evaluate("window.scrollTo(0, 0)")
             await page.wait_for_timeout(300)
             await page.screenshot(path=str(OUT / "07-home-ja-mint.png"))
-            await page.screenshot(path=str(OUT / "07-home-ja-mint-full.png"), full_page=True)
+            await shot(page, OUT / "07-home-ja-mint-full.png", full=True)
             await page.click("#themeBtn")
             await page.wait_for_timeout(500)
             check("back to dark", await page.get_attribute("html", "data-theme") == "dark")
@@ -1142,7 +1155,7 @@ async def main():
             await page.evaluate("window.scrollTo(0, 0)")
             await page.wait_for_timeout(400)
             await page.screenshot(path=str(OUT / "00-home-ko-dark.png"))
-            await page.screenshot(path=str(OUT / "00-home-ko-dark-full.png"), full_page=True)
+            await shot(page, OUT / "00-home-ko-dark-full.png", full=True)
 
             # ---------- ZH(중국어 간체) 전환 ----------
             await pick_lang(page, "zh")
@@ -1171,7 +1184,7 @@ async def main():
             await page.evaluate("window.scrollTo(0, 0)")
             await page.wait_for_timeout(300)
             await page.screenshot(path=str(OUT / "11-home-zh-dark.png"))
-            await page.screenshot(path=str(OUT / "11-home-zh-dark-full.png"), full_page=True)
+            await shot(page, OUT / "11-home-zh-dark-full.png", full=True)
             await page.click('[data-tab="video"]')
             await page.wait_for_timeout(700)
             zh_video = await page.inner_text("#panel-video")
@@ -1191,7 +1204,7 @@ async def main():
                   await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),
                   await page.evaluate("[document.documentElement.scrollWidth, innerWidth]"))
             await page.screenshot(path=str(OUT / "12-video-zh-dark.png"))
-            await page.screenshot(path=str(OUT / "12-video-zh-dark-full.png"), full_page=True)
+            await shot(page, OUT / "12-video-zh-dark-full.png", full=True)
             await page.click('[data-tab="official"]')
             await page.wait_for_timeout(1400)
             zh_off = await page.inner_text("#panel-official")
@@ -1227,7 +1240,7 @@ async def main():
             await page.evaluate("window.scrollTo(0, 0)")
             await page.wait_for_timeout(300)
             await page.screenshot(path=str(OUT / "13-home-vi-dark.png"))
-            await page.screenshot(path=str(OUT / "13-home-vi-dark-full.png"), full_page=True)
+            await shot(page, OUT / "13-home-vi-dark-full.png", full=True)
 
             await page.click('[data-tab="records"]')
             await page.wait_for_timeout(500)

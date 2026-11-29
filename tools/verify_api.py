@@ -103,6 +103,14 @@ async def main():
         browser = await p.chromium.launch(**launch)
         ctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                         locale="ko-KR", permissions=["notifications"], color_scheme="dark")
+        # 첫 화면 '진행 중인 투표' 팝업이 탭 클릭을 가리지 않게 오늘 하루 보지 않기로 시작합니다.
+        await ctx.add_init_script("""
+          try {
+            var d = new Date();
+            var t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+            localStorage.setItem('dk.signal.votePop.hide', t);
+          } catch (e) {}
+        """)
 
         # ---------- 1) 다음 경기가 공개된 경우 ----------
         page, logs = await open_page(ctx, 8766)

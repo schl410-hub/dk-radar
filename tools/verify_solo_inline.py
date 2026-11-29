@@ -220,7 +220,9 @@ CAL_JS = r"""
 
 CLIP_OK = ("si-nm", "si-l2", "si-l1 b", "si-p2 b", "om-mc-op", "board-note", "meta", "vc-sub",
            "cal-bar", "cal-row-title", "gc", "lh-cap", "vc-title", "vc-who", "vc-list", "vc-card",
-           "t-tier", "t-name", "t-head", "t-pos", "t-foot")
+           "t-tier", "t-name", "t-head", "t-pos", "t-foot",
+           # v3.17: 홈 카드의 한 줄 말줄임(공지 목록·영상 제목·폴더 칩)은 의도된 생략입니다
+           "mn-t", "mn-vbody b", "mn-p", "fl-nt")
 
 
 async def audit(page):
