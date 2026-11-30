@@ -3884,3 +3884,56 @@ html[data-theme="mint"] .om-crow.is-pom {
   box-shadow: inset 3px 0 0 rgba(184, 134, 34, .9);
 }
 html[data-theme="mint"] .om-pom-b { color: #3A2705; background: linear-gradient(140deg, #FFE0A6, #E9B65C); }
+
+/* =========================================================================
+   v3.17.2 갤럭시 알림 도움말 · 알림 설정 시트 맨 아래 접이식 도움말
+   details/summary 만으로 열고 닫으므로 JS 가 필요 없습니다.
+   ========================================================================= */
+.galaxy-help {
+  --gh-line: rgba(136, 219, 225, .20);
+  margin: 12px 0 2px; border-radius: 12px; overflow: hidden;
+  background: rgba(136, 219, 225, .06); border: 1px solid var(--gh-line);
+  transition: border-color .2s ease, background .2s ease;
+}
+html[data-theme="mint"] .galaxy-help {
+  --gh-line: rgba(35, 132, 138, .22);
+  background: rgba(35, 132, 138, .07);
+}
+.galaxy-help > summary {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 11px; cursor: pointer;
+  font-size: 10px; font-weight: 800; letter-spacing: -.02em; color: var(--ink-2);
+  list-style: none; -webkit-tap-highlight-color: transparent;
+}
+.galaxy-help > summary::-webkit-details-marker { display: none; }
+.galaxy-help > summary::marker { content: ''; }
+.galaxy-help > summary:hover, .galaxy-help > summary:active { color: var(--ink); }
+.galaxy-help > summary:focus-visible { outline: 2px solid var(--accent-line); outline-offset: -2px; }
+.gh-t { min-width: 0; }
+.gh-ch {
+  margin-left: auto; flex: none; width: 7px; height: 7px;
+  border-right: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s ease;
+  opacity: .95;
+}
+.galaxy-help[open] { border-color: var(--accent-line); background: var(--accent-soft); }
+.galaxy-help[open] > summary { color: var(--accent); border-bottom: 1px solid var(--accent-line); }
+.galaxy-help[open] .gh-ch { transform: rotate(-135deg) translate(-2px, -2px); }
+.gh-body { display: flex; flex-direction: column; gap: 9px; padding: 10px 11px 12px; }
+.gh-row { display: flex; flex-direction: column; gap: 3px; margin: 0; font-size: 9px; line-height: 1.62; color: var(--ink-2); word-break: keep-all; }
+.gh-row b { display: flex; align-items: center; gap: 5px; font-size: 9.5px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+.gh-row b i {
+  flex: none; width: 13px; height: 13px; border-radius: 50%;
+  display: inline-grid; place-items: center; font-style: normal;
+  font-size: 7.5px; font-weight: 900; color: var(--accent-ink);
+  background: var(--accent);
+}
+.gh-row > span { display: block; padding-left: 18px; }
+.gh-k {
+  display: inline-block; padding: 0 4px; border-radius: 4px;
+  font-weight: 800; color: var(--accent); background: rgba(136, 219, 225, .14);
+  border: 1px solid rgba(136, 219, 225, .22);
+  word-break: keep-all;
+}
+html[data-theme="mint"] .gh-k { background: rgba(18, 120, 110, .09); border-color: rgba(18, 120, 110, .18); }
+.gh-tip { font-style: normal; color: var(--muted-2); }

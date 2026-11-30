@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v27';
+const CACHE = 'dk-signal-v28';
 const ASSETS = [
   './',
   './index.html',
@@ -116,6 +116,10 @@ self.addEventListener('push', (event) => {
     tag: payload.tag || 'dk-signal',
     renotify: true,
     lang: 'ko',
+    /* 갤럭시·안드로이드: 소리는 silent:false, 진동은 vibrate 패턴으로 지정합니다.
+     * 아이폰은 두 값을 무시하므로 아래 iOS 최소 옵션 폴백은 그대로 둡니다. */
+    silent: false,
+    vibrate: [200, 100, 200],
     data: { url: payload.url || './', kind: payload.kind || '' }
   };
   if (payload.kind === 'official') {

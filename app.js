@@ -409,6 +409,11 @@
       var key = el.getAttribute('data-i18n');
       el.textContent = T(key);
     });
+    /* 문장 안에 강조 칩(<span class="gh-k">)이 섞인 문구는 innerHTML 로 넣습니다.
+       이 문구들은 i18n.js 사전에 직접 쓴 것이라 바깥에서 들어온 값이 아닙니다. */
+    $$('[data-i18n-html]').forEach(function (el) {
+      el.innerHTML = T(el.getAttribute('data-i18n-html'));
+    });
     $$('[data-i18n-attr]').forEach(function (el) {
       el.getAttribute('data-i18n-attr').split(';').forEach(function (pair) {
         var i = pair.indexOf(':');
@@ -1107,6 +1112,7 @@
      - 편집 카드 9종은 정한 순서대로 '지금 가장 짧은 열'에 담아 3열 높이를 맞춥니다.
      - 설정은 이 기기 브라우저(localStorage)에만 저장됩니다. (다른 팬에게 적용되지 않음)
      - v3.17.1: 기념일 카드 2안(전체·🎉 데뷔일·🎂 생일) · 🎁 쇼메이커 9주년 서포트 카드
+     - v3.17.2: 알림 설정 시트 맨 아래 갤럭시 알림 도움말(10개국어) · 테스트 알림 소리·진동 옵션
      ========================================================================= */
   var HOME_KEY = 'dk.signal.homeCards';
 
@@ -7385,6 +7391,9 @@
       tag: 'dk-signal-test',
       renotify: true,
       lang: lang(),
+      /* 갤럭시·안드로이드는 알림 소리와 진동을 옵션으로 정합니다(iOS는 무시). */
+      silent: false,
+      vibrate: [200, 100, 200],
       data: { url: './' }
     };
   }

@@ -8630,6 +8630,82 @@
     }
   };
 
+  /* ================= v3.17.2 · 갤럭시 알림 도움말 (10개국어) ================= */
+  /* 문장 안에 강조 칩(<span class="gh-k">)과 팁(<em class="gh-tip">)이 들어 있어
+     HTML 그대로 넣고, app.js 가 data-i18n-html 로 innerHTML 에 넣습니다. */
+  var V3172 = {
+    ko: {
+      'gh.title': '❓ 갤럭시에서 알림이 안 뜰 때',
+      'gh.row1': '삼성 인터넷 사용 시',
+      'gh.row1Body': '삼성 인터넷 설정 → 사이트 및 다운로드 → 사이트 알림 → 우측 상단 <span class="gh-k">⋮</span> → <span class="gh-k">허용 또는 차단된 사이트</span>에서 허용 <em class="gh-tip">(크롬으로 설치하면 더 잘 와요)</em>',
+      'gh.row2': '팝업·소리가 안 뜰 때',
+      'gh.row2Body': '설정 → 애플리케이션 → 딮기 시그널(또는 크롬·삼성 인터넷) → 알림 → 알림 카테고리에서 <span class="gh-k">팝업으로 표시</span> 켜기'
+    },
+    en: {
+      'gh.title': '❓ No notifications on Galaxy?',
+      'gh.row1': 'Using Samsung Internet',
+      'gh.row1Body': 'Samsung Internet → Settings → Sites and downloads → Site notifications → <span class="gh-k">⋮</span> at the top right → allow under <span class="gh-k">Allowed or blocked sites</span> <em class="gh-tip">(installing with Chrome works better)</em>',
+      'gh.row2': 'No pop-ups or sound',
+      'gh.row2Body': 'Settings → Apps → DK SIGNAL (or Chrome·Samsung Internet) → Notifications → notification categories → turn on <span class="gh-k">Show as pop-up</span>'
+    },
+    ja: {
+      'gh.title': '❓ Galaxyで通知が来ないとき',
+      'gh.row1': 'Samsung Internetを使う場合',
+      'gh.row1Body': 'Samsung Internet の設定 → サイトとダウンロード → サイトの通知 → 右上の <span class="gh-k">⋮</span> → <span class="gh-k">許可またはブロックしたサイト</span> で許可 <em class="gh-tip">(Chromeでインストールすると届きやすいです)</em>',
+      'gh.row2': 'ポップアップ・音が出ないとき',
+      'gh.row2Body': '設定 → アプリ → ディプギ・シグナル(または Chrome・Samsung Internet) → 通知 → 通知カテゴリで <span class="gh-k">ポップアップで表示</span> をオン'
+    },
+    zh: {
+      'gh.title': '❓ Galaxy 收不到通知时',
+      'gh.row1': '使用三星浏览器时',
+      'gh.row1Body': '三星浏览器 设置 → 网站和下载 → 网站通知 → 右上角 <span class="gh-k">⋮</span> → 在 <span class="gh-k">已允许或已屏蔽的网站</span> 中允许 <em class="gh-tip">(用 Chrome 安装更容易收到)</em>',
+      'gh.row2': '没有弹窗或声音时',
+      'gh.row2Body': '设置 → 应用程序 → 迪普基信号(或 Chrome·三星浏览器) → 通知 → 在通知类别中开启 <span class="gh-k">显示为弹出窗口</span>'
+    },
+    tw: {
+      'gh.title': '❓ Galaxy 收不到通知時',
+      'gh.row1': '使用三星瀏覽器時',
+      'gh.row1Body': '三星瀏覽器 設定 → 網站與下載 → 網站通知 → 右上角 <span class="gh-k">⋮</span> → 在 <span class="gh-k">已允許或已封鎖的網站</span> 中允許 <em class="gh-tip">(用 Chrome 安裝更容易收到)</em>',
+      'gh.row2': '沒有彈出視窗或聲音時',
+      'gh.row2Body': '設定 → 應用程式 → 迪普基訊號(或 Chrome·三星瀏覽器) → 通知 → 在通知類別中開啟 <span class="gh-k">以彈出視窗顯示</span>'
+    },
+    vi: {
+      'gh.title': '❓ Không nhận được thông báo trên Galaxy?',
+      'gh.row1': 'Khi dùng Samsung Internet',
+      'gh.row1Body': 'Samsung Internet → Cài đặt → Trang web và tải xuống → Thông báo trang web → <span class="gh-k">⋮</span> ở góc trên bên phải → cho phép trong <span class="gh-k">Trang web được phép hoặc bị chặn</span> <em class="gh-tip">(cài bằng Chrome sẽ nhận ổn hơn)</em>',
+      'gh.row2': 'Khi không có cửa sổ bật lên hoặc âm thanh',
+      'gh.row2Body': 'Cài đặt → Ứng dụng → Tín hiệu DK (hoặc Chrome·Samsung Internet) → Thông báo → mục thông báo → bật <span class="gh-k">Hiển thị dưới dạng cửa sổ bật lên</span>'
+    },
+    es: {
+      'gh.title': '❓ ¿No llegan las notificaciones en Galaxy?',
+      'gh.row1': 'Si usas Samsung Internet',
+      'gh.row1Body': 'Samsung Internet → Ajustes → Sitios y descargas → Notificaciones de sitios → <span class="gh-k">⋮</span> arriba a la derecha → permitir en <span class="gh-k">Sitios permitidos o bloqueados</span> <em class="gh-tip">(instalando con Chrome llegan mejor)</em>',
+      'gh.row2': 'Si no aparecen ventanas ni sonido',
+      'gh.row2Body': 'Ajustes → Aplicaciones → Señal DK (o Chrome·Samsung Internet) → Notificaciones → categorías de notificación → activar <span class="gh-k">Mostrar como ventana emergente</span>'
+    },
+    pt: {
+      'gh.title': '❓ Não recebe notificações no Galaxy?',
+      'gh.row1': 'Ao usar o Samsung Internet',
+      'gh.row1Body': 'Samsung Internet → Configurações → Sites e downloads → Notificações de sites → <span class="gh-k">⋮</span> no canto superior direito → permitir em <span class="gh-k">Sites permitidos ou bloqueados</span> <em class="gh-tip">(instalar pelo Chrome funciona melhor)</em>',
+      'gh.row2': 'Sem pop-up ou som',
+      'gh.row2Body': 'Configurações → Aplicativos → Sinal DK (ou Chrome·Samsung Internet) → Notificações → categorias de notificação → ativar <span class="gh-k">Mostrar como pop-up</span>'
+    },
+    th: {
+      'gh.title': '❓ ไม่มีการแจ้งเตือนบน Galaxy?',
+      'gh.row1': 'เมื่อใช้ Samsung Internet',
+      'gh.row1Body': 'ตั้งค่า Samsung Internet → เว็บไซต์และการดาวน์โหลด → การแจ้งเตือนเว็บไซต์ → <span class="gh-k">⋮</span> มุมขวาบน → อนุญาตใน <span class="gh-k">เว็บไซต์ที่อนุญาตหรือบล็อก</span> <em class="gh-tip">(ติดตั้งผ่าน Chrome จะชัวร์กว่า)</em>',
+      'gh.row2': 'เมื่อไม่มีป๊อปอัปหรือเสียง',
+      'gh.row2Body': 'ตั้งค่า → แอปพลิเคชัน → สัญญาณ DK (หรือ Chrome·Samsung Internet) → การแจ้งเตือน → หมวดการแจ้งเตือน → เปิด <span class="gh-k">แสดงเป็นป๊อปอัป</span>'
+    },
+    id: {
+      'gh.title': '❓ Notifikasi tidak muncul di Galaxy?',
+      'gh.row1': 'Saat memakai Samsung Internet',
+      'gh.row1Body': 'Samsung Internet → Setelan → Situs dan unduhan → Notifikasi situs → <span class="gh-k">⋮</span> di kanan atas → izinkan di <span class="gh-k">Situs yang diizinkan atau diblokir</span> <em class="gh-tip">(pasang lewat Chrome lebih lancar)</em>',
+      'gh.row2': 'Saat pop-up atau suara tidak muncul',
+      'gh.row2Body': 'Setelan → Aplikasi → Sinyal DK (atau Chrome·Samsung Internet) → Notifikasi → kategori notifikasi → aktifkan <span class="gh-k">Tampilkan sebagai pop-up</span>'
+    }
+  };
+
   Object.keys(EXTRA).forEach(function (code) {
     if (!DICT[code]) return;
     Object.keys(EXTRA[code]).forEach(function (k) { DICT[code][k] = EXTRA[code][k]; });
@@ -8641,6 +8717,10 @@
   Object.keys(V317).forEach(function (code) {
     if (!DICT[code]) return;
     Object.keys(V317[code]).forEach(function (k) { DICT[code][k] = V317[code][k]; });
+  });
+  Object.keys(V3172).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3172[code]).forEach(function (k) { DICT[code][k] = V3172[code][k]; });
   });
 
   /* 표시용 날짜·시간 */
