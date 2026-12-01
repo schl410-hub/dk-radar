@@ -2720,6 +2720,153 @@ html[data-theme="mint"] .sc-stage { background: rgba(18, 60, 52, .05); }
 }
 
 /* ==========================================================================
+   🗳️ v3.18 · 2026 b.stage Awards 대상 예선 · 도란
+   - 진입 투표 팝업의 b.stage 항목(순위 바·광고 투표권 안내)
+   - 홈 '다가오는 일정·투표'의 b.stage 카드 / 묶음 카드 CTA
+   ========================================================================== */
+/* 제목 옆 건수 배지 */
+/* 시트를 불투명하게 — 뒤 화면 글자가 비쳐 시트 글자와 겹쳐 읽히지 않도록(시안과 동일) */
+.vote-pop .vp-sheet { background: linear-gradient(180deg, #0F1A24 0%, #0B141D 100%); }
+html[data-theme="mint"] .vote-pop .vp-sheet { background: linear-gradient(180deg, #FFFFFF 0%, #F3FFFB 100%); }
+.vp-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 17px; height: 17px; padding: 0 5px;
+  border-radius: 999px; font-size: 9px; font-weight: 900; letter-spacing: 0;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+}
+.vp-count[hidden] { display: none; }
+.vp-sheet .lg-title { display: flex; align-items: center; gap: 6px; }
+
+/* b.stage 항목 — 새로 추가된 카드라 살짝 밝게 */
+.vp-item.is-new {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(136, 219, 225, .20), transparent 62%),
+    linear-gradient(150deg, rgba(136, 219, 225, .13) 0%, var(--card) 82%);
+  border-color: rgba(136, 219, 225, .42);
+  box-shadow: 0 14px 30px -26px rgba(136, 219, 225, .95);
+}
+html[data-theme="mint"] .vp-item.is-new {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(35, 132, 138, .14), transparent 62%),
+    linear-gradient(150deg, rgba(35, 132, 138, .08) 0%, #FFFFFF 82%);
+  border-color: rgba(35, 132, 138, .34);
+}
+.vp-new {
+  flex: none; padding: 2px 6px; border-radius: 6px;
+  font-size: 7px; font-weight: 900; letter-spacing: .04em; line-height: 1.2;
+  color: var(--accent-ink); background: linear-gradient(140deg, var(--accent-2), var(--accent));
+}
+.vp-event.is-bstage { color: var(--accent); }
+.vp-when i { font-style: normal; color: var(--muted-2); }
+.vote-pop .vp-when, .vote-item .vote-when { word-spacing: .9px; }
+.vp-dest { margin-top: 3px; text-align: center; font-size: 7px; font-weight: 600; color: var(--muted-2); }
+
+/* 순위 · 득표 바 */
+.vrank {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  margin-top: 1px; padding: 5px 8px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+}
+.vrank-k {
+  flex: none; display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px 6px; border-radius: 6px;
+  font-size: 8px; font-weight: 900; letter-spacing: -.02em;
+  color: var(--accent-ink); background: linear-gradient(140deg, var(--accent-2), var(--accent));
+}
+.vrank-k i { font-style: normal; font-size: 7px; line-height: 1; }
+.vrank-p {
+  flex: none; font-size: 13px; font-weight: 900; letter-spacing: -.04em;
+  color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.vrank-bar {
+  flex: 1 1 auto; min-width: 40px; height: 5px; border-radius: 999px;
+  background: var(--accent-line); overflow: hidden;
+}
+.vrank-bar i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  box-shadow: 0 0 10px rgba(136, 219, 225, .55);
+}
+.vrank-v { flex: none; font-size: 8px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.vrank-v b { font-weight: 900; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* 광고 보고 투표권 받기 안내 */
+.vmethod {
+  display: flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: 8px; font-weight: 800; letter-spacing: -.02em; color: var(--accent-2);
+}
+.vmethod em {
+  flex: none; display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 6px 2px 5px; border-radius: 6px; font-style: normal;
+  color: var(--accent-2); background: rgba(184, 252, 204, .12);
+  border: 1px solid rgba(184, 252, 204, .30); white-space: nowrap;
+}
+.vmethod .vm-ic { flex: none; display: block; width: 9px; height: 9px; }
+.vmethod span {
+  min-width: 0; color: var(--muted); font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html[data-theme="mint"] .vmethod { color: #1F7A63; }
+html[data-theme="mint"] .vmethod em { color: #1F7A63; background: rgba(35, 132, 138, .10); border-color: rgba(35, 132, 138, .28); }
+
+/* 홈 카드 (다가오는 일정·투표) */
+.hm-ev.is-bstage {
+  background:
+    radial-gradient(130% 150% at 100% 0%, rgba(136, 219, 225, .20), transparent 66%),
+    var(--tile-bg);
+  border-color: rgba(136, 219, 225, .38);
+  box-shadow: 0 16px 34px -30px rgba(136, 219, 225, .95);
+}
+.hm-ev.is-bstage .hm-ev-top { justify-content: flex-start; }
+.hm-ev.is-bstage .hm-ev-k { flex: 0 1 auto; color: var(--accent); }
+.hm-ev.is-bstage .hm-ev-d { margin-left: auto; }
+.hm-ev.is-bstage .hm-ev-t { margin-top: 5px; }
+.hm-ev.is-bstage .vrank { margin-top: 6px; }
+.hm-ev-d.is-plain {
+  color: var(--muted); background: var(--chip-bg);
+  border: 1px solid var(--line); box-shadow: none;
+}
+.vcard-cand {
+  display: flex; align-items: center; gap: 4px; min-width: 0;
+  margin-top: 4px; font-size: 8.5px; font-weight: 700; color: var(--ink-2);
+}
+.vcard-cand .vote-dk {
+  font-style: normal; font-size: 8px; font-weight: 900; color: var(--accent-ink);
+  background: var(--accent); border-radius: 4px; padding: 1px 4px;
+}
+.vcard-cand b { font-weight: 900; color: var(--ink); white-space: nowrap; }
+.vcard-cand span {
+  min-width: 0; color: var(--muted); font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vcard-meta { display: block; margin-top: 4px; font-size: 8.5px; color: var(--muted); letter-spacing: -.01em; word-spacing: .9px; }
+.vcard-meta i { font-style: normal; color: var(--muted-2); }
+.vmethod + .vgo { margin-top: 8px; }
+.vcard-meta + .vgo { margin-top: 8px; }
+.vgo {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  height: 31px; margin-top: 8px; border-radius: 10px;
+  font-size: 9.5px; font-weight: 900; letter-spacing: -.01em; text-decoration: none;
+  color: var(--accent-ink);
+  background: linear-gradient(140deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 22px -16px rgba(136, 219, 225, .95);
+}
+.vgo:active { transform: scale(.99); }
+.vgo.is-sub {
+  height: 27px; margin-top: 7px; font-size: 8.5px;
+  color: var(--accent); background: var(--accent-soft);
+  border: 1px solid var(--accent-line); box-shadow: none;
+}
+/* 투표 모아보기 목록의 b.stage 항목 */
+.vote-item.is-bstage { border-color: var(--accent-line); }
+.vote-item.is-bstage .vote-top { flex-wrap: wrap; }
+.vote-item.is-bstage .vrank { margin-top: 4px; }
+.vote-item.is-bstage .vote-when i { font-style: normal; color: var(--muted-2); }
+
+
+/* ==========================================================================
    🎁 쇼메이커 9주년 서포트 — 진입 팝업 2/2 · 캘린더 날짜 상세 카드
    ========================================================================== */
 .sup-pop .vp-kicker { color: #FFB2C9; }

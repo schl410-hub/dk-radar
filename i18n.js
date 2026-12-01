@@ -8723,6 +8723,95 @@
     Object.keys(V3172[code]).forEach(function (k) { DICT[code][k] = V3172[code][k]; });
   });
 
+  /* ================= v3.18.0 · 2026 b.stage Awards 대상 예선 · 도란 =================
+     순위 바(★ 1위 · 46.5% · 10,668표) · 집계 시각 · 광고 보고 투표권 받기 안내 */
+  var V318 = {
+    ko: {
+      'vote.new': 'NEW',
+      'vote.rank': '{n}위',
+      'vote.votesSuffix': '표',
+      'vote.updated': '{time} 집계',
+      'vote.dest': 'bstageplus.com · 새 창에서 열려요',
+      'votePop.note': '투표는 공식 페이지에서 진행돼요 · b.stage+ 로그인 후 광고를 보면 투표권을 받아요.'
+    },
+    en: {
+      'vote.new': 'NEW',
+      'vote.rank': 'No.{n}',
+      'vote.votesSuffix': ' votes',
+      'vote.updated': 'counted {time}',
+      'vote.dest': 'bstageplus.com · opens in a new window',
+      'votePop.note': 'Voting happens on the official page · log in to b.stage+ and watch an ad to get a vote.'
+    },
+    ja: {
+      'vote.new': 'NEW',
+      'vote.rank': '{n}位',
+      'vote.votesSuffix': '票',
+      'vote.updated': '{time} 集計',
+      'vote.dest': 'bstageplus.com · 新しいウィンドウで開きます',
+      'votePop.note': '投票は公式ページで行われます · b.stage+ にログインし広告を見ると投票券がもらえます。'
+    },
+    zh: {
+      'vote.new': 'NEW',
+      'vote.rank': '第{n}名',
+      'vote.votesSuffix': '票',
+      'vote.updated': '{time} 统计',
+      'vote.dest': 'bstageplus.com · 将在新窗口打开',
+      'votePop.note': '投票在官方页面进行 · 登录 b.stage+ 并观看广告即可获得投票券。'
+    },
+    tw: {
+      'vote.new': 'NEW',
+      'vote.rank': '第{n}名',
+      'vote.votesSuffix': '票',
+      'vote.updated': '{time} 統計',
+      'vote.dest': 'bstageplus.com · 將在新視窗開啟',
+      'votePop.note': '投票在官方頁面進行 · 登入 b.stage+ 並觀看廣告即可獲得投票券。'
+    },
+    vi: {
+      'vote.new': 'NEW',
+      'vote.rank': 'Hạng {n}',
+      'vote.votesSuffix': ' phiếu',
+      'vote.updated': 'tính đến {time}',
+      'vote.dest': 'bstageplus.com · mở trong cửa sổ mới',
+      'votePop.note': 'Bình chọn diễn ra trên trang chính thức · đăng nhập b.stage+ và xem quảng cáo để nhận phiếu.'
+    },
+    es: {
+      'vote.new': 'NEW',
+      'vote.rank': 'N.º {n}',
+      'vote.votesSuffix': ' votos',
+      'vote.updated': 'contado {time}',
+      'vote.dest': 'bstageplus.com · se abre en una ventana nueva',
+      'votePop.note': 'La votación se hace en la página oficial · inicia sesión en b.stage+ y mira un anuncio para obtener un voto.'
+    },
+    pt: {
+      'vote.new': 'NEW',
+      'vote.rank': 'N.º {n}',
+      'vote.votesSuffix': ' votos',
+      'vote.updated': 'apurado {time}',
+      'vote.dest': 'bstageplus.com · abre em nova janela',
+      'votePop.note': 'A votação acontece na página oficial · entre no b.stage+ e assista a um anúncio para ganhar um voto.'
+    },
+    th: {
+      'vote.new': 'NEW',
+      'vote.rank': 'อันดับ {n}',
+      'vote.votesSuffix': ' คะแนน',
+      'vote.updated': 'นับถึง {time}',
+      'vote.dest': 'bstageplus.com · เปิดในหน้าต่างใหม่',
+      'votePop.note': 'โหวตบนหน้าทางการ · ล็อกอิน b.stage+ แล้วดูโฆษณาเพื่อรับสิทธิ์โหวต'
+    },
+    id: {
+      'vote.new': 'NEW',
+      'vote.rank': 'Peringkat {n}',
+      'vote.votesSuffix': ' suara',
+      'vote.updated': 'dihitung {time}',
+      'vote.dest': 'bstageplus.com · terbuka di jendela baru',
+      'votePop.note': 'Voting berlangsung di halaman resmi · masuk ke b.stage+ dan tonton iklan untuk mendapat suara.'
+    }
+  };
+  Object.keys(V318).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V318[code]).forEach(function (k) { DICT[code][k] = V318[code][k]; });
+  });
+
   /* 표시용 날짜·시간 */
 
   /* 표시용 날짜·시간 */

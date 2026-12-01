@@ -1025,14 +1025,12 @@
     }
     var open = openVotes();
     if (open.length) {
-      var v = open[0];
-      var dd = daysUntil(v.deadline);
-      cards.push('<button class="hm-ev is-vote" type="button" data-tab="official">' +
-        '<span class="hm-ev-top"><span class="hm-ev-k">🗳️ ' + esc(L(v.event)) + '</span>' +
-          '<span class="hm-ev-d">' + esc(dd == null ? '' : ddayText(dd)) + '</span></span>' +
-        '<b class="hm-ev-t">' + esc(L(v.title)) + '</b>' +
-        '<span class="hm-ev-s">' + esc([L(v.candidate), voteDeadlineText(v)].filter(Boolean).join(' · ')) + '</span>' +
-      '</button>');
+      /* 2026 b.stage Awards 대상 예선(도란)은 순위 바·광고 투표권 안내가 붙은 카드로,
+       * 나머지 투표(하이원 인기상·신인상)는 마감이 가까운 순으로 한 장에 묶습니다. */
+      var bs = open.filter(function (v) { return !!v.bstage; })[0];
+      if (bs) cards.push(voteBstageCardHTML(bs));
+      var rest = open.filter(function (v) { return v !== bs; });
+      if (rest.length) cards.push(voteGroupCardHTML(rest));
     }
     var casts = calNotices().filter(function (n) { return n.date === today && calPlayer(n.player); });
     if (casts.length) {
@@ -1067,6 +1065,45 @@
     }
     if (!cards.length) return '<p class="hm-empty">' + esc(T('home.noSched')) + '</p>';
     return cards.slice(0, 3).join('');
+  }
+  /* 홈 · b.stage 예선 카드 (순위 바 + 광고 투표권 안내 + 공식 페이지 CTA) */
+  function voteBstageCardHTML(v) {
+    var dd = daysUntil(v.deadline);
+    return '<article class="hm-ev is-vote is-bstage">' +
+      '<div class="hm-ev-top">' +
+        '<span class="hm-ev-k">🗳️ ' + esc(L(v.event)) + '</span>' +
+        '<span class="vp-new">' + esc(T('vote.new')) + '</span>' +
+        '<span class="hm-ev-d">' + esc(dd == null ? '' : ddayText(dd)) + '</span>' +
+      '</div>' +
+      '<b class="hm-ev-t">' + esc(L(v.title)) + '</b>' +
+      '<span class="vcard-cand">' + (v.dk ? '<em class="vote-dk">DK</em>' : '') +
+        '<b>' + esc(L(v.candidate)) + '</b>' +
+        (L(v.candidateNote) ? '<span>' + esc(L(v.candidateNote)) + '</span>' : '') + '</span>' +
+      voteRankHTML() +
+      '<span class="vcard-meta">' + esc(votePeriodText(v)) +
+        (L(v.phase) ? ' <i>· ' + esc(L(v.phase)) + '</i>' : '') + '</span>' +
+      voteMethodHTML(v) +
+      '<a class="vgo" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
+    '</article>';
+  }
+  /* 홈 · 나머지 투표 묶음 카드 (하이원 인기상·신인상 등 같은 대회끼리) */
+  function voteGroupCardHTML(list) {
+    var first = list[0];
+    var dd = daysUntil(first.deadline);
+    var names = list.map(function (v) { return L(v.candidate); }).join(' · ');
+    var titles = list.map(function (v) { return L(v.title); }).join(' · ');
+    var rule = [L(first.method)].filter(Boolean).join('');
+    return '<article class="hm-ev is-vote">' +
+      '<div class="hm-ev-top">' +
+        '<span class="hm-ev-k">🗳️ ' + esc(L(first.event)) + '</span>' +
+        '<span class="hm-ev-d is-plain">' + esc(dd == null ? '' : ddayText(dd)) + '</span>' +
+      '</div>' +
+      '<b class="hm-ev-t">' + esc(titles) + '</b>' +
+      '<span class="vcard-cand"><em class="vote-dk">DK</em><b>' + esc(names) + '</b>' +
+        (rule ? '<span>' + esc(rule) + '</span>' : '') + '</span>' +
+      '<span class="vcard-meta">' + esc(votePeriodFullText(first)) + '</span>' +
+      '<a class="vgo is-sub" href="' + esc(first.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
+    '</article>';
   }
   function renderHomeSched() {
     var host = $('#homeSched');
@@ -2081,9 +2118,81 @@
     var t = Date.parse(v.deadline);
     return isNaN(t) ? false : Date.now() > t;
   }
+  /* pinned(새로 시작한 큰 투표)는 맨 위, 나머지는 마감이 가까운 순. */
   function openVotes() {
     return (typeof VOTES !== 'undefined' ? VOTES : []).filter(function (v) { return !voteClosed(v); })
-      .sort(function (a, b) { return Date.parse(a.deadline) - Date.parse(b.deadline); });
+      .sort(function (a, b) {
+        if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+        return Date.parse(a.deadline) - Date.parse(b.deadline);
+      });
+  }
+
+  /* ---------- 🗳️ b.stage 예선 순위 (서버 /api/config → bstageVote) ----------
+   *  b.stage+ 는 로그인 없이도 순위 JSON 을 주지만 앱이 매번 부르지 않도록,
+   *  서버가 10분마다 확인해 Redis 에 담아 둔 값을 받아 그립니다.
+   *  서버 응답이 없을 때(오프라인)는 마지막으로 확인된 값을 그대로 씁니다. */
+  var BSTAGE_FALLBACK = { rank: 1, pct: 46.3, votes: 10603, totalVotes: 22889, updatedAt: '12.01 18:57' };
+  function bstageVote() {
+    var v = LIVE && LIVE.config && LIVE.config.bstageVote;
+    if (!v || !Number(v.rank)) return BSTAGE_FALLBACK;
+    return {
+      rank: Number(v.rank) || 1,
+      pct: Number(v.pct) || 0,
+      votes: Number(v.votes) || 0,
+      totalVotes: Number(v.totalVotes) || 0,
+      updatedAt: String(v.updatedAt || '')
+    };
+  }
+  /* 7,035 처럼 세 자리 쉼표 (기기 로캘과 무관하게 같은 표기) */
+  function countText(n) {
+    return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function pctText(n) {
+    var v = Math.round((Number(n) || 0) * 10) / 10;
+    return String(v);
+  }
+  /* 순위 바: ★ 1위 · 46.5% · 진행 바 · 10,668표 */
+  function voteRankHTML() {
+    var b = bstageVote();
+    var pct = Math.max(0, Math.min(100, Number(b.pct) || 0));
+    return '<span class="vrank">' +
+      '<span class="vrank-k"><i aria-hidden="true">★</i>' + esc(T('vote.rank', { n: b.rank })) + '</span>' +
+      '<span class="vrank-p">' + esc(pctText(pct)) + '%</span>' +
+      '<span class="vrank-bar"><i style="width:' + pct + '%"></i></span>' +
+      '<span class="vrank-v"><b>' + esc(countText(b.votes)) + '</b>' + esc(T('vote.votesSuffix')) + '</span>' +
+    '</span>';
+  }
+  /* 참여 방법 칩: [▶ 광고 보고 투표권 받기] b.stage+ 로그인 필요 */
+  function voteMethodHTML(v) {
+    var m = L(v.method), r = L(v.rule);
+    if (!m && !r) return '';
+    return '<span class="vmethod">' +
+      (m ? '<em><svg class="vm-ic" viewBox="0 0 24 24" width="9" height="9" fill="none" aria-hidden="true">' +
+        '<rect x="2.6" y="6.6" width="13.2" height="10.8" rx="2.4" stroke="currentColor" stroke-width="2.2"/>' +
+        '<path d="M16.6 12.4 21 9.6v4.8l-4.4-2Z" fill="currentColor"/></svg>' + esc(m) + '</em>' : '') +
+      (r ? '<span>' + esc(r) + '</span>' : '') +
+    '</span>';
+  }
+  /* '12.01 10:00' — 언어별 표기는 votePopMd 와 같게 맞춥니다. */
+  function voteDateTime(iso, withTime) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(iso || ''));
+    if (!m) return '';
+    var l = lang();
+    var date;
+    if (l === 'vi' || l === 'th' || l === 'id' || l === 'es' || l === 'pt') date = m[3] + '/' + m[2];
+    else if (l === 'en') date = m[2] + '/' + m[3];
+    else date = m[2] + '.' + m[3];
+    return (withTime && m[4] && m[4] !== '00') ? date + ' ' + m[4] + ':' + m[5] : date;
+  }
+  function votePeriodText(v) {
+    var start = voteDateTime(v.start, v.timed) || voteDateTime(v.deadline, false);
+    var end = voteDateTime(v.deadline, v.timed);
+    return T('votePop.period', { start: start, end: end });
+  }
+  /* 마감 시각까지 항상 보이는 기간: '11.23 ~ 12.04 23:59' */
+  function votePeriodFullText(v) {
+    var start = voteDateTime(v.start, false) || voteDateTime(v.deadline, false);
+    return T('votePop.period', { start: start, end: voteDateTime(v.deadline, true) });
   }
   function voteMd(v) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v.deadline || ''));
@@ -2102,15 +2211,19 @@
   function voteItemHTML(v, closed) {
     var dd = closed ? T('vote.closed') : (T('vote.ongoing') + ' ' + ddayText(daysUntil(v.deadline)));
     var rule = [L(v.method), L(v.rule)].filter(function (s) { return !!s; }).join(' · ');
-    return '<li class="vote-item ' + (closed ? 'is-closed' : 'is-open') + '">' +
+    var rank = (!closed && v.bstage) ? voteRankHTML() : '';
+    return '<li class="vote-item ' + (closed ? 'is-closed' : 'is-open') + (v.bstage ? ' is-bstage' : '') + '">' +
       '<a class="vote-link" href="' + esc(v.url) + '" target="_blank" rel="noopener">' +
         '<span class="vote-top"><span class="vote-event">' + esc(L(v.event)) + '</span>' +
+          (v.pinned && !closed ? '<span class="vp-new">' + esc(T('vote.new')) + '</span>' : '') +
           '<span class="vote-badge' + (closed ? ' is-closed' : '') + '">' + esc(dd) + '</span></span>' +
         '<span class="vote-name">' + esc(L(v.title)) + '</span>' +
         '<span class="vote-cand">' + (v.dk ? '<em class="vote-dk">DK</em>' : '') + esc(L(v.candidate)) +
           '<i class="vote-cand-note">' + esc(L(v.candidateNote)) + '</i></span>' +
+        rank +
         (rule ? '<span class="vote-rule">' + esc(rule) + '</span>' : '') +
-        '<span class="vote-foot"><span class="vote-when">' + esc(voteDeadlineText(v)) + '</span>' +
+        '<span class="vote-foot"><span class="vote-when">' + esc(v.bstage ? votePeriodText(v) : voteDeadlineText(v)) +
+          (rank ? ' <i>· ' + esc(T('vote.updated', { time: bstageVote().updatedAt })) + '</i>' : '') + '</span>' +
           '<span class="vote-go">' + esc(T(closed ? 'vote.closedCta' : 'vote.cta')) + '</span></span>' +
       '</a></li>';
   }
@@ -2407,15 +2520,16 @@
     /* 3) 투표 — 시작일 ~ 마감일 */
     calVoteGroups().forEach(function (g) {
       var closed = Date.now() > Date.parse(String(g.items[0].deadline));
+      var first = g.items[0];
       var last = new Date(g.end.getFullYear(), g.end.getMonth(), g.end.getDate(), 23, 59);
       var dd = Math.round((startOfDay(last) - startOfDay(new Date())) / 86400000);
       push({
         cat: 'vote', start: ymd(g.start), end: ymd(g.end),
         bar: T('cal.voteBar'),
-        title: T('cal.voteTitle', { event: L(g.event) }),
-        sub: sameDay(g.start, g.end)
-          ? T('cal.voteSame', { md: voteMd(g.items[0]) })
-          : T('cal.voteRange', { from: calMd(g.start), to: calMd(g.end) }),
+        title: L(first.calTitle) || T('cal.voteTitle', { event: L(g.event) }),
+        sub: L(first.calSub) || (sameDay(g.start, g.end)
+          ? T('cal.voteSame', { md: voteMd(first) })
+          : T('cal.voteRange', { from: calMd(g.start), to: calMd(g.end) })),
         url: g.url, action: 'vote.cta',
         closed: closed, dday: closed ? null : dd
       });
@@ -4901,27 +5015,35 @@
   }
 
   function votePopItemHTML(v) {
-    var start = votePopMd(v.start) || votePopMd(v.deadline);
-    var end = votePopMd(v.deadline);
+    var start = voteDateTime(v.start, v.timed) || votePopMd(v.deadline);
+    var end = voteDateTime(v.deadline, v.timed) || votePopMd(v.deadline);
     var period = T('votePop.period', { start: start, end: end });
     var dday = ddayText(daysUntil(v.deadline));
-    return '<li class="vp-item">' +
-      '<span class="vp-top"><span class="vp-event">' + esc(L(v.event)) + '</span>' +
+    var bs = v.bstage ? bstageVote() : null;
+    return '<li class="vp-item' + (v.bstage ? ' is-new' : '') + '">' +
+      '<span class="vp-top"><span class="vp-event' + (v.bstage ? ' is-bstage' : '') + '">' + esc(L(v.event)) + '</span>' +
+        (v.pinned ? '<span class="vp-new">' + esc(T('vote.new')) + '</span>' : '') +
         '<span class="vp-dday">' + esc(dday) + '</span></span>' +
       '<span class="vp-name">' + esc(L(v.title)) + '</span>' +
       '<span class="vp-cand">' + (v.dk ? '<em class="vote-dk">DK</em>' : '') + esc(L(v.candidate)) +
         (L(v.candidateNote) ? '<i>' + esc(L(v.candidateNote)) + '</i>' : '') + '</span>' +
-      '<span class="vp-when">' + esc(period) + '</span>' +
-      '<a class="vp-go" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(T('votePop.cta')) + '</a>' +
+      (bs ? voteRankHTML() : '') +
+      '<span class="vp-when">' + esc(period) +
+        (bs ? '<i> · ' + esc(T('vote.updated', { time: bs.updatedAt })) + '</i>' : '') + '</span>' +
+      (v.bstage ? voteMethodHTML(v) : '') +
+      '<a class="vp-go" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
+      (v.bstage ? '<span class="vp-dest">' + esc(T('vote.dest')) + '</span>' : '') +
     '</li>';
   }
 
   function renderVotePop() {
     var list = $('#votePopList');
     var sub = $('#votePopSub');
+    var count = $('#votePopCount');
     var open = openVotes();
     if (list) list.innerHTML = open.map(votePopItemHTML).join('');
     if (sub) sub.textContent = T('votePop.sub', { n: open.length });
+    if (count) { count.textContent = open.length; count.hidden = !open.length; }
   }
 
   function openVotePop() {
@@ -6740,6 +6862,10 @@
       if (solo) { LIVE.solo = solo; if (solo.source) LIVE.soloSource = solo.source; mergeSolo(solo); }
       LIVE.lastSync = Date.now();
       renderAll();
+      /* 투표 팝업은 화면이 뜬 뒤(0.9초) 열리므로, 서버 설정(b.stage 순위 포함)이
+       * 나중에 도착하면 열려 있는 팝업을 한 번 더 그립니다. */
+      var popNow = $('#votePop');
+      if (popNow && !popNow.hidden) renderVotePop();
       applyLiveStatus();
       scheduleLivePoll();
       if (LIVE.config && LIVE.config.push && LIVE.config.push.ready) syncPush(false);

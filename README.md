@@ -9,6 +9,16 @@
 
 ## 지금 동작하는 것
 
+### v3.18.0 (2026-12-01) 새로 추가 — 🗳️ 2026 b.stage Awards 대상 예선 · 도란 (서버가 10분마다 순위 자동 확인)
+- **`[2026 b.stage Awards with FLO] 대상 예선 투표` 등록**: `data.js` `VOTES` 에 `bstage-doran-2026` 한 건 추가(기간 2026.12.01 10:00 ~ 12.10 23:59 · 후보 `도란 (최현준)` · 본선 12.11~12.20 · 링크 `bstageplus.com/ranking/6b0d447514c83cebc6123169`). `pinned` 로 진행 중 목록 맨 위에 고정되고, `bstage` 플래그가 붙은 항목만 순위 바·광고 투표권 안내가 렌더됩니다.
+- **순위·득표는 서버가 자동으로 확인해 내려 줍니다(피클·사람 손 0)**: b.stage+ 는 로그인 없이 순위 JSON 을 주는 공개 엔드포인트(`/svc/ranking-poll/api/v1/polls/{pollId}/candidates`)가 있어, `GET /api/config` 가 Redis `dk:bstage-vote` 를 읽고 **저장값이 10분 이상 묵었을 때만** 4초 타임아웃으로 다시 확인해 `{ rank, pct, votes, totalVotes, updatedAt, ts }` 를 갱신합니다. 앱은 `bstageVote` 한 필드만 받아 `★ 1위 · 48.2% · 11,451표 · 12.01 19:00 집계` 를 그립니다. 예선 마감(2026-12-11 00:00 KST) 뒤이거나 확인 실패 때는 마지막 저장값을 그대로 유지하고, 관리자 `setBstageVote` 로 수기 저장도 가능합니다.
+- **진입 투표 팝업(`openVotes`)**: b.stage 항목을 맨 위에 `NEW`·`D-9`·`DK 도란 (최현준) · 대상 부문`·**순위 바**·`12.01 10:00 ~ 12.10 23:59 · 집계 시각`·**`광고 보고 투표권 받기` + `b.stage+ 로그인 필요`**·`투표하러 가기 ↗`(새 창)로 그립니다. 제목 옆 건수 배지 `3`, 하단 안내도 3건 기준(`b.stage+ 로그인 후 광고를 보면 투표권을 받아요`)으로 바꿨습니다. 시트는 뒤 화면 글자가 비치지 않도록 불투명 배경(시안과 동일).
+- **홈 `다가오는 일정 & 투표`**: b.stage 카드(순위 바·기간·본선·광고 투표권·mint CTA)를 맨 위에, 하이원 인기상·신인상은 `11.23 ~ 12.04 23:59` 묶음 카드(보조 CTA)로 위계를 나눴습니다.
+- **캘린더**: 12.10 에 `b.stage 대상 예선 마감 · 도란` 배지가 자동으로 서고, 날짜 상세에 `2026 b.stage Awards with FLO · 23:59까지` + `투표하러 가기 ↗` 가 나옵니다.
+- **10개국어**: `vote.new`·`vote.rank`·`vote.votesSuffix`·`vote.updated`·`vote.dest`·`votePop.note` 를 KO/EN/JA/ZH/TW/VI/ES/PT/TH/ID 로 추가(v3.18 오버레이). 390px 팝업에서 전 언어 가로 넘침 0.
+- **버전**: `api/config.js`·`package.json` **3.18.0**, `sw.js` 캐시 **v29**.
+- **검증**: `tools/test_bstage_config.js` 14항목(실시간 fetch·10분 캐시·수기 저장·잘못된 값 400·PIN 401), `tools/verify_bstage.py` 15항목(390×844 팝업·홈 카드·캘린더 12.10·10개국어 넘침·콘솔 오류 0).
+
 ### v3.17.1 (2026-11-29) 새로 추가 — 버그 3건 수정 · 🎂 5인 기념일 2안 · 🎁 쇼메이커 9주년 서포트 · 인게임 모드 구분
 - **🐞 버그 수정 3건**
   - `5인 라이브 & 공지` 보드의 선수별 🔔 종 버튼이 눌러도 그대로였던 문제 — 클릭 핸들러가 `renderBoard()` 를 부르지 않아 `is-off` 클래스가 바뀌지 않았습니다. 이제 누르는 즉시 종 모양·`aria-checked` 가 함께 바뀝니다(MY PICK 배너 종도 같이).
@@ -133,8 +143,8 @@
 | `GET /api/live` | 5인 라이브 방송 상태 — 방제·썸네일·시청자 수·카테고리·시작 시각 포함(값이 없으면 키 생략) (SOOP station API · CHZZK live-status, 45초 캐시) |
 | `GET /api/dk-youtube` | 디플러스 기아 공식 유튜브(@DplusKia_LOL) 최신 영상 10편 (채널 RSS, 10분 캐시 · 실패 시 마지막 확인본 스냅샷) |
 | `GET /api/notices` | 선수 SOOP 방송국 최신 공지(`dk:state.notices` 캐시, `?refresh=1` 새로 조회) — 캘린더 방송 일정 |
-| `GET /api/config` | 프론트 공개 상태값(푸시 공개키·저장소·솔로 소스·마지막 점검) + 관리자 집계(`playerStats` 선수별 알림 기기 수 · `langStats` 언어 분포 · `pushLog` 최근 발송 10건 · `daily`/`dailyDelta`/`dailyHistory` 오늘 증감·최근 7일 · `banner` 한 줄 공지) |
-| `POST /api/config` | 관리자 전용(`X-Admin-Pin` = PIN SHA-256) — `runCheck` 점검 1회 실행 · `setBanner` 한 줄 공지 저장 · `broadcast` 전체 구독자 알림 발송(`dry:true` 미리보기) |
+| `GET /api/config` | 프론트 공개 상태값(푸시 공개키·저장소·솔로 소스·마지막 점검) + 관리자 집계(`playerStats` 선수별 알림 기기 수 · `langStats` 언어 분포 · `pushLog` 최근 발송 10건 · `daily`/`dailyDelta`/`dailyHistory` 오늘 증감·최근 7일 · `banner` 한 줄 공지) + `bstageVote`(b.stage 예선 도란 순위 — 10분 캐시, 지나면 b.stage+ 에서 자동 확인) |
+| `POST /api/config` | 관리자 전용(`X-Admin-Pin` = PIN SHA-256) — `runCheck` 점검 1회 실행 · `setBanner` 한 줄 공지 저장 · `setBstageVote` b.stage 순위 수기 저장 · `broadcast` 전체 구독자 알림 발송(`dry:true` 미리보기) |
 | `POST /api/subscribe` | 기기 푸시 구독 + 알림 설정 + 언어(`lang`) 저장 (`DELETE` 해지, `GET ?endpoint=` 확인) |
 | `GET /api/check` | 주기 점검 — 새 랭크 게임 / 새 일정 / 시작 임박 / **새 인게임**(`dk:state.ingame`) / **새 방송국 공지**(`dk:state.notices`, `?only=notices`) 감지 후 푸시 (`?dry=1` 미리보기, `?test=1` 구독 기기로 테스트 푸시) |
 

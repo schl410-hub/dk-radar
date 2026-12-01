@@ -6,10 +6,13 @@
  *         - pushLog       : 최근 실제 발송 10건 (dk:pushlog · 최대 15건 보관)
  *         - daily/dailyDelta/dailyHistory : 오늘 증감 + 최근 7일 구독자 기록
  *         - banner        : 메인 화면 한 줄 공지
+ *         - bstageVote    : 2026 b.stage Awards 대상 예선 · 도란 순위/득표 (10분 자동 갱신)
  *
  *  POST : 관리자 전용 (X-Admin-Pin 헤더 = 관리자 PIN SHA-256)
  *         { action: 'runCheck' }                     점검 1회 실행 (api/check.js 의 runCheck)
  *         { action: 'setBanner', text, enabled }      한 줄 공지 저장 (dk:banner)
+ *         { action: 'setBstageVote', rank, pct, votes, updatedAt, totalVotes }
+ *                                                    b.stage 예선 순위 수기 저장 (dk:bstage-vote)
  *         { action: 'broadcast', title, body }        전체 구독자에게 알림 발송
  *
  *  ※ 모든 집계는 숫자만 내려갑니다. endpoint·keys·기기 정보는 응답에 넣지 않습니다.
@@ -21,9 +24,10 @@ const pushlog = require('./_lib/pushlog');
 const stats = require('./_lib/stats');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.17.2';
+const VERSION = '3.18.0';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
+const BSTAGE_KEY = 'dk:bstage-vote';
 const DAILY_KEY = stats.KEY;
 const LANGS = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
 const KEEP_LOG = 10;
@@ -123,6 +127,106 @@ function langStats(subs) {
   return { lang: LANGS, counts: counts, total: subs.length };
 }
 
+/* ───────────── 🗳️ 2026 b.stage Awards 대상 예선 · 도란 ─────────────
+ * b.stage+ 는 로그인 없이도 순위를 JSON 으로 내려주는 공개 엔드포인트가 있습니다.
+ *   GET /svc/ranking-poll/api/v1/polls/{pollId}/candidates
+ *   → { totalCount, totalPollCount, candidates: { content: [{ rank, id, title, subTitle, pollCount, percentage }] } }
+ * Referer·User-Agent 를 요구하고, 도란 후보 id 는 pollId 와 다른 값이라 이름(title 'Doran')으로 찾습니다.
+ * 앱이 열 때마다 부르지 않도록 Redis(dk:bstage-vote)에 10분 캐시로 담아 두고,
+ * 캐시가 낡았을 때만 b.stage+ 를 4초 타임아웃으로 확인합니다.
+ * 예선이 끝난 뒤(2026-12-11 00:00 KST)나 확인에 실패하면 마지막 저장값을 그대로 씁니다. */
+const BSTAGE_POLL_ID = '6b0d447514c83cebc6123169';
+const BSTAGE_API = 'https://bstageplus.com/svc/ranking-poll/api/v1/polls/' + BSTAGE_POLL_ID + '/candidates?size=999';
+const BSTAGE_REFERER = 'https://bstageplus.com/ranking/' + BSTAGE_POLL_ID + '?tab=candidate';
+const BSTAGE_TTL = 10 * 60 * 1000;                       /* 10분 — 이 안에서는 저장값을 그대로 */
+const BSTAGE_END = Date.parse('2026-12-11T00:00:00+09:00'); /* 예선 마감 뒤에는 실시간 확인을 멈춤 */
+const BSTAGE_DEFAULT = {
+  rank: 1, pct: 46.3, votes: 10603, totalVotes: 22889, updatedAt: '12.01 18:57', ts: 0
+};
+
+/* KST 'MM.DD HH:mm' — 앱이 '12.01 18:57 집계'로 그대로 씁니다. */
+function kstStamp(date) {
+  const d = new Date(date.getTime() + 9 * 3600 * 1000);
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  return p2(d.getUTCMonth() + 1) + '.' + p2(d.getUTCDate()) + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes());
+}
+
+/* 저장값·응답값을 공개 필드로 정리합니다. 값이 없거나 망가졌으면 기본값(최신 확인값). */
+function publicBstageVote(raw) {
+  const b = raw && typeof raw === 'object' ? raw : {};
+  const rank = Number(b.rank);
+  const pct = Number(b.pct);
+  const votes = Number(b.votes);
+  const total = Number(b.totalVotes);
+  if (!Number.isFinite(rank) || rank < 1 || !Number.isFinite(pct) || !Number.isFinite(votes) || votes < 0) {
+    return Object.assign({}, BSTAGE_DEFAULT);
+  }
+  return {
+    rank: Math.round(rank),
+    pct: Math.round(pct * 10) / 10,
+    votes: Math.round(votes),
+    totalVotes: Number.isFinite(total) && total > 0 ? Math.round(total) : 0,
+    updatedAt: b.updatedAt ? String(b.updatedAt).slice(0, 20) : BSTAGE_DEFAULT.updatedAt,
+    ts: Number.isFinite(Number(b.ts)) ? Number(b.ts) : 0
+  };
+}
+
+/* b.stage+ 공개 JSON 에서 도란 한 줄만 뽑습니다. 실패하면 null. */
+async function fetchBstageVote() {
+  const ac = new AbortController();
+  const timer = setTimeout(function () { ac.abort(); }, 4000);
+  try {
+    const res = await fetch(BSTAGE_API, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36',
+        'Accept': 'application/json',
+        'Referer': BSTAGE_REFERER
+      },
+      signal: ac.signal
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const list = data && data.candidates && Array.isArray(data.candidates.content) ? data.candidates.content : [];
+    /* 도란 후보 id 는 pollId 와 다른 값(...179)이라 이름으로 찾습니다. */
+    const hit = list.filter(function (c) {
+      return c && String(c.title || '').trim().toLowerCase() === 'doran';
+    })[0];
+    if (!hit) return null;
+    const rank = Number(hit.rank);
+    const pct = Number(hit.percentage);
+    const votes = Number(hit.pollCount);
+    if (!Number.isFinite(rank) || rank < 1 || !Number.isFinite(pct) || !Number.isFinite(votes)) return null;
+    const total = Number(data.totalPollCount);
+    return {
+      rank: Math.round(rank),
+      pct: Math.round(pct * 10) / 10,
+      votes: Math.max(0, Math.round(votes)),
+      totalVotes: Number.isFinite(total) && total > 0 ? Math.round(total) : 0,
+      updatedAt: kstStamp(new Date()),
+      ts: Date.now()
+    };
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* 캐시가 10분 안이면 저장값, 아니면 b.stage+ 확인 → 성공하면 저장. 실패·마감 뒤에는 마지막 값. */
+async function ensureBstageVote(raw) {
+  const stored = publicBstageVote(raw);
+  const storedTs = Number(raw && raw.ts);
+  const fresh = Number.isFinite(storedTs) && storedTs > 0 && (Date.now() - storedTs) < BSTAGE_TTL;
+  if (fresh) return stored;
+  if (!Number.isFinite(BSTAGE_END) || Date.now() >= BSTAGE_END) return stored;
+  const live = await fetchBstageVote();
+  if (live) {
+    try { await store.setJSON(BSTAGE_KEY, live); } catch (e) { /* 저장 실패해도 응답은 새 값으로 */ }
+    return publicBstageVote(live);
+  }
+  return stored;
+}
+
 function publicBanner(raw) {
   const b = raw && typeof raw === 'object' ? raw : {};
   const text = cleanText(b.text, BANNER_MAX);
@@ -146,13 +250,15 @@ module.exports = async function handler(req, res) {
   let dailyRaw = null;
   let logRaw = null;
   let bannerRaw = null;
+  let bstageRaw = null;
   try {
-    const rows = await store.getJSONMany(['dk:lastcheck', SUBS_KEY, DAILY_KEY, pushlog.KEY, BANNER_KEY]);
+    const rows = await store.getJSONMany(['dk:lastcheck', SUBS_KEY, DAILY_KEY, pushlog.KEY, BANNER_KEY, BSTAGE_KEY]);
     last = rows[0];
     subs = Array.isArray(rows[1]) ? rows[1] : [];
     dailyRaw = rows[2];
     logRaw = rows[3];
     bannerRaw = rows[4];
+    bstageRaw = rows[5];
   } catch (e) { /* 저장소가 없으면 아래 기본값으로 */ }
 
   const total = subs.length;
@@ -203,7 +309,8 @@ module.exports = async function handler(req, res) {
     daily: { date: daily.date, baseline: daily.baseline, current: daily.current, delta: daily.delta },
     dailyDelta: daily.delta,
     dailyHistory: daily.history,
-    banner: publicBanner(bannerRaw)
+    banner: publicBanner(bannerRaw),
+    bstageVote: await ensureBstageVote(bstageRaw)
   }, originAllowed ? cors : {});
 };
 
@@ -264,6 +371,33 @@ async function handlePost(req, res, cors, originAllowed) {
       return send(503, { ok: false, error: 'store_error', message: '공지를 저장하지 못했어요.' });
     }
     return send(200, { ok: true, action: 'setBanner', banner: publicBanner(banner) });
+  }
+
+  if (action === 'setBstageVote') {
+    const rank = Number(body.rank);
+    const pct = Number(body.pct);
+    const votes = Number(body.votes);
+    const totalVotes = Number(body.totalVotes);
+    const bad = [];
+    if (!Number.isFinite(rank) || rank < 1 || rank > 99) bad.push('rank');
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) bad.push('pct');
+    if (!Number.isFinite(votes) || votes < 0) bad.push('votes');
+    if (!Number.isFinite(totalVotes) || totalVotes < 0) bad.push('totalVotes');
+    if (bad.length) {
+      return send(400, { ok: false, error: 'invalid', message: '순위·득표율·득표수를 다시 확인해 주세요.', fields: bad });
+    }
+    const bstageVote = {
+      rank: Math.round(rank),
+      pct: Math.round(pct * 10) / 10,
+      votes: Math.round(votes),
+      totalVotes: Math.round(totalVotes),
+      updatedAt: cleanText(body.updatedAt, 20) || kstStamp(new Date()),
+      ts: Date.now()
+    };
+    try { await store.setJSON(BSTAGE_KEY, bstageVote); } catch (e) {
+      return send(503, { ok: false, error: 'store_error', message: '순위를 저장하지 못했어요.' });
+    }
+    return send(200, { ok: true, action: 'setBstageVote', bstageVote: publicBstageVote(bstageVote) });
   }
 
   if (action === 'broadcast') {
