@@ -3,7 +3,10 @@
  *  GET  : 설정·크론 요약 + 대시보드 집계
  *         - playerStats   : 선수별 솔랭/인게임 알림 구독 기기 수 (개인정보 없이 숫자만)
  *         - langStats     : 언어별 구독 기기 수 (기록이 없는 기기는 unknown)
- *         - pushLog       : 최근 실제 발송 10건 (dk:pushlog · 최대 15건 보관)
+ *         - pushLog       : 최근 실제 발송 10건 (dk:pushlog · 최대 15건 보관, 실패/410 건수 포함)
+ *         - pushStats     : 최근 7일 날짜별 발송 성공/실패/410 + 합계·도달률 (dk:pushstats)
+ *         - subAudit      : 만료(410) 정리 이력 최근 3건 (dk:sub-audit)
+ *         - schedule      : 예약 발송 목록 (dk:push-schedule)
  *         - daily/dailyDelta/dailyHistory : 오늘 증감 + 최근 7일 구독자 기록
  *         - banner        : 메인 화면 한 줄 공지
  *         - bstageVote    : 2026 b.stage Awards 대상 예선 · 도란 순위/득표 (10분 자동 갱신)
@@ -14,6 +17,8 @@
  *         { action: 'setBstageVote', rank, pct, votes, updatedAt, totalVotes }
  *                                                    b.stage 예선 순위 수기 저장 (dk:bstage-vote)
  *         { action: 'broadcast', title, body }        전체 구독자에게 알림 발송
+ *         { action: 'schedulePush', at, title, body }  예약 발송 등록 (dk:push-schedule)
+ *         { action: 'cancelPush', id }                 예약 발송 취소
  *
  *  ※ 모든 집계는 숫자만 내려갑니다. endpoint·keys·기기 정보는 응답에 넣지 않습니다.
  */
@@ -21,10 +26,12 @@ const { json, header, readBody } = require('./_lib/http');
 const store = require('./_lib/store');
 const push = require('./_lib/push');
 const pushlog = require('./_lib/pushlog');
+const subslog = require('./_lib/subslog');
+const schedule = require('./_lib/schedule');
 const stats = require('./_lib/stats');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.20.0';
+const VERSION = '3.21.0';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';
@@ -251,14 +258,23 @@ module.exports = async function handler(req, res) {
   let logRaw = null;
   let bannerRaw = null;
   let bstageRaw = null;
+  let statsRaw = null;
+  let auditRaw = null;
+  let scheduleRaw = null;
   try {
-    const rows = await store.getJSONMany(['dk:lastcheck', SUBS_KEY, DAILY_KEY, pushlog.KEY, BANNER_KEY, BSTAGE_KEY]);
+    const rows = await store.getJSONMany([
+      'dk:lastcheck', SUBS_KEY, DAILY_KEY, pushlog.KEY, BANNER_KEY, BSTAGE_KEY,
+      pushlog.STATS_KEY, subslog.KEY, schedule.KEY
+    ]);
     last = rows[0];
     subs = Array.isArray(rows[1]) ? rows[1] : [];
     dailyRaw = rows[2];
     logRaw = rows[3];
     bannerRaw = rows[4];
     bstageRaw = rows[5];
+    statsRaw = rows[6];
+    auditRaw = rows[7];
+    scheduleRaw = rows[8];
   } catch (e) { /* 저장소가 없으면 아래 기본값으로 */ }
 
   const total = subs.length;
@@ -284,6 +300,11 @@ module.exports = async function handler(req, res) {
 
   const log = Array.isArray(logRaw) ? logRaw : [];
 
+  /* 관리자 v2 — 7일 발송 성공률·410 추세, 만료 정리 이력, 예약 발송 목록 (위 MGET 값 그대로, 추가 명령 없음) */
+  const pushStats = pushlog.buildStats(statsRaw, 7);
+  const subAudit = subslog.listFrom(auditRaw, 3);
+  const scheduled = schedule.listFrom(scheduleRaw);
+
   return json(res, 200, {
     ok: true,
     version: VERSION,    serverTime: new Date().toISOString(),
@@ -306,6 +327,9 @@ module.exports = async function handler(req, res) {
     playerStats: players,
     langStats: langs,
     pushLog: log.filter(function (r) { return r && r.at; }).slice(0, KEEP_LOG).map(pushlog.clean),
+    pushStats: pushStats,
+    subAudit: subAudit,
+    schedule: scheduled,
     daily: { date: daily.date, baseline: daily.baseline, current: daily.current, delta: daily.delta },
     dailyDelta: daily.delta,
     dailyHistory: daily.history,
@@ -441,19 +465,39 @@ async function handlePost(req, res, cors, originAllowed) {
     if (gone.length && store.durable()) {
       const left = subs.filter(function (s) { return gone.indexOf(s.id) === -1; });
       try { await store.setJSON(SUBS_KEY, left); } catch (e) {}
+      try { await subslog.note({ at: new Date().toISOString(), pruned: subs.length - left.length, active: left.length, kind: 'broadcast' }); } catch (e) {}
     }
-    if (sent.length) {
+    if (sent.length || gone.length || errors) {
       try {
         await pushlog.record({
           at: new Date().toISOString(), type: 'broadcast', title: title,
-          sent: sent.length, targets: subs.length
+          sent: sent.length, targets: subs.length, failed: errors, gone: gone.length
         });
       } catch (e) {}
+      try { await pushlog.bump({ sent: sent.length, failed: errors, gone: gone.length }); } catch (e) {}
     }
     return send(200, {
       ok: true, action: 'broadcast', dryRun: false,
       targets: subs.length, sent: sent.length, gone: gone.length, errors: errors
     });
+  }
+
+  if (action === 'schedulePush') {
+    try {
+      const hits = await store.incr('dk:admin:schedule', 10);
+      if (hits > 1) {
+        return send(429, { ok: false, error: 'too_many_requests', message: '예약은 10초에 한 번만 잡을 수 있어요.' });
+      }
+    } catch (e) { /* 저장소가 없으면 중복 방지만 건너뜁니다 */ }
+    const res = await schedule.add({ at: body.at, title: body.title, body: body.body });
+    if (!res.ok) return send(res.error === 'store_error' ? 503 : 400, { ok: false, error: res.error, message: res.message });
+    return send(200, { ok: true, action: 'schedulePush', item: res.item, schedule: await schedule.list() });
+  }
+
+  if (action === 'cancelPush') {
+    const res = await schedule.cancel(body.id);
+    if (!res.ok) return send(res.error === 'store_error' ? 503 : 404, { ok: false, error: res.error, message: res.message });
+    return send(200, { ok: true, action: 'cancelPush', item: res.item, schedule: await schedule.list() });
   }
 
   return send(400, { ok: false, error: 'unknown_action', message: '알 수 없는 요청이에요.' });

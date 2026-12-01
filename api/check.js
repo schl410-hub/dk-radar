@@ -22,13 +22,19 @@
  *    건너뛴 회차는 응답에 status:'throttled' 로 표시합니다. 관리자 '지금 바로 점검'·?dry=1·?only=… 는 제한을 무시합니다.
  *
  * 관리자 화면의 '지금 바로 점검'은 api/config.js 가 이 파일의 runCheck() 를 직접 부릅니다.
- * 실제 발송이 있으면 dk:pushlog 에 { at, type, title, sent, targets } 를 남기고(최근 15건),
+ * 실제 발송이 있으면 dk:pushlog 에 { at, type, title, sent, targets, failed, gone } 를 남기고(최근 15건),
+ * dk:pushstats 에 날짜별 성공/실패/410 건수를 더합니다(최근 14일 · 관리자 v2 성공률 그래프),
  * dk:stats:daily 에 오늘 구독자 수와 최근 7일 기록을 갱신합니다.
+ *
+ * 6) 예약 발송(2026-12-02, 관리자 v2): 관리자 화면에서 예약한 알림(dk:push-schedule)이
+ *    시간이 되면 여기서 실제로 발송합니다. 발송 직전에 'sending' 으로 표시해 두 번 나가지 않게 합니다.
  */
 const { json, fail, header } = require('./_lib/http');
 const store = require('./_lib/store');
 const push = require('./_lib/push');
 const pushlog = require('./_lib/pushlog');
+const subslog = require('./_lib/subslog');
+const schedule = require('./_lib/schedule');
 const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
@@ -146,17 +152,23 @@ async function broadcast(subs, matchPref, payload, dry) {
     else errors.push({ id: sub.id, status: r.status, code: r.code || 0 });
   }
   const tookMs = Date.now() - startedAt;
-  /* 실제로 나간 알림만 기록합니다 (테스트·미리보기 제외). */
-  if (sent.length) {
+  /* 실제로 시도한 알림만 기록합니다 (테스트·미리보기 제외).
+   * 실패·410 건수는 관리자 v2 의 '최근 발송 이력'과 7일 성공률에 그대로 쓰입니다. */
+  if (sent.length || errors.length || gone.length) {
     try {
       await pushlog.record({
         at: new Date().toISOString(),
         type: payload.kind || 'etc',
         title: payload.title || '',
         sent: sent.length,
-        targets: targets.length
+        targets: targets.length,
+        failed: errors.length,
+        gone: gone.length
       });
     } catch (e) { /* 기록 실패가 발송 결과를 바꾸지 않게 */ }
+    try {
+      await pushlog.bump({ sent: sent.length, failed: errors.length, gone: gone.length });
+    } catch (e) { /* 집계 실패도 발송 결과를 바꾸지 않게 */ }
   }
   return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, tookMs: tookMs, preview: payload };
 }
@@ -567,6 +579,37 @@ module.exports = async function handler(req, res) {
   return json(res, 200, Object.assign({ ok: true }, summary));
 };
 
+/* 예약 발송 — 시간이 된 예약을 실제로 보냅니다.
+ *  · dry(미리보기)일 때는 목록을 건드리지 않고 '보낼 내용'만 돌려줍니다.
+ *  · 발송 직전에 claimDue() 가 status 를 'sending' 으로 바꿔 두 번 나가지 않게 합니다. */
+async function runScheduled(subs, dry) {
+  const out = { status: 'none', pushes: [] };
+  const now = Date.now();
+  if (dry) {
+    const rows = await schedule.list(now);
+    const due = rows.filter(function (r) { return Date.parse(r.at) <= now; });
+    out.status = due.length ? 'preview' : 'none';
+    out.pushes = due.map(function (r) { return { id: r.id, at: r.at, title: r.title, targets: subs.length, sent: 0, dryRun: true, preview: { title: r.title, body: r.body } }; });
+    return out;
+  }
+  const due = await schedule.claimDue(now);
+  if (!due.length) return out;
+  out.status = 'sent';
+  for (const item of due) {
+    const payload = {
+      title: item.title,
+      body: item.body,
+      tag: 'sched-' + item.id,
+      url: './',
+      kind: 'broadcast'
+    };
+    const res = await broadcast(subs, function () { return true; }, payload, false);
+    out.pushes.push(Object.assign({ id: item.id, at: item.at, title: item.title }, res));
+  }
+  try { await schedule.remove(due.map(function (r) { return r.id; }), now); } catch (e) {}
+  return out;
+}
+
 /* 점검 1회 실행 — 핸들러와 관리자 화면(api/config.js)이 같이 씁니다. */
 async function runCheck(opts) {
   const dry = !!(opts && opts.dry);
@@ -634,19 +677,29 @@ async function runCheck(opts) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
 
+  /* 예약 발송 — 관리자 화면에서 잡아 둔 알림 중 시간이 된 것 (dry 면 발송하지 않고 그대로 둡니다) */
+  const scheduled = await runScheduled(subs, dry).catch(function (e) {
+    return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
+  });
+
   /* 사라진 구독 정리 */
   const goneIds = [].concat(
     (official.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
     (solo.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
     (live.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
     (ingame.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
-    (notices.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, [])
+    (notices.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
+    (scheduled.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, [])
   );
   let pruned = 0;
   if (goneIds.length && store.durable()) {
     const left = subs.filter(function (s) { return goneIds.indexOf(s.id) === -1; });
     pruned = subs.length - left.length;
     try { await store.setJSON(SUBS_KEY, left); } catch (e) {}
+    /* 관리자 v2: 만료 정리 이력(시각·지운 수·정리 뒤 활성 수)을 남깁니다. */
+    if (pruned > 0) {
+      try { await subslog.note({ at: new Date().toISOString(), pruned: pruned, active: left.length, kind: 'check' }); } catch (e) {}
+    }
   }
 
   const summary = {
@@ -660,6 +713,7 @@ async function runCheck(opts) {
     dailyDelta: daily ? daily.delta : 0,
     pushReady: push.ready(),
     test: testResult,
+    scheduled: { status: scheduled.status || (scheduled.pushes && scheduled.pushes.length ? 'sent' : 'none'), sent: scheduled.pushes ? scheduled.pushes.filter(function (p) { return (p.sent || 0) > 0; }).length : 0, pushes: scheduled.pushes || [], error: scheduled.error || null },
     official: { status: official.status, next: official.next || null, pushes: official.pushes || [] },
     live: { status: live.status, liveCount: live.liveCount || 0, players: live.players || [], pushes: live.pushes || [] },
     ingame: { status: ingame.status, inGameCount: ingame.inGameCount || 0, players: ingame.players || [], pushes: ingame.pushes || [] },
@@ -678,5 +732,6 @@ async function runCheck(opts) {
 }
 
 module.exports.runCheck = runCheck;
+module.exports.runScheduled = runScheduled;   /* 로컬 검증용 */
 module.exports.broadcast = broadcast;   /* tools/api_smoke.js 병렬 발송 검증용 */
 module.exports.checkLive = checkLive;   /* tools/check_live_test.js 단위 검증용 */
