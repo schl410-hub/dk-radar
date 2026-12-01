@@ -42,7 +42,8 @@ async def main():
         await ctx.add_init_script(INIT)
         page = await ctx.new_page()
         errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+        page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
         await page.goto(BASE, wait_until="networkidle")
         await page.wait_for_timeout(3200)
 
