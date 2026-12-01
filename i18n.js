@@ -9222,6 +9222,115 @@
     Object.keys(V320[code]).forEach(function (k) { DICT[code][k] = V320[code][k]; });
   });
 
+  /* ================= v3.22.0 · 인게임 카드 vs 프로 배지 · 경기로그 이동 · 이미지 저장/X (10개국어) ================= */
+  var V322 = {
+    ko: {
+      'ig.vsAria': '같은 판에서 만난 프로 · {pro}',
+      'ig.tenGo': '경기로그',
+      'ig.tenAria': '경기로그에서 {name} 지금 판 10인 보기',
+      'ig.saveAria': '인게임 카드 이미지 저장',
+      'ig.shareAria': '인게임 카드를 X에 올리기',
+      /* 버튼에는 𝕏 로고가 이미 있으므로 글자에서 X 를 빼 중복을 없앴습니다. */
+      'ig.share': '바로 올리기',
+      'logig.title': '지금 인게임 · {name}',
+      'logig.note': '경기로그에서 보는 지금 판이에요 · 경기가 끝나면 사라져요'
+    },
+    en: {
+      'ig.vsAria': 'Pro met in this game · {pro}',
+      'ig.tenGo': 'Match log',
+      'ig.tenAria': 'See all 10 players for {name} in the match log',
+      'ig.saveAria': 'Save the in-game card image',
+      'ig.shareAria': 'Post the in-game card to X',
+      'ig.share': 'Post now',
+      'logig.title': 'In game · {name}',
+      'logig.note': 'This is the live game from the match log · it disappears when the game ends'
+    },
+    ja: {
+      'ig.vsAria': '同じ試合で出会ったプロ · {pro}',
+      'ig.tenGo': 'マッチログ',
+      'ig.tenAria': 'マッチログで{name}の現在の試合10人を見る',
+      'ig.saveAria': 'インゲームカード画像を保存',
+      'ig.shareAria': 'インゲームカードをXに投稿',
+      'ig.share': '投稿',
+      'logig.title': '現在インゲーム · {name}',
+      'logig.note': 'マッチログで見る現在の試合です · 試合が終わると消えます'
+    },
+    zh: {
+      'ig.vsAria': '本局遇到的职业选手 · {pro}',
+      'ig.tenGo': '比赛日志',
+      'ig.tenAria': '在比赛日志中查看{name}本局10人',
+      'ig.saveAria': '保存对局卡片图片',
+      'ig.shareAria': '把对局卡片发到X',
+      'ig.share': '发布',
+      'logig.title': '正在对局 · {name}',
+      'logig.note': '在比赛日志中查看的本局 · 对局结束后消失'
+    },
+    tw: {
+      'ig.vsAria': '本局遇到的職業選手 · {pro}',
+      'ig.tenGo': '比賽日誌',
+      'ig.tenAria': '在比賽日誌中查看{name}本局10人',
+      'ig.saveAria': '儲存對局卡片圖片',
+      'ig.shareAria': '把對局卡片發到X',
+      'ig.share': '發布',
+      'logig.title': '正在對局 · {name}',
+      'logig.note': '在比賽日誌中查看的本局 · 對局結束後消失'
+    },
+    vi: {
+      'ig.vsAria': 'Tuyển thủ gặp trong trận · {pro}',
+      'ig.tenGo': 'Nhật ký trận',
+      'ig.tenAria': 'Xem 10 người trận hiện tại của {name} trong nhật ký trận',
+      'ig.saveAria': 'Lưu ảnh thẻ trong trận',
+      'ig.shareAria': 'Đăng thẻ trong trận lên X',
+      'ig.share': 'Đăng',
+      'logig.title': 'Đang trong trận · {name}',
+      'logig.note': 'Trận hiện tại xem trong nhật ký trận · sẽ mất khi trận kết thúc'
+    },
+    es: {
+      'ig.vsAria': 'Pro encontrado en esta partida · {pro}',
+      'ig.tenGo': 'Registro',
+      'ig.tenAria': 'Ver los 10 jugadores de {name} en el registro',
+      'ig.saveAria': 'Guardar la imagen de la tarjeta',
+      'ig.shareAria': 'Publicar la tarjeta en X',
+      'ig.share': 'Publicar',
+      'logig.title': 'En partida · {name}',
+      'logig.note': 'La partida actual desde el registro · desaparece al terminar'
+    },
+    pt: {
+      'ig.vsAria': 'Pro encontrado nesta partida · {pro}',
+      'ig.tenGo': 'Registro',
+      'ig.tenAria': 'Ver os 10 jogadores de {name} no registro',
+      'ig.saveAria': 'Salvar a imagem do card',
+      'ig.shareAria': 'Publicar o card no X',
+      'ig.share': 'Publicar',
+      'logig.title': 'Em partida · {name}',
+      'logig.note': 'A partida atual no registro · some quando a partida acaba'
+    },
+    th: {
+      'ig.vsAria': 'โปรที่เจอในเกมนี้ · {pro}',
+      'ig.tenGo': 'บันทึกแมตช์',
+      'ig.tenAria': 'ดูผู้เล่น 10 คนของ {name} ในบันทึกแมตช์',
+      'ig.saveAria': 'บันทึกรูปการ์ดในเกม',
+      'ig.shareAria': 'โพสต์การ์ดในเกมไปที่ X',
+      'ig.share': 'โพสต์',
+      'logig.title': 'กำลังเล่นอยู่ · {name}',
+      'logig.note': 'เกมปัจจุบันที่ดูในบันทึกแมตช์ · จะหายไปเมื่อเกมจบ'
+    },
+    id: {
+      'ig.vsAria': 'Pro yang ditemui di game ini · {pro}',
+      'ig.tenGo': 'Log match',
+      'ig.tenAria': 'Lihat 10 pemain {name} di log match',
+      'ig.saveAria': 'Simpan gambar kartu in-game',
+      'ig.shareAria': 'Posting kartu in-game ke X',
+      'ig.share': 'Posting',
+      'logig.title': 'Sedang in-game · {name}',
+      'logig.note': 'Game saat ini di log match · hilang saat game selesai'
+    }
+  };
+  Object.keys(V322).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V322[code]).forEach(function (k) { DICT[code][k] = V322[code][k]; });
+  });
+
   /* 표시용 날짜·시간 */
 
   /* 표시용 날짜·시간 */

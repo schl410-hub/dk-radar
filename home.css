@@ -695,9 +695,9 @@ body.hc-open .hx-gear { opacity: 0; }
 .vb-veil {
   position: absolute; inset: 0;
   background:
-    linear-gradient(180deg, rgba(4, 12, 16, .62) 0%, rgba(4, 12, 16, .10) 24%, rgba(4, 12, 16, 0) 42%, rgba(4, 12, 16, .28) 66%, rgba(4, 12, 16, .92) 100%);
+    linear-gradient(180deg, rgba(4, 12, 16, .55) 0%, rgba(4, 12, 16, .05) 20%, rgba(4, 12, 16, 0) 40%, rgba(4, 12, 16, .26) 60%, rgba(4, 12, 16, .66) 78%, rgba(4, 12, 16, .95) 100%);
 }
-.vb-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; z-index: 2; }
+.vb-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; z-index: 4; }
 .vb-live {
   display: inline-flex; align-items: center; gap: 5px;
   height: 21px; padding: 0 9px; border-radius: 999px;
@@ -713,20 +713,23 @@ body.hc-open .hx-gear { opacity: 0; }
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 
-/* 상단 중앙: 챔피언명 · 최근 전적 · 포지션/모드 알약 */
-.vb-head {
-  position: absolute; top: 33px; left: 14px; right: 14px; z-index: 2;
-  display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
+/* v3.22.0 — 하단 어두운 영역 중앙 정돈: 챔피언명 → 매치업/알약 → DK 선수 → 티어
+ *   (좌하 스펠 · 우하 룬과 겹치지 않도록 좌우 58px 을 비워 둡니다) */
+.vb-stack {
+  position: absolute; left: 58px; right: 58px; bottom: 12px; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  text-align: center; pointer-events: none;
 }
 .vb-champ {
-  font-size: 19px; font-weight: 900; letter-spacing: -.02em; line-height: 1.12; color: #FFF;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, .62);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 22px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; color: #FFF;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .72);
 }
 .vb-recent {
   font-size: 9px; font-weight: 700; letter-spacing: -.01em; color: rgba(255, 255, 255, .84);
   text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
 }
-.vb-tags { display: inline-flex; align-items: center; gap: 4px; margin-top: 1px; }
+.vb-tags { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
 .vb-tags i {
   font-style: normal; font-size: 7.5px; font-weight: 800; letter-spacing: .01em;
   color: #DFF8F5; background: rgba(6, 14, 18, .5); border: 1px solid rgba(255, 255, 255, .16);
@@ -741,15 +744,16 @@ body.hc-open .hx-gear { opacity: 0; }
 }
 .vb-cl { display: inline-flex; align-items: center; gap: 4px; }
 .vb-center {
-  position: absolute; left: 0; right: 0; bottom: 7px; z-index: 2;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  position: static; display: inline-flex; flex-direction: row; align-items: center; gap: 5px;
+  margin-top: 1px;
 }
 .vb-pos {
-  width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   color: #DFF8F5; background: rgba(6, 14, 18, .5); border: 1px solid rgba(255, 255, 255, .18);
+  flex: none;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
-.vb-pos svg { width: 12px; height: 12px; }
+.vb-pos svg { width: 10px; height: 10px; }
 .vb-id {
   display: flex; align-items: center; gap: 5px;
   font-size: 14px; font-weight: 900; letter-spacing: -.02em; color: #FFF;
@@ -791,6 +795,65 @@ body.hc-open .hx-gear { opacity: 0; }
 .ig-auto { display: flex; align-items: flex-start; gap: 4px; margin: 1px 2px 0; font-size: 7.5px; line-height: 1.3; color: var(--muted-2); }
 .ig-auto svg { width: 10px; height: 10px; flex: none; margin-top: 1px; }
 
+/* v3.22.0 — 이번 판에서 만난 다른 팀 프로 (없으면 아예 그리지 않음) */
+.ig-vsrow { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; }
+.ig-vs {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 21px; padding: 0 9px; border-radius: 999px;
+  font-size: 9px; font-weight: 900; letter-spacing: -.01em; line-height: 1; color: #FFD79A;
+  background: rgba(255, 176, 92, .17); border: 1px solid rgba(255, 196, 107, .46);
+  box-shadow: 0 4px 14px -8px rgba(0, 0, 0, .8), inset 0 0 12px rgba(255, 196, 107, .10);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+html[data-theme="mint"] .ig-vs { color: #7A4A00; background: rgba(255, 196, 107, .26); border-color: rgba(140, 90, 0, .26); }
+.ig-vs.is-more {
+  padding: 0 7px; color: var(--muted); background: rgba(6, 14, 18, .45); border-color: rgba(255, 255, 255, .16);
+  box-shadow: none; font-weight: 800;
+}
+
+/* v3.22.0 — 📸 이미지 저장 · 𝕏 X 바로 올리기 */
+.ig-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ig-act {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 33px; padding: 0 8px; border-radius: 10px; cursor: pointer; font-family: inherit;
+  font-size: 9.5px; font-weight: 800; letter-spacing: -.01em; color: var(--ink-2);
+  background: rgba(255, 255, 255, .04); border: 1px solid var(--line);
+}
+.ig-act .ic { width: 13px; height: 13px; flex: none; }
+.ig-act span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ig-act:active { transform: scale(.985); }
+.ig-act.is-x {
+  color: var(--accent-ink); border-color: transparent;
+  background: linear-gradient(140deg, var(--accent), var(--accent-2));
+  box-shadow: 0 8px 18px -12px rgba(136, 219, 225, .9);
+}
+.ig-act.is-x .ic { width: 12px; height: 12px; }
+
+/* v3.22.0 — '지금 판 10인 보기 →' 의 경기로그로 가는 표시 */
+.vb-ten .go {
+  flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: 5px;
+  height: 19px; padding: 0 8px; border-radius: 999px;
+  font-size: 8px; font-weight: 800; letter-spacing: -.01em;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+}
+.vb-ten .go i { font-style: normal; font-size: 9px; line-height: 1; }
+
+/* v3.22.0 — 경기로그의 '지금 인게임' 섹션 */
+.log-ig { padding: 12px; }
+.log-ig[hidden] { display: none; }
+.log-ig-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.log-ig-t { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; font-weight: 900; letter-spacing: -.01em; color: var(--ink); }
+.log-ig-dot { width: 7px; height: 7px; border-radius: 50%; background: #FF5A6A; box-shadow: 0 0 0 3px rgba(255, 90, 106, .18); flex: none; animation: igPulse 1.8s ease-in-out infinite; }
+.log-ig-mode { flex: none; font-size: 8.5px; font-weight: 700; color: var(--muted); }
+.log-ig-vs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.log-ig .lg-grid { margin-top: 2px; }
+.log-ig.is-flash { animation: logIgFlash 1.8s ease-out 1; }
+@keyframes logIgFlash {
+  0% { box-shadow: 0 0 0 2px rgba(136, 219, 225, .7), var(--card-shadow); }
+  100% { box-shadow: 0 0 0 2px rgba(136, 219, 225, 0), var(--card-shadow); }
+}
+
 /* 알림 설정 시트: 선수별 방송 · 솔랭 두 스위치 */
 .nr-sw { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none; }
 .nr-sw i { font-style: normal; font-size: 7.5px; font-weight: 800; letter-spacing: -.01em; color: var(--muted-2); }
@@ -809,4 +872,4 @@ html[data-theme="mint"] .vb-dk { filter: none; }
 html[data-theme="mint"] .vb-pos { color: #0B4A43; background: rgba(255, 255, 255, .8); border-color: rgba(8, 43, 38, .14); }
 html[data-theme="mint"] .vb-start { color: rgba(8, 43, 38, .86); background: rgba(255, 255, 255, .72); border-color: rgba(8, 43, 38, .12); }
 html[data-theme="mint"] .vb-tier { color: rgba(8, 43, 38, .8); text-shadow: 0 1px 6px rgba(255, 255, 255, .7); }
-html[data-theme="mint"] .vb-veil { background: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .18) 58%, rgba(240, 252, 249, .96) 100%); }
+html[data-theme="mint"] .vb-veil { background: linear-gradient(180deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .10) 58%, rgba(244, 253, 250, .72) 80%, rgba(240, 252, 249, .97) 100%); }

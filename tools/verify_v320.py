@@ -1,10 +1,11 @@
-"""v3.20.0 로컬 검증 — 홈 인게임 카드(VS 패널 없음 · 펼침·접힘·선수 전환) + 선수별 알림 시트 + 콘솔 오류.
+"""v3.20.0 → v3.22.0 로컬 검증 — 홈 인게임 카드(하단 글자 정돈 · vs 프로 · 저장/X · 경기로그 이동) + 선수별 알림 시트 + 콘솔 오류.
 
     cd work/dk-radar
     DK_INGAME_FAKE=1 DK_ALLOW_MEMORY_STORE=1 DK_LIVE_FAKE=1 PORT=8771 node tools/dev_server.js &
     python3 tools/verify_v320.py
 
-- 390×844 모바일에서 홈 인게임 카드가 MY PICK 바로 아래에 뜨는지, VS 패널 없이 스플래시·10인 버튼만 남았는지,
+- 390×844 모바일에서 홈 인게임 카드가 MY PICK 바로 아래에 뜨는지, 챔피언명·알약이 하단 어두운 영역으로 내려가 얼굴을 가리지 않는지,
+  v3.22.0 의 ⚔️ vs 프로 배지 · 이미지 저장/X 버튼 · '지금 판 10인 보기 →' 경기로그 이동이 동작하는지,
   여러 명 인게임일 때 칩 전환이 되는지, 알림 설정 시트에 선수별 '방송 · 솔랭' 두 스위치가 있는지 봅니다.
 - 스크린샷: work/dk-radar/shots/v320-*.png
 """
@@ -83,13 +84,16 @@ async def main():
         ratio = round(hero_box["width"] / hero_box["height"], 3) if hero_box else 0
         check("히어로 1.05~1.2 비율(약 300px)", hero_box and 1.05 <= ratio <= 1.2 and hero_box["height"] >= 280,
               f"{hero_box['width'] if hero_box else 0}x{hero_box['height'] if hero_box else 0} ratio={ratio}")
-        champ_txt = await card.locator(".vb-head .vb-champ").inner_text()
-        check("상단 중앙 챔피언명", "야스오" in champ_txt, champ_txt)
-        head_box = await card.locator(".vb-head").bounding_box()
-        check("챔피언명 가운데 정렬", head_box and abs((head_box["x"] + head_box["width"] / 2) - (hero_box["x"] + hero_box["width"] / 2)) < 2,
-              head_box)
-        recent_txt = await card.locator(".vb-recent").inner_text()
-        check("실제 집계 부제(최근 N판)", "최근" in recent_txt and "판" in recent_txt and "승" in recent_txt, recent_txt)
+        # v3.22.0 — 챔피언명·알약은 히어로 하단(어두운 그라데이션)에 있고, 위에는 LIVE·시작만 남습니다.
+        champ_txt = await card.locator(".vb-stack .vb-champ").inner_text()
+        check("하단 챔피언명", "야스오" in champ_txt, champ_txt)
+        stack_box = await card.locator(".vb-stack").bounding_box()
+        check("챔피언명 가운데 정렬", stack_box and abs((stack_box["x"] + stack_box["width"] / 2) - (hero_box["x"] + hero_box["width"] / 2)) < 2,
+              stack_box)
+        check("글자 블록은 히어로 아래 절반(얼굴 가리지 않음)",
+              stack_box and hero_box and stack_box["y"] > hero_box["y"] + hero_box["height"] * 0.55,
+              f"stack {stack_box and stack_box['y']} hero {hero_box and (hero_box['y'], hero_box['height'])}")
+        check("상단에는 LIVE·시작만(옛 vb-head 없음)", await card.locator(".vb-head").count() == 0)
         live_txt = await card.locator(".vb-live").inner_text()
         check("LIVE 경과시간", "LIVE" in live_txt and ":" in live_txt, live_txt)
         start_txt = await card.locator(".vb-start").inner_text()
@@ -105,21 +109,22 @@ async def main():
         tier_txt = await card.locator(".vb-tier").inner_text()
         check("티어·LP·승률", "LP" in tier_txt and "%" in tier_txt, tier_txt)
 
-        # 3) VS 대결 패널이 사라졌는지 (아군/적군 패널 · VS 배지 · 맞라인 안내)
-        check("VS 패널 없음(.vb-vs)", await card.locator(".vb-vs").count() == 0)
+        # 3) v3.22.0 — 만난 프로는 '⚔️ vs 이름 (팀)' 배지로만 (옛 VS 대결 패널은 그대로 없음)
+        vs_badges = await card.locator(".ig-vs").all_inner_texts()
+        check("vs 프로 배지", len(vs_badges) >= 1 and "쵸비" in vs_badges[0] and "(GEN)" in vs_badges[0], vs_badges)
+        check("VS 대결 패널 없음(.vb-vs)", await card.locator(".vb-vs").count() == 0)
         check("아군·적군 패널 없음(.vb-side)", await card.locator(".vb-side").count() == 0)
-        check("VS 배지 없음(.vb-badge)", await card.locator(".vb-badge").count() == 0)
         body_txt = (await card.inner_text()).replace("\n", " / ")
-        check("카드 안 'VS'·'맞대결' 문구 없음", "VS" not in body_txt and "맞대결" not in body_txt, body_txt)
+        check("'맞대결' 문구 없음", "맞대결" not in body_txt, body_txt)
         check("맞라인 안내 문구 없음", "맞라인" not in body_txt)
 
-        # 4) 메타 · 액션은 이번 배포에서 제외(이미지 저장·X 공유 버튼 없음) · 10인 보기 유지
+        # 4) 메타 · 액션: v3.22.0 은 📸 이미지 저장 · 𝕏 바로 올리기 두 버튼 · '10인 보기 →'
         meta = await card.locator(".vb-meta").inner_text()
         check("메타(DK N명 · 만난 프로 N명)", "DK 3명" in meta and "만난 프로 3명" in meta, meta)
-        check("저장·X 버튼 없음", await card.locator("[data-ig-save], [data-ig-x], .vb-actions, .vb-share-note").count() == 0)
-        check("공유 안내 줄 없음", "공유 시트" not in (await card.inner_text()))
+        acts = await card.locator(".ig-acts .ig-act").all_inner_texts()
+        check("이미지 저장 · X 버튼 2개", len(acts) == 2 and "이미지 저장" in acts[0] and "바로 올리기" in acts[1], acts)
         ten = await card.locator(".vb-ten").inner_text()
-        check("10인 보기 버튼", "10인 보기" in ten, ten)
+        check("10인 보기 버튼 → 경기로그", "10인 보기" in ten and "경기로그" in ten and "→" in ten, ten)
 
         await page.screenshot(path=str(OUT / "v320-home-expanded.png"), full_page=False)
         await card.screenshot(path=str(OUT / "v320-card-expanded.png"))
@@ -155,14 +160,24 @@ async def main():
         check("전환해도 VS 패널 없음", await card.locator(".vb-vs").count() == 0)
         await card.screenshot(path=str(OUT / "v320-card-kanavi.png"))
 
-        # 7) 10인 보기 → 인게임 시트
-        await card.locator(".vb-ten").click()
-        await page.wait_for_timeout(400)
-        modal = page.locator("#lgModal")
-        check("10인 보기 → 인게임 시트", await modal.is_visible())
-        if await modal.is_visible():
-            await page.locator("#lgClose").click()
-            await page.wait_for_timeout(250)
+        # 7) 10인 보기 → 경기로그 탭의 그 선수 '지금 인게임' 섹션 (v3.22.0)
+        await page.evaluate("() => window.scrollTo(0, 0)")
+        await page.wait_for_timeout(300)
+        await page.locator(".vb-ten").click()
+        await page.wait_for_timeout(1200)
+        check("10인 보기 → 경기로그 탭", "경기로그" in (await page.locator(".tab.is-active").inner_text()))
+        log_card = page.locator("#logIgCard")
+        check("경기로그 인게임 섹션 표시", await log_card.is_visible())
+        if await log_card.is_visible():
+            log_txt = await log_card.inner_text()
+            check("섹션에 10인 · vs 프로", "아군" in log_txt and "적군" in log_txt and "쵸비" in log_txt, log_txt[:80])
+            top_gap = await page.evaluate("() => { const c=document.querySelector('#logIgCard').getBoundingClientRect(); const n=document.querySelector('.tabs').getBoundingClientRect(); return Math.round(c.top - n.bottom); }")
+            check("섹션이 상단 내비에 가리지 않음", top_gap >= 0, top_gap)
+            await page.screenshot(path=str(OUT / "v322-log-ingame.png"), full_page=False)
+            # 단계 8 을 위해 홈으로 되돌립니다.
+            await page.locator('.tab[data-tab="feed"]').click()
+            await page.wait_for_timeout(500)
+            card = page.locator("#igHomeCard")
 
         # 8) 알림 설정 시트: 선수별 방송 · 솔랭 두 스위치
         await page.evaluate("() => { const c = document.querySelector('#alertSheet'); if (c) c.hidden = false; }")
