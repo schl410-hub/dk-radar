@@ -699,7 +699,9 @@ async function main() {
   delete streamState.soop['choi15778'];
   streamState.chzzk['59dd654778e3d0b64f3ed06baece805d'] = { title: 'DK Delight', viewers: 540, openAt: '2026-11-27T16:05:00+09:00' };
   withFixture('next');
-  const run2 = await call(checkFn, { url: '/api/check?token=smoke-secret' });
+  /* 1분 주기 점검에서 공식 일정·방송 공지는 2분·5분 간격으로 제한되므로,
+   * 바로 다음 점검에서 새 일정을 받으려면 테스트는 ?fresh=1 로 제한을 무시합니다. */
+  const run2 = await call(checkFn, { url: '/api/check?token=smoke-secret&fresh=1' });
   check('check run2 sees new match', run2.json.solo.players.filter(function (p) { return p.isNew; }).length === 1, JSON.stringify(run2.json.solo.players.map(function (p) { return p.key + ':' + p.isNew; })));
   const soloPush = run2.json.solo.pushes[0];
   check('check run2 solo push preview', !!soloPush && /레넥톤 5\/9\/0/.test(soloPush.preview.body), soloPush && soloPush.preview.body);
@@ -721,6 +723,14 @@ async function main() {
   check('check run3 no duplicate push', run3.json.pushed === 0, run3.json.pushed);
   check('check run3 live quiet', run3.json.live && run3.json.live.liveCount === 2 && run3.json.live.pushes.length === 0,
         run3.json.live && JSON.stringify(run3.json.live.players.map(function (p) { return p.key + ':' + p.live; })));
+  /* 1분 주기 부하 보호: 바로 다음 점검에서는 공식 일정·방송 공지를 건너뜁니다(?fresh=1 로 무시). */
+  check('check run3 throttles official', run3.json.official && run3.json.official.status === 'throttled', run3.json.official && run3.json.official.status);
+  check('check run3 throttles notices', run3.json.notices && run3.json.notices.status === 'throttled', run3.json.notices && run3.json.notices.status);
+  /* ?only=a,b 콤마 선택 */
+  const commaOnly = await call(checkFn, { url: '/api/check?only=solo,ingame&dry=1&token=smoke-secret' });
+  check('check only accepts comma list', commaOnly.json.solo.status !== 'skipped' && commaOnly.json.ingame.status !== 'skipped' &&
+        commaOnly.json.official.status === 'skipped' && commaOnly.json.live.status === 'skipped' && commaOnly.json.notices.status === 'skipped',
+        JSON.stringify({ solo: commaOnly.json.solo.status, ingame: commaOnly.json.ingame.status, official: commaOnly.json.official.status, live: commaOnly.json.live.status, notices: commaOnly.json.notices.status }));
 
   /* --- 6-1b. SOOP 방송국 공지: 초기 시딩은 알리지 않고, 새 공지부터 푸시 --- */
   streamState.notices['choi15778'] = [{ title_no: 202801017, title_name: 'T1 LoL 선수단 방송국 구독 안내', reg_date: '2026-07-29 17:22:54' }];
@@ -868,6 +878,42 @@ async function main() {
   check('push log skips zero sends', (await pushlogLib.record({ type: 'test', title: 'none', sent: 0, targets: 0 })) === null);
   const recentLog = await pushlogLib.recent(10);
   check('push log recent 10', recentLog.length === 10 && recentLog[0].title === 'log 19' && recentLog[9].title === 'log 10', recentLog.length);
+
+  /* --- 7-0b. 병렬 푸시 발송: 450~530대를 순차로 보내면 15~20초 → 워커 풀로 1~2초 --- */
+  const checkMod = require('../api/check');
+  const pushMod = require('../api/_lib/push');
+  const realSend = pushMod.send;
+  let inflight = 0;
+  let peak = 0;
+  pushMod.send = async function (sub) {
+    inflight++;
+    if (inflight > peak) peak = inflight;
+    await new Promise(function (r) { setTimeout(r, 20); });
+    inflight--;
+    if (sub.id === 'par-gone') return { status: 'gone' };
+    if (sub.id === 'par-err') return { status: 'error', code: 500 };
+    return { status: 'sent' };
+  };
+  const manySubs = [];
+  for (let i = 0; i < 120; i++) manySubs.push({ id: 'par-' + i, prefs: { solo: ['doran'] } });
+  manySubs.push({ id: 'par-gone', prefs: { solo: ['doran'] } });
+  manySubs.push({ id: 'par-err', prefs: { solo: ['doran'] } });
+  const savedDry = process.env.PUSH_DRY_RUN;
+  delete process.env.PUSH_DRY_RUN;
+  const parStart = Date.now();
+  const parRes = await checkMod.broadcast(manySubs, function () { return true; }, { title: '병렬 발송 점검', body: 'b', kind: 'solo' }, false);
+  const parMs = Date.now() - parStart;
+  pushMod.send = realSend;
+  if (savedDry !== undefined) process.env.PUSH_DRY_RUN = savedDry;
+  check('broadcast parallel sends every target', parRes.targets === 122 && parRes.sent === 120 && parRes.gone.length === 1 && parRes.errors.length === 1,
+        JSON.stringify({ targets: parRes.targets, sent: parRes.sent, gone: parRes.gone.length, errors: parRes.errors.length }));
+  check('broadcast parallel keeps gone/error details', parRes.gone[0] === 'par-gone' && parRes.errors[0].id === 'par-err' && parRes.errors[0].code === 500,
+        JSON.stringify({ gone: parRes.gone, errors: parRes.errors }));
+  check('broadcast concurrency bounded (2~50)', peak > 1 && peak <= 50, 'peak ' + peak);
+  check('broadcast parallel faster than sequential', parMs < 120 * 20 * 0.5, parMs + 'ms (순차라면 2400ms)');
+  const parLog = JSON.parse((kv.get('dk:pushlog') || {}).value || '[]');
+  check('broadcast parallel logged once', parLog[0].title === '병렬 발송 점검' && parLog[0].sent === 120 && parLog[0].targets === 122,
+        JSON.stringify(parLog[0]));
 
 
   /* --- 7-1. 기기 1대 전용 테스트 알림 (POST /api/subscribe {action:'test'}) --- */

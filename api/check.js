@@ -6,10 +6,18 @@
  *  4) 5인 인게임: 새 게임에 들어가면 '🔴 게임 시작'(Spectator-V5 · dk:state.ingame 으로 중복 방지)
  *     알림 대상은 prefs.ingame 이 있으면 그것을, 없으면 선수별 솔랭 알림(prefs.solo)을 따릅니다.
  *
- * 부르는 곳 : Vercel Cron(하루 1회) + 외부 크론(5분 간격 권장, 예: cron-job.org)
+ * 부르는 곳 : Vercel Cron(하루 1회) + 외부 크론(1분 간격 권장, 예: cron-job.org)
  * 보호      : CHECK_SECRET(또는 CRON_SECRET) 이 있으면 Bearer 토큰 또는 ?token= 이 필요합니다.
  * 검증      : ?dry=1 이면 실제 발송 없이 보낼 내용만 돌려줍니다.
- *            ?only=official|solo|live 로 일부 점검만 돌릴 수 있습니다.
+ *            ?only=official|solo|live|ingame|notices 로 일부 점검만 돌릴 수 있고,
+ *            ?only=solo,ingame 처럼 콤마로 여러 개를 고를 수 있습니다.
+ *            ?fresh=1 이면 주기 제한(아래)을 무시하고 전부 다시 점검합니다.
+ *
+ * 1분 주기 부하 (2026-12-01):
+ *  - 솔랭·인게임은 매분 돌아도 Riot 개인 키 한도(20req/1s · 100req/2m) 안입니다(약 10req/분, PUUID·경기 상세는 캐시).
+ *  - 라이브 방송은 SOOP·CHZZK 공개 API 8곳을 병렬 조회(실측 0.6초)하므로 매분 확인합니다 — 방송 시작 알림이 빨라야 해서입니다.
+ *  - 공식 일정(lolesports)은 2분에 한 번, SOOP 방송국 공지 3곳은 5분에 한 번만 확인합니다(알림 지연은 최대 2분·5분).
+ *    건너뛴 회차는 응답에 status:'throttled' 로 표시합니다. 관리자 '지금 바로 점검'·?dry=1·?only=… 는 제한을 무시합니다.
  *
  * 관리자 화면의 '지금 바로 점검'은 api/config.js 가 이 파일의 runCheck() 를 직접 부릅니다.
  * 실제 발송이 있으면 dk:pushlog 에 { at, type, title, sent, targets } 를 남기고(최근 15건),
@@ -32,6 +40,11 @@ const STATE_KEY = 'dk:state';
 const NOTICE_KEY = 'dk:state.notices';
 const SUBS_KEY = 'dk:subs';
 const SOON_MS = 40 * 60 * 1000; /* 경기 시작 40분 전 알림 */
+/* 1분 주기 점검에서 바깥 API를 너무 자주 치지 않도록 두 가지만 간격을 둡니다.
+ *  - 공식 일정(lolesports) 2분: '경기 40분 전' 알림은 최대 2분 늦어도 충분합니다.
+ *  - SOOP 방송국 공지 5분: 공지 알림은 전적·인게임보다 급하지 않습니다. */
+const OFFICIAL_MIN_MS = 2 * 60 * 1000;
+const NOTICE_MIN_MS = 5 * 60 * 1000;
 const PUUID_TTL = 2592000;
 /* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 캐시 키에 키 지문을 넣어 자동으로 새로 조회합니다. */
 const KEY_FP = require('crypto').createHash('sha256')
@@ -45,11 +58,49 @@ function authorize(req, url) {
   return given === secret ? { ok: true, mode: 'secret' } : { ok: false, mode: 'secret' };
 }
 
+/* ?only=solo,ingame 처럼 콤마로 여러 점검을 고를 수 있습니다. */
+function parseOnly(value) {
+  return String(value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+/* 마지막으로 시도한 시각(attemptedAt) 또는 성공 시각(checkedAt) 기준으로 돌 때가 됐는지 */
+function dueFor(rec, minMs) {
+  const at = Date.parse((rec && (rec.attemptedAt || rec.checkedAt)) || 0) || 0;
+  return !at || (Date.now() - at) >= minMs;
+}
+
 async function loadSubs() {
   try {
     const subs = await store.getJSON(SUBS_KEY);
     return Array.isArray(subs) ? subs : [];
   } catch (e) { return []; }
+}
+
+/* 푸시는 기기 수만큼 '기다리는' 일이라 순차 발송은 450대에 15~20초가 걸립니다.
+ * 1분 주기 점검에서 그 시간이 겹치지 않도록, 동시에 최대 PUSH_CONCURRENCY 대까지만 보내는
+ * 워커 풀로 병렬 발송합니다(450~530대 실측 1~2초). 집계와 pushlog 기록은 예전과 같습니다. */
+const PUSH_CONCURRENCY = 50;
+
+async function sendMany(targets, payload) {
+  const results = new Array(targets.length);
+  let next = 0;
+  const workers = Math.min(PUSH_CONCURRENCY, targets.length);
+  async function worker() {
+    for (;;) {
+      const i = next++;
+      if (i >= targets.length) return;
+      const sub = targets[i];
+      try {
+        results[i] = await push.send(sub, payload);
+      } catch (e) {
+        results[i] = { status: 'error', code: (e && e.statusCode) || 0, message: String((e && e.message) || e).slice(0, 120) };
+      }
+    }
+  }
+  const pool = [];
+  for (let i = 0; i < workers; i++) pool.push(worker());
+  await Promise.all(pool);
+  return results;
 }
 
 async function broadcast(subs, matchPref, payload, dry) {
@@ -68,12 +119,16 @@ async function broadcast(subs, matchPref, payload, dry) {
       preview: payload
     };
   }
-  for (const sub of targets) {
-    const r = await push.send(sub, payload);
+  const startedAt = Date.now();
+  const results = await sendMany(targets, payload);
+  for (let i = 0; i < results.length; i++) {
+    const sub = targets[i];
+    const r = results[i] || { status: 'error' };
     if (r.status === 'sent') sent.push(sub.id);
     else if (r.status === 'gone') gone.push(sub.id);
     else errors.push({ id: sub.id, status: r.status, code: r.code || 0 });
   }
+  const tookMs = Date.now() - startedAt;
   /* 실제로 나간 알림만 기록합니다 (테스트·미리보기 제외). */
   if (sent.length) {
     try {
@@ -86,7 +141,7 @@ async function broadcast(subs, matchPref, payload, dry) {
       });
     } catch (e) { /* 기록 실패가 발송 결과를 바꾸지 않게 */ }
   }
-  return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, preview: payload };
+  return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, tookMs: tookMs, preview: payload };
 }
 
 async function puuidFor(player, forceFresh) {
@@ -398,7 +453,7 @@ async function checkLive(state, subs, dry) {
  *  - Redis dk:state.notices 에 선수별 마지막 title_no 를 둡니다.
  *  - 안전장치: 그 선수의 상태가 처음 비어 있을 때(초기 시딩)는 기존 공지를 보내지 않고
  *    지금 최신 title_no 만 저장한 뒤, 그 다음에 올라오는 공지부터 알립니다. */
-async function checkNotices(subs, dry) {
+async function checkNotices(subs, dry, force) {
   const out = { status: 'checked', players: [], pushes: [], seeded: 0 };
   const targets = PLAYERS.filter(function (p) { return p.stations && p.stations.soop; });
   if (!targets.length) { out.status = 'empty'; return out; }
@@ -407,6 +462,9 @@ async function checkNotices(subs, dry) {
   try { saved = await store.getJSON(NOTICE_KEY); } catch (e) { saved = null; }
   const state = saved && saved.players ? saved : { players: {} };
   const now = new Date().toISOString();
+  if (!force && saved && !dueFor(saved, NOTICE_MIN_MS)) {
+    return { status: 'throttled', players: [], pushes: [], seeded: 0, checkedAt: saved.checkedAt || null };
+  }
 
   for (const player of targets) {
     const rec = { key: player.key, status: 'ok', titleNo: null, seeded: false, isNew: false };
@@ -458,6 +516,7 @@ async function checkNotices(subs, dry) {
   }
 
   out.newCount = out.pushes.length;
+  state.checkedAt = now;
   try { await store.setJSON(NOTICE_KEY, state); } catch (e) {
     out.storeError = String((e && e.message) || e).slice(0, 80);
   }
@@ -475,7 +534,8 @@ module.exports = async function handler(req, res) {
   const summary = await runCheck({
     dry: url.searchParams.get('dry') === '1',
     only: url.searchParams.get('only') || '',
-    test: url.searchParams.get('test') || ''
+    test: url.searchParams.get('test') || '',
+    fresh: url.searchParams.get('fresh') === '1'
   });
 
   return json(res, 200, Object.assign({ ok: true }, summary));
@@ -487,6 +547,10 @@ async function runCheck(opts) {
   const only = (opts && opts.only) || '';
   const test = (opts && opts.test) || '';
   const started = Date.now();
+  const onlyList = parseOnly(only);
+  const want = function (name) { return !onlyList.length || onlyList.indexOf(name) > -1; };
+  /* ?dry=1 · ?only=… · ?fresh=1 · 관리자 '지금 바로 점검'은 주기 제한을 무시합니다. */
+  const force = dry || !!(opts && (opts.force || opts.fresh)) || onlyList.length > 0;
 
   let state = null;
   try { state = await store.getJSON(STATE_KEY); } catch (e) { state = null; }
@@ -519,19 +583,28 @@ async function runCheck(opts) {
     testResult = Object.assign({ event: 'test' }, t);
   }
 
-  const official = (only === 'solo' || only === 'live' || only === 'ingame' || only === 'notices') ? { status: 'skipped' } : await checkOfficial(state, subs, dry).catch(function (e) {
+  let official;
+  if (!want('official')) {
+    official = { status: 'skipped' };
+  } else if (!force && !dueFor(state.official, OFFICIAL_MIN_MS)) {
+    official = { status: 'throttled', checkedAt: (state.official && state.official.checkedAt) || null };
+  } else {
+    state.official = state.official || {};
+    state.official.attemptedAt = new Date().toISOString();
+    official = await checkOfficial(state, subs, dry).catch(function (e) {
+      return { status: 'error', error: String(e && e.message ? e.message : e) };
+    });
+  }
+  const solo = !want('solo') ? { status: 'skipped' } : await checkSolo(state, subs, dry).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e) };
   });
-  const solo = (only === 'official' || only === 'live' || only === 'ingame' || only === 'notices') ? { status: 'skipped' } : await checkSolo(state, subs, dry).catch(function (e) {
-    return { status: 'error', error: String(e && e.message ? e.message : e) };
-  });
-  const live = (only === 'official' || only === 'solo' || only === 'ingame' || only === 'notices') ? { status: 'skipped', players: [], pushes: [] } : await checkLive(state, subs, dry).catch(function (e) {
+  const live = !want('live') ? { status: 'skipped', players: [], pushes: [] } : await checkLive(state, subs, dry).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
-  const ingame = (only === 'official' || only === 'solo' || only === 'live' || only === 'notices') ? { status: 'skipped', players: [], pushes: [] } : await checkIngame(state, subs, dry).catch(function (e) {
+  const ingame = !want('ingame') ? { status: 'skipped', players: [], pushes: [] } : await checkIngame(state, subs, dry).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
-  const notices = (only === 'official' || only === 'solo' || only === 'live' || only === 'ingame') ? { status: 'skipped', players: [], pushes: [] } : await checkNotices(subs, dry).catch(function (e) {
+  const notices = !want('notices') ? { status: 'skipped', players: [], pushes: [] } : await checkNotices(subs, dry, force).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
 
@@ -579,4 +652,5 @@ async function runCheck(opts) {
 }
 
 module.exports.runCheck = runCheck;
+module.exports.broadcast = broadcast;   /* tools/api_smoke.js 병렬 발송 검증용 */
 module.exports.checkLive = checkLive;   /* tools/check_live_test.js 단위 검증용 */

@@ -51,7 +51,7 @@ def raw_api(port):
 async def main():
     cfg = raw_api(PORT)
     b = cfg.get("bstageVote") or {}
-    check("api/config version 3.18.0", cfg.get("version") == "3.18.0", cfg.get("version"))
+    check("api/config version 3.19.0", cfg.get("version") == "3.19.0", cfg.get("version"))
     check("api/config bstageVote 실시간", b.get("rank") == 1 and b.get("votes", 0) > 0,
           json.dumps(b, ensure_ascii=False))
 

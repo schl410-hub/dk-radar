@@ -24,7 +24,7 @@ const pushlog = require('./_lib/pushlog');
 const stats = require('./_lib/stats');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.18.0';
+const VERSION = '3.19.0';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';
@@ -351,7 +351,8 @@ async function handlePost(req, res, cors, originAllowed) {
     try {
       const summary = await require('./check').runCheck({
         dry: body.dry === true || body.dry === 1,
-        only: only
+        only: only,
+        force: true   /* 관리자 화면의 '지금 바로 점검'은 주기 제한을 무시하고 전부 확인합니다. */
       });
       return send(200, {
         ok: true, action: 'runCheck',
