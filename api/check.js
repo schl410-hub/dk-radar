@@ -5,6 +5,8 @@
  *  3) 5인 라이브 방송: 꺼져 있다가 방송을 켜면(SOOP·CHZZK) '방송 시작' 푸시
  *  4) 5인 인게임: 새 게임에 들어가면 '🔴 게임 시작'(Spectator-V5 · dk:state.ingame 으로 중복 방지)
  *     알림 대상은 prefs.ingame 이 있으면 그것을, 없으면 선수별 솔랭 알림(prefs.solo)을 따릅니다.
+ *  5) 선수별 알림(v3.20.0): 솔랭·인게임은 prefs.solo, 방송·방송국 공지는 prefs.show 목록에 든 선수만 보냅니다.
+ *     prefs.show 가 없는 예전 기기는 예전처럼 모든 선수 알림을 받습니다(기존 구독자 영향 없음).
  *
  * 부르는 곳 : Vercel Cron(하루 1회) + 외부 크론(1분 간격 권장, 예: cron-job.org)
  * 보호      : CHECK_SECRET(또는 CRON_SECRET) 이 있으면 Bearer 토큰 또는 ?token= 이 필요합니다.
@@ -34,9 +36,15 @@ const { getDkOfficial } = require('./_lib/official');
 const { getLive } = require('./_lib/live');
 const { loadProIndex } = require('./_lib/pros');
 const { buildLiveGame } = require('./_lib/ingame');
+const { championKey, championIcon, championSplash } = require('./_lib/champions');
 const { stationNotice } = require('./_lib/soop-notice');
 
 const STATE_KEY = 'dk:state';
+/* 푸시 문구에 쓰는 게임 모드 이름 (화면의 ingame.mode.* 와 같은 말) */
+const MODE_KO = {
+  solo: '솔로랭크', flex: '자유랭크', aram: '칼바람', arena: '아레나',
+  normal: '일반 게임', clash: '격전', other: '인게임'
+};
 const NOTICE_KEY = 'dk:state.notices';
 const SUBS_KEY = 'dk:subs';
 const SOON_MS = 40 * 60 * 1000; /* 경기 시작 40분 전 알림 */
@@ -74,6 +82,15 @@ async function loadSubs() {
     const subs = await store.getJSON(SUBS_KEY);
     return Array.isArray(subs) ? subs : [];
   } catch (e) { return []; }
+}
+
+/* 선수별 '방송·공지' 알림 (v3.20.0)
+ *  - prefs.show 가 있으면 그 목록에 든 선수만 보냅니다(앱에서 선수별로 껐을 때).
+ *  - prefs.show 가 없는 예전 기기는 지금까지처럼 모든 선수를 받습니다. */
+function showOn(prefs, key) {
+  if (!prefs) return true;
+  if (!Array.isArray(prefs.show)) return true;
+  return prefs.show.indexOf(key) > -1;
 }
 
 /* 푸시는 기기 수만큼 '기다리는' 일이라 순차 발송은 450대에 15~20초가 걸립니다.
@@ -201,14 +218,18 @@ async function checkSolo(state, subs, dry) {
         rec.latest = row;
         state.solo[player.key] = { latestId: ids[0], updatedAt: new Date().toISOString() };
         if (row) {
+          /* v3.20.0: 제목에 결과·KDA, 본문에 포지션·경기 시간, 그리고 챔피언 썸네일(icon)과
+           * 16:9 스플래시(image)를 함께 보냅니다. */
+          const ck = championKey(row.champId, row.champ);
           const payload = {
-            title: player.nameKo + ' · 새 솔로랭크 경기',
-            body: row.champ + ' ' + row.kda + ' · ' + (row.win ? '승리' : '패배') + ' · ' + row.dur,
+            title: '🏁 ' + player.nameKo + ' · ' + (row.champ || '솔로랭크') + (row.win ? ' 승리!' : ' 패배!') + ' (' + row.kda + ')',
+            body: [MODE_KO.solo, row.role, row.dur].filter(Boolean).join(' · '),
             tag: 'solo-' + player.key + '-' + fresh[0],
             url: './?tab=solo&player=' + player.key,
             kind: 'solo',
             player: player.key
           };
+          if (ck) { payload.icon = championIcon(ck); payload.image = championSplash(ck); }
           const res = await broadcast(subs, function (prefs) {
             return Array.isArray(prefs.solo) && prefs.solo.indexOf(player.key) > -1;
           }, payload, dry);
@@ -350,14 +371,19 @@ async function checkIngame(state, subs, dry) {
         built.dk.enemies.forEach(function (a) { extra.push('🔥 vs ' + a.nameKo); });
         built.pros.forEach(function (p) { extra.push((p.ally ? '🤝 with ' : '⚔️ vs ') + p.name); });
       }
+      /* v3.20.0: 제목은 '🔴 도란 · Yasuo 인게임 시작!', 본문은 '솔로랭크 탑 · 🤝 카나비 · ⚔️ vs 쵸비'.
+       * 챔피언 썸네일(icon)과 16:9 스플래시(image)를 함께 보냅니다. */
+      const ck = championKey(me.championId, me.champion);
+      const line = [MODE_KO[(built && built.queueKey) || 'other'] || MODE_KO.other, player.posKo || ''].filter(Boolean).join(' · ');
       const payload = {
-        title: '🔴 ' + player.nameKo + ' · 게임 시작',
-        body: (me.champion ? me.champion + ' · ' : '') + (extra.length ? extra.join(' · ') : '지금 인게임에 들어갔어요'),
+        title: '🔴 ' + player.nameKo + (me.champion ? ' · ' + me.champion : '') + ' 인게임 시작!',
+        body: line + (extra.length ? ' · ' + extra.join(' · ') : ' · 지금 인게임에 들어갔어요'),
         tag: 'ingame-' + player.key + '-' + rec.gameId,
         url: './?tab=feed&player=' + player.key,
         kind: 'ingame',
         player: player.key
       };
+      if (ck) { payload.icon = championIcon(ck); payload.image = championSplash(ck); }
       const res = await broadcast(subs, function (prefs) {
         if (prefs.ingame === false) return false;
         if (Array.isArray(prefs.ingame)) return prefs.ingame.indexOf(player.key) > -1;
@@ -423,7 +449,7 @@ async function checkLive(state, subs, dry) {
           kind: 'live',
           player: player.key
         };
-        const res = await broadcast(subs, function (prefs) { return prefs.live !== false; }, payload, dry);
+        const res = await broadcast(subs, function (prefs) { return prefs.live !== false && showOn(prefs, player.key); }, payload, dry);
         rec.notified = true;
         out.pushes.push(Object.assign({ player: player.key, platform: cur.platform || prev.platform || null }, res));
       }
@@ -504,7 +530,7 @@ async function checkNotices(subs, dry, force) {
         player: player.key
       };
       const res = await broadcast(subs, function (prefs) {
-        return !prefs || prefs.notice !== false;
+        return (!prefs || prefs.notice !== false) && showOn(prefs, player.key);
       }, payload, dry);
       out.pushes.push(Object.assign({ player: player.key, titleNo: latest.titleNo }, res));
     }

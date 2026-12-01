@@ -123,6 +123,10 @@
           <!-- 1) MY PICK · 최애 카드 (별 · 🔔 알림 · OP.GG · 방송국 바로가기) -->
           <section class="pick hm-pick" id="pickBanner" aria-live="polite"></section>
 
+          <!-- 1-2) 인게임 중인 선수가 있을 때만 MY PICK 바로 아래에 나타나는 인게임 카드 (v3.20.0)
+               경기가 끝나면 app.js 가 자동으로 숨깁니다. 접기/펼치기는 헤더를 누르면 됩니다. -->
+          <section class="hm-block hc-card hm-ig" id="igHomeCard" aria-live="polite" hidden></section>
+
           <!-- 앱 설치 배너: 스탠드얼론(설치됨)이 아니면 어떤 브라우저에서든 보입니다 -->
           <section class="install-card" id="installCard" hidden>
             <span class="ic-badge" aria-hidden="true">📲</span>
@@ -572,7 +576,7 @@
       <button class="lg-close" id="alertSheetClose" type="button" data-i18n-attr="aria-label:ingame.close" aria-label="닫기">✕</button>
     </div>
     <p class="sheet-sub" data-i18n="home.sheetSub">켜 둔 알림만 이 기기로 와요. 앱을 닫아도 도착해요.</p>
-    <div class="ng-head"><span data-i18n="notify.soloHead">선수 솔랭 알림</span><span class="ng-sub" data-i18n="notify.soloSub">선수마다 따로 켜고 꺼요</span></div>
+    <div class="ng-head"><span data-i18n="notify.playerHead">선수별 알림</span><span class="ng-sub" data-i18n="notify.playerSub">선수마다 방송·솔랭을 따로 켜고 꺼요</span></div>
     <ul class="notify-list" id="soloNotifyList"></ul>
     <div class="nr nr-official">
       <span class="nr-av">

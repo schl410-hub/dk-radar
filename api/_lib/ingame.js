@@ -20,6 +20,23 @@ function queueKey(queueId, mode) {
   return 'other';
 }
 
+/* 룬 — Spectator-V5 는 참가자마다 perks(perkIds·perkStyle·perkSubStyle)를 줍니다.
+ * 홈 인게임 카드의 히어로에 '룬 2개'(핵심 룬 + 보조 계열)를 그리려고 숫자 id 만 추려 둡니다.
+ * 아이콘 경로(이름)는 화면(app.js)이 Data Dragon runesReforged.json 으로 찾습니다. */
+function perksOf(row) {
+  const p = (row && row.perks) || {};
+  const ids = Array.isArray(p.perkIds) ? p.perkIds : [];
+  const style = Number(p.perkStyle) || 0;
+  const subStyle = Number(p.perkSubStyle) || 0;
+  if (!style && !subStyle && !ids.length) return null;
+  return {
+    style: style,
+    subStyle: subStyle,
+    keystone: Number(ids[0]) || 0,
+    sub: Number(ids[ids.length - 1]) || 0
+  };
+}
+
 function participant(row, mePuuid, dkByPuuid, proByPuuid) {
   const out = {
     championId: row.championId || 0,
@@ -30,6 +47,7 @@ function participant(row, mePuuid, dkByPuuid, proByPuuid) {
     spell2: spellName(row.spell2Id),
     teamId: Number(row.teamId) || 0,
     me: row.puuid === mePuuid,
+    perks: perksOf(row),
     who: null
   };
   const dk = dkByPuuid[row.puuid];
@@ -107,7 +125,10 @@ function buildLiveGame(raw, opts) {
     queueId: Number(raw.gameQueueConfigId) || 0,
     queueKey: queueKey(Number(raw.gameQueueConfigId) || 0, raw.gameMode),
     mode: raw.gameMode || '',
-    me: mine ? { key: o.meKey || '', teamId: mine.teamId, championId: mine.championId, champion: mine.champion, spell1: mine.spell1, spell2: mine.spell2 } : null,
+    me: mine ? {
+      key: o.meKey || '', teamId: mine.teamId, championId: mine.championId, champion: mine.champion,
+      spell1: mine.spell1, spell2: mine.spell2, perks: mine.perks || null
+    } : null,
     teams: teams,
     dk: { allies: dkAllies, enemies: dkEnemies },
     pros: pros,

@@ -93,7 +93,7 @@ function mockMatch(id, puuid, opts) {
   const end = Date.now() - (o.agoMinutes || 30) * 60000;
   const parts = [
     {
-      puuid: puuid, championName: o.champ || '카밀', teamPosition: o.pos || 'TOP',
+      puuid: puuid, championName: o.champ || '카밀', championId: o.champId || 0, teamPosition: o.pos || 'TOP',
       kills: o.kills === undefined ? 8 : o.kills,
       deaths: o.deaths === undefined ? 2 : o.deaths,
       assists: o.assists === undefined ? 9 : o.assists,
@@ -695,7 +695,7 @@ async function main() {
   check('check state saved', kv.has('dk:state'), null);
 
   /* 새 랭크 게임 + 새 라이브(딜라이트 CHZZK) + 도란 방송 종료 */
-  riotState.matchIds['puuid:어리고싶다'].unshift({ id: 'KR_9', puuid: 'puuid:어리고싶다', champ: '레넥톤', kills: 5, deaths: 9, assists: 0, win: false, agoMinutes: 2 });
+  riotState.matchIds['puuid:어리고싶다'].unshift({ id: 'KR_9', puuid: 'puuid:어리고싶다', champ: '레넥톤', champId: 58, kills: 5, deaths: 9, assists: 0, win: false, agoMinutes: 2 });
   delete streamState.soop['choi15778'];
   streamState.chzzk['59dd654778e3d0b64f3ed06baece805d'] = { title: 'DK Delight', viewers: 540, openAt: '2026-11-27T16:05:00+09:00' };
   withFixture('next');
@@ -704,7 +704,16 @@ async function main() {
   const run2 = await call(checkFn, { url: '/api/check?token=smoke-secret&fresh=1' });
   check('check run2 sees new match', run2.json.solo.players.filter(function (p) { return p.isNew; }).length === 1, JSON.stringify(run2.json.solo.players.map(function (p) { return p.key + ':' + p.isNew; })));
   const soloPush = run2.json.solo.pushes[0];
-  check('check run2 solo push preview', !!soloPush && /레넥톤 5\/9\/0/.test(soloPush.preview.body), soloPush && soloPush.preview.body);
+  check('check run2 solo push title (결과·KDA)',
+        !!soloPush && soloPush.preview.title === '🏁 도란 · 레넥톤 패배! (5/9/0)', soloPush && soloPush.preview.title);
+  check('check run2 solo push body (모드·포지션·시간)',
+        !!soloPush && /솔로랭크/.test(soloPush.preview.body) && /탑/.test(soloPush.preview.body), soloPush && soloPush.preview.body);
+  check('check run2 solo push icon (챔피언 썸네일)',
+        !!soloPush && soloPush.preview.icon === 'https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/Renekton.png',
+        soloPush && soloPush.preview.icon);
+  check('check run2 solo push image (16:9 스플래시)',
+        !!soloPush && soloPush.preview.image === 'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Renekton_0.jpg',
+        soloPush && soloPush.preview.image);
   check('check run2 solo push target 1', !!soloPush && soloPush.targets === 1, soloPush && soloPush.targets);
   const livePush = (run2.json.live.pushes || [])[0];
   check('check run2 live push', !!livePush && livePush.player === 'delight' && livePush.targets === 1,
@@ -793,10 +802,20 @@ async function main() {
   check('check ingame new game push', !!igEvent && igEvent.player === 'doran' && igEvent.gameId === 99112444,
         igEvent && JSON.stringify({ player: igEvent.player, gameId: igEvent.gameId }));
   check('check ingame push target = solo prefs', !!igEvent && igEvent.targets === 1, igEvent && igEvent.targets);
-  check('check ingame push title', !!igEvent && /도란/.test(igEvent.preview.title) && /게임 시작/.test(igEvent.preview.title),
+  check('check ingame push title', !!igEvent && /도란/.test(igEvent.preview.title) && /인게임 시작!/.test(igEvent.preview.title),
         igEvent && igEvent.preview.title);
-  check('check ingame push body has matchups', !!igEvent && /Yasuo/.test(igEvent.preview.body) && /🤝/.test(igEvent.preview.body),
+  check('check ingame push body has matchups', !!igEvent && /🤝/.test(igEvent.preview.body) && /🔥/.test(igEvent.preview.body),
         igEvent && igEvent.preview.body);
+  check('check ingame push title has champion', !!igEvent && /Yasuo/.test(igEvent.preview.title),
+        igEvent && igEvent.preview.title);
+  check('check ingame push body has mode · position', !!igEvent && /솔로랭크/.test(igEvent.preview.body) && /탑/.test(igEvent.preview.body),
+        igEvent && igEvent.preview.body);
+  check('check ingame push icon (챔피언 썸네일)',
+        !!igEvent && igEvent.preview.icon === 'https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/Yasuo.png',
+        igEvent && igEvent.preview.icon);
+  check('check ingame push image (16:9 스플래시)',
+        !!igEvent && igEvent.preview.image === 'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Yasuo_0.jpg',
+        igEvent && igEvent.preview.image);
   const igAgain = await call(checkFn, { url: '/api/check?only=ingame&token=smoke-secret' });
   check('check ingame same game quiet', igAgain.json.ingame.pushes.length === 0, JSON.stringify(igAgain.json.ingame.pushes));
 
@@ -1029,6 +1048,42 @@ async function main() {
     dkDown.json && (dkDown.json.source + ' · ' + dkDown.json.detail));
   check('dk youtube fallback has videos', dkDown.json && Array.isArray(dkDown.json.videos) && dkDown.json.videos.length >= 6,
     dkDown.json && dkDown.json.videos && dkDown.json.videos.length);
+
+  /* --- 8-1. 선수별 방송·공지 알림(prefs.show, v3.20.0) ---
+   * show 목록을 보낸 기기는 그 선수만 받고, 예전 기기(show 없음)는 지금처럼 모든 선수를 받습니다. */
+  const ecdh2 = crypto.createECDH('prime256v1');
+  ecdh2.generateKeys();
+  const endpoint2 = 'https://fcm.googleapis.com/wp/smoke-test-endpoint-show';
+  const subB = await call(subscribe, {
+    method: 'POST', url: '/api/subscribe',
+    body: {
+      subscription: { endpoint: endpoint2, keys: { p256dh: ecdh2.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } },
+      prefs: { solo: ['doran'], official: true, live: true, notice: true, show: ['doran', 'bogus'] },
+      ua: 'smoke-show'
+    }
+  });
+  check('subscribe keeps per-player show list', JSON.stringify(subB.json.prefs.show) === '["doran"]',
+        JSON.stringify(subB.json.prefs));
+  check('subscribe counts both devices', subB.json.total === 2, subB.json.total);
+
+  /* 새 방송 2건: 스매쉬(show 목록에 없음) · 도란(show 목록에 있음) */
+  streamState.soop['tlsrmawo'] = { title: 'DK Smash', viewers: 210, startedAt: '2026-11-27 17:10:00' };
+  streamState.soop['choi15778'] = { title: '도란 방송', viewers: 900, startedAt: '2026-11-27 17:12:00' };
+  const showRun = await call(checkFn, { url: '/api/check?only=live&dry=1&fresh=1&token=smoke-secret' });
+  const smLv = (showRun.json.live.pushes || []).filter(function (p) { return p.player === 'smash'; })[0];
+  const drLv = (showRun.json.live.pushes || []).filter(function (p) { return p.player === 'doran'; })[0];
+  check('live push skips muted player (prefs.show)', !!smLv && smLv.targets === 1, smLv && smLv.targets);
+  check('live push reaches both devices for shown player', !!drLv && drLv.targets === 2, drLv && drLv.targets);
+
+  /* 방송국 공지도 같은 규칙 — 스매쉬 새 공지는 show 목록 기기로 가지 않고,
+   * show 목록에 든 도란 공지는 두 기기 모두 받습니다. */
+  streamState.notices['tlsrmawo'].unshift({ title_no: 183999999, title_name: '스매쉬 새 공지', reg_date: '2026-11-28 16:10:00' });
+  streamState.notices['choi15778'].unshift({ title_no: 202899999, title_name: '도란 새 공지', reg_date: '2026-11-28 16:12:00' });
+  const showNotice = await call(checkFn, { url: '/api/check?only=notices&dry=1&fresh=1&token=smoke-secret' });
+  const smNt = (showNotice.json.notices.pushes || []).filter(function (p) { return p.player === 'smash'; })[0];
+  const drNt = (showNotice.json.notices.pushes || []).filter(function (p) { return p.player === 'doran'; })[0];
+  check('notice push skips player not in prefs.show', !!smNt && smNt.targets === 1, smNt && smNt.targets);
+  check('notice push reaches both devices for shown player', !!drNt && drNt.targets === 2, drNt && drNt.targets);
 
   redis.srv.close();
   riotSrv.srv.close();

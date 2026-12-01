@@ -221,4 +221,36 @@ const SPELL_BY_ID = {
 function championName(id) { return CHAMPION_BY_ID[id] || ""; }
 function spellName(id) { return SPELL_BY_ID[id] || ""; }
 
-module.exports = { CHAMPION_BY_ID, SPELL_BY_ID, championName, spellName, VERSION: '16.23.1' };
+/* ───────── 푸시 알림 이미지 (v3.20.0) ─────────
+ * 웹 푸시에 챔피언 썸네일(icon)과 16:9 스플래시(image)를 함께 보냅니다.
+ *  - 썸네일: 버전이 붙은 /cdn/{ver}/img/champion/{Key}.png
+ *  - 스플래시: Data Dragon 은 스플래시만 버전 없는 /cdn/img/champion/splash/{Key}_0.jpg 에 있습니다. */
+const DD_VERSION = '16.23.1';
+const DD_ROOT = 'https://ddragon.leagueoflegends.com/cdn';
+
+function championIcon(key) {
+  if (!key) return '';
+  return DD_ROOT + '/' + DD_VERSION + '/img/champion/' + encodeURIComponent(key) + '.png';
+}
+function championSplash(key) {
+  if (!key) return '';
+  return DD_ROOT + '/img/champion/splash/' + encodeURIComponent(key) + '_0.jpg';
+}
+
+/* 챔피언 id(숫자) → Data Dragon 영문 키. id 가 없으면 넘겨받은 이름을 키로 씁니다.
+ * (Match-V5 의 championName 은 보통 영문 키지만, 저장된 옛 요약·테스트 픽스처에는
+ *  한글 이름이 섞여 있을 수 있어 영문·숫자만 있는 이름만 키로 인정합니다.) */
+function championKey(id, name) {
+  const byId = championName(id);
+  if (byId) return byId;
+  const s = String(name == null ? '' : name);
+  if (!s) return '';
+  if (!/^[A-Za-z0-9][A-Za-z0-9 .'\-]*$/.test(s)) return '';
+  return s.replace(/[^A-Za-z0-9]/g, '');
+}
+
+module.exports = {
+  CHAMPION_BY_ID, SPELL_BY_ID, championName, spellName,
+  championKey, championIcon, championSplash,
+  VERSION: DD_VERSION
+};

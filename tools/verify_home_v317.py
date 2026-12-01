@@ -337,7 +337,9 @@ async def desktop(browser):
     }""")
     cols = geo["cols"]
     check("PC 3열", len(cols) == 3 and cols[0]["x"] < cols[1]["x"] < cols[2]["x"], [c["x"] for c in cols])
-    check("MY PICK 1열 맨 위", cols[0]["ids"][0] == "pickBanner", cols[0]["ids"])
+    # v3.20.0 부터는 인게임 카드(#igHomeCard)가 1열 DOM 에 먼저 붙고 CSS order/배치로 MY PICK 아래에 놓입니다.
+    ids0 = [i for i in cols[0]["ids"] if i != "igHomeCard"]
+    check("MY PICK 1열 맨 위", ids0[0] == "pickBanner", cols[0]["ids"])
     check("5인 보드 2열 맨 위", cols[1]["ids"][0] == "board", cols[1]["ids"])
     lane = {}
     for c in geo["cards"]:

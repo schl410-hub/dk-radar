@@ -205,14 +205,27 @@
     return added;
   }
 
-  /* 알림 설정: 선수별 솔랭 알림 + DK 공식 경기 알림 (각각 localStorage 저장) */
+  /* 알림 설정: 선수별 푸시 알림 + DK 공식 경기 알림 (각각 localStorage 저장)
+   * v3.20.0 부터 선수별로 두 가지를 따로 켜고 끕니다.
+   *   ① 🔔 푸시 알림  — 그 선수의 솔랭·인게임·방송·방송국 공지 (기본 전체 ON, 서버가 발송을 거릅니다)
+   *   ② 🃏 홈 카드 — 홈에 그 선수의 인게임 카드를 띄울지 (기본 전체 ON, 이 기기에서만)
+   * 예전 버전의 '선수별 솔랭 알림'(도란만 기본 ON)을 저장해 둔 기기는 그 값을 푸시 설정으로 이어받습니다. */
   var OFFICIAL_KEY = 'dk.signal.official';
-  var SOLO_KEY = 'dk.signal.solo.';
+  var SOLO_KEY = 'dk.signal.solo.';       /* 예전 버전 키 — 이어받기용으로만 읽습니다 */
+  var PUSH_KEY = 'dk.signal.push.';
+  var CARD_KEY = 'dk.signal.igCard.';
   function soloKey(k) { return SOLO_KEY + k; }
-  function isSoloOn(k) {
-    var def = k === 'doran' ? '1' : '0';
-    return store.get(soloKey(k), def) === '1';
+  function pushKey(k) { return PUSH_KEY + k; }
+  function cardKey(k) { return CARD_KEY + k; }
+  function isPushOn(k) {
+    var saved = store.get(pushKey(k), null);
+    if (saved === null) {
+      var legacy = store.get(soloKey(k), null);
+      return legacy === null ? true : legacy === '1';
+    }
+    return saved === '1';
   }
+  function isCardOn(k) { return store.get(cardKey(k), '1') === '1'; }
   var officialOn = store.get(OFFICIAL_KEY, '1') === '1';
   /* 라이브 방송 알림: 선수가 SOOP·CHZZK에서 방송을 켰을 때 (기본 켜짐) */
   var LIVE_KEY = 'dk.signal.live';
@@ -671,10 +684,10 @@
   }
 
   function bellBtn(key, extraClass) {
-    var on = isSoloOn(key);
+    var on = isPushOn(key);
     var p = player(key);
-    return '<button class="' + (extraClass || 'bell-mini') + (on ? '' : ' is-off') + '" type="button" data-solo-toggle="' + key + '"' +
-      ' role="switch" aria-checked="' + on + '" aria-label="' + T(on ? 'notify.toggleOn' : 'notify.toggleOff', { name: pName(p) }) + '">' +
+    return '<button class="' + (extraClass || 'bell-mini') + (on ? '' : ' is-off') + '" type="button" data-push-toggle="' + key + '"' +
+      ' role="switch" aria-checked="' + on + '" aria-label="' + T(on ? 'notify.pushToggleOn' : 'notify.pushToggleOff', { name: pName(p) }) + '">' +
       '<svg class="b-on" viewBox="0 0 20 20" width="13" height="13" fill="none" aria-hidden="true">' +
         '<path d="M4.7 13.2V9.4a5.3 5.3 0 0 1 10.6 0v3.8l1.2 1.5H3.5l1.2-1.5Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
         '<path d="M8.3 16.6a1.85 1.85 0 0 0 3.4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
@@ -1262,11 +1275,14 @@
     var pick = $('#pickBanner');
     var board = $('.hm-block-board');
     var install = $('#installCard');
-    [pick, install, board].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
+    var ig = $('#igHomeCard');
+    [pick, install, board, ig].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
     if (pick) cols[0].appendChild(pick);
+    /* 인게임 중일 때만: 1열 MY PICK 바로 아래 */
+    if (ig && !ig.hidden) cols[0].appendChild(ig);
     if (install) cols[0].appendChild(install);
     if (board) cols[1].appendChild(board);
-    var h = [360 + (install && !install.hidden ? 96 : 0), 430, 0];
+    var h = [360 + (install && !install.hidden ? 96 : 0) + (ig && !ig.hidden ? 620 : 0), 430, 0];
     list.forEach(function (el) {
       var id = el.getAttribute('data-card');
       var li = 0;
@@ -1306,12 +1322,13 @@
     });
 
     if (!isWideHome()) {
-      /* 모바일 1열: MY PICK → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
-      var pick = $('#pickBanner'), board = $('.hm-block-board'), install = $('#installCard');
+      /* 모바일 1열: MY PICK → (인게임 중이면 인게임 카드) → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
+      var pick = $('#pickBanner'), board = $('.hm-block-board'), install = $('#installCard'), igHome = $('#igHomeCard');
       if (pick) { pick.style.order = '1'; cols[0].appendChild(pick); }
-      if (board) { board.style.order = '2'; cols[1].appendChild(board); }
-      if (install) { install.style.order = '3'; cols[0].appendChild(install); }
-      list.forEach(function (el, i) { el.style.order = String(i + 4); cols[2].appendChild(el); });
+      if (igHome) { igHome.style.order = '2'; cols[0].appendChild(igHome); }
+      if (board) { board.style.order = '3'; cols[1].appendChild(board); }
+      if (install) { install.style.order = '4'; cols[0].appendChild(install); }
+      list.forEach(function (el, i) { el.style.order = String(i + 5); cols[2].appendChild(el); });
       return;
     }
     packHomeLanes(cols, list);
@@ -1833,6 +1850,7 @@
     renderHomeSoloMini();
     renderPick();
     renderBoard();
+    renderIgHome();
     if (isWideHome()) {
       var order = homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
         .map(function (id) { return homeNodes[id]; });
@@ -2860,7 +2878,9 @@
   function liveModeText(g) { return T('ingame.mode.' + liveModeKey(g)); }
   function champImg(name) {
     if (!name) return '';
-    return (typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/champion/' + encodeURIComponent(name) + '.png';
+    /* 한글·일본어·중국어 챔피언 이름이 들어와도 Data Dragon 파일 이름으로 바꿔 부릅니다.
+     * (스냅샷 fallback 처럼 이름이 번역어로 올 때 아이콘이 깨지지 않게 — v3.20.0) */
+    return (typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/champion/' + encodeURIComponent(champKey(name)) + '.png';
   }
   /* Data Dragon 파일 이름(= CHAMPIONS 키)을 이름표에서 찾습니다.
    * Leaguepedia 밴 데이터는 "Lee Sin" 처럼 표시 이름으로 오기 때문에 필요합니다. */
@@ -2870,14 +2890,24 @@
     if (!CHAMP_KEYS) {
       CHAMP_KEYS = {};
       Object.keys(CHAMPIONS || {}).forEach(function (k) {
-        CHAMP_KEYS[normChamp(k)] = k;
         var row = CHAMPIONS[k];
+        /* 키 이름 자체가 Data Dragon 파일 이름입니다. */
+        CHAMP_KEYS[k] = k;
         if (!row) return;
-        if (row[0]) CHAMP_KEYS[normChamp(row[0])] = k;
-        if (row[1]) CHAMP_KEYS[normChamp(row[1])] = k;
+        /* 번역 이름은 '자이라'처럼 한글이면 normChamp 가 전부 지워 ''가 되므로,
+         * 원문 그대로 먼저 넣고, 영문 이름만 normChamp 로 띄어쓰기·기호를 지운 열쇠를 더합니다.
+         * (예전엔 CHAMP_KEYS[''] 가 마지막 챔피언(Zyra)으로 덮여 모든 한글 챔피언이 자이라가 됐습니다.) */
+        row.forEach(function (label) {
+          if (!label) return;
+          CHAMP_KEYS[label] = k;
+          var norm = normChamp(label);
+          if (norm) CHAMP_KEYS[norm] = k;
+        });
       });
     }
-    return CHAMP_KEYS[normChamp(name)] || name;
+    if (CHAMP_KEYS[name]) return CHAMP_KEYS[name];
+    var norm = normChamp(name);
+    return (norm && CHAMP_KEYS[norm]) || name;
   }
   function spellImg(name) {
     if (!name) return '';
@@ -3010,6 +3040,251 @@
     host.hidden = true;
     lgOpenKey = null;
     document.body.classList.remove('is-sheet');
+  }
+
+  /* =========================================================================
+     🏠 홈 인게임 카드 (v3.20.0) — 스플래시 히어로 + 지금 판 10인
+     - 인게임 중인 선수가 있을 때만 MY PICK 바로 아래에 나타나고, 경기가 끝나면 사라집니다.
+     - 헤더를 누르면 접기/펼치기(localStorage 저장). 여러 명이 동시에 인게임이면 칩으로 전환.
+     - 액션은 '이미지 저장' + 'X에 바로 올리기' 두 개만 (OP.GG 는 뺐습니다).
+     ========================================================================= */
+  var IG_FOLD_KEY = 'dk.signal.igFold';
+  var IG_WHO_KEY = 'dk.signal.igWho';
+
+  function igFolded() { return store.get(IG_FOLD_KEY, '0') === '1'; }
+  function igSetFolded(on) { store.set(IG_FOLD_KEY, on ? '1' : '0'); renderIgHome(); }
+  function igGames() { return (LIVE.solo && LIVE.solo.liveGames) || []; }
+  function igByKey(key) {
+    for (var i = 0; i < PLAYERS.length; i++) if (PLAYERS[i].key === key) return PLAYERS[i];
+    return null;
+  }
+  /* 여러 명이 인게임이면 마지막으로 고른 선수를, 없으면 첫 번째를 보여 줍니다. */
+  function igSelected() {
+    var list = igGames().filter(function (g) { return isCardOn(g.playerKey); });
+    if (!list.length) return null;
+    var want = store.get(IG_WHO_KEY, '');
+    for (var i = 0; i < list.length; i++) if (list[i].playerKey === want) return list[i];
+    return list[0];
+  }
+
+  function igEnemyPlayers(g) {
+    var my = (g && g.me && g.me.teamId) || 100;
+    var out = [];
+    ((g && g.teams) || []).forEach(function (t) {
+      if (t.teamId === my) return;
+      (t.players || []).forEach(function (pl) { out.push(pl); });
+    });
+    return out;
+  }
+  /* 맞라인 상대·적군 5인 패널은 v3.20.0 개편에서 걷어냈습니다 — 카드는 스플래시 히어로 + 10인 아이콘으로만 구성합니다. */
+
+  function igDkCount(g) {
+    return 1 + (((g.dk && g.dk.allies) || []).length) + (((g.dk && g.dk.enemies) || []).length);
+  }
+  function igProCount(g) { return ((g && g.pros) || []).length; }
+  /* 챔피언 스플래시(16:9) — Data Dragon 은 스플래시만 버전 없는 경로에 있습니다.
+   * (버전이 붙은 /cdn/16.23.1/img/champion/splash/... 는 403) CORS 도 열려 있어 카드 PNG 로 그릴 수 있습니다. */
+  function igChampSplash(name) {
+    if (!name) return '';
+    var base = (typeof DD_CDN !== 'undefined' ? DD_CDN : '').replace(/\/cdn\/[0-9.]+$/, '/cdn');
+    return base + '/img/champion/splash/' + encodeURIComponent(champKey(name)) + '_0.jpg';
+  }
+  /* LIVE 경과 시간 mm:ss (14:22) */
+  function igClock(g) {
+    if (!g || !g.gameStartTime) return '00:00';
+    var s = Math.max(0, Math.floor((Date.now() - Number(g.gameStartTime)) / 1000));
+    return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+  }
+  function igStartClock(g) {
+    if (!g || !g.gameStartTime) return '';
+    return clockOf(new Date(Number(g.gameStartTime)));
+  }
+  /* 카드의 '갱신' 시각 — /api/solo 응답이 언제 것인지. 20분 넘게 낡았으면 지금 시각으로 표시합니다
+   * (스냅샷 fallback 처럼 오래된 값이 '17:07 갱신'으로 남아 헷갈리지 않게). */
+  function igUpdatedClock() {
+    var at = LIVE.solo && LIVE.solo.fetchedAt ? Date.parse(LIVE.solo.fetchedAt) : 0;
+    if (!at || !isFinite(at) || (Date.now() - at) > 20 * 60 * 1000) return clockOf(new Date());
+    return clockOf(new Date(at));
+  }
+  function igSpellIcon(name) {
+    if (!name) return '';
+    var file = (typeof SPELL_IMG !== 'undefined' && SPELL_IMG[name]) ? SPELL_IMG[name] : name;
+    return '<img class="vb-ico" src="' + esc((typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/spell/' + encodeURIComponent(file) + '.png') + '" alt="" loading="lazy">';
+  }
+  function igRuneIcon(path) {
+    if (!path) return '';
+    var base = (typeof DD_CDN !== 'undefined' ? DD_CDN : '').replace(/\/cdn\/[0-9.]+$/, '/cdn');
+    return '<img class="vb-ico vb-rune" src="' + esc(base + '/img/' + path) + '" alt="" loading="lazy">';
+  }
+  function igRunesHTML(perks) {
+    if (!perks) return '';
+    if (SI_RUNE_MAP === null || SI_STYLE_MAP === null) siLoadRunes();
+    var a = (SI_RUNE_MAP && perks.keystone) ? SI_RUNE_MAP[perks.keystone] : '';
+    var b = (SI_STYLE_MAP && perks.subStyle) ? SI_STYLE_MAP[perks.subStyle] : '';
+    if (!a && !b) return '';
+    return igRuneIcon(a) + igRuneIcon(b);
+  }
+
+  /* 포지션 아이콘 — 외부 이미지 없이 그리는 SVG (탑·정글·미드·원딜·서폿) */
+  var IG_POS_SVG = {
+    TOP: '<path d="M12 3.2 14.3 8v9.1H9.7V8z"/><path d="M7.7 11.7h8.6"/><path d="M12 17.1v3.7"/>',
+    JGL: '<path d="M20.1 4.2C11.4 4.8 5.4 9.6 5.4 15.3c0 1.7.5 3 1.2 3.9 1.3-6.4 5.7-10.6 11.3-12.1"/><path d="M4.9 20.1 12.6 12"/>',
+    JUNGLE: '<path d="M20.1 4.2C11.4 4.8 5.4 9.6 5.4 15.3c0 1.7.5 3 1.2 3.9 1.3-6.4 5.7-10.6 11.3-12.1"/><path d="M4.9 20.1 12.6 12"/>',
+    MID: '<path d="M12 3.1 13.9 9.5 20.4 12l-6.5 2.5L12 20.9 10.1 14.5 3.6 12l6.5-2.5z"/>',
+    BOT: '<circle cx="12" cy="12" r="6.1"/><path d="M12 2.7v3.3M12 18v3.3M2.7 12H6M18 12h3.3"/>',
+    SUP: '<path d="M12 3.3 18.9 6v5.5c0 4.2-2.8 7.6-6.9 9.2-4.1-1.6-6.9-5-6.9-9.2V6z"/><path d="M12 9v5.4M9.3 11.7h5.4"/>'
+  };
+  function igPosIcon(pos) {
+    var key = String(pos || 'TOP').toUpperCase();
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      (IG_POS_SVG[key] || IG_POS_SVG.TOP) + '</svg>';
+  }
+
+  /* 티어 엠블럼 — 색만 티어별로 바꾼 작은 보석 SVG */
+  var IG_TIER_COLOR = {
+    IRON: '#8A8F98', BRONZE: '#B87B4C', SILVER: '#C6D0DA', GOLD: '#E3B24A', PLATINUM: '#58C7B6',
+    EMERALD: '#3FC98A', DIAMOND: '#7EA6FF', MASTER: '#B36BE0', GRANDMASTER: '#E0485E',
+    CHALLENGER: '#7CE0F0', UNRANKED: '#94A3B8'
+  };
+  function igTierEmblem(p) {
+    var key = String((p && (p.tierKey || p.tier)) || '').toUpperCase();
+    var color = IG_TIER_COLOR[key] || IG_TIER_COLOR.UNRANKED;
+    return '<svg class="vb-emb" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 1.9 20.4 8.6 12 22.1 3.6 8.6z" fill="' + color + '"/>' +
+      '<path d="M12 1.9 20.4 8.6H3.6z" fill="#FFFFFF" opacity=".30"/>' +
+      '<path d="M12 1.9v20.2l8.4-13.5z" fill="#000000" opacity=".20"/>' +
+    '</svg>';
+  }
+
+  /* 히어로 부제 — 실제로 가진 판 기록만 씁니다(없는 숫자는 만들지 않음).
+   *  ① 인게임 챔피언이 최근 판에 2판 이상 있으면 그 챔피언 성적
+   *  ② 없으면 최근 솔랭 전체 집계  ③ 그것도 없으면 null */
+  function igRecentLine(p, champ) {
+    var ms = (p && Array.isArray(p.matches)) ? p.matches : [];
+    if (!ms.length) return null;
+    var key = champ ? champKey(champ) : '';
+    var n = 0, w = 0;
+    ms.forEach(function (m) {
+      if (m && m.champ && key && champKey(m.champ) === key) { n++; if (m.win) w++; }
+    });
+    if (n >= 2) return T('ig.champRecent', { n: n, w: w, r: Math.round((w / n) * 100) });
+    var all = ms.filter(function (m) { return m && m.champ; });
+    if (!all.length) return null;
+    var w2 = all.filter(function (m) { return !!m.win; }).length;
+    return T('ig.soloRecent', { n: all.length, w: w2, r: Math.round((w2 / all.length) * 100) });
+  }
+
+  /* 티어 · LP · 승률 · 전적 한 줄 */
+  function igTierLine(p) {
+    var parts = [esc(tierText(p)), esc(lpText(p))];
+    var rec = '';
+    if (p.wins != null && p.losses != null) {
+      var total = p.wins + p.losses;
+      parts.push(esc(T('winrate', { r: total ? Math.round((p.wins / total) * 100) : 0 })));
+      rec = '(' + esc(wl(p.wins, p.losses)) + ')';
+    } else if (p.record) {
+      return esc(String(p.record).split('·')[0].trim());
+    }
+    return parts.join(' · ') + (rec ? ' ' + rec : '');
+  }
+
+  var IG_INFO_IC = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.9"/><path d="M12 8.2v4.6M12 15.6v.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  var IG_TEN_IC = '<svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8.4" r="3.1" stroke="currentColor" stroke-width="1.9"/><path d="M3.4 19.2c0-3 2.5-5.1 5.6-5.1s5.6 2.1 5.6 5.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M16.2 6.1a3 3 0 0 1 0 5.6M17.4 14.6c1.9.5 3.2 2.2 3.2 4.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+
+  function igCardHTML(g) {
+    var p = igByKey(g.playerKey) || current();
+    var me = g.me || {};
+    var champ = me.champion || '';
+    var champName = champText(champ);
+    var fold = igFolded();
+    var list = igGames().filter(function (row) { return isCardOn(row.playerKey); });
+    var foes = igEnemyPlayers(g);
+    var pos = pPos(p);
+    var sub = [liveModeText(g), pos, champName].filter(Boolean).join(' · ');
+
+    var html = '<button class="ig-head" type="button" data-ig-fold aria-expanded="' + (!fold) + '"' +
+      ' aria-label="' + esc(T(fold ? 'ig.unfoldAria' : 'ig.foldAria')) + '">' +
+      '<span class="ig-hl">' +
+        '<b class="hc-title"><i class="hc-em is-ig" aria-hidden="true"><i class="ig-em-dot"></i></i>' + esc(T('ig.title', { name: pName(p) })) + '</b>' +
+        '<span class="hs-sub">' + esc(sub) + '</span>' +
+      '</span>' +
+      '<span class="ig-fold">' + esc(T(fold ? 'ig.unfold' : 'ig.fold')) + '<i aria-hidden="true">' + (fold ? '▾' : '▴') + '</i></span>' +
+    '</button>';
+
+    /* 여러 명이 동시에 인게임이면 선수 전환 칩 */
+    if (list.length > 1) {
+      html += '<div class="ig-switch" role="tablist" aria-label="' + esc(T('ig.switchAria')) + '">' +
+        list.map(function (row) {
+          var rp = igByKey(row.playerKey);
+          var on = row.playerKey === g.playerKey;
+          return '<button class="ig-chip' + (on ? ' is-on' : '') + '" type="button" role="tab" aria-selected="' + on + '"' +
+            ' data-ig-who="' + esc(row.playerKey) + '">' + esc(rp ? pName(rp) : row.playerKey) + '</button>';
+        }).join('') +
+      '</div>';
+    }
+
+    var recent = igRecentLine(p, champ);
+    var hero = '<div class="vb-hero">' +
+      '<img class="vb-art" src="' + esc(igChampSplash(champ)) + '" alt="" aria-hidden="true">' +
+      '<span class="vb-veil" aria-hidden="true"></span>' +
+      '<div class="vb-top">' +
+        '<span class="vb-live"><i class="live-dot" aria-hidden="true"></i>LIVE <b>' + esc(igClock(g)) + '</b></span>' +
+        (igStartClock(g) ? '<span class="vb-start">' + esc(T('ig.start', { time: igStartClock(g) })) + '</span>' : '') +
+      '</div>' +
+      '<div class="vb-head">' +
+        (champName ? '<b class="vb-champ">' + esc(champName) + '</b>' : '') +
+        (recent ? '<span class="vb-recent">' + esc(recent) + '</span>' : '') +
+        '<span class="vb-tags"><i>' + esc(pos) + '</i><i>' + esc(liveModeText(g)) + '</i></span>' +
+      '</div>' +
+      '<div class="vb-bot">' +
+        '<span class="vb-cl">' + igSpellIcon(me.spell1) + igSpellIcon(me.spell2) + '</span>' +
+        '<span class="vb-cl">' + igRunesHTML(me.perks) + '</span>' +
+      '</div>' +
+      '<div class="vb-center">' +
+        '<span class="vb-pos" title="' + esc(pos) + '" aria-label="' + esc(pos) + '">' + igPosIcon(p.pos) + '</span>' +
+        '<div class="vb-id"><b class="vb-tm">DK</b>' + esc(pName(p)) + '<img class="vb-dk" src="./logo/dpluskia.svg" alt="" aria-hidden="true">' + '</div>' +
+        '<span class="vb-tier">' + igTierEmblem(p) + '<span>' + igTierLine(p) + '</span></span>' +
+      '</div>' +
+    '</div>';
+
+    var meta = '<div class="vb-meta">' +
+      '<i class="dotp" aria-hidden="true"></i>' + esc(T('ig.metaDk', { n: igDkCount(g) })) +
+      '<i class="dotp pro" aria-hidden="true"></i>' + esc(T('ig.metaPro', { n: igProCount(g) })) +
+      '<span class="vb-upd">' + esc(T('ig.updated', { time: igUpdatedClock() })) + '</span>' +
+    '</div>';
+
+    var ten = '<button class="vb-ten" type="button" data-live="' + esc(g.playerKey) + '" aria-expanded="false">' +
+      IG_TEN_IC + '<b>' + esc(T('ig.ten')) + '</b>' +
+      '<span class="n">' + esc(T('ig.tenSub', { a: 5, b: foes.length })) + '</span>' +
+      '<svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    '</button>';
+
+    html += '<div class="ig-body"' + (fold ? ' hidden' : '') + '>' + hero + meta + ten +
+      '<p class="ig-auto">' + IG_INFO_IC + '<span>' + esc(T('ig.auto')) + '</span></p>' +
+    '</div>';
+    return html;
+  }
+
+  var igLastHTML = '';
+  function renderIgHome() {
+    var host = $('#igHomeCard');
+    if (!host) return;
+    var g = igSelected();
+    if (!g) {
+      if (!host.hidden) { host.hidden = true; host.innerHTML = ''; }
+      igLastHTML = '';
+      return;
+    }
+    var html = igCardHTML(g);
+    if (html !== igLastHTML) { host.innerHTML = html; igLastHTML = html; }
+    host.hidden = false;
+    host.classList.add('has-live');
+    /* 다른 카드가 자리를 잡은 뒤 높이가 바뀌었을 수 있어 PC 3열 배치를 한 번 다시 맞춥니다. */
+    if (isWideHome()) {
+      var list = homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
+        .map(function (id) { return homeNodes[id]; });
+      requestAnimationFrame(function () { measureHomeLanes(list); });
+    }
   }
 
   /* ---------- 영상 탭 (생중계 · 방송국 · 하이라이트 · 다시보기) ---------- */
@@ -5631,12 +5906,21 @@
     if (host) {
       host.innerHTML = PLAYERS.map(function (p) {
         var t = tally(recent(p, 5));
-        var on = isSoloOn(p.key);
-        return '<li class="nr">' +
+        var push = isPushOn(p.key);
+        var card = isCardOn(p.key);
+        return '<li class="nr" data-nr="' + p.key + '">' +
           '<span class="nr-av">' + pAvatar(p) + '</span>' +
           '<span class="nr-text"><b>' + pName(p) + '<em>' + p.pos + '</em></b><span>' + T('notify.soloRow', { w: t.w, l: t.l }) + '</span></span>' +
-          '<button class="toggle sm" type="button" data-solo-toggle="' + p.key + '" role="switch" aria-checked="' + on + '"' +
-            ' aria-label="' + T(on ? 'notify.toggleOn' : 'notify.toggleOff', { name: pName(p) }) + '"><span></span></button>' +
+          '<span class="nr-sw">' +
+            '<button class="toggle sm" type="button" data-push-toggle="' + p.key + '" role="switch" aria-checked="' + push + '"' +
+              ' aria-label="' + T(push ? 'notify.pushToggleOn' : 'notify.pushToggleOff', { name: pName(p) }) + '"><span></span></button>' +
+            '<i>🔔 ' + esc(T('notify.pushChip')) + '</i>' +
+          '</span>' +
+          '<span class="nr-sw">' +
+            '<button class="toggle sm" type="button" data-card-toggle="' + p.key + '" role="switch" aria-checked="' + card + '"' +
+              ' aria-label="' + T(card ? 'notify.cardToggleOn' : 'notify.cardToggleOff', { name: pName(p) }) + '"><span></span></button>' +
+            '<i>🃏 ' + esc(T('notify.cardChip')) + '</i>' +
+          '</span>' +
         '</li>';
       }).join('');
     }
@@ -5654,7 +5938,7 @@
     });
     var sum = $('#notifySummary');
     if (sum) {
-      var n = PLAYERS.filter(function (p) { return isSoloOn(p.key); }).length + (officialOn ? 1 : 0) + (liveAlerts ? 1 : 0) + (noticeAlerts ? 1 : 0);
+      var n = PLAYERS.filter(function (p) { return isPushOn(p.key); }).length + (officialOn ? 1 : 0) + (liveAlerts ? 1 : 0) + (noticeAlerts ? 1 : 0);
       sum.textContent = n ? T('notify.summaryOn', { n: n }) : T('notify.summaryOff');
     }
     setNote('');
@@ -5662,9 +5946,9 @@
 
   function notifyStatusText() {
     var p = current();
-    if (isSoloOn(p.key) && officialOn && liveAlerts) return T('notify.statusBoth', { name: pName(p) }) + ' · ' + T('notify.statusLive');
-    if (isSoloOn(p.key) && (officialOn || liveAlerts)) return T('notify.statusBoth', { name: pName(p) });
-    if (isSoloOn(p.key)) return T('notify.statusSolo', { name: pName(p) });
+    if (isPushOn(p.key) && officialOn && liveAlerts) return T('notify.statusBoth', { name: pName(p) }) + ' · ' + T('notify.statusLive');
+    if (isPushOn(p.key) && (officialOn || liveAlerts)) return T('notify.statusBoth', { name: pName(p) });
+    if (isPushOn(p.key)) return T('notify.statusSolo', { name: pName(p) });
     if (officialOn) return T('notify.statusOfficial');
     if (liveAlerts) return T('notify.statusLive');
     return T('notify.statusNone');
@@ -5753,6 +6037,7 @@
     moreErr: ''
   };
   var SI_RUNE_MAP = null, SI_RUNE_ASKED = false;
+  var SI_STYLE_MAP = null;   /* 룬 계열(정복자·결의 등) 아이콘 — 홈 인게임 카드 히어로에 씁니다 */
 
   function siRows() {
     var p = current();
@@ -5820,15 +6105,19 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (list) {
         var map = {};
+        var styles = {};
         (list || []).forEach(function (tree) {
+          if (tree && tree.id) styles[tree.id] = tree.icon;
           (tree.slots || []).forEach(function (slot) {
             (slot.runes || []).forEach(function (r) { if (r && r.id) map[r.id] = r.icon; });
           });
         });
         SI_RUNE_MAP = map;
+        SI_STYLE_MAP = styles;
         if ($('#soloInline')) renderSoloInline();
+        renderIgHome();
       })
-      .catch(function () { SI_RUNE_MAP = {}; });
+      .catch(function () { SI_RUNE_MAP = {}; SI_STYLE_MAP = {}; });
   }
 
   function siRuneHTML(id) {
@@ -6944,7 +7233,8 @@
 
   function prefsPayload() {
     return {
-      solo: PLAYERS.filter(function (p) { return isSoloOn(p.key); }).map(function (p) { return p.key; }),
+      solo: PLAYERS.filter(function (p) { return isPushOn(p.key); }).map(function (p) { return p.key; }),
+      show: PLAYERS.filter(function (p) { return isPushOn(p.key); }).map(function (p) { return p.key; }),
       official: officialOn,
       live: liveAlerts,
       notice: noticeAlerts
@@ -6972,7 +7262,7 @@
   function syncPush(interactive) {
     var cfg = LIVE.config;
     if (!LIVE.push.supported || !cfg || !cfg.push || !cfg.push.ready || !cfg.store || !cfg.store.durable) return Promise.resolve(false);
-    var any = prefsPayload().solo.length > 0 || officialOn || liveAlerts || noticeAlerts;
+    var any = prefsPayload().solo.length > 0 || prefsPayload().show.length > 0 || officialOn || liveAlerts || noticeAlerts;
     var perm = ('Notification' in window) ? Notification.permission : 'denied';
 
     return navigator.serviceWorker.ready.then(function (reg) {
@@ -7232,16 +7522,32 @@
     }
     var pin = e.target.closest('[data-pin]');
     if (pin) { pinPlayer(state.player); return; }
-    var soloT = e.target.closest('[data-solo-toggle]');
-    if (soloT) {
-      var key = soloT.getAttribute('data-solo-toggle');
-      store.set(soloKey(key), isSoloOn(key) ? '0' : '1');
+    /* 선수별 푸시 알림 (v3.20.0) — 🔔 보드·MY PICK 의 종 버튼과 알림 시트의 🔔 스위치가 같은 값입니다. */
+    var pushT = e.target.closest('[data-push-toggle]');
+    if (pushT) {
+      var key = pushT.getAttribute('data-push-toggle');
+      store.set(pushKey(key), isPushOn(key) ? '0' : '1');
+      store.set(soloKey(key), isPushOn(key) ? '1' : '0');   /* 예전 키도 같이 맞춰 둡니다 */
       renderNotify();
       renderPick();
-      renderBoard();   /* 5인 라이브 & 공지 보드의 🔔 아이콘도 즉시 ON/OFF */
+      renderBoard();
       syncPush(true);
       return;
     }
+    /* 선수별 홈 카드 표시 (이 기기에서만 · 푸시 설정과 별개) */
+    var cardT = e.target.closest('[data-card-toggle]');
+    if (cardT) {
+      var cardWho = cardT.getAttribute('data-card-toggle');
+      store.set(cardKey(cardWho), isCardOn(cardWho) ? '0' : '1');
+      renderNotify();
+      renderIgHome();
+      return;
+    }
+    /* 홈 인게임 카드: 접기/펼치기 · 선수 전환 · 이미지 저장 · X 공유 */
+    var igFoldBtn = e.target.closest('[data-ig-fold]');
+    if (igFoldBtn) { igSetFolded(!igFolded()); return; }
+    var igWho = e.target.closest('[data-ig-who]');
+    if (igWho) { store.set(IG_WHO_KEY, igWho.getAttribute('data-ig-who')); renderIgHome(); return; }
     var offT = e.target.closest('[data-official-toggle]');
     if (offT) {
       officialOn = !officialOn;
@@ -7521,7 +7827,7 @@
 
   function alertTarget() {
     var p = current();
-    if (isSoloOn(p.key)) {
+    if (isPushOn(p.key)) {
       return {
         kind: 'solo',
         title: T('banner.testTitle', { name: pName(p) }),
@@ -7918,7 +8224,10 @@
     if (LIVE.solo && LIVE.solo.liveGames && LIVE.solo.liveGames.length) {
       renderPick();
       renderBoard();
+      renderIgHome();
       if (lgOpenKey) openLive(lgOpenKey);
+    } else {
+      renderIgHome();
     }
   }, 30000);
   document.addEventListener('visibilitychange', function () {

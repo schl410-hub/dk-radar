@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v29';
+const CACHE = 'dk-signal-v30';
 const ASSETS = [
   './',
   './index.html',
@@ -111,7 +111,9 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: body,
-    icon: './icons/icon-192.png',
+    /* v3.20.0: 서버가 챔피언 썸네일(icon)과 16:9 스플래시(image)를 같이 보내면 그 이미지를 씁니다.
+     * (없는 알림은 지금까지처럼 앱 아이콘) */
+    icon: payload.icon || './icons/icon-192.png',
     badge: './icons/badge-96.png',
     tag: payload.tag || 'dk-signal',
     renotify: true,
@@ -122,6 +124,7 @@ self.addEventListener('push', (event) => {
     vibrate: [200, 100, 200],
     data: { url: payload.url || './', kind: payload.kind || '' }
   };
+  if (payload.image) options.image = payload.image;
   if (payload.kind === 'official') {
     options.actions = [{ action: 'open', title: '일정 보기' }];
   }

@@ -182,7 +182,7 @@ function enrich(players, collected, proIndex) {
           gameId: game.gameId, gameStartTime: game.gameStartTime, gameLength: game.gameLength,
           queueKey: game.queueKey, queueId: game.queueId,
           champion: mine.champion || '', championId: mine.championId || 0,
-          spell1: mine.spell1 || '', spell2: mine.spell2 || '',
+          spell1: mine.spell1 || '', spell2: mine.spell2 || '', perks: mine.perks || null,
           tags: game.tags
         };
         liveGames.push(Object.assign({ playerKey: p.key }, game));

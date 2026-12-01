@@ -149,10 +149,15 @@ function fakeIngame(data) {
   };
   const alleyA = p(157, 'Yasuo', 'Flash', 'Teleport', 100,
     { kind: 'dk', key: 'doran', nameKo: '도란', mine: true }, true);
+  /* 핵심 룬·보조 룬 계열 (홈 카드 히어로의 '룬 2') — 실제 Spectator-V5 perks 모양 */
+  alleyA.perks = { style: 8000, subStyle: 8400, keystone: 8010, sub: 8446 };
   const alleyB = p(64, 'LeeSin', 'Flash', 'Smite', 100, { kind: 'dk', key: 'kanavi', nameKo: '카나비' });
   const proAlly = p(268, 'Azir', 'Flash', 'Ignite', 100, { kind: 'pro', slug: 'faker', name: 'Faker', nameKo: '페이커', team: 'T1', role: 'MIDDLE' });
   const proEnemy = p(103, 'Ahri', 'Flash', 'Ignite', 200, { kind: 'pro', slug: 'chovy', name: 'Chovy', nameKo: '쵸비', team: 'GEN', role: 'MIDDLE' });
   const rival = p(55, 'Katarina', 'Flash', 'Ignite', 200, { kind: 'dk', key: 'showmaker', nameKo: '쇼메이커' });
+  /* 적군 정글 프로 — 홈 인게임 카드의 '맞라인 상대'를 알아볼 수 있는 경우를 검증하려고 넣었습니다.
+   * (도란=탑은 적군에 탑 프로가 없어 '적군 5인', 카나비=정글이 같은 포지션 프로를 만나 'vs 니달리') */
+  const proEnemyJg = p(60, 'Nidalee', 'Flash', 'Smite', 200, { kind: 'pro', slug: 'peanut', name: 'Peanut', nameKo: '피넛', team: 'HLE', role: 'JUNGLE' });
   const anon = function (id, champ, team) { return p(id, champ, 'Flash', 'Heal', team, null); };
 
   const game = {
@@ -163,10 +168,10 @@ function fakeIngame(data) {
     queueId: 420,
     queueKey: 'solo',
     mode: 'CLASSIC',
-    me: { key: 'doran', teamId: 100, championId: 157, champion: 'Yasuo', spell1: 'Flash', spell2: 'Teleport' },
+    me: { key: 'doran', teamId: 100, championId: 157, champion: 'Yasuo', spell1: 'Flash', spell2: 'Teleport', perks: { style: 8000, subStyle: 8400, keystone: 8010, sub: 8446 } },
     teams: [
       { teamId: 100, side: 'blue', players: [alleyA, alleyB, proAlly, anon(17, 'Teemo', 100), anon(99, 'Lux', 100)] },
-      { teamId: 200, side: 'red', players: [rival, proEnemy, anon(22, 'Ashe', 200), anon(89, 'Leona', 200), anon(40, 'Janna', 200)] }
+      { teamId: 200, side: 'red', players: [rival, proEnemy, anon(22, 'Ashe', 200), anon(89, 'Leona', 200), proEnemyJg] }
     ],
     dk: {
       allies: [{ key: 'kanavi', nameKo: '카나비', champion: 'LeeSin' }],
@@ -174,7 +179,8 @@ function fakeIngame(data) {
     },
     pros: [
       { slug: 'faker', name: 'Faker', nameKo: '페이커', team: 'T1', role: 'MIDDLE', ally: true, champion: 'Azir' },
-      { slug: 'chovy', name: 'Chovy', nameKo: '쵸비', team: 'GEN', role: 'MIDDLE', ally: false, champion: 'Ahri' }
+      { slug: 'chovy', name: 'Chovy', nameKo: '쵸비', team: 'GEN', role: 'MIDDLE', ally: false, champion: 'Ahri' },
+      { slug: 'peanut', name: 'Peanut', nameKo: '피넛', team: 'HLE', role: 'JUNGLE', ally: false, champion: 'Nidalee' }
     ],
     tags: [
       { type: 'duo', keys: ['doran', 'kanavi'], names: ['도란', '카나비'], ally: true, champion: 'LeeSin' },
@@ -185,7 +191,7 @@ function fakeIngame(data) {
   };
   const kanaviGame = Object.assign({}, game, {
     playerKey: 'kanavi',
-    me: { key: 'kanavi', teamId: 100, championId: 64, champion: 'LeeSin', spell1: 'Flash', spell2: 'Smite' }
+    me: { key: 'kanavi', teamId: 100, championId: 64, champion: 'LeeSin', spell1: 'Flash', spell2: 'Smite', perks: { style: 8000, subStyle: 8300, keystone: 8010, sub: 8347 } }
   });
   data.liveGames = [game, kanaviGame];
 

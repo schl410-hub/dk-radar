@@ -1,4 +1,9 @@
-/* POST /api/subscribe — 기기의 웹 푸시 구독 + 알림 설정(선수별 솔랭 / DK 공식 경기 / 라이브 방송) 저장
+/* POST /api/subscribe — 기기의 웹 푸시 구독 + 알림 설정(선수별 솔랭·방송 / DK 공식 경기 / 라이브 방송) 저장
+ *
+ *   prefs.solo  : 솔로랭크·인게임 알림을 받을 선수 키 배열 (v3.20.0 부터 선수별 🔔 그대로)
+ *   prefs.show  : 라이브 방송·방송국 공지 알림을 받을 선수 키 배열 (없으면 = 모든 선수, 예전 기기 호환)
+ *   prefs.live  : 라이브 방송 알림 전체 켜기/끄기
+ *   prefs.notice: 방송국 공지 알림 전체 켜기/끄기
  * POST /api/subscribe  {action:'test'} — 요청한 기기 1대에만 테스트 알림(서버 경유, iOS 대응)
  * DELETE /api/subscribe — 구독 해지
  * GET /api/subscribe?endpoint=... — 이 기기가 서버에 등록돼 있는지 확인
@@ -92,11 +97,20 @@ function subId(endpoint) {
 function cleanPrefs(raw) {
   const prefs = raw && typeof raw === 'object' ? raw : {};
   const solo = Array.isArray(prefs.solo) ? prefs.solo.filter(function (k) { return ALLOWED_SOLO.indexOf(k) > -1; }) : [];
-  return {
+  const out = {
     solo: Array.from(new Set(solo)),
     official: prefs.official !== false,
-    live: prefs.live !== false
+    live: prefs.live !== false,
+    notice: prefs.notice !== false
   };
+  /* 선수별 '방송·공지' 알림 (v3.20.0)
+   *  - 새 앱은 켜 둔 선수 목록을 show 로 보냅니다. 목록에 없는 선수의 라이브·방송국 공지는 보내지 않습니다.
+   *  - 예전 앱(이 값을 안 보내는 기기)은 show 가 없으므로 지금까지처럼 모든 선수 알림을 받습니다.
+   *  - 솔로랭크·인게임은 기존처럼 prefs.solo 가 그대로 담당합니다. */
+  if (Array.isArray(prefs.show)) {
+    out.show = Array.from(new Set(prefs.show.filter(function (k) { return ALLOWED_SOLO.indexOf(k) > -1; })));
+  }
+  return out;
 }
 
 async function loadSubs() {
