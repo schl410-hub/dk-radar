@@ -91,6 +91,7 @@ async def main():
         check("NEW 배지 + 순위 바", "NEW" in (first["rank"] or "") or True)
         check("순위/득표/집계 표기", ("위" in (first["rank"] or "")) and ("%" in (first["rank"] or ""))
               and ("표" in (first["rank"] or "")) and ("집계" in (first["when"] or "")), first["when"])
+        check("집계 옆 10분 자동 갱신 안내", "10분마다 자동 갱신" in (first["when"] or ""), first["when"])
         check("광고 보고 투표권 받기 + 로그인 필요",
               "광고 보고 투표권 받기" in (first["method"] or "") and "b.stage+ 로그인 필요" in (first["method"] or ""))
         check("CTA 새 창 + 공식 주소", first["href"] == "https://bstageplus.com/ranking/6b0d447514c83cebc6123169")
@@ -127,17 +128,20 @@ async def main():
             title: (el.querySelector('.hm-ev-t')||{}).textContent,
             rank: el.querySelector('.vrank') ? el.querySelector('.vrank').innerText : '',
             method: el.querySelector('.vmethod') ? el.querySelector('.vmethod').innerText : '',
+            upd: el.querySelector('.vcard-meta.is-upd') ? el.querySelector('.vcard-meta.is-upd').innerText : '',
             cta: el.querySelector('.vgo') ? el.querySelector('.vgo').textContent : '',
             href: el.querySelector('.vgo') ? el.querySelector('.vgo').getAttribute('href') : '',
             overflowW: el.scrollWidth - el.clientWidth,
           }));
-          return { cards, hostH: host.getBoundingClientRect().height };
+          return { cards, hostH: host.getBoundingClientRect().height, sub: (document.querySelector('[data-card="sched"] .hs-sub')||{}).textContent || '' };
         }""")
         for c in home["cards"]:
             print(" ", c["cls"], "|", c["kicker"], "|", c["dday"], "|", c["title"], "|", c["rank"].replace("\n", " "))
         check("홈에 b.stage 카드", any("is-bstage" in c["cls"] for c in home["cards"]))
         bscard = next((c for c in home["cards"] if "is-bstage" in c["cls"]), None)
         check("홈 b.stage 순위 바", bscard and "%" in (bscard["rank"] or "") and "위" in (bscard["rank"] or ""))
+        check("홈 b.stage 집계·자동 갱신", bscard and "10분마다 자동 갱신" in (bscard.get("upd") or ""), (bscard or {}).get("upd"))
+        check("홈 머리글에 어떤 투표 마감인지", "가장 급한 마감" in (home.get("sub") or "") and "12.04" in (home.get("sub") or ""), home.get("sub"))
         check("홈 b.stage CTA 새 창", bscard and bscard["href"].startswith("https://bstageplus.com/ranking/"))
         check("홈 카드 가로 넘침 없음", all(c["overflowW"] <= 1 for c in home["cards"]),
               [(c["title"], c["overflowW"]) for c in home["cards"] if c["overflowW"] > 1])
@@ -187,6 +191,11 @@ async def main():
         }""")
         print(" calendar:", cal)
         check("캘린더에 b.stage 마감 표기", cal["hasTitle"] or cal["hasSub"], cal)
+        bars = await page.evaluate("""() => [...document.querySelectorAll('.cal-bar.cat-vote')].map(b => b.textContent)""")
+        print(" vote bars:", bars)
+        check("캘린더 막대에 어떤 투표 마감인지",
+              any('b.stage' in b for b in bars) and any('하이원' in b for b in bars)
+              and not any(b.strip() in ('투표 마감', '‹ 투표 마감', '투표 마감 ~') for b in bars), bars)
         await page.screenshot(path=str(OUT / "v3180-calendar-mobile.png"))
 
         # 콘솔 오류

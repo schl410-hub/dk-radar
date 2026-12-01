@@ -1082,6 +1082,7 @@
       voteRankHTML() +
       '<span class="vcard-meta">' + esc(votePeriodText(v)) +
         (L(v.phase) ? ' <i>· ' + esc(L(v.phase)) + '</i>' : '') + '</span>' +
+      '<span class="vcard-meta is-upd">' + esc(voteUpdatedText()) + '</span>' +
       voteMethodHTML(v) +
       '<a class="vgo" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
     '</article>';
@@ -1101,7 +1102,7 @@
       '<b class="hm-ev-t">' + esc(titles) + '</b>' +
       '<span class="vcard-cand"><em class="vote-dk">DK</em><b>' + esc(names) + '</b>' +
         (rule ? '<span>' + esc(rule) + '</span>' : '') + '</span>' +
-      '<span class="vcard-meta">' + esc(votePeriodFullText(first)) + '</span>' +
+      '<span class="vcard-meta">' + esc(votePeriodFullText(first)) + ' <i>· ' + esc(T('vote.ends')) + '</i></span>' +
       '<a class="vgo is-sub" href="' + esc(first.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
     '</article>';
   }
@@ -1625,10 +1626,25 @@
   }
 
   /* ---------- ⑤ 다가오는 일정 & 투표 (기존 홈 카드 내용) ---------- */
+  /* 마감이 가장 급한 투표 — 카드 머리글에 '어떤 투표 마감인지'를 같이 적습니다. */
+  function nearestOpenVote() {
+    var best = null;
+    openVotes().forEach(function (v) {
+      var t = Date.parse(v.deadline);
+      if (isNaN(t)) return;
+      if (!best || t < best.t) best = { v: v, t: t };
+    });
+    return best ? best.v : null;
+  }
+  function homeSchedSub() {
+    var v = nearestOpenVote();
+    if (!v) return T('home.schedSub');
+    return T('home.schedSubVote', { name: L(v.short) || L(v.event), md: voteMd(v) });
+  }
   function renderHomeSchedCard() {
     var card = homeNodes.sched;
     if (!card) return;
-    card.innerHTML = hcHead('sched', T('home.schedSub')) +
+    card.innerHTML = hcHead('sched', homeSchedSub()) +
       '<div class="hm-sched" id="homeSched"></div>' +
       '<button class="hc-more" type="button" data-tab="official"><span>' + esc(T('home.schedMore')) + '</span><span aria-hidden="true">›</span></button>';
     renderHomeSched();
@@ -2151,6 +2167,11 @@
     var v = Math.round((Number(n) || 0) * 10) / 10;
     return String(v);
   }
+  /* '12.01 19:11 집계 · 10분마다 자동 갱신' — 숫자가 스스로 갱신된다는 것을 함께 알려 줍니다. */
+  function voteUpdatedText(time) {
+    var t = String(time || bstageVote().updatedAt || '');
+    return T('vote.updated', { time: t }) + ' · ' + T('vote.autoEvery');
+  }
   /* 순위 바: ★ 1위 · 46.5% · 진행 바 · 10,668표 */
   function voteRankHTML() {
     var b = bstageVote();
@@ -2223,7 +2244,7 @@
         rank +
         (rule ? '<span class="vote-rule">' + esc(rule) + '</span>' : '') +
         '<span class="vote-foot"><span class="vote-when">' + esc(v.bstage ? votePeriodText(v) : voteDeadlineText(v)) +
-          (rank ? ' <i>· ' + esc(T('vote.updated', { time: bstageVote().updatedAt })) + '</i>' : '') + '</span>' +
+          (rank ? ' <i>· ' + esc(voteUpdatedText()) + '</i>' : '') + '</span>' +
           '<span class="vote-go">' + esc(T(closed ? 'vote.closedCta' : 'vote.cta')) + '</span></span>' +
       '</a></li>';
   }
@@ -2525,13 +2546,15 @@
       var dd = Math.round((startOfDay(last) - startOfDay(new Date())) / 86400000);
       push({
         cat: 'vote', start: ymd(g.start), end: ymd(g.end),
-        bar: T('cal.voteBar'),
+        bar: L(first.calLabel) || T('cal.voteBar'),
         title: L(first.calTitle) || T('cal.voteTitle', { event: L(g.event) }),
         sub: L(first.calSub) || (sameDay(g.start, g.end)
           ? T('cal.voteSame', { md: voteMd(first) })
           : T('cal.voteRange', { from: calMd(g.start), to: calMd(g.end) })),
         url: g.url, action: 'vote.cta',
-        closed: closed, dday: closed ? null : dd
+        closed: closed, dday: closed ? null : dd,
+        voteShort: L(first.short) || '', voteEvent: L(g.event),
+        voteTime: (function () { var t = /T(\d{2}:\d{2})/.exec(String(first.deadline || '')); return t ? t[1] : ''; })()
       });
     });
 
@@ -2685,9 +2708,15 @@
 
   var CAL_ORDER = { support: 0, cast: 1, match: 2, vote: 3, anniv: 4 };
   /* 하루 일정 목록 — 아래 SELECTED DAY 카드와 날짜 탭 팝업이 같은 마크업을 씁니다. */
-  function calDayItemsHTML(day) {
+  function calDayItemsHTML(day, sel) {
     if (!day.length) return '<li class="cal-empty">' + esc(T('cal.emptyDay')) + '</li>';
     return day.map(function (ev) {
+      /* 투표는 마감일 당일에만 '마감'을 붙입니다. 기간 중인 날에는 '~12.10 23:59까지'로 보여 줍니다. */
+      var title = ev.title, sub = ev.sub;
+      if (ev.cat === 'vote' && ev.voteShort && sel && ev.endDate && !sameDay(sel, ev.endDate)) {
+        title = T('cal.voteTitle', { event: ev.voteEvent || '' });
+        sub = T('cal.voteUntil', { md: calMd(ev.endDate), time: ev.voteTime || '' });
+      }
       if (ev.cat === 'support') {
         /* 팬 서포트는 기간 3줄 + 포스터 썸네일 + 입금계좌·특전·안내까지 한 카드에 */
         return (ev.support
@@ -2714,10 +2743,19 @@
             '</li>');
       }
       var tag = T('cal.' + ev.cat);
-      if (ev.cat === 'vote') tag = ev.closed ? T('cal.voteClosed') : (T('cal.voteOngoing') + (ev.dday != null ? ' ' + ddayText(ev.dday) : ''));
+      if (ev.cat === 'vote') {
+        /* 날짜 상세는 고른 날 기준으로 셉니다 — 마감일에는 '마감일', 그 전에는 '진행 중 D-n'. */
+        if (ev.closed) tag = T('cal.voteClosed');
+        else if (sel && ev.endDate) {
+          var dn = Math.round((ev.endDate - sel) / 86400000);
+          tag = dn <= 0 ? T('cal.voteEndDay') : (T('cal.voteOngoing') + ' ' + ddayText(dn));
+        } else {
+          tag = T('cal.voteOngoing') + (ev.dday != null ? ' ' + ddayText(ev.dday) : '');
+        }
+      }
       return '<li class="cal-day-item">' +
         '<span class="cal-tag is-' + ev.cat + '">' + esc(tag) + '</span>' +
-        '<span class="cal-day-body"><b>' + esc(ev.title) + '</b><span>' + esc(ev.sub) + '</span></span>' +
+        '<span class="cal-day-body"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></span>' +
         (ev.matchId ? '<button class="cal-day-go is-om" type="button" data-om-open="' + esc(ev.matchId) + '">' +
           esc(T('cal.watchMatch')) + '</button>'
           : (ev.url ? '<a class="cal-day-go" href="' + esc(ev.url) + '" target="_blank" rel="noopener">' +
@@ -2733,7 +2771,7 @@
     day.sort(function (a, b) { return (CAL_ORDER[a.cat] || 0) - (CAL_ORDER[b.cat] || 0); });
     if (countEl) countEl.textContent = T('cal.dayCount', { n: day.length });
     if (!listEl) return;
-    listEl.innerHTML = calDayItemsHTML(day);
+    listEl.innerHTML = calDayItemsHTML(day, selDate);
   }
 
   /* 날짜 칸/배지를 누르면 그 자리에서 바로 뜨는 상세 팝업(바텀시트) */
@@ -2753,7 +2791,7 @@
     var title = $('#calSheetTitle'), sub = $('#calSheetSub'), list = $('#calSheetList');
     if (title) title.textContent = window.I18N.dayLabel(sel);
     if (sub) sub.textContent = T('cal.dayCount', { n: day.length });
-    if (list) list.innerHTML = calDayItemsHTML(day);
+    if (list) list.innerHTML = calDayItemsHTML(day, sel);
     host.hidden = false;
     document.body.classList.add('is-sheet');
   }
@@ -5017,7 +5055,8 @@
   function votePopItemHTML(v) {
     var start = voteDateTime(v.start, v.timed) || votePopMd(v.deadline);
     var end = voteDateTime(v.deadline, v.timed) || votePopMd(v.deadline);
-    var period = T('votePop.period', { start: start, end: end });
+    /* b.stage 처럼 시각까지 표기하는 투표는 시작~마감을, 나머지는 마감 시각까지(23:59) 보여 줍니다. */
+    var period = v.timed ? T('votePop.period', { start: start, end: end }) : votePeriodFullText(v);
     var dday = ddayText(daysUntil(v.deadline));
     var bs = v.bstage ? bstageVote() : null;
     return '<li class="vp-item' + (v.bstage ? ' is-new' : '') + '">' +
@@ -5029,7 +5068,7 @@
         (L(v.candidateNote) ? '<i>' + esc(L(v.candidateNote)) + '</i>' : '') + '</span>' +
       (bs ? voteRankHTML() : '') +
       '<span class="vp-when">' + esc(period) +
-        (bs ? '<i> · ' + esc(T('vote.updated', { time: bs.updatedAt })) + '</i>' : '') + '</span>' +
+        (bs ? '<i> · ' + esc(voteUpdatedText(bs.updatedAt)) + '</i>' : ' <i>· ' + esc(T('vote.ends')) + '</i>') + '</span>' +
       (v.bstage ? voteMethodHTML(v) : '') +
       '<a class="vp-go" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
       (v.bstage ? '<span class="vp-dest">' + esc(T('vote.dest')) + '</span>' : '') +

@@ -8732,6 +8732,11 @@
       'vote.votesSuffix': '표',
       'vote.updated': '{time} 집계',
       'vote.dest': 'bstageplus.com · 새 창에서 열려요',
+      'vote.ends': '마감',
+      'vote.autoEvery': '10분마다 자동 갱신',
+      'cal.voteUntil': '{md} {time}까지',
+      'cal.voteEndDay': '마감일',
+      'home.schedSubVote': '가장 급한 마감 · {name} {md}',
       'votePop.note': '투표는 공식 페이지에서 진행돼요 · b.stage+ 로그인 후 광고를 보면 투표권을 받아요.'
     },
     en: {
@@ -8740,6 +8745,11 @@
       'vote.votesSuffix': ' votes',
       'vote.updated': 'counted {time}',
       'vote.dest': 'bstageplus.com · opens in a new window',
+      'vote.ends': 'closes',
+      'vote.autoEvery': 'auto-updates every 10m',
+      'cal.voteUntil': 'until {md} {time}',
+      'cal.voteEndDay': 'Deadline',
+      'home.schedSubVote': 'Closing soonest · {name} {md}',
       'votePop.note': 'Voting happens on the official page · log in to b.stage+ and watch an ad to get a vote.'
     },
     ja: {
@@ -8748,6 +8758,11 @@
       'vote.votesSuffix': '票',
       'vote.updated': '{time} 集計',
       'vote.dest': 'bstageplus.com · 新しいウィンドウで開きます',
+      'vote.ends': '締切',
+      'vote.autoEvery': '10分ごとに自動更新',
+      'cal.voteUntil': '{md} {time}まで',
+      'cal.voteEndDay': '締切日',
+      'home.schedSubVote': '最も近い締切 · {name} {md}',
       'votePop.note': '投票は公式ページで行われます · b.stage+ にログインし広告を見ると投票券がもらえます。'
     },
     zh: {
@@ -8756,6 +8771,11 @@
       'vote.votesSuffix': '票',
       'vote.updated': '{time} 统计',
       'vote.dest': 'bstageplus.com · 将在新窗口打开',
+      'vote.ends': '截止',
+      'vote.autoEvery': '每10分钟自动更新',
+      'cal.voteUntil': '{md} {time} 截止',
+      'cal.voteEndDay': '截止日',
+      'home.schedSubVote': '最近截止 · {name} {md}',
       'votePop.note': '投票在官方页面进行 · 登录 b.stage+ 并观看广告即可获得投票券。'
     },
     tw: {
@@ -8764,6 +8784,11 @@
       'vote.votesSuffix': '票',
       'vote.updated': '{time} 統計',
       'vote.dest': 'bstageplus.com · 將在新視窗開啟',
+      'vote.ends': '截止',
+      'vote.autoEvery': '每10分鐘自動更新',
+      'cal.voteUntil': '{md} {time} 截止',
+      'cal.voteEndDay': '截止日',
+      'home.schedSubVote': '最近截止 · {name} {md}',
       'votePop.note': '投票在官方頁面進行 · 登入 b.stage+ 並觀看廣告即可獲得投票券。'
     },
     vi: {
@@ -8772,6 +8797,11 @@
       'vote.votesSuffix': ' phiếu',
       'vote.updated': 'tính đến {time}',
       'vote.dest': 'bstageplus.com · mở trong cửa sổ mới',
+      'vote.ends': 'kết thúc',
+      'vote.autoEvery': 'tự cập nhật mỗi 10 phút',
+      'cal.voteUntil': 'đến {md} {time}',
+      'cal.voteEndDay': 'Hạn chót',
+      'home.schedSubVote': 'Sắp hết hạn nhất · {name} {md}',
       'votePop.note': 'Bình chọn diễn ra trên trang chính thức · đăng nhập b.stage+ và xem quảng cáo để nhận phiếu.'
     },
     es: {
@@ -8780,6 +8810,11 @@
       'vote.votesSuffix': ' votos',
       'vote.updated': 'contado {time}',
       'vote.dest': 'bstageplus.com · se abre en una ventana nueva',
+      'vote.ends': 'cierra',
+      'vote.autoEvery': 'se actualiza cada 10 min',
+      'cal.voteUntil': 'hasta {md} {time}',
+      'cal.voteEndDay': 'Fecha límite',
+      'home.schedSubVote': 'Cierra antes · {name} {md}',
       'votePop.note': 'La votación se hace en la página oficial · inicia sesión en b.stage+ y mira un anuncio para obtener un voto.'
     },
     pt: {
@@ -8788,6 +8823,11 @@
       'vote.votesSuffix': ' votos',
       'vote.updated': 'apurado {time}',
       'vote.dest': 'bstageplus.com · abre em nova janela',
+      'vote.ends': 'encerra',
+      'vote.autoEvery': 'atualiza a cada 10 min',
+      'cal.voteUntil': 'até {md} {time}',
+      'cal.voteEndDay': 'Prazo',
+      'home.schedSubVote': 'Encerra antes · {name} {md}',
       'votePop.note': 'A votação acontece na página oficial · entre no b.stage+ e assista a um anúncio para ganhar um voto.'
     },
     th: {
@@ -8796,6 +8836,11 @@
       'vote.votesSuffix': ' คะแนน',
       'vote.updated': 'นับถึง {time}',
       'vote.dest': 'bstageplus.com · เปิดในหน้าต่างใหม่',
+      'vote.ends': 'ปิด',
+      'vote.autoEvery': 'อัปเดตอัตโนมัติทุก 10 นาที',
+      'cal.voteUntil': 'ถึง {md} {time}',
+      'cal.voteEndDay': 'วันปิด',
+      'home.schedSubVote': 'ปิดเร็วสุด · {name} {md}',
       'votePop.note': 'โหวตบนหน้าทางการ · ล็อกอิน b.stage+ แล้วดูโฆษณาเพื่อรับสิทธิ์โหวต'
     },
     id: {
@@ -8804,6 +8849,11 @@
       'vote.votesSuffix': ' suara',
       'vote.updated': 'dihitung {time}',
       'vote.dest': 'bstageplus.com · terbuka di jendela baru',
+      'vote.ends': 'tutup',
+      'vote.autoEvery': 'diperbarui otomatis tiap 10 menit',
+      'cal.voteUntil': 'sampai {md} {time}',
+      'cal.voteEndDay': 'Batas',
+      'home.schedSubVote': 'Paling cepat tutup · {name} {md}',
       'votePop.note': 'Voting berlangsung di halaman resmi · masuk ke b.stage+ dan tonton iklan untuk mendapat suara.'
     }
   };

@@ -2843,6 +2843,7 @@ html[data-theme="mint"] .vmethod em { color: #1F7A63; background: rgba(35, 132, 
 }
 .vcard-meta { display: block; margin-top: 4px; font-size: 8.5px; color: var(--muted); letter-spacing: -.01em; word-spacing: .9px; }
 .vcard-meta i { font-style: normal; color: var(--muted-2); }
+.vcard-meta.is-upd { margin-top: 2px; color: var(--muted-2); }
 .vmethod + .vgo { margin-top: 8px; }
 .vcard-meta + .vgo { margin-top: 8px; }
 .vgo {
