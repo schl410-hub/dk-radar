@@ -490,7 +490,11 @@ async function handlePost(req, res, cors, originAllowed) {
       }
     } catch (e) { /* 저장소가 없으면 중복 방지만 건너뜁니다 */ }
     const res = await schedule.add({ at: body.at, title: body.title, body: body.body });
-    if (!res.ok) return send(res.error === 'store_error' ? 503 : 400, { ok: false, error: res.error, message: res.message });
+    if (!res.ok) {
+      /* 입력이 틀린 경우엔 10초 제한을 풀어 바로 고쳐 다시 잡을 수 있게 합니다. */
+      if (res.error !== 'store_error') { try { await store.del('dk:admin:schedule'); } catch (e) {} }
+      return send(res.error === 'store_error' ? 503 : 400, { ok: false, error: res.error, message: res.message });
+    }
     return send(200, { ok: true, action: 'schedulePush', item: res.item, schedule: await schedule.list() });
   }
 
