@@ -32,9 +32,9 @@ const PLAYERS = [
     stations: { soop: 'choi15778', chzzk: '20e11539e1afa21fc959dd3f4ff2332c' }
   },
   {
-    key: 'kanavi', nameKo: '카나비', pos: 'JUNGLE', posKo: '정글', riotId: 'PoAtan#ASP',
+    key: 'kanavi', nameKo: '카나비', pos: 'JUNGLE', posKo: '정글', riotId: 'Black#294',
     accounts: [
-      { riotId: 'PoAtan#ASP', role: 'main', region: 'KR', ranked: true, active: true, tier: '마스터', lp: '5 LP' },
+      { riotId: 'Black#294', role: 'main', region: 'KR', ranked: true, active: true, tier: '마스터', lp: '5 LP' },
       { riotId: 'vinaka#KR1', role: 'alt', region: 'KR', ranked: true, tier: '다이아몬드 2', lp: '75 LP' },
       { riotId: '38801035del#KR1', role: 'alt', region: 'KR', ranked: false, tier: '언랭크', lp: '' },
       { riotId: 'lqslqslqslqs#KR1', role: 'alt', region: 'KR', ranked: false, tier: '언랭크', lp: '' },

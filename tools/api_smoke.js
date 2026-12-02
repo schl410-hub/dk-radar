@@ -161,7 +161,7 @@ function mockFullMatch(id) {
   const roles = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
   const blue = [
     ['puuid:어리고싶다', '어리고싶다', 'KR1', 'Aurora', 893, 1],
-    ['puuid:PoAtan', 'PoAtan', 'ASP', 'LeeSin', 64, 2],
+    ['puuid:Black', 'Black', '294', 'LeeSin', 64, 2],
     ['puuid:mid', '미드장인', 'KR2', 'Ahri', 103, 3],
     ['puuid:adc', '원딜왕', 'KR1', 'Xayah', 498, 4],
     ['puuid:sup', '서폿', 'KR3', 'Rakan', 497, 5]
@@ -495,12 +495,12 @@ async function main() {
   process.env.RIOT_API_KEY = 'RGAPI-test-key';
   riotState.matchIds = {
     'puuid:어리고싶다': [{ id: 'KR_1', puuid: 'puuid:어리고싶다', champ: '카밀', kills: 8, deaths: 2, assists: 9, win: true }],
-    'puuid:PoAtan': [{ id: 'KR_2', puuid: 'puuid:PoAtan', champ: '자르반 4세', kills: 3, deaths: 7, assists: 12, win: false }],
+    'puuid:Black': [{ id: 'KR_2', puuid: 'puuid:Black', champ: '자르반 4세', kills: 3, deaths: 7, assists: 12, win: false }],
     'puuid:MIDKING': [],
     'puuid:Smash': [],
     'puuid:플레이리스트겨울': []
   };
-  riotState.inGame = { 'puuid:PoAtan': true };
+  riotState.inGame = { 'puuid:Black': true };
   const liveSolo = await call(solo, { url: '/api/solo?refresh=1' });
   check('solo riot → source riot', liveSolo.json && liveSolo.json.source === 'riot', liveSolo.json && liveSolo.json.source);
   const doran = liveSolo.json && liveSolo.json.players.filter(function (p) { return p.key === 'doran'; })[0];
@@ -563,7 +563,7 @@ async function main() {
   const filler = ['a', 'b', 'c', 'd', 'e', 'f'];
   const gameParticipants = [
     { puuid: 'puuid:어리고싶다', championId: 157, spell1Id: 4, spell2Id: 12, teamId: 100 },
-    { puuid: 'puuid:PoAtan', championId: 64, spell1Id: 4, spell2Id: 11, teamId: 100 },
+    { puuid: 'puuid:Black', championId: 64, spell1Id: 4, spell2Id: 11, teamId: 100 },
     { puuid: 'puuid:MIDKING', championId: 103, spell1Id: 4, spell2Id: 14, teamId: 200 },
     { puuid: 'puuid:Hide on bush', championId: 238, spell1Id: 4, spell2Id: 14, teamId: 100 }
   ];
@@ -625,8 +625,8 @@ async function main() {
         radar.json.proIndex && (radar.json.proIndex.resolved + '/' + radar.json.proIndex.total));
 
   /* 내전이 아닌 듀오(아군) 판정 */
-  riotState.matchIds['puuid:PoAtan'] = [
-    { id: 'KR_101', puuid: 'puuid:PoAtan', champ: '자르반 4세', teamId: 100, win: false,
+  riotState.matchIds['puuid:Black'] = [
+    { id: 'KR_101', puuid: 'puuid:Black', champ: '자르반 4세', teamId: 100, win: false,
       mates: [{ puuid: 'puuid:어리고싶다', teamId: 100, champ: '카밀' }] }
   ];
   const duoRes = await call(solo, { url: '/api/solo?refresh=1' });
@@ -746,7 +746,7 @@ async function main() {
   check('check run1 solo baseline', run1.json.solo.pushes.length === 0 &&
         run1.json.solo.players.every(function (p) { return p.status !== 'ok' || !p.isNew; }),
         JSON.stringify(run1.json.solo.players.map(function (p) { return p.riotId + ':' + p.status; })));
-  check('check run1 solo has all active accounts', ['어리고싶다#KR1', 'PoAtan#ASP', 'MIDKING#asd', 'Smash#KR2', '죽각딜#KR02']
+  check('check run1 solo has all active accounts', ['어리고싶다#KR1', 'Black#294', 'MIDKING#asd', 'Smash#KR2', '죽각딜#KR02']
         .every(function (id) { return run1.json.solo.players.some(function (p) { return p.riotId === id; }); }),
         run1.json.solo.players.map(function (p) { return p.riotId; }).join(','));
   check('check run1 no push', run1.json.pushed === 0, run1.json.pushed);
