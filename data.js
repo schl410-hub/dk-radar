@@ -927,6 +927,7 @@ const EVENTS = [
  *  - 2026 b.stage Awards with FLO 대상 예선: 12.01 10:00 ~ 12.10 23:59 · 광고 보고 투표권 받기(로그인 필요)
  *    → 순위·득표수는 /api/config 의 bstageVote(서버가 10분마다 b.stage+ 에서 자동 확인)로 그립니다.
  *  - 하이원 e스포츠 대상 본선 팬 투표: 11.23 ~ 12.04 23:59 · 마이원픽 1일 1회 무료 투표
+ *  - 2026 이스포츠 명예의 전당 헌액식 '스타즈' 팬 투표: 12.02 ~ 12.07 23:59 · 구글 폼 1인당 1회(최대 6명)
  *  - LCK 어워드 업비트 ALL-TIME HIGH 팀 상: 11.26 23:59 마감 (지난 투표는 앱이 '마감'으로 내려 보여줍니다)
  *  deadline 은 마감 시각까지 적어 두고, 앱이 지금 시각과 비교해 진행 중/마감을 스스로 나눕니다.
  *  pinned:true  → 진행 중 목록 맨 위에 고정 (새로 시작한 큰 투표)
@@ -937,7 +938,8 @@ const VOTES = [
     id: 'bstage-doran-2026',
     start: '2026-12-01T10:00:00+09:00',
     deadline: '2026-12-10T23:59:00+09:00',
-    pinned: true,
+    /* 2026-12-02 수아 님 결정: 투표 목록(진입 팝업·🗳️ 투표 탭)은 전체 마감이 급한 순으로.
+     * b.stage 를 pinned 로 맨 위에 고정하지 않고 마감(12.10) 순서를 따릅니다. */
     bstage: true,
     timed: true,
     dk: true,
@@ -1142,6 +1144,77 @@ const VOTES = [
       zh: 'My1Pick 每日免费一票', tw: 'My1Pick 每日免費一票', 'vi': 'mỗi ngày 1 phiếu miễn phí trên My1Pick',
       es: '1 voto gratis al día en My1Pick', pt: '1 voto grátis por dia no My1Pick', th: 'โหวตฟรีวันละ 1 ครั้งบน My1Pick', id: '1 suara gratis per hari di My1Pick'},
     url: 'https://fsn-app.my1pick.com/app/link'
+  },
+  {
+    /* 2026-12-02 구글 폼 원문 확인: 투표기간 26.12.2 ~ 26.12.07 23:59 · 1인당 1회 · 최대 6명
+     * 최종 6명이 '스타즈'로 선정(1개 종목 최대 3명)되어 1년간 명예의 전당에 전시됩니다. */
+    id: 'esports-hof-stars-2026',
+    start: '2026-12-02',
+    deadline: '2026-12-07T23:59:59+09:00',
+    dk: true,
+    event: {
+      ko: '2026 이스포츠 명예의 전당 헌액식',
+      en: '2026 Esports Hall of Fame Induction',
+      ja: '2026 eスポーツ殿堂入り式典',
+      zh: '2026 电竞名人堂 入选仪式', tw: '2026 電競名人堂 入選儀式', 'vi': 'Lễ vinh danh Đại sảnh Danh vọng Esports 2026',
+      es: 'Salón de la Fama Esports 2026', pt: 'Hall da Fama dos Esports 2026', th: 'หอเกียรติยศอีสปอร์ต 2026', id: 'Hall of Fame Esports 2026'},
+    title: {
+      ko: "'스타즈' 팬 투표",
+      en: "'Stars' fan vote",
+      ja: '「スターズ」ファン投票',
+      zh: '“明星”粉丝投票', tw: '「明星」粉絲投票', 'vi': 'Bình chọn fan "Stars"',
+      es: 'Votación de fans «Stars»', pt: 'Votação dos fãs «Stars»', th: 'โหวตแฟน "Stars"', id: 'Voting penggemar "Stars"'},
+    calLabel: {
+      ko: '스타즈 팬 투표 마감',
+      en: 'Stars fan vote ends',
+      ja: 'スターズ投票 締切',
+      zh: '明星投票截止', tw: '明星投票截止', vi: 'Hết hạn vote Stars',
+      es: 'Cierra voto Stars', pt: 'Encerra votação Stars', th: 'ปิดโหวต Stars', id: 'Voting Stars ditutup'},
+    calTitle: {
+      ko: '스타즈 팬 투표 마감 · 카나비·딜라이트',
+      en: 'Stars fan vote closes · Kanavi·Delight',
+      ja: 'スターズ投票 締切 · カナビ・ディライト',
+      zh: '明星投票截止 · 卡纳维·迪莱特', tw: '明星投票截止 · 卡納維·迪萊特', vi: 'Hết hạn vote Stars · Kanavi·Delight',
+      es: 'Cierra voto Stars · Kanavi·Delight', pt: 'Encerra votação Stars · Kanavi·Delight', th: 'ปิดโหวต Stars · Kanavi·Delight', id: 'Voting Stars ditutup · Kanavi·Delight'},
+    calSub: {
+      ko: '2026 이스포츠 명예의 전당 · 23:59까지',
+      en: '2026 Esports Hall of Fame · until 23:59',
+      ja: '2026 eスポーツ殿堂 · 23:59まで',
+      zh: '2026 电竞名人堂 · 至 23:59', tw: '2026 電競名人堂 · 至 23:59', vi: 'Đại sảnh Danh vọng Esports 2026 · đến 23:59',
+      es: 'Salón de la Fama Esports 2026 · hasta las 23:59', pt: 'Hall da Fama dos Esports 2026 · até 23:59', th: 'หอเกียรติยศอีสปอร์ต 2026 · ถึง 23:59', id: 'Hall of Fame Esports 2026 · sampai 23:59'},
+    short: {
+      ko: '명예의 전당 스타즈',
+      en: 'Hall of Fame Stars',
+      ja: '殿堂スターズ',
+      zh: '名人堂明星', tw: '名人堂明星', vi: 'Hall of Fame Stars',
+      es: 'Hall of Fame Stars', pt: 'Hall of Fame Stars', th: 'Hall of Fame Stars', id: 'Hall of Fame Stars'},
+    candidate: {
+      ko: '카나비 (서진혁) · 딜라이트 (유환중)',
+      en: 'Kanavi (Seo Jin-hyeok) · Delight (Yoo Hwan-joong)',
+      ja: 'カナビ（ソ・ジニョク）・ディライト（ユ・ファンジュン）',
+      zh: '卡纳维（徐真赫）· 迪莱特（柳焕中）', tw: '卡納維（徐真赫）· 迪萊特（柳煥中）',
+      vi: 'Kanavi (Seo Jin-hyeok) · Delight (Yoo Hwan-joong)',
+      es: 'Kanavi (Seo Jin-hyeok) · Delight (Yoo Hwan-joong)', pt: 'Kanavi (Seo Jin-hyeok) · Delight (Yoo Hwan-joong)',
+      th: 'Kanavi (Seo Jin-hyeok) · Delight (Yoo Hwan-joong)', id: 'Kanavi (Seo Jin-hyeok) · Delight (Yoo Hwan-joong)'},
+    candidateNote: {
+      ko: 'LCK LoL 부문 · 6인 선정',
+      en: 'LCK LoL · 6 inductees',
+      ja: 'LCK LoL部門 · 6人選出',
+      zh: 'LCK LoL 部门 · 选出 6 人', tw: 'LCK LoL 部門 · 選出 6 人', 'vi': 'LCK LoL · chọn 6 người',
+      es: 'LCK LoL · 6 elegidos', pt: 'LCK LoL · 6 escolhidos', th: 'LCK LoL · คัด 6 คน', id: 'LCK LoL · 6 terpilih'},
+    method: {
+      ko: '구글 폼으로 투표',
+      en: 'Vote on Google Forms',
+      ja: 'Googleフォームで投票',
+      zh: '在谷歌表单投票', tw: '在 Google 表單投票', 'vi': 'Bình chọn qua Google Form',
+      es: 'Vota en Google Forms', pt: 'Vote no Google Forms', th: 'โหวตผ่าน Google Form', id: 'Voting lewat Google Form'},
+    rule: {
+      ko: '1인당 1회 · 최대 6명 선택',
+      en: 'one vote per person · up to 6 picks',
+      ja: '1人1回 · 最大6名まで選択',
+      zh: '每人 1 次 · 最多选 6 人', tw: '每人 1 次 · 最多選 6 人', 'vi': '1 người 1 lần · chọn tối đa 6 người',
+      es: '1 voto por persona · hasta 6 elegidos', pt: '1 voto por pessoa · até 6 escolhas', th: '1 คน 1 ครั้ง · เลือกได้สูงสุด 6 คน', id: '1 suara per orang · maksimal 6 pilihan'},
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSdegPzxnA418itgS1JcXgaQg8PqedK8pzAGDWug7hK3u1psrA/viewform?pli=1'
   },
   {
     id: 'lck-alltime-high-team-2026',

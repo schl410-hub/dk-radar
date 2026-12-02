@@ -1100,8 +1100,13 @@
       '<a class="vgo" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
     '</article>';
   }
-  /* 홈 · 나머지 투표 묶음 카드 (하이원 인기상·신인상 등 같은 대회끼리) */
+  /* 홈 · 나머지 투표 묶음 카드 (하이원 인기상·신인상 등 같은 대회끼리)
+   *  대회가 섞이면(하이원 + 명예의 전당 등) 대회별로 묶은 목록 카드로 그립니다 —
+   *  한 카드에 다른 대회를 섞어 쓰면 머리글의 대회명이 실제와 달라지기 때문입니다. */
   function voteGroupCardHTML(list) {
+    var events = {};
+    list.forEach(function (v) { events[L(v.event)] = true; });
+    if (Object.keys(events).length > 1) return voteMultiCardHTML(list);
     var first = list[0];
     var dd = daysUntil(first.deadline);
     var names = list.map(function (v) { return L(v.candidate); }).join(' · ');
@@ -1117,6 +1122,37 @@
         (rule ? '<span>' + esc(rule) + '</span>' : '') + '</span>' +
       '<span class="vcard-meta">' + esc(votePeriodFullText(first)) + ' <i>· ' + esc(T('vote.ends')) + '</i></span>' +
       '<a class="vgo is-sub" href="' + esc(first.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
+    '</article>';
+  }
+  /* 홈 · 대회가 여러 개일 때: 대회 이름 아래에 투표를 한 줄씩 (누르면 각 투표 페이지로) */
+  function voteMultiCardHTML(list) {
+    var dd = daysUntil(list[0].deadline);
+    var groups = [];
+    list.forEach(function (v) {
+      var key = L(v.event);
+      var g = null;
+      for (var i = 0; i < groups.length; i++) if (groups[i].event === key) g = groups[i];
+      if (!g) { g = { event: key, items: [] }; groups.push(g); }
+      g.items.push(v);
+    });
+    var body = groups.map(function (g) {
+      return '<div class="hv-g">' +
+        '<span class="hv-glab">' + esc(g.event) + '</span>' +
+        g.items.map(function (v) {
+          var d = daysUntil(v.deadline);
+          return '<a class="hv-row" href="' + esc(v.url) + '" target="_blank" rel="noopener">' +
+            '<span class="hv-t"><b>' + esc(L(v.title)) + '</b><span class="hv-d">' + esc(ddayText(d)) + '</span></span>' +
+            '<span class="hv-c">' + (v.dk ? '<em class="vote-dk">DK</em>' : '') + esc(L(v.candidate)) + '</span>' +
+          '</a>';
+        }).join('') +
+      '</div>';
+    }).join('');
+    return '<article class="hm-ev is-vote is-multi">' +
+      '<div class="hm-ev-top">' +
+        '<span class="hm-ev-k">🗳️ ' + esc(T('vote.ongoing')) + ' <b class="hv-n">' + list.length + '</b></span>' +
+        '<span class="hm-ev-d">' + esc(dd == null ? '' : ddayText(dd)) + '</span>' +
+      '</div>' +
+      '<div class="hv-groups">' + body + '</div>' +
     '</article>';
   }
   function renderHomeSched() {
@@ -5808,6 +5844,8 @@
     var period = v.timed ? T('votePop.period', { start: start, end: end }) : votePeriodFullText(v);
     var dday = ddayText(daysUntil(v.deadline));
     var bs = v.bstage ? bstageVote() : null;
+    /* b.stage 가 아닌 투표는 참여 방법(예: '구글 폼으로 투표 · 1인당 1회 · 최대 6명 선택')을 한 줄로 적습니다. */
+    var howTo = bs ? '' : [L(v.method), L(v.rule)].filter(function (s) { return !!s; }).join(' · ');
     return '<li class="vp-item' + (v.bstage ? ' is-new' : '') + '">' +
       '<span class="vp-top"><span class="vp-event' + (v.bstage ? ' is-bstage' : '') + '">' + esc(L(v.event)) + '</span>' +
         (v.pinned ? '<span class="vp-new">' + esc(T('vote.new')) + '</span>' : '') +
@@ -5818,6 +5856,7 @@
       (bs ? voteRankHTML() : '') +
       '<span class="vp-when">' + esc(period) +
         (bs ? '<i> · ' + esc(voteUpdatedText(bs.updatedAt)) + '</i>' : ' <i>· ' + esc(T('vote.ends')) + '</i>') + '</span>' +
+      (howTo ? '<span class="vp-rule">' + esc(howTo) + '</span>' : '') +
       (v.bstage ? voteMethodHTML(v) : '') +
       '<a class="vp-go" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(T('vote.cta')) + '</a>' +
       (v.bstage ? '<span class="vp-dest">' + esc(T('vote.dest')) + '</span>' : '') +
