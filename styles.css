@@ -4487,3 +4487,145 @@ html[data-theme="mint"] .sup-row .hv-d { background: rgba(255, 158, 190, .28); c
   .sup-row .hv-t b { font-size: 13px; }
   .sup-row .hv-c { font-size: 10px; }
 }
+
+/* =========================================================================
+   v3.27 시안 · 계정 표시 (본계정 / 부계정)
+   - 서버는 5인 전 계정(약 20개)을 확인하고, 화면엔 '지금 쓰는 계정'만
+   - 부계정이면 어디서나 '부계정 · Smash#KR2' 처럼 역할+Riot ID 를 붙입니다
+   ========================================================================= */
+.acct-tag {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  padding: 2px 6px; border-radius: 999px; white-space: nowrap;
+  font-size: 8px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35;
+  color: #C3D5D9; background: rgba(195, 213, 217, .07);
+  border: 1px solid rgba(195, 213, 217, .20);
+}
+.acct-tag.is-live {
+  color: #9FE8EE; background: rgba(136, 219, 225, .11);
+  border-color: rgba(136, 219, 225, .36);
+}
+.acct-tag.is-head { font-size: 8px; padding: 1px 6px; }
+.acct-tag.is-pick { font-size: 8px; padding: 1px 6px; }
+.acct-tag.is-row { font-size: 8px; padding: 1px 6px; }
+.acct-dot {
+  width: 4px; height: 4px; border-radius: 50%; background: #88DBE1; flex: none;
+  box-shadow: 0 0 0 2px rgba(136, 219, 225, .16);
+}
+
+/* v3.27 시안 2차 — 부계정은 앰버(주황) 계열로 분리
+   민트(솔로랭크·스매쉬·인게임) 칩과 같은 계열이라 묻히던 문제를 푼다.
+   '부계정'을 앞세우고 계정명은 보조 톤으로 얇게. */
+.acct-tag.is-alt {
+  gap: 5px;
+  color: #F2C79B; background: rgba(255, 168, 76, .10);
+  border-color: rgba(255, 168, 76, .32);
+}
+.acct-tag.is-alt .acct-role {
+  color: #FFB463; font-weight: 900; letter-spacing: .005em;
+}
+.acct-tag.is-alt .acct-sep { color: rgba(255, 180, 99, .55); font-weight: 700; }
+.acct-tag.is-alt .acct-id {
+  color: rgba(242, 205, 168, .78); font-weight: 600; letter-spacing: 0;
+}
+/* 생존 신호(인게임)는 앱 공통인 민트 한 가지로만 — 앰버는 '부계정' 정체성에만 */
+.acct-tag.is-alt .acct-dot { background: #7ED9E0; box-shadow: 0 0 0 2px rgba(136, 219, 225, .16); }
+.acct-tag.is-alt.is-live {
+  color: #FFD0A0; background: rgba(255, 168, 76, .15);
+  border-color: rgba(255, 168, 76, .48);
+}
+
+/* 경기로그 '계정' 줄 */
+.acct-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 7px 0 2px; }
+.acct-lead { font-size: 8px; font-weight: 900; letter-spacing: .10em; color: var(--muted-2); text-transform: uppercase; }
+.acct-chip {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; cursor: pointer;
+  height: 24px; padding: 0 10px; border-radius: 999px;
+  font-family: inherit; font-size: 8.5px; font-weight: 800; letter-spacing: -.01em;
+  color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line);
+}
+.acct-chip em { font-style: normal; font-size: 7px; font-weight: 800; color: var(--muted-2); }
+.acct-chip.is-on {
+  color: var(--ink); background: rgba(136, 219, 225, .10);
+  border-color: rgba(136, 219, 225, .40);
+}
+.acct-chip.is-on em { color: #7ED9E0; }
+.acct-chip .acct-role { font-weight: 900; }
+.acct-chip.is-alt .acct-role { color: #FFC078; }
+.acct-chip.is-alt .acct-sep { color: rgba(255, 180, 99, .45); font-weight: 700; }
+.acct-chip.is-alt .acct-id { color: rgba(242, 205, 168, .82); font-weight: 600; letter-spacing: 0; }
+.acct-chip.is-alt em { color: #7ED9E0; }
+.acct-chip.is-on.is-alt { background: rgba(255, 168, 76, .13); border-color: rgba(255, 168, 76, .44); }
+.acct-none { font-size: 8.5px; font-weight: 700; color: var(--muted-2); }
+/* [다른 계정 N ▾] — 접힌 계정이 있다는 걸 알아보게 라벨을 키우고 버튼처럼 */
+.acct-more {
+  margin-left: auto; flex: none; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center; gap: 3px;
+  height: 23px; padding: 0 9px; border-radius: 999px;
+  font-size: 9px; font-weight: 800; letter-spacing: -.01em; color: var(--ink-2);
+  background: rgba(255, 255, 255, .045); border: 1px solid var(--line);
+  transition: color .18s ease, border-color .18s ease;
+}
+.acct-more:hover { color: var(--ink); border-color: rgba(136, 219, 225, .34); }
+.acct-more[aria-expanded="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+
+/* [계정 N ▾] 를 눌렀을 때만 펼쳐지는 전체 목록 */
+.acct-all {
+  flex: 0 0 100%; margin-top: 5px; padding: 8px 9px 7px;
+  border-radius: 11px; background: rgba(255, 255, 255, .032);
+  border: 1px dashed var(--line);
+}
+.acct-all-note { margin: 0 0 6px; font-size: 8px; line-height: 1.5; color: var(--muted-2); }
+.acct-all ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.acct-all li { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; align-items: center; }
+.acct-all .aa-id { font-size: 8.5px; font-weight: 700; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.acct-all .aa-role { font-size: 7px; font-weight: 900; padding: 1px 4px; border-radius: 4px; letter-spacing: -.01em; }
+.acct-all .aa-role.is-alt { color: #FFB463; background: rgba(255, 168, 76, .13); }
+.acct-all .aa-role.is-main { color: var(--muted); background: rgba(255, 255, 255, .06); }
+.acct-all .aa-meta { font-size: 7.5px; color: var(--muted); text-align: right; }
+.acct-all .aa-last { grid-column: 1 / -1; font-size: 7.5px; color: var(--muted-2); }
+.acct-all li.is-on .aa-id { color: var(--ink); }
+.acct-all li.is-on .aa-last { color: #7ED9E0; }
+
+/* 홈 5인 보드 · 인게임 줄의 '부계정' 칩 — 앰버로 분리하고 크기·대비를 올림 */
+.hr-acct {
+  margin-left: 4px; display: inline-flex; align-items: center; gap: 3px;
+  font-size: 7.5px; font-weight: 900; letter-spacing: 0; line-height: 1.6;
+  color: #FFC078; background: rgba(255, 168, 76, .14);
+  border: 1px solid rgba(255, 168, 76, .36); border-radius: 5px; padding: 0 5px 0 4px;
+  vertical-align: 1px;
+}
+.hr-acct::before {
+  content: ""; width: 3.5px; height: 3.5px; border-radius: 50%;
+  background: #FFB463; flex: none;
+}
+
+/* 경기 행: 날짜 줄에 계정 배지 (계정이 바뀌는 행에만) */
+/* 경기 행: 날짜 줄 아래 계정 배지 (계정이 바뀌는 행에만) */
+.si-l3 { display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+
+/* 소프트 민트 테마 */
+html[data-theme="mint"] .acct-tag { color: #4A6268; background: rgba(18, 60, 52, .05); border-color: rgba(18, 60, 52, .16); }
+html[data-theme="mint"] .acct-tag.is-live { color: #0F7C82; background: rgba(35, 132, 138, .10); border-color: rgba(35, 132, 138, .30); }
+html[data-theme="mint"] .acct-tag.is-alt { color: #8A5722; background: rgba(196, 112, 20, .09); border-color: rgba(196, 112, 20, .28); }
+html[data-theme="mint"] .acct-tag.is-alt .acct-role { color: #B26312; }
+html[data-theme="mint"] .acct-tag.is-alt .acct-sep { color: rgba(178, 99, 18, .45); }
+html[data-theme="mint"] .acct-tag.is-alt .acct-id { color: rgba(122, 84, 44, .80); }
+html[data-theme="mint"] .acct-tag.is-alt.is-live { color: #7A4A12; background: rgba(196, 112, 20, .13); border-color: rgba(196, 112, 20, .38); }
+html[data-theme="mint"] .acct-tag.is-alt .acct-dot { background: #23848A; box-shadow: 0 0 0 2px rgba(35, 132, 138, .14); }
+html[data-theme="mint"] .acct-dot { background: #23848A; box-shadow: 0 0 0 2px rgba(35, 132, 138, .14); }
+html[data-theme="mint"] .acct-chip.is-on { color: #12332C; background: rgba(35, 132, 138, .09); border-color: rgba(35, 132, 138, .34); }
+html[data-theme="mint"] .acct-chip.is-on em { color: #0F7C82; }
+html[data-theme="mint"] .acct-chip.is-alt .acct-role { color: #B26312; }
+html[data-theme="mint"] .acct-chip.is-alt .acct-sep { color: rgba(178, 99, 18, .45); }
+html[data-theme="mint"] .acct-chip.is-alt .acct-id { color: rgba(122, 84, 44, .82); }
+html[data-theme="mint"] .hr-acct { color: #A25A0C; background: rgba(196, 112, 20, .11); border-color: rgba(196, 112, 20, .30); }
+html[data-theme="mint"] .hr-acct::before { background: #C47014; }
+/* 경기로그 카드: 계정 줄(정체성)과 방송·전적 링크 줄(보조)의 위계를 나눔 */
+#soloLinks {
+  margin-top: 13px; padding-top: 11px; gap: 6px;
+  border-top: 1px solid rgba(255, 255, 255, .055);
+}
+html[data-theme="mint"] #soloLinks { border-top-color: rgba(18, 60, 52, .08); }
+#soloLinks .link-chip { font-size: 8px; padding: 4px 8px; }
+#soloLinks .link-chip .dot { width: 4.5px; height: 4.5px; }
+html[data-theme="mint"] .acct-all { background: rgba(18, 60, 52, .035); }

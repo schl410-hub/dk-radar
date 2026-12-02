@@ -14,6 +14,7 @@ const KV_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
 const KV_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
 
 const memory = new Map();
+const memoryHash = new Map();   /* 해시(HINCRBY · HGETALL) — 메모리 백엔드용 */
 
 function backend() {
   return (KV_URL && KV_TOKEN) ? 'redis' : 'memory';
@@ -73,7 +74,7 @@ async function getJSON(key) {
   return memGet(key);
 }
 
-/* 여러 키를 한 번에 읽습니다 (Redis 는 MGET 1회 — 대시보드 폴링에서 명령 수를 아낍니다). */
+/* 여러 키를 한 번에 읽습니다 (Redis 는 MGET 1회 — 대시보드 폴링·24계정 PUUID 에서 명령 수를 아낍니다). */
 async function getJSONMany(keys) {
   const list = Array.isArray(keys) ? keys : [];
   if (!list.length) return [];
@@ -103,7 +104,45 @@ async function setJSON(key, value, ttlSec) {
 async function del(key) {
   if (backend() === 'redis') { await redisCmd(['DEL', key]); return true; }
   memory.delete(key);
+  memoryHash.delete(key);
   return true;
+}
+
+/* 해시 필드 증가 — 팝업 노출/클릭/숨김 집계(dk:pop:YYYY-MM-DD)에 씁니다.
+ *  ttlSec 를 주면 그 해시를 처음 만들 때 만료(EXPIRE)를 걸어 8일 뒤 저절로 사라지게 합니다. */
+async function hincrby(key, field, amount, ttlSec) {
+  const by = Number(amount) || 0;
+  if (backend() === 'redis') {
+    const n = await redisCmd(['HINCRBY', key, field, String(by)]);
+    if (Number(n) === by && ttlSec) { try { await redisCmd(['EXPIRE', key, String(ttlSec)]); } catch (e) {} }
+    return Number(n) || 0;
+  }
+  const hit = memoryHash.get(key) || { fields: {}, exp: 0 };
+  if (hit.exp && hit.exp < Date.now()) { memoryHash.delete(key); return hincrby(key, field, by, ttlSec); }
+  hit.fields[field] = (Number(hit.fields[field]) || 0) + by;
+  if (!hit.exp && ttlSec) hit.exp = Date.now() + ttlSec * 1000;
+  memoryHash.set(key, hit);
+  return hit.fields[field];
+}
+
+/* 해시 전체 읽기 → { field: '값' } (HGETALL) */
+async function hgetall(key) {
+  if (backend() === 'redis') {
+    const raw = await redisCmd(['HGETALL', key]);
+    const out = {};
+    if (Array.isArray(raw)) {
+      for (let i = 0; i + 1 < raw.length; i += 2) out[String(raw[i])] = String(raw[i + 1]);
+    } else if (raw && typeof raw === 'object') {
+      Object.keys(raw).forEach(function (k) { out[k] = String(raw[k]); });
+    }
+    return out;
+  }
+  const hit = memoryHash.get(key);
+  if (!hit) return {};
+  if (hit.exp && hit.exp < Date.now()) { memoryHash.delete(key); return {}; }
+  const out = {};
+  Object.keys(hit.fields).forEach(function (k) { out[k] = String(hit.fields[k]); });
+  return out;
 }
 
 async function incr(key, ttlSec) {
@@ -117,4 +156,4 @@ async function incr(key, ttlSec) {
   return n;
 }
 
-module.exports = { backend, durable, getJSON, getJSONMany, setJSON, del, incr };
+module.exports = { backend, durable, getJSON, getJSONMany, setJSON, del, incr, hincrby, hgetall };

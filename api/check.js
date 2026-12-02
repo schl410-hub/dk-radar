@@ -39,6 +39,7 @@ const notiflog = require('./_lib/notiflog');
 const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
+const accountsLib = require('./_lib/accounts');
 const { getDkOfficial } = require('./_lib/official');
 const { getLive } = require('./_lib/live');
 const { loadProIndex } = require('./_lib/pros');
@@ -61,10 +62,7 @@ const SOON_MS = 40 * 60 * 1000; /* 경기 시작 40분 전 알림 */
  *  - SOOP 방송국 공지 5분: 공지 알림은 전적·인게임보다 급하지 않습니다. */
 const OFFICIAL_MIN_MS = 2 * 60 * 1000;
 const NOTICE_MIN_MS = 5 * 60 * 1000;
-const PUUID_TTL = 2592000;
-/* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 캐시 키에 키 지문을 넣어 자동으로 새로 조회합니다. */
-const KEY_FP = require('crypto').createHash('sha256')
-  .update(process.env.RIOT_API_KEY || 'none').digest('hex').slice(0, 10);
+/* PUUID 캐시 키·조회는 api/_lib/accounts.js 가 24계정 단위로 관리합니다(키 지문 포함). */
 
 function authorize(req, url) {
   const secret = process.env.CHECK_SECRET || process.env.CRON_SECRET || '';
@@ -178,48 +176,64 @@ async function broadcast(subs, matchPref, payload, dry) {
   return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, tookMs: tookMs, preview: payload };
 }
 
-async function puuidFor(player, forceFresh) {
-  const key = 'dk:riot:puuid:' + KEY_FP + ':' + player.key;
-  if (!forceFresh) {
-    try {
-      const hit = await store.getJSON(key);
-      if (hit && hit.puuid) return hit.puuid;
-    } catch (e) {}
-  }
-  const puuid = await riot.accountPuuid(player.riotId);
-  try { await store.setJSON(key, { puuid: puuid, riotId: player.riotId }, PUUID_TTL); } catch (e) {}
-  return puuid;
-}
-
 /* Riot 키를 바꾸면 예전 키로 받아 둔 PUUID 가 'Exception decrypting' 으로 거절됩니다.
  * 그때는 캐시를 건너뛰고 한 번만 새로 받아 다시 조회합니다. */
 function puuidRejected(e) {
   return /decrypting|Invalid UUID|invalid puuid/i.test(String((e && (e.body || e.message)) || ''));
 }
 
-async function checkSolo(state, subs, dry) {
-  const out = { status: 'no_key', players: [], pushes: [] };
+/* ---------------------------------------------------------------------------
+ *  솔로랭크 — 계정(Riot ID) 단위 점검 (v3.27.0)
+ *
+ *  · 전에는 선수 1명 = 계정 1개(players.js 의 riotId)만 봤습니다. 그래서 스매쉬가 부계정
+ *    Smash#KR2 로 뛴 15판을 한 판도 잡지 못했습니다.
+ *  · 이제 24계정을 accounts.js 의 계획(A 매분 · B 매분 회전 · C 라운드로빈)에 따라 봅니다.
+ *  · 상태 키도 계정 단위(state.solo[riotId])입니다. 새로 추가되는 계정은 처음 본 회차에
+ *    '기준선(baseline)'만 저장하고 알림을 보내지 않습니다 — 배포 직후 500명에게 지난 판
+ *    알림이 우르르 가지 않게 하는 장치입니다.
+ * ------------------------------------------------------------------------- */
+
+/* 푸시 제목·본문에 쓰는 이름 — 부계정이면 '스매쉬(부계정)' */
+function pushName(account) {
+  return account.nameKo + (account.role === 'alt' ? '(부계정)' : '');
+}
+
+async function checkSolo(state, subs, dry, accountPlan) {
+  const out = { status: 'no_key', accounts: 0, players: [], pushes: [] };
   if (!riot.hasKey()) return out;
 
   state.solo = state.solo || {};
-  const results = await Promise.all(PLAYERS.map(async function (player) {
-    const rec = { key: player.key, nameKo: player.nameKo, status: 'ok', latestId: null, isNew: false };
+  /* 예전 선수 키 상태(dk:state.solo.doran…)는 계정 키로 옮기지 않고 지웁니다.
+   * 옮기면 계정이 바뀐 선수(스매쉬·카나비·쇼메이커)에서 엉뚱한 '새 경기' 판정이 납니다. */
+  Object.keys(state.solo).forEach(function (k) {
+    if (state.solo[k] && state.solo[k].riotId === undefined && state.solo[k].latestId !== undefined) delete state.solo[k];
+  });
+
+  const plan = accountPlan || accountsLib.plan(state);
+  const targets = plan.match || [];
+  out.accounts = targets.length;
+  const puuidMap = await accountsLib.resolvePuuids(targets);
+
+  const results = await Promise.all(targets.map(async function (player) {
+    const acct = { riotId: player.riotId, region: player.region, role: player.role };
+    const rec = { key: player.key, riotId: player.riotId, role: player.role, status: 'ok', latestId: null, isNew: false };
     try {
-      let puuid = await puuidFor(player);
+      let puuid = puuidMap[player.riotId];
       let ids;
       try {
-        ids = await riot.matchIds(puuid, 3);
+        if (!puuid) puuid = await accountsLib.puuidFor(acct);
+        ids = await riot.matchIds(puuid, 3, 0, { region: player.region });
       } catch (e) {
         if (!puuidRejected(e)) throw e;
-        puuid = await puuidFor(player, true);
-        ids = await riot.matchIds(puuid, 3);
+        puuid = await accountsLib.puuidFor(acct, { fresh: true });
+        ids = await riot.matchIds(puuid, 3, 0, { region: player.region });
       }
       if (!ids.length) { rec.status = 'empty'; return rec; }
       rec.latestId = ids[0];
-      const prev = state.solo[player.key] && state.solo[player.key].latestId;
+      const prev = state.solo[player.riotId] && state.solo[player.riotId].latestId;
       if (!prev) {
         rec.status = 'baseline';
-        state.solo[player.key] = { latestId: ids[0], updatedAt: new Date().toISOString() };
+        state.solo[player.riotId] = { latestId: ids[0], riotId: player.riotId, updatedAt: new Date().toISOString() };
         return rec;
       }
       if (prev !== ids[0]) {
@@ -230,21 +244,25 @@ async function checkSolo(state, subs, dry) {
         }
         rec.isNew = true;
         rec.newIds = fresh;
-        const detail = await riot.matchDetail(fresh[0]).catch(function () { return null; });
+        const detail = await riot.matchDetail(fresh[0], player.region).catch(function () { return null; });
         const row = detail ? riot.mapMatch(detail, puuid) : null;
         rec.latest = row;
-        state.solo[player.key] = { latestId: ids[0], updatedAt: new Date().toISOString() };
+        state.solo[player.riotId] = { latestId: ids[0], riotId: player.riotId, updatedAt: new Date().toISOString() };
         if (row) {
-          /* v3.20.0: 제목에 결과·KDA, 본문에 포지션·경기 시간, 그리고 챔피언 썸네일(icon)과
-           * 16:9 스플래시(image)를 함께 보냅니다. */
+          /* v3.20.0: 제목에 결과·KDA, 본문에 포지션·경기 시간 · 챔피언 아이콘/스플래시.
+           * v3.27.0: 부계정이면 제목에 (부계정), 본문 끝에 계정명(Smash#KR2)을 붙입니다. */
           const ck = championKey(row.champId, row.champ);
+          const name = pushName(player);
+          const bodyLine = [MODE_KO.solo, row.role, row.dur].filter(Boolean).join(' · ') +
+            (player.role === 'alt' ? ' · ' + player.riotId : '');
           const payload = {
-            title: '🏁 ' + player.nameKo + ' · ' + (row.champ || '솔로랭크') + (row.win ? ' 승리!' : ' 패배!') + ' (' + row.kda + ')',
-            body: [MODE_KO.solo, row.role, row.dur].filter(Boolean).join(' · '),
-            tag: 'solo-' + player.key + '-' + fresh[0],
+            title: '🏁 ' + name + ' · ' + (row.champ || '솔로랭크') + (row.win ? ' 승리!' : ' 패배!') + ' (' + row.kda + ')',
+            body: bodyLine,
+            tag: 'solo-' + player.key + '-' + (player.role === 'alt' ? 'alt-' : '') + fresh[0],
             url: './?tab=solo&player=' + player.key,
             kind: 'solo',
             player: player.key,
+            acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
             /* v3.24.0 지난 알림함: 게임 모드(솔랭/칼바람/자랭…)와 챔피언을 함께 남깁니다. */
             mode: 'solo',
             champ: row.champ || ''
@@ -256,20 +274,21 @@ async function checkSolo(state, subs, dry) {
           if (fresh.length > 1) {
             /* 한 번에 여러 판이 새로 잡히면 요약 한 번 더 */
             const extra = {
-              title: player.nameKo + ' · 솔로랭크 ' + fresh.length + '경기',
-              body: '새로 끝난 ' + fresh.length + '경기를 확인해 보세요.',
-              tag: 'solo-' + player.key + '-batch',
+              title: name + ' · 솔로랭크 ' + fresh.length + '경기',
+              body: '새로 끝난 ' + fresh.length + '경기를 확인해 보세요.' + (player.role === 'alt' ? ' · ' + player.riotId : ''),
+              tag: 'solo-' + player.key + '-batch-' + (player.role === 'alt' ? 'alt' : 'main'),
               url: './?tab=solo&player=' + player.key,
               kind: 'solo',
               player: player.key,
+              acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
               mode: 'solo'
             };
             const res2 = await broadcast(subs, function (prefs) {
               return Array.isArray(prefs.solo) && prefs.solo.indexOf(player.key) > -1;
             }, extra, dry);
-            out.pushes.push(Object.assign({ player: player.key, count: fresh.length }, res2));
+            out.pushes.push(Object.assign({ player: player.key, riotId: player.riotId, count: fresh.length }, res2));
           } else {
-            out.pushes.push(Object.assign({ player: player.key, count: 1 }, res));
+            out.pushes.push(Object.assign({ player: player.key, riotId: player.riotId, count: 1 }, res));
           }
         }
       }
@@ -281,7 +300,9 @@ async function checkSolo(state, subs, dry) {
   }));
 
   out.players = results;
-  const okCount = results.filter(function (r) { return r.status === 'ok' || r.status === 'baseline'; }).length;
+  const okCount = results.filter(function (r) {
+    return r.status === 'ok' || r.status === 'baseline' || r.status === 'empty';
+  }).length;
   out.status = okCount === results.length ? 'checked'
     : (results.every(function (r) { return r.status === 'rate_limited'; }) ? 'rate_limited' : 'partial');
   return out;
@@ -337,54 +358,81 @@ async function checkOfficial(state, subs, dry) {
   return out;
 }
 
-/* 인게임: 새 게임에 들어가면 알립니다. 같은 게임은 state.ingame 에 gameId 를 남겨 두 번 보내지 않습니다.
- * 솔랭 알림을 켠 기기로 보내고(prefs.ingame 이 있으면 그 목록을 우선), 게임이 끝나면 상태를 지웁니다. */
-async function checkIngame(state, subs, dry) {
-  const out = { status: 'no_key', players: [], pushes: [] };
+/* ---------------------------------------------------------------------------
+ *  인게임(Spectator-V5) — 계정 단위 점검 (v3.27.0)
+ *
+ *  · 24계정을 plan.spectate 순서대로 봅니다(A 5 + B 4 매분 · C 2개 라운드로빈).
+ *  · 스퓨리어스 푸시 방지: 계정마다 '처음 본 회차'에는 gameId 만 저장하고 알리지 않습니다.
+ *    state.ingame 키가 계정(Riot ID) 단위라서, 새로 추가한 부계정이 인게임이어도
+ *    500명에게 가짜 '게임 시작' 알림이 가지 않습니다.
+ *  · 같은 판에 DK 선수가 부계정으로 있으면 10인 상세 배지도 뜨도록 PUUID 표에 24계정을 넣습니다.
+ * ------------------------------------------------------------------------- */
+const SPECTATE_CONCURRENCY = 4;
+
+async function checkIngame(state, subs, dry, accountPlan) {
+  const out = { status: 'no_key', accounts: 0, players: [], pushes: [] };
   if (!riot.hasKey()) return out;
 
   state.ingame = state.ingame || {};
   const first = !state.ingame.initialized;
+  /* 예전 선수 키 상태는 계정 키와 섞이지 않게 지웁니다(위 checkSolo 와 같은 이유). */
+  Object.keys(state.ingame).forEach(function (k) {
+    if (k === 'initialized' || k === 'altCursor') return;
+    const rec = state.ingame[k];
+    if (rec && rec.gameId !== undefined && rec.riotId === undefined) delete state.ingame[k];
+  });
+
   let proIndex = { byPuuid: {}, byRiotId: {}, resolved: 0, total: 0 };
   try { proIndex = await loadProIndex(store, riot, 0); } catch (e) { /* 매치업 표시만 비게 됩니다 */ }
 
-  const dkByPuuid = {};
-  const puuids = {};
-  for (const player of PLAYERS) {
-    try {
-      const puuid = await puuidFor(player);
-      puuids[player.key] = puuid;
-      dkByPuuid[puuid] = player;
-    } catch (e) { /* 계정 조회 실패는 인게임 아님으로 */ }
+  const dkByPuuid = await accountsLib.dkByPuuid();   /* 24계정 PUUID → 선수 (MGET 1회) */
+  const plan = accountPlan || accountsLib.plan(state);
+  const targets = plan.spectate || [];
+  out.accounts = targets.length;
+  const puuidMap = await accountsLib.resolvePuuids(targets);
+
+  /* 계정별 Spectator 조회 — 1초에 20회 한도를 넘지 않게 4개씩 병렬로 확인합니다. */
+  const found = [];
+  for (let i = 0; i < targets.length; i += SPECTATE_CONCURRENCY) {
+    const chunk = targets.slice(i, i + SPECTATE_CONCURRENCY);
+    const rows = await Promise.all(chunk.map(async function (player) {
+      let puuid = puuidMap[player.riotId] || null;
+      if (!puuid) {
+        try { puuid = await accountsLib.puuidFor({ riotId: player.riotId, region: player.region }); } catch (e) { puuid = null; }
+      }
+      if (!puuid) return { player: player, puuid: null, game: null, error: 'no_puuid' };
+      try {
+        const game = await riot.spectator(puuid, player.region);
+        return { player: player, puuid: puuid, game: game };
+      } catch (e) {
+        return { player: player, puuid: puuid, game: null, error: e.status === 429 ? 'rate_limited' : 'error', message: String(e.message || e).slice(0, 80) };
+      }
+    }));
+    rows.forEach(function (r) { found.push(r); });
   }
 
-  for (const player of PLAYERS) {
-    const puuid = puuids[player.key];
-    const rec = { key: player.key, inGame: false, was: !!state.ingame[player.key], notified: false };
-    if (!puuid) { rec.status = 'no_puuid'; out.players.push(rec); continue; }
-    let game = null;
-    try {
-      game = await riot.spectator(puuid);
-    } catch (e) {
-      rec.status = e.status === 429 ? 'rate_limited' : 'error';
-      rec.error = String(e.message || e).slice(0, 80);
-      out.players.push(rec);
-      continue;
-    }
+  for (const row of found) {
+    const player = row.player;
+    const rec = { key: player.key, riotId: player.riotId, role: player.role, inGame: false, was: !!state.ingame[player.riotId], notified: false };
+    if (row.error === 'no_puuid') { rec.status = 'no_puuid'; out.players.push(rec); continue; }
+    if (row.error) { rec.status = row.error; rec.error = row.message; out.players.push(rec); continue; }
 
+    const game = row.game;
     if (!game || !game.gameId) {
-      state.ingame[player.key] = null;
+      state.ingame[player.riotId] = null;
       out.players.push(rec);
       continue;
     }
 
     rec.inGame = true;
     rec.gameId = Number(game.gameId);
-    const prev = state.ingame[player.key];
+    const prev = state.ingame[player.riotId];
     const prevId = prev && prev.gameId ? Number(prev.gameId) : 0;
+    /* 계정을 처음 본 회차(prev === undefined)는 기준선만 저장 — 알림 없음. */
+    const baseline = prev === undefined;
 
-    if (!first && rec.gameId !== prevId) {
-      const built = buildLiveGame(game, { mePuuid: puuid, meKey: player.key, dkByPuuid: dkByPuuid, proByPuuid: proIndex.byPuuid });
+    if (!first && !baseline && rec.gameId !== prevId) {
+      const built = buildLiveGame(game, { mePuuid: row.puuid, meKey: player.key, dkByPuuid: dkByPuuid, proByPuuid: proIndex.byPuuid });
       const me = (built && built.me) || {};
       const extra = [];
       if (built) {
@@ -396,24 +444,22 @@ async function checkIngame(state, subs, dry) {
           extra.push((p.ally ? '🤝 with ' : '⚔️ vs ') + nm);
         });
       }
-      /* v3.24.2: 제목은 '🔴 스매쉬 · 아지르 · 칼바람 게임 시작!', 본문은 '칼바람 · 원딜 · 🤝 카나비 · ⚔️ vs 쵸비'.
-       * 챔피언 이름은 Spectator-V5 가 id 만 주므로 champ-ko 표로 한국어로 바꾸고(못 찾으면 영어 이름),
-       * 모드는 queueKey → MODE_KO 로 '솔로랭크 · 자유랭크 · 칼바람 · 아레나 · 일반 게임 · 격전'(없으면 '인게임').
-       * 챔피언 썸네일(icon)과 16:9 스플래시(image)를 함께 보냅니다. */
+      /* v3.27.0: 부계정이면 제목이 '🔴 스매쉬(부계정) · 빅토르 · 솔로랭크 게임 시작!',
+       * 본문 끝에 계정명(Smash#KR2)을 붙입니다. 본계정 문구는 그대로입니다. */
       const ck = championKey(me.championId, me.champion);
       const modeKey = (built && built.queueKey) || 'other';
       const modeName = MODE_KO[modeKey] || MODE_KO.other;
       const champKo = me.champion ? championKo(me.championId, me.champion) : '';
       const line = [modeName, player.posKo || ''].filter(Boolean).join(' · ');
       const payload = {
-        title: '🔴 ' + player.nameKo + (champKo ? ' · ' + champKo : '') + ' · ' + modeName + ' 게임 시작!',
-        body: line + (extra.length ? ' · ' + extra.join(' · ') : ' · 지금 인게임에 들어갔어요'),
-        tag: 'ingame-' + player.key + '-' + rec.gameId,
+        title: '🔴 ' + pushName(player) + (champKo ? ' · ' + champKo : '') + ' · ' + modeName + ' 게임 시작!',
+        body: line + (extra.length ? ' · ' + extra.join(' · ') : ' · 지금 인게임에 들어갔어요') +
+          (player.role === 'alt' ? ' · ' + player.riotId : ''),
+        tag: 'ingame-' + player.key + '-' + (player.role === 'alt' ? 'alt-' : '') + rec.gameId,
         url: './?tab=feed&player=' + player.key,
         kind: 'ingame',
         player: player.key,
-        /* v3.24.0 지난 알림함: queueKey(solo·aram·flex·arena…)로 모드 배지를 그리고,
-         * 같은 판에 있던 프로(같은 팀/상대 팀)를 함께 남겨 나중에도 배지가 보이게 합니다. */
+        acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
         mode: (built && built.queueKey) || 'other',
         champ: me.champion || '',
         pros: built ? built.pros.slice(0, 8).map(function (p) {
@@ -427,10 +473,10 @@ async function checkIngame(state, subs, dry) {
         return Array.isArray(prefs.solo) && prefs.solo.indexOf(player.key) > -1;
       }, payload, dry);
       rec.notified = true;
-      out.pushes.push(Object.assign({ player: player.key, gameId: rec.gameId }, res));
+      out.pushes.push(Object.assign({ player: player.key, riotId: player.riotId, gameId: rec.gameId }, res));
     }
 
-    state.ingame[player.key] = { gameId: rec.gameId, since: new Date().toISOString() };
+    state.ingame[player.riotId] = { gameId: rec.gameId, riotId: player.riotId, since: new Date().toISOString() };
     out.players.push(rec);
   }
 
@@ -689,13 +735,16 @@ async function runCheck(opts) {
       return { status: 'error', error: String(e && e.message ? e.message : e) };
     });
   }
-  const solo = !want('solo') ? { status: 'skipped' } : await checkSolo(state, subs, dry).catch(function (e) {
+  /* v3.27.0 — 이번 회차에 확인할 계정 계획(라운드로빈 커서 포함). 솔랭·인게임이 같은 계획을 씁니다.
+   * 솔랭·인게임을 둘 다 건너뛰는 회차(?only=official 등)에는 커서를 움직이지 않습니다. */
+  const accountPlan = (want('solo') || want('ingame')) ? accountsLib.plan(state) : null;
+  const solo = !want('solo') ? { status: 'skipped' } : await checkSolo(state, subs, dry, accountPlan).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e) };
   });
   const live = !want('live') ? { status: 'skipped', players: [], pushes: [] } : await checkLive(state, subs, dry).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
-  const ingame = !want('ingame') ? { status: 'skipped', players: [], pushes: [] } : await checkIngame(state, subs, dry).catch(function (e) {
+  const ingame = !want('ingame') ? { status: 'skipped', players: [], pushes: [] } : await checkIngame(state, subs, dry, accountPlan).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
   const notices = !want('notices') ? { status: 'skipped', players: [], pushes: [] } : await checkNotices(subs, dry, force).catch(function (e) {
@@ -741,10 +790,10 @@ async function runCheck(opts) {
     scheduled: { status: scheduled.status || (scheduled.pushes && scheduled.pushes.length ? 'sent' : 'none'), sent: scheduled.pushes ? scheduled.pushes.filter(function (p) { return (p.sent || 0) > 0; }).length : 0, pushes: scheduled.pushes || [], error: scheduled.error || null },
     official: { status: official.status, next: official.next || null, pushes: official.pushes || [] },
     live: { status: live.status, liveCount: live.liveCount || 0, players: live.players || [], pushes: live.pushes || [] },
-    ingame: { status: ingame.status, inGameCount: ingame.inGameCount || 0, players: ingame.players || [], pushes: ingame.pushes || [] },
+    ingame: { status: ingame.status, accounts: ingame.accounts || 0, inGameCount: ingame.inGameCount || 0, players: ingame.players || [], pushes: ingame.pushes || [] },
     notices: { status: notices.status, seeded: notices.seeded || 0, newCount: notices.newCount || 0, players: notices.players || [], pushes: notices.pushes || [] },
-    solo: { status: solo.status, players: (solo.players || []).map(function (p) {
-      return { key: p.key, status: p.status, latestId: p.latestId || null, isNew: !!p.isNew };
+    solo: { status: solo.status, accounts: solo.accounts || 0, players: (solo.players || []).map(function (p) {
+      return { key: p.key, riotId: p.riotId || '', role: p.role || 'main', status: p.status, latestId: p.latestId || null, isNew: !!p.isNew };
     }), pushes: solo.pushes || [] }
   };
 

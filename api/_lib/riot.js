@@ -1,14 +1,37 @@
 /* Riot API 클라이언트 (Account-V1 · Summoner-V4 · League-V4 · Spectator-V5 · Match-V5)
  * RIOT_API_KEY 가 없으면 아무 호출도 하지 않습니다.
+ *
+ * v3.27.0 — 부계정(KR·NA·EUW)까지 확인하도록 지역(region)을 받습니다.
+ *   Riot 은 엔드포인트마다 지역이 다릅니다.
+ *     - Account-V1  : 라우팅 지역(asia / americas / europe)
+ *     - Match-V5    : 라우팅 지역(asia / americas / europe)
+ *     - Summoner·League·Spectator : 플랫폼(kr / na1 / euw1)
+ *   region 은 players.js 의 계정에 적힌 'KR' | 'NA' | 'EUW' 이고, 없으면 KR 입니다.
+ *   (예전 호출부는 region 을 주지 않아도 그대로 KR 로 동작합니다.)
  */
 
 const { fetchJson, kst } = require('./http');
-const { PLAYERS, POS_KO, TIER_KO, splitRiotId, byKey } = require('./players');
+const { PLAYERS, POS_KO, TIER_KO, splitRiotId, byKey, activeAccount } = require('./players');
 
-const ASIA = process.env.RIOT_ASIA_BASE || 'https://asia.api.riotgames.com';
-const KR = process.env.RIOT_KR_BASE || 'https://kr.api.riotgames.com';
+const PLATFORMS = {
+  KR: process.env.RIOT_KR_BASE || 'https://kr.api.riotgames.com',
+  NA: process.env.RIOT_NA_BASE || 'https://na1.api.riotgames.com',
+  EUW: process.env.RIOT_EUW_BASE || 'https://euw1.api.riotgames.com'
+};
+const ROUTES = {
+  KR: process.env.RIOT_ASIA_BASE || 'https://asia.api.riotgames.com',
+  NA: process.env.RIOT_AMERICAS_BASE || 'https://americas.api.riotgames.com',
+  EUW: process.env.RIOT_EUROPE_BASE || 'https://europe.api.riotgames.com'
+};
 const RANKED_SOLO_QUEUE = '420';
 const MATCH_TTL = 21600; /* 6시간 · 끝난 경기 상세는 다시 받지 않음 */
+
+function normRegion(region) {
+  const r = String(region || 'KR').toUpperCase();
+  return PLATFORMS[r] ? r : 'KR';
+}
+function platformBase(region) { return PLATFORMS[normRegion(region)]; }
+function routeBase(region) { return ROUTES[normRegion(region)]; }
 
 function hasKey() {
   return !!process.env.RIOT_API_KEY;
@@ -31,28 +54,28 @@ function enc(value) {
   return encodeURIComponent(value);
 }
 
-async function accountPuuid(riotId) {
+async function accountPuuid(riotId, region) {
   const id = splitRiotId(riotId);
-  const data = await riotGet(ASIA, '/riot/account/v1/accounts/by-riot-id/' + enc(id.gameName) + '/' + enc(id.tagLine));
+  const data = await riotGet(routeBase(region), '/riot/account/v1/accounts/by-riot-id/' + enc(id.gameName) + '/' + enc(id.tagLine));
   return data.puuid;
 }
 
 /* PUUID → Riot ID (인게임 참가자 닉네임 확인용) */
-async function accountByPuuid(puuid) {
-  return riotGet(ASIA, '/riot/account/v1/accounts/by-puuid/' + enc(puuid));
+async function accountByPuuid(puuid, region) {
+  return riotGet(routeBase(region), '/riot/account/v1/accounts/by-puuid/' + enc(puuid));
 }
 
-async function summoner(puuid) {
-  return riotGet(KR, '/lol/summoner/v4/summoners/by-puuid/' + enc(puuid));
+async function summoner(puuid, region) {
+  return riotGet(platformBase(region), '/lol/summoner/v4/summoners/by-puuid/' + enc(puuid));
 }
 
-async function leagueEntries(puuid) {
-  return riotGet(KR, '/lol/league/v4/entries/by-puuid/' + enc(puuid));
+async function leagueEntries(puuid, region) {
+  return riotGet(platformBase(region), '/lol/league/v4/entries/by-puuid/' + enc(puuid));
 }
 
-async function spectator(puuid) {
+async function spectator(puuid, region) {
   try {
-    return await riotGet(KR, '/lol/spectator/v5/active-games/by-summoner/' + enc(puuid));
+    return await riotGet(platformBase(region), '/lol/spectator/v5/active-games/by-summoner/' + enc(puuid));
   } catch (e) {
     if (e.status === 404) return null; /* 인게임 아님 */
     throw e;
@@ -61,7 +84,8 @@ async function spectator(puuid) {
 
 /* opts 를 주면 기간·큐를 바꿔 조회합니다(지난 알림 복구용).
  *   opts.queueId   : '420' 처럼 큐를 지정, '' 이면 모든 큐(칼바람·자랭 등)
- *   opts.startTime / opts.endTime : epoch 초 (경기 종료 시각 기준) */
+ *   opts.startTime / opts.endTime : epoch 초 (경기 종료 시각 기준)
+ *   opts.region    : 'KR' | 'NA' | 'EUW' (없으면 KR) */
 async function matchIds(puuid, count, start, opts) {
   const o = opts || {};
   const queue = o.queueId == null ? RANKED_SOLO_QUEUE : String(o.queueId);
@@ -71,13 +95,13 @@ async function matchIds(puuid, count, start, opts) {
   params.push('count=' + (count || 5));
   if (o.startTime) params.push('startTime=' + Math.floor(Number(o.startTime)));
   if (o.endTime) params.push('endTime=' + Math.floor(Number(o.endTime)));
-  const data = await riotGet(ASIA,
+  const data = await riotGet(routeBase(o.region),
     '/lol/match/v5/matches/by-puuid/' + enc(puuid) + '/ids?' + params.join('&'));
   return Array.isArray(data) ? data : [];
 }
 
-async function matchDetail(matchId) {
-  return riotGet(ASIA, '/lol/match/v5/matches/' + enc(matchId));
+async function matchDetail(matchId, region) {
+  return riotGet(routeBase(region), '/lol/match/v5/matches/' + enc(matchId));
 }
 
 function tierLabel(entry) {
@@ -174,17 +198,24 @@ function summaryCache(store, ttl) {
   };
 }
 
-/* 한 선수: 계정 → 티어 → 인게임 → 최근 경기
+/* 한 계정: 계정 → 티어 → 인게임 → 최근 경기
+ *  opts.riotId / opts.region : 확인할 계정 (없으면 선수의 지금 쓰는 계정)
+ *  opts.account              : players.js 의 계정 객체를 바로 넘겨도 됩니다
  *  opts.summaries : { get(id), set(id, summary) }  — 같은 판을 두 번 받지 않는 공용 캐시
  *  opts.collected : {}  — 이번 응답에서 확인한 참가자 요약을 모아 둡니다(매치업 판정용)
  *  opts.live      : ''  — 인게임 원본을 out.liveRaw 에 담아 둡니다(응답 전에 지웁니다)
  */
 async function playerSnapshot(player, options) {
   const opts = options || {};
+  const acct = opts.account || (opts.riotId
+    ? { riotId: opts.riotId, region: opts.region || 'KR', role: 'main' }
+    : activeAccount(player)) || { riotId: player.riotId, region: 'KR', role: 'main' };
+  const region = normRegion(acct.region || opts.region);
   const out = {
     key: player.key,
     nameKo: player.nameKo,
-    riotId: player.riotId,
+    riotId: acct.riotId,
+    acct: { role: acct.role === 'alt' ? 'alt' : 'main', riotId: acct.riotId },
     status: 'ok',
     tier: null,
     lp: null,
@@ -196,12 +227,12 @@ async function playerSnapshot(player, options) {
     matches: []
   };
   try {
-    const puuid = opts.puuid || await accountPuuid(player.riotId);
+    const puuid = opts.puuid || await accountPuuid(acct.riotId, region);
     out.puuid = puuid;
 
     const [entries, live] = await Promise.all([
-      leagueEntries(puuid).catch(function (e) { return e; }),
-      spectator(puuid).catch(function (e) { return e; })
+      leagueEntries(puuid, region).catch(function (e) { return e; }),
+      spectator(puuid, region).catch(function (e) { return e; })
     ]);
 
     if (Array.isArray(entries)) {
@@ -236,7 +267,7 @@ async function playerSnapshot(player, options) {
       if (Number(live.gameStartTime)) out.gameStartTime = Number(live.gameStartTime);
     }
 
-    const ids = await matchIds(puuid, opts.count || 5);
+    const ids = await matchIds(puuid, opts.count || 5, 0, { region: region });
     out.matchIds = ids;
     const cache = opts.summaries || null;
     const collected = opts.collected || null;
@@ -246,7 +277,7 @@ async function playerSnapshot(player, options) {
         try { summary = await cache.get(id); } catch (e) { summary = null; }
       }
       if (!summary) {
-        const detail = await matchDetail(id).catch(function () { return null; });
+        const detail = await matchDetail(id, region).catch(function () { return null; });
         summary = detail ? summarizeMatch(detail) : null;
         if (summary && cache) { try { await cache.set(id, summary); } catch (e) {} }
       }
@@ -265,5 +296,5 @@ async function playerSnapshot(player, options) {
 module.exports = {
   hasKey, accountPuuid, accountByPuuid, summoner, leagueEntries, spectator, matchIds, matchDetail,
   playerSnapshot, mapMatch, summarizeMatch, rowFromSummary, summaryCache,
-  tierLabel, recordLabel, PLAYERS, byKey
+  tierLabel, recordLabel, PLAYERS, byKey, normRegion, platformBase, routeBase
 };

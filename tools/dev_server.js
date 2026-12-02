@@ -53,7 +53,8 @@ const HANDLERS = {
   '/api/check': require('../api/check'),
   '/api/live': require('../api/live'),
   '/api/dk-youtube': require('../api/dk-youtube'),
-  '/api/notices': require('../api/notices')
+  '/api/notices': require('../api/notices'),
+  '/api/pop': require('../api/pop')
 };
 
 /* DK_MATCH_FIXTURE=1: 실제 API 대신 tools/fixtures/match-detail.json 을 돌려줍니다.
@@ -255,6 +256,108 @@ if (process.env.DK_INGAME_FAKE === '1') {
   };
 }
 
+/* DK_ALT_FAKE=1 (v3.27.0): 부계정 표시를 실제 화면으로 검증합니다.
+ *  - /api/solo 응답의 각 선수에 acct(지금 쓰는 계정)·accounts(전체 계정)를 붙이고,
+ *    스매쉬가 부계정 Smash#KR2 로 인게임인 상태(liveGames · tag)를 끼워 넣습니다.
+ *  - /api/config 의 지난 알림에 부계정 알림 1건을 넣어 🔔 목록의 '부계정' 배지를 봅니다.
+ *  - /api/pop 으로 들어온 비콘을 모아 /__poplog 로 돌려줍니다(팝업 집계가 실제로 나가는지 확인용). */
+if (process.env.DK_ALT_FAKE === '1') {
+  const { PLAYERS } = require('../api/_lib/players');
+  const accountsLib = require('../api/_lib/accounts');
+  const popLog = [];
+
+  function decorateAccounts(data) {
+    if (!data || !Array.isArray(data.players)) return;
+    data.players.forEach(function (row) {
+      const src = PLAYERS.filter(function (x) { return x.key === row.key; })[0];
+      if (!src) return;
+      const act = accountsLib.accountsPayload(src, row.key === 'smash' ? 'Smash#KR2' : '');
+      row.acct = { role: row.key === 'smash' ? 'alt' : 'main', riotId: act.filter(function (a) { return a.now; })[0].riotId };
+      row.accounts = act;
+      row.acctTotal = act.length;
+      (row.matches || []).forEach(function (m) { m.acct = row.acct; });
+    });
+    const smash = data.players.filter(function (x) { return x.key === 'smash'; })[0];
+    if (smash) {
+      const start = Date.now() - 12 * 60000;
+      const mk = function (champ, champId, team, me) {
+        return { championId: champId, champion: champ, spell1Id: 4, spell1: 'Flash', spell2Id: 14, spell2: 'Ignite', teamId: team, me: !!me, who: null, perks: null };
+      };
+      const game = {
+        playerKey: 'smash',
+        acct: { role: 'alt', riotId: 'Smash#KR2' },
+        gameId: 99220001, gameStartTime: start, gameLength: 720,
+        queueId: 420, queueKey: 'solo', mode: 'CLASSIC',
+        me: { key: 'smash', teamId: 100, championId: 112, champion: 'Viktor', spell1: 'Flash', spell2: 'Ignite',
+              perks: { style: 8200, subStyle: 8300, keystone: 8214, sub: 8347 } },
+        teams: [
+          { teamId: 100, side: 'blue', players: [mk('Viktor', 112, 100, true), mk('LeeSin', 64, 100), mk('Ahri', 103, 100), mk('Ashe', 22, 100), mk('Leona', 89, 100)] },
+          { teamId: 200, side: 'red', players: [mk('Gnar', 150, 200), mk('Vi', 254, 200), mk('Azir', 268, 200), mk('Jhin', 202, 200), mk('Rell', 526, 200)] }
+        ],
+        dk: { allies: [], enemies: [] }, pros: [], tags: []
+      };
+      data.liveGames = [game];
+      smash.inGame = true;
+      smash.inGameChamp = 'Viktor';
+      smash.liveGame = {
+        gameId: game.gameId, gameStartTime: start, gameLength: 720, queueKey: 'solo', queueId: 420,
+        champion: 'Viktor', championId: 112, spell1: 'Flash', spell2: 'Ignite', tags: []
+      };
+    }
+    data.altFake = true;
+  }
+
+  /* res.end 를 감싸 DK_SOLO_FIXTURE 처럼 res.writeHead+res.end 로 바로 답하는 핸들러까지 잡습니다. */
+  function wrapJson(handler, transform) {
+    return function (req, res) {
+      const realEnd = res.end.bind(res);
+      res.end = function (body) {
+        let out = body;
+        if (typeof body === 'string' && body.charAt(0) === '{') {
+          try { const data = JSON.parse(body); transform(data); out = JSON.stringify(data); } catch (e) { out = body; }
+        }
+        return realEnd(out);
+      };
+      return handler(req, res);
+    };
+  }
+
+  HANDLERS['/api/solo'] = wrapJson(HANDLERS['/api/solo'], decorateAccounts);
+
+  HANDLERS['/api/config'] = wrapJson(HANDLERS['/api/config'], function (data) {
+          if (data && data.ok) {
+            data.notifRecent = [
+              { id: 'ingame-smash-alt-77002', at: new Date(Date.now() - 6 * 60000).toISOString(), kind: 'ingame',
+                player: 'smash', mode: 'solo', champ: 'Viktor', acct: { role: 'alt', riotId: 'Smash#KR2' },
+                title: '🔴 스매쉬(부계정) · 빅토르 · 솔로랭크 게임 시작!', body: '솔로랭크 · 원딜 · Smash#KR2', url: './?tab=feed&player=smash' },
+              { id: 'solo-doran-1', at: new Date(Date.now() - 40 * 60000).toISOString(), kind: 'solo',
+                player: 'doran', mode: 'solo', champ: 'Corki',
+                title: '🏁 도란 · 코르키 승리! (6/5/6)', body: '솔로랭크 · 탑 · 24:27', url: './?tab=solo&player=doran' }
+            ];
+          }
+  });
+
+  const realPop = HANDLERS['/api/pop'];
+  HANDLERS['/api/pop'] = function (req, res) {
+    let raw = '';
+    const chunks = [];
+    const push = function (c) { chunks.push(c); raw += c; };
+    req.on('data', push);
+    req.on('end', function () {
+      try {
+        popLog.push({ at: new Date().toISOString(), contentType: req.headers['content-type'] || '', body: raw });
+        global.__dkPopLog = popLog;
+      } catch (e) {}
+      req.body = raw;
+      req.removeListener('data', push);
+      res.status = function (code) { res.statusCode = code; return res; };
+      res.send = function (b) { res.end(b); return res; };
+      Promise.resolve(realPop(req, res)).catch(function () { if (!res.headersSent) res.writeHead(500); res.end('{}'); });
+    });
+    req.resume();
+  };
+}
+
 const server = http.createServer(function (req, res) {
   const url = new URL(req.url, 'http://127.0.0.1:' + PORT);
   const handler = HANDLERS[url.pathname];
@@ -267,6 +370,10 @@ const server = http.createServer(function (req, res) {
       res.end(JSON.stringify({ ok: false, error: String(e && e.message ? e.message : e) }));
     });
     return;
+  }
+  if (url.pathname === '/__poplog') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(global.__dkPopLog || []));
   }
   if (url.pathname.indexOf('/api/') === 0) {
     res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });

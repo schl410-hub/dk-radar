@@ -57,6 +57,26 @@ function kvCmd(args) {
     });
   }
   if (op === 'KEYS') return Array.from(kv.keys());
+  /* v3.27.0 팝업 집계(해시) — HINCRBY · HGETALL */
+  if (op === 'HINCRBY') {
+    const hit = kv.get(key);
+    if (hit && hit.exp && hit.exp < Date.now()) kv.delete(key);
+    const cur = kv.get(key);
+    const obj = cur ? JSON.parse(cur.value || '{}') : {};
+    obj[args[2]] = (Number(obj[args[2]]) || 0) + Number(args[3] || 0);
+    kv.set(key, { value: JSON.stringify(obj), exp: cur ? cur.exp : 0 });
+    return obj[args[2]];
+  }
+  if (op === 'HGETALL') {
+    const hit = kv.get(key);
+    if (!hit) return [];
+    if (hit.exp && hit.exp < Date.now()) { kv.delete(key); return []; }
+    let obj = {};
+    try { obj = JSON.parse(hit.value || '{}'); } catch (e) { obj = {}; }
+    const flat = [];
+    Object.keys(obj).forEach(function (k) { flat.push(k, String(obj[k])); });
+    return flat;
+  }
   return null;
 }
 
@@ -141,7 +161,7 @@ function mockFullMatch(id) {
   const roles = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
   const blue = [
     ['puuid:어리고싶다', '어리고싶다', 'KR1', 'Aurora', 893, 1],
-    ['puuid:vinaka', 'vinaka', 'KR1', 'LeeSin', 64, 2],
+    ['puuid:PoAtan', 'PoAtan', 'ASP', 'LeeSin', 64, 2],
     ['puuid:mid', '미드장인', 'KR2', 'Ahri', 103, 3],
     ['puuid:adc', '원딜왕', 'KR1', 'Xayah', 498, 4],
     ['puuid:sup', '서폿', 'KR3', 'Rakan', 497, 5]
@@ -205,7 +225,7 @@ function startMockRiot() {
       if ((m = /^\/lol\/league\/v4\/entries\/by-puuid\/(.+)$/.exec(url.pathname))) {
         const puuid = decodeURIComponent(m[1]);
         return send(200, [{
-          queueType: 'RANKED_SOLO_5x5', tier: /showmaker/i.test(puuid) ? 'MASTER' : 'DIAMOND',
+          queueType: 'RANKED_SOLO_5x5', tier: /midking/i.test(puuid) ? 'MASTER' : 'DIAMOND',
           rank: 'I', leaguePoints: 75, wins: 349, losses: 273
         }]);
       }
@@ -475,12 +495,12 @@ async function main() {
   process.env.RIOT_API_KEY = 'RGAPI-test-key';
   riotState.matchIds = {
     'puuid:어리고싶다': [{ id: 'KR_1', puuid: 'puuid:어리고싶다', champ: '카밀', kills: 8, deaths: 2, assists: 9, win: true }],
-    'puuid:vinaka': [{ id: 'KR_2', puuid: 'puuid:vinaka', champ: '자르반 4세', kills: 3, deaths: 7, assists: 12, win: false }],
-    'puuid:DK ShowMaker': [],
-    'puuid:DK Smash': [],
+    'puuid:PoAtan': [{ id: 'KR_2', puuid: 'puuid:PoAtan', champ: '자르반 4세', kills: 3, deaths: 7, assists: 12, win: false }],
+    'puuid:MIDKING': [],
+    'puuid:Smash': [],
     'puuid:플레이리스트겨울': []
   };
-  riotState.inGame = { 'puuid:vinaka': true };
+  riotState.inGame = { 'puuid:PoAtan': true };
   const liveSolo = await call(solo, { url: '/api/solo?refresh=1' });
   check('solo riot → source riot', liveSolo.json && liveSolo.json.source === 'riot', liveSolo.json && liveSolo.json.source);
   const doran = liveSolo.json && liveSolo.json.players.filter(function (p) { return p.key === 'doran'; })[0];
@@ -543,8 +563,8 @@ async function main() {
   const filler = ['a', 'b', 'c', 'd', 'e', 'f'];
   const gameParticipants = [
     { puuid: 'puuid:어리고싶다', championId: 157, spell1Id: 4, spell2Id: 12, teamId: 100 },
-    { puuid: 'puuid:vinaka', championId: 64, spell1Id: 4, spell2Id: 11, teamId: 100 },
-    { puuid: 'puuid:DK ShowMaker', championId: 103, spell1Id: 4, spell2Id: 14, teamId: 200 },
+    { puuid: 'puuid:PoAtan', championId: 64, spell1Id: 4, spell2Id: 11, teamId: 100 },
+    { puuid: 'puuid:MIDKING', championId: 103, spell1Id: 4, spell2Id: 14, teamId: 200 },
     { puuid: 'puuid:Hide on bush', championId: 238, spell1Id: 4, spell2Id: 14, teamId: 100 }
   ];
   filler.forEach(function (f, i) {
@@ -562,7 +582,7 @@ async function main() {
     {
       id: 'KR_100', puuid: 'puuid:어리고싶다', champ: '카밀', teamId: 100, awayMinutes: 12,
       mates: [
-        { puuid: 'puuid:DK ShowMaker', teamId: 200, champ: '아지르' },
+        { puuid: 'puuid:MIDKING', teamId: 200, champ: '아지르' },
         { puuid: 'puuid:Hide on bush', teamId: 100, champ: '야스오', gameName: 'Hide on bush', tagLine: 'KR1' }
       ]
     },
@@ -605,8 +625,8 @@ async function main() {
         radar.json.proIndex && (radar.json.proIndex.resolved + '/' + radar.json.proIndex.total));
 
   /* 내전이 아닌 듀오(아군) 판정 */
-  riotState.matchIds['puuid:vinaka'] = [
-    { id: 'KR_101', puuid: 'puuid:vinaka', champ: '자르반 4세', teamId: 100, win: false,
+  riotState.matchIds['puuid:PoAtan'] = [
+    { id: 'KR_101', puuid: 'puuid:PoAtan', champ: '자르반 4세', teamId: 100, win: false,
       mates: [{ puuid: 'puuid:어리고싶다', teamId: 100, champ: '카밀' }] }
   ];
   const duoRes = await call(solo, { url: '/api/solo?refresh=1' });
@@ -617,6 +637,36 @@ async function main() {
     return p.key === 'kanavi';
   })[0].matches[0].kda === '8/2/9' && duoRes.json.players.filter(function (p) { return p.key === 'kanavi'; })[0].matches[0].champ === '자르반 4세',
         JSON.stringify(duoRes.json.players.filter(function (p) { return p.key === 'kanavi'; })[0].matches[0]));
+
+  /* --- 4-2. 부계정 표시용 필드 (v3.27.0): acct · accounts · liveGames[].acct · matches[].acct --- */
+  const acctSolo = await call(solo, { url: '/api/solo?refresh=1' });
+  const acctPlayers = (acctSolo.json && acctSolo.json.players) || [];
+  check('solo acct every player', acctPlayers.length === 5 && acctPlayers.every(function (p) {
+    return p.acct && (p.acct.role === 'main' || p.acct.role === 'alt') && !!p.acct.riotId;
+  }), JSON.stringify(acctPlayers.map(function (p) { return p.acct && p.acct.riotId; })));
+  check('solo acct uses active account', acctPlayers.every(function (p) {
+    return p.acct.riotId === p.riotId;
+  }), JSON.stringify(acctPlayers.map(function (p) { return p.riotId + ' / ' + (p.acct && p.acct.riotId); })));
+  check('solo smash is alt account', (function () {
+    const sm = acctPlayers.filter(function (p) { return p.key === 'smash'; })[0];
+    return !!sm && sm.acct.role === 'alt' && sm.acct.riotId === 'Smash#KR2';
+  })(), JSON.stringify((acctPlayers.filter(function (p) { return p.key === 'smash'; })[0] || {}).acct));
+  check('solo accounts list 24 in total', acctPlayers.reduce(function (n, p) { return n + ((p.accounts || []).length); }, 0) === 24,
+    acctPlayers.map(function (p) { return p.key + ':' + (p.accounts || []).length; }).join(','));
+  check('solo accounts have role·region·now', acctPlayers.every(function (p) {
+    return (p.accounts || []).every(function (a) { return a.riotId && a.role && a.region && typeof a.now === 'boolean'; });
+  }), JSON.stringify((acctPlayers[0] || {}).accounts));
+  check('solo accounts exactly one now', acctPlayers.every(function (p) {
+    return (p.accounts || []).filter(function (a) { return a.now; }).length === 1;
+  }), null);
+  check('solo accounts include overseas', acctPlayers.some(function (p) {
+    return (p.accounts || []).some(function (a) { return a.region === 'NA' || a.region === 'EUW'; });
+  }), null);
+  check('solo matches carry acct', acctPlayers.every(function (p) {
+    return (p.matches || []).every(function (m) { return m.acct && m.acct.riotId; });
+  }), null);
+  check('solo liveGames carry acct', (acctSolo.json.liveGames || []).every(function (g) { return g.acct && g.acct.riotId; }),
+    JSON.stringify((acctSolo.json.liveGames || []).map(function (g) { return g.acct; })));
 
   /* --- 5. 구독 --- */
   const subscribe = require('../api/subscribe');
@@ -690,7 +740,15 @@ async function main() {
   check('check run1 live baseline', run1.json.live && run1.json.live.liveCount === 2 && run1.json.live.pushes.length === 0,
         run1.json.live && JSON.stringify(run1.json.live.players.map(function (p) { return p.key + ':' + p.live; })));
   check('check run1 official baseline', run1.json.official.status === 'no_upcoming' || run1.json.official.status === 'scheduled', run1.json.official.status);
-  check('check run1 solo baseline', run1.json.solo.players.filter(function (p) { return p.status === 'baseline'; }).length === 2, JSON.stringify(run1.json.solo.players.map(function (p) { return p.key + ':' + p.status; })));
+  /* v3.27.0 — 계정(Riot ID) 단위 점검: 첫 회차에는 어떤 계정도 알림을 보내지 않습니다(baseline/empty).
+   * A 5계정 + B·C 라운드로빈이 한 회차에 확인됩니다. */
+  check('check run1 solo account plan', run1.json.solo.accounts >= 5, run1.json.solo.accounts);
+  check('check run1 solo baseline', run1.json.solo.pushes.length === 0 &&
+        run1.json.solo.players.every(function (p) { return p.status !== 'ok' || !p.isNew; }),
+        JSON.stringify(run1.json.solo.players.map(function (p) { return p.riotId + ':' + p.status; })));
+  check('check run1 solo has all active accounts', ['어리고싶다#KR1', 'PoAtan#ASP', 'MIDKING#asd', 'Smash#KR2', '죽각딜#KR02']
+        .every(function (id) { return run1.json.solo.players.some(function (p) { return p.riotId === id; }); }),
+        run1.json.solo.players.map(function (p) { return p.riotId; }).join(','));
   check('check run1 no push', run1.json.pushed === 0, run1.json.pushed);
   check('check state saved', kv.has('dk:state'), null);
 
@@ -828,6 +886,71 @@ async function main() {
   const igAgain = await call(checkFn, { url: '/api/check?only=ingame&token=smoke-secret' });
   check('check ingame same game quiet', igAgain.json.ingame.pushes.length === 0, JSON.stringify(igAgain.json.ingame.pushes));
 
+  /* --- 6-3. 부계정(스매쉬 Smash#KR2) 알림 문구 — 제목 '(부계정)' · 본문에 계정명 (v3.27.0) --- */
+  const subSmash = await call(subscribe, {
+    method: 'POST', url: '/api/subscribe',
+    body: { subscription: { endpoint: endpoint, keys: { p256dh: p256dh, auth: auth } }, prefs: { solo: ['doran', 'smash'], official: true, live: true }, ua: 'smoke' }
+  });
+  check('subscribe adds smash for alt push', subSmash.json && subSmash.json.prefs.solo.indexOf('smash') > -1,
+    subSmash.json && JSON.stringify(subSmash.json.prefs.solo));
+
+  /* ① 처음 보는 판은 기준선만 (알림 없음) */
+  riotState.matchIds['puuid:Smash'] = [{ id: 'KR_S1', puuid: 'puuid:Smash', champ: '카이사', kills: 9, deaths: 3, assists: 5, win: true }];
+  await call(checkFn, { url: '/api/check?only=solo&token=smoke-secret' });
+  /* ② 새 판이 끝나면 부계정 문구로 알림 */
+  riotState.matchIds['puuid:Smash'].unshift({ id: 'KR_S2', puuid: 'puuid:Smash', champ: '빅토르', champId: 112, kills: 10, deaths: 2, assists: 9, win: true, agoMinutes: 3 });
+  const altSolo = await call(checkFn, { url: '/api/check?only=solo&token=smoke-secret' });
+  const altPush = (altSolo.json.solo.pushes || []).filter(function (p) { return p.player === 'smash'; })[0];
+  check('alt solo push title (부계정)', !!altPush && altPush.preview.title === '🏁 스매쉬(부계정) · 빅토르 승리! (10/2/9)',
+    altPush && altPush.preview.title);
+  check('alt solo push body has riot id', !!altPush && /Smash#KR2/.test(altPush.preview.body),
+    altPush && altPush.preview.body);
+  check('alt solo push acct payload', !!altPush && altPush.preview.acct && altPush.preview.acct.role === 'alt' && altPush.preview.acct.riotId === 'Smash#KR2',
+    altPush && JSON.stringify(altPush.preview.acct));
+  check('alt solo push target smash', !!altPush && altPush.targets === 1, altPush && altPush.targets);
+  check('alt solo push tag names account kind', !!altPush && /^solo-smash-alt-KR_S2$/.test(altPush.preview.tag), altPush && altPush.preview.tag);
+
+  /* ③ 부계정 인게임: 처음 본 게임은 기준선(알림 없음) → 같은 계정의 다음 게임부터 알림 */
+  riotState.games['puuid:Smash'] = {
+    gameId: 77001, gameStartTime: Date.now() - 5 * 60000, gameLength: 300, gameQueueConfigId: 420, gameMode: 'CLASSIC',
+    participants: [{ puuid: 'puuid:Smash', championId: 112, spell1Id: 4, spell2Id: 14, teamId: 100 }]
+  };
+  /* 새로 추가된 계정처럼 상태가 비어 있으면(prev === undefined) 기준선만 저장 — 가짜 '게임 시작' 금지.
+   * (이미 점검해 본 계정이 게임에 들어가면 그때는 정상 알림입니다.) */
+  const stBefore = JSON.parse((kv.get('dk:state') || {}).value || '{}');
+  if (stBefore.ingame) delete stBefore.ingame['Smash#KR2'];
+  kv.set('dk:state', { value: JSON.stringify(stBefore), exp: (kv.get('dk:state') || {}).exp || 0 });
+  const altBase = await call(checkFn, { url: '/api/check?only=ingame&token=smoke-secret' });
+  check('alt ingame first sighting no push', (altBase.json.ingame.pushes || []).length === 0,
+    JSON.stringify(altBase.json.ingame.pushes));
+  const stAfter = JSON.parse((kv.get('dk:state') || {}).value || '{}');
+  check('alt ingame baseline stored', !!(stAfter.ingame && stAfter.ingame['Smash#KR2'] && stAfter.ingame['Smash#KR2'].gameId === 77001),
+    JSON.stringify(stAfter.ingame && stAfter.ingame['Smash#KR2']));
+  riotState.games['puuid:Smash'] = Object.assign({}, riotState.games['puuid:Smash'], { gameId: 77002, gameStartTime: Date.now() - 60000 });
+  const altIg = await call(checkFn, { url: '/api/check?only=ingame&token=smoke-secret' });
+  const altIgPush = (altIg.json.ingame.pushes || []).filter(function (p) { return p.player === 'smash'; })[0];
+  check('alt ingame push title (부계정)', !!altIgPush && /^🔴 스매쉬\(부계정\) · 빅토르 · 솔로랭크 게임 시작!$/.test(altIgPush.preview.title),
+    altIgPush && altIgPush.preview.title);
+  check('alt ingame push body has riot id', !!altIgPush && /Smash#KR2/.test(altIgPush.preview.body),
+    altIgPush && altIgPush.preview.body);
+  check('alt ingame push acct payload', !!altIgPush && altIgPush.preview.acct && altIgPush.preview.acct.role === 'alt',
+    altIgPush && JSON.stringify(altIgPush.preview.acct));
+  /* 지난 알림함(notiflog)은 발송을 시도한 알림만 남기므로(dry 면 기록 없음) 저장 모양을 직접 확인합니다. */
+  const nlLib = require('../api/_lib/notiflog');
+  const altEntry = nlLib.clean({ id: 'x', at: new Date().toISOString(), kind: 'ingame', player: 'smash', title: 't', body: 'b', url: './?tab=feed&player=smash', acct: { role: 'alt', riotId: 'Smash#KR2' } });
+  check('notiflog keeps alt acct', !!altEntry.acct && altEntry.acct.role === 'alt' && altEntry.acct.riotId === 'Smash#KR2',
+    JSON.stringify(altEntry.acct));
+  const mainEntry = nlLib.clean({ id: 'y', at: new Date().toISOString(), kind: 'ingame', player: 'doran', title: 't', body: 'b' });
+  check('notiflog omits acct when absent', !('acct' in mainEntry), JSON.stringify(mainEntry));
+
+  /* ④ 원래 구독(prefs.solo=['doran'])으로 되돌립니다 — 뒤 검사들이 대상 수 1을 기대합니다. */
+  await call(subscribe, {
+    method: 'POST', url: '/api/subscribe',
+    body: { subscription: { endpoint: endpoint, keys: { p256dh: p256dh, auth: auth } }, prefs: { solo: ['doran'], official: true, live: true }, ua: 'smoke' }
+  });
+  delete riotState.games['puuid:Smash'];
+  await call(checkFn, { url: '/api/check?only=ingame&token=smoke-secret' });
+
   const testPush = await call(checkFn, { url: '/api/check?token=smoke-secret&test=1&dry=1' });
   check('check test push targets subscriber', !!testPush.json.test && testPush.json.test.targets === 1, testPush.json.test && testPush.json.test.targets);
   check('check test push payload', !!testPush.json.test && /테스트 푸시/.test(testPush.json.test.preview.title), testPush.json.test && testPush.json.test.preview.title);
@@ -886,6 +1009,62 @@ async function main() {
     !/"pushStats"|도달률|발송 성공률|failed|gone/.test(cfg.raw || ''), (cfg.raw || '').slice(0, 160));
   check('config banner off by default', cfg.json && cfg.json.banner.enabled === false);
   check('config never exposes endpoints or keys', !/fcm\.googleapis|p256dh|endpoint/i.test(cfg.raw), (cfg.raw || '').slice(0, 120));
+
+  /* --- 7-0-c. 진입 팝업 집계 (/api/pop · v3.27.0) --- */
+  const popFn = require('../api/pop');
+  const popJson = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'showmaker-9th', event: 'open' } });
+  check('pop POST json 200', popJson.status === 200 && popJson.json.ok === true && popJson.json.count === 1,
+    popJson.status + ' ' + JSON.stringify(popJson.json));
+  /* sendBeacon 은 text/plain 으로 JSON 문자열을 보냅니다. */
+  const popText = await call(popFn, {
+    method: 'POST', url: '/api/pop',
+    headers: { 'content-type': 'text/plain;charset=UTF-8' },
+    body: JSON.stringify({ popId: 'showmaker-9th', event: 'open' })
+  });
+  check('pop POST text/plain parsed', popText.status === 200 && popText.json.count === 2, popText.status + ' ' + JSON.stringify(popText.json));
+  const popForm = await call(popFn, {
+    method: 'POST', url: '/api/pop',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: 'popId=vote&event=click'
+  });
+  check('pop POST form parsed', popForm.status === 200 && popForm.json.popId === 'vote' && popForm.json.event === 'click',
+    popForm.status + ' ' + JSON.stringify(popForm.json));
+  const popUnknown = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'nope', event: 'open' } });
+  check('pop rejects unknown id', popUnknown.status === 400 && popUnknown.json.error === 'unknown_pop_or_event', popUnknown.status);
+  const popBadEvent = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'vote', event: 'pay' } });
+  check('pop rejects unknown event', popBadEvent.status === 400, popBadEvent.status);
+  const popGet = await call(popFn, { url: '/api/pop' });
+  check('pop GET → 405', popGet.status === 405, popGet.status);
+  const popKey = require('../api/_lib/pop').keyFor(require('../api/_lib/pop').kstDate(0));
+  check('pop stored in daily hash', kv.has(popKey), Array.from(kv.keys()).filter(function (k) { return k.indexOf('dk:pop:') === 0; }).join(','));
+  const popHash = JSON.parse((kv.get(popKey) || {}).value || '{}');
+  check('pop hash TTL 8 days', (kv.get(popKey) || {}).exp && Math.round(((kv.get(popKey).exp - Date.now()) / 86400000)) === 8,
+    (kv.get(popKey) || {}).exp);
+  check('pop hash counts fields', popHash['showmaker-9th:open'] === 2 && popHash['vote:click'] === 1, JSON.stringify(popHash));
+
+  const cfgPop = await call(config, { url: '/api/config', headers: { 'x-admin-pin': PIN_HASH } });
+  const ps = cfgPop.json && cfgPop.json.popStats;
+  check('config admin popStats shape', !!ps && /^\d{4}-\d{2}-\d{2}$/.test(ps.date) && /^\d{4}-\d{2}-\d{2}$/.test(ps.yesterdayDate) && Array.isArray(ps.items) && ps.items.length === 3,
+    JSON.stringify(ps && { date: ps.date, y: ps.yesterdayDate, n: ps.items && ps.items.length }));
+  check('config popStats three pops', !!ps && ps.items.map(function (i) { return i.id; }).join(',') === 'showmaker-9th,smash-2nd,vote',
+    ps && ps.items.map(function (i) { return i.id; }).join(','));
+  const smItem = ps && ps.items.filter(function (i) { return i.id === 'showmaker-9th'; })[0];
+  check('config popStats today counts', !!smItem && smItem.today.open === 2 && smItem.today.click === 0 && smItem.today.hide === 0,
+    JSON.stringify(smItem && smItem.today));
+  check('config popStats badge/label', !!smItem && smItem.badge === '1/2' && smItem.label === '쇼메이커 9주년 서포트',
+    smItem && (smItem.badge + ' ' + smItem.label));
+  check('config popStats yesterday null when no key', !!smItem && smItem.yesterday === null, smItem && JSON.stringify(smItem.yesterday));
+  check('config public hides popStats', !('popStats' in cfg.json), Object.keys(cfg.json || {}).join(','));
+
+  /* 어제 키가 있으면 yesterday 는 0으로 채운 숫자가 됩니다(없음과 구분) */
+  const popLib = require('../api/_lib/pop');
+  await require('../api/_lib/store').hincrby(popLib.keyFor(popLib.kstDate(1)), 'vote:hide', 3, popLib.TTL);
+  const cfgPop2 = await call(config, { url: '/api/config', headers: { 'x-admin-pin': PIN_HASH } });
+  const voteItem = cfgPop2.json.popStats.items.filter(function (i) { return i.id === 'vote'; })[0];
+  check('config popStats yesterday numbers when present', !!voteItem && voteItem.yesterday && voteItem.yesterday.hide === 3 && voteItem.yesterday.open === 0,
+    JSON.stringify(voteItem && voteItem.yesterday));
+  check('config version 3.27.0', cfgPop2.json.version === '3.27.0', cfgPop2.json.version);
+
 
   const setB = await call(config, {
     method: 'POST', url: '/api/config', headers: { 'x-admin-pin': PIN_HASH },

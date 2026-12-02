@@ -13,6 +13,7 @@
  *         - pushStats     : 최근 7일 날짜별 발송 성공/실패/410 + 합계·도달률 (dk:pushstats)
  *         - subAudit      : 만료(410) 정리 이력 최근 3건 (dk:sub-audit)
  *         - schedule      : 예약 발송 목록 (dk:push-schedule · 아직 보내지 않은 문구)
+ *         - popStats      : 진입 팝업 노출/클릭/숨김 집계 (dk:pop:{KST 날짜} · 오늘/어제 · api/_lib/pop.js)
  *         - check.lastRun : 마지막 점검 상세(발송·정리 건수, 선수별 수집 상태)
  *         · 응답의 admin:true/false 로 어느 쪽인지 알 수 있습니다.
  *
@@ -36,11 +37,13 @@ const pushlog = require('./_lib/pushlog');
 const subslog = require('./_lib/subslog');
 const schedule = require('./_lib/schedule');
 const notiflog = require('./_lib/notiflog');
+const pop = require('./_lib/pop');
+const accountsLib = require('./_lib/accounts');
 const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.26.1';
+const VERSION = '3.27.0';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';
@@ -101,18 +104,11 @@ function cleanText(value, max) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
-/* 선수 PUUID — solo.js·check.js 와 같은 키 지문 캐시를 그대로 씁니다(중복 조회 방지). */
-const RIOT_KEY_FP = require('crypto').createHash('sha256')
-  .update(process.env.RIOT_API_KEY || 'none').digest('hex').slice(0, 10);
+/* 선수 PUUID — solo.js·check.js 와 같은 계정 단위 캐시(api/_lib/accounts.js)를 그대로 씁니다. */
 async function riotPuuid(player) {
-  const key = 'dk:riot:puuid:' + RIOT_KEY_FP + ':' + player.key;
-  try {
-    const hit = await store.getJSON(key);
-    if (hit && hit.puuid) return hit.puuid;
-  } catch (e) { /* 저장소가 없으면 매번 조회 */ }
-  const puuid = await riot.accountPuuid(player.riotId);
-  try { await store.setJSON(key, { puuid: puuid, riotId: player.riotId }, 30 * 24 * 3600); } catch (e) {}
-  return puuid;
+  const { activeAccount } = require('./_lib/players');
+  const acct = activeAccount(player) || { riotId: player.riotId, region: 'KR' };
+  return accountsLib.puuidFor(acct);
 }
 
 function num(v) {
@@ -379,6 +375,9 @@ module.exports = async function handler(req, res) {
     out.subAudit = subslog.listFrom(auditRaw, 3);
     out.schedule = schedule.listFrom(scheduleRaw);
     out.check.lastRun = last && last.at ? last : null;
+    /* v3.27.0 팝업 집계 — 서포트·투표 팝업의 오늘/어제 노출(open)·클릭(click)·숨김(hide).
+     * 어제 기록이 없으면 yesterday 는 null 입니다(0으로 채우지 않음). 공개 응답에는 없습니다. */
+    try { out.popStats = await pop.stats(); } catch (e) { out.popStats = null; }
   }
 
   return json(res, 200, out, originAllowed ? cors : {});

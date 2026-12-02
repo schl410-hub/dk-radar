@@ -10271,6 +10271,136 @@
   });
 
 
+  /* ================= v3.27.0 계정 표시(본계정·부계정) 10개국어 =================
+   * 서버는 5인 24계정을 모두 확인하고, 화면에는 '지금 쓰는 계정'만 보여 줍니다.
+   * 부계정일 때만 앰버(주황) 배지에 '부계정 · Smash#KR2' 처럼 붙습니다. */
+  var V327 = {
+    ko: {
+      'acct.main': '본계정',
+      'acct.alt': '부계정',
+      'acct.lead': '계정',
+      'acct.live': '인게임',
+      'acct.more': '다른 계정 {n} ▾',
+      'acct.none': '최근 활동 없음',
+      'acct.allNote': '서버는 이 선수의 계정 {n}개를 모두 확인해요 · 화면에는 지금 쓰는 계정만 보여요',
+      'acct.rowAria': '{id} 계정으로 보기',
+      'solo.metaAcct': '{tier} · 최근 {n}경기 {w}승 {l}패 · {stamp} 확인{src}',
+      'nf.igNameAlt': '{name}(부계정)'
+    },
+    en: {
+      'acct.main': 'Main',
+      'acct.alt': 'Alt',
+      'acct.lead': 'Account',
+      'acct.live': 'Live',
+      'acct.more': '{n} more accounts ▾',
+      'acct.none': 'No recent activity',
+      'acct.allNote': 'We check all {n} accounts of this player · only the account in use is shown',
+      'acct.rowAria': 'View account {id}',
+      'solo.metaAcct': '{tier} · last {n} games {w}W {l}L · checked {stamp}{src}',
+      'nf.igNameAlt': '{name} (alt)'
+    },
+    ja: {
+      'acct.main': '本アカウント',
+      'acct.alt': 'サブアカウント',
+      'acct.lead': 'アカウント',
+      'acct.live': 'インゲーム',
+      'acct.more': '他のアカウント {n} ▾',
+      'acct.none': '最近の活動なし',
+      'acct.allNote': 'この選手のアカウント{n}個をすべて確認しています · 画面には今使っているアカウントだけ表示',
+      'acct.rowAria': '{id} アカウントで見る',
+      'solo.metaAcct': '{tier} · 直近{n}試合 {w}勝{l}敗 · {stamp} 確認{src}',
+      'nf.igNameAlt': '{name}（サブ）'
+    },
+    zh: {
+      'acct.main': '主账号',
+      'acct.alt': '小号',
+      'acct.lead': '账号',
+      'acct.live': '游戏中',
+      'acct.more': '其他账号 {n} ▾',
+      'acct.none': '最近无活动',
+      'acct.allNote': '我们确认这位选手的全部 {n} 个账号 · 画面只显示正在使用的账号',
+      'acct.rowAria': '查看 {id} 账号',
+      'solo.metaAcct': '{tier} · 最近 {n} 局 {w}胜 {l}负 · {stamp} 确认{src}',
+      'nf.igNameAlt': '{name}（小号）'
+    },
+    tw: {
+      'acct.main': '主帳號',
+      'acct.alt': '小號',
+      'acct.lead': '帳號',
+      'acct.live': '遊戲中',
+      'acct.more': '其他帳號 {n} ▾',
+      'acct.none': '最近無活動',
+      'acct.allNote': '我們確認這位選手的全部 {n} 個帳號 · 畫面只顯示正在使用的帳號',
+      'acct.rowAria': '查看 {id} 帳號',
+      'solo.metaAcct': '{tier} · 最近 {n} 場 {w}勝 {l}敗 · {stamp} 確認{src}',
+      'nf.igNameAlt': '{name}（小號）'
+    },
+    vi: {
+      'acct.main': 'Tài khoản chính',
+      'acct.alt': 'Tài khoản phụ',
+      'acct.lead': 'Tài khoản',
+      'acct.live': 'Đang chơi',
+      'acct.more': '{n} tài khoản khác ▾',
+      'acct.none': 'Không có hoạt động gần đây',
+      'acct.allNote': 'Chúng tôi kiểm tra cả {n} tài khoản của tuyển thủ này · màn hình chỉ hiện tài khoản đang dùng',
+      'acct.rowAria': 'Xem tài khoản {id}',
+      'solo.metaAcct': '{tier} · {n} trận gần nhất {w} thắng {l} thua · kiểm tra {stamp}{src}',
+      'nf.igNameAlt': '{name} (phụ)'
+    },
+    es: {
+      'acct.main': 'Cuenta principal',
+      'acct.alt': 'Cuenta secundaria',
+      'acct.lead': 'Cuenta',
+      'acct.live': 'En partida',
+      'acct.more': '{n} cuentas más ▾',
+      'acct.none': 'Sin actividad reciente',
+      'acct.allNote': 'Revisamos las {n} cuentas de este jugador · solo se muestra la cuenta en uso',
+      'acct.rowAria': 'Ver la cuenta {id}',
+      'solo.metaAcct': '{tier} · últimas {n} partidas: {w}V {l}D · comprobado {stamp}{src}',
+      'nf.igNameAlt': '{name} (secundaria)'
+    },
+    pt: {
+      'acct.main': 'Conta principal',
+      'acct.alt': 'Conta secundária',
+      'acct.lead': 'Conta',
+      'acct.live': 'Em partida',
+      'acct.more': '{n} contas a mais ▾',
+      'acct.none': 'Sem atividade recente',
+      'acct.allNote': 'Verificamos as {n} contas deste jogador · só a conta em uso aparece',
+      'acct.rowAria': 'Ver a conta {id}',
+      'solo.metaAcct': '{tier} · últimas {n} partidas: {w}V {l}D · verificado {stamp}{src}',
+      'nf.igNameAlt': '{name} (secundária)'
+    },
+    th: {
+      'acct.main': 'บัญชีหลัก',
+      'acct.alt': 'บัญชีรอง',
+      'acct.lead': 'บัญชี',
+      'acct.live': 'กำลังเล่น',
+      'acct.more': 'บัญชีอื่น {n} ▾',
+      'acct.none': 'ไม่มีกิจกรรมล่าสุด',
+      'acct.allNote': 'เราตรวจบัญชีทั้ง {n} บัญชีของผู้เล่นคนนี้ · หน้าจอแสดงเฉพาะบัญชีที่ใช้อยู่',
+      'acct.rowAria': 'ดูบัญชี {id}',
+      'solo.metaAcct': '{tier} · {n} แมตช์ล่าสุด ชนะ {w} แพ้ {l} · ตรวจสอบ {stamp}{src}',
+      'nf.igNameAlt': '{name} (บัญชีรอง)'
+    },
+    id: {
+      'acct.main': 'Akun utama',
+      'acct.alt': 'Akun alt',
+      'acct.lead': 'Akun',
+      'acct.live': 'Sedang main',
+      'acct.more': '{n} akun lain ▾',
+      'acct.none': 'Tidak ada aktivitas terbaru',
+      'acct.allNote': 'Kami memeriksa semua {n} akun pemain ini · layar hanya menampilkan akun yang sedang dipakai',
+      'acct.rowAria': 'Lihat akun {id}',
+      'solo.metaAcct': '{tier} · {n} pertandingan terakhir {w}M {l}K · dicek {stamp}{src}',
+      'nf.igNameAlt': '{name} (alt)'
+    }
+  };
+  Object.keys(V327).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V327[code]).forEach(function (k) { DICT[code][k] = V327[code][k]; });
+  });
+
   /* 표시용 날짜·시간 */
 
   /* 표시용 날짜·시간 */

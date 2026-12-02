@@ -10,37 +10,25 @@ const { json, fail, kst } = require('./_lib/http');
 const store = require('./_lib/store');
 const riot = require('./_lib/riot');
 const snapshot = require('./_lib/snapshot');
-const { PLAYERS } = require('./_lib/players');
-const { loadProIndex, dkPuuidMap, proForRiotId } = require('./_lib/pros');
+const { PLAYERS, activeAccount } = require('./_lib/players');
+const accountsLib = require('./_lib/accounts');
+const { loadProIndex, proForRiotId } = require('./_lib/pros');
 const { buildLiveGame } = require('./_lib/ingame');
 const solodetail = require('./_lib/solodetail');
 const matchups = require('./_lib/matchups');
 
 const CACHE_KEY = 'dk:cache:solo';
 const CACHE_TTL = 45;      /* 초 · 같은 값을 여러 기기가 동시에 물어도 호출은 한 번 */
-const PUUID_TTL = 2592000; /* 30일 */
 const DETAIL_TTL = 2592000; /* 30일 · 끝난 판의 10명 상세는 바뀌지 않음 */
 const ROW_TTL = 2592000;    /* 30일 · '더 보기'로 받은 지난 판의 요약 행 */
 const MAX_COUNT = 10;       /* 한 번에 최대 10판까지(호출 한도 보호) */
 const MAX_START = 50;       /* 아무리 눌러도 50판까지만 */
 
-/* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다.
- * 키를 바꿔 끼우면 예전 키로 받아 둔 PUUID 가 'Exception decrypting' 으로 거절되므로,
- * 캐시 키에 현재 키 지문을 넣어 키가 바뀌면 자동으로 새로 조회하게 합니다. */
-const KEY_FP = require('crypto').createHash('sha256')
-  .update(process.env.RIOT_API_KEY || 'none').digest('hex').slice(0, 10);
+/* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 계정(Riot ID) 단위 캐시 키를 쓰고
+ * (api/_lib/accounts.js), 키를 바꾸면 새로 조회합니다. 5계정은 MGET 한 번으로 읽습니다. */
 
 async function puuidFor(player, forceFresh) {
-  const key = 'dk:riot:puuid:' + KEY_FP + ':' + player.key;
-  if (!forceFresh) {
-    try {
-      const hit = await store.getJSON(key);
-      if (hit && hit.puuid) return hit.puuid;
-    } catch (e) { /* 저장소가 없으면 매번 조회 */ }
-  }
-  const puuid = await riot.accountPuuid(player.riotId);
-  try { await store.setJSON(key, { puuid: puuid, riotId: player.riotId }, PUUID_TTL); } catch (e) {}
-  return puuid;
+  return accountsLib.puuidFor(activeAccount(player) || { riotId: player.riotId, region: 'KR' }, { fresh: forceFresh });
 }
 
 /* 키 교체 직후처럼 캐시된 PUUID 가 거절되면('Exception decrypting') 한 번만 새로 받아 재시도 */
@@ -49,16 +37,17 @@ function puuidRejected(snap) {
   return /decrypting|invalid puuid|Invalid UUID/i.test(text);
 }
 
-async function snapshotWithPuuid(player, opts) {
+async function snapshotWithPuuid(player, opts, puuidHit) {
   const options = Object.assign({}, opts, { count: 5 });
-  let puuid = null;
-  try { puuid = await puuidFor(player); } catch (e) { puuid = null; }
-  let snap = await riot.playerSnapshot(player, Object.assign({}, options, { puuid: puuid }));
+  const acct = activeAccount(player) || { riotId: player.riotId, region: 'KR', role: 'main' };
+  let puuid = puuidHit || null;
+  if (!puuid) { try { puuid = await accountsLib.puuidFor(acct); } catch (e) { puuid = null; } }
+  let snap = await riot.playerSnapshot(player, Object.assign({}, options, { puuid: puuid, account: acct }));
   if (puuidRejected(snap)) {
     try {
-      const fresh = await puuidFor(player, true);
+      const fresh = await accountsLib.puuidFor(acct, { fresh: true });
       if (fresh && fresh !== puuid) {
-        snap = await riot.playerSnapshot(player, Object.assign({}, options, { puuid: fresh }));
+        snap = await riot.playerSnapshot(player, Object.assign({}, options, { puuid: fresh, account: acct }));
       }
     } catch (e) { /* 재시도 실패는 원래 결과를 그대로 둡니다 */ }
   }
@@ -72,12 +61,12 @@ function playerByKey(key) {
 }
 
 /* 지난 판 요약 행 — 이미 캐시된 판은 Riot 을 다시 부르지 않습니다. */
-async function rowsFor(puuid, ids, summaries) {
+async function rowsFor(puuid, ids, summaries, region) {
   return Promise.all(ids.map(async function (id) {
     let summary = null;
     try { summary = await summaries.get(id); } catch (e) { summary = null; }
     if (!summary) {
-      const detail = await riot.matchDetail(id).catch(function () { return null; });
+      const detail = await riot.matchDetail(id, region).catch(function () { return null; });
       summary = detail ? riot.summarizeMatch(detail) : null;
       if (summary) { try { await summaries.set(id, summary); } catch (e) {} }
     }
@@ -85,18 +74,29 @@ async function rowsFor(puuid, ids, summaries) {
   }));
 }
 
+/* 계정 표시 — 이 판을 뛴 계정(role·riotId). 화면의 '부계정 · Smash#KR2' 배지가 씁니다. */
+function acctOf(player) {
+  const a = activeAccount(player) || { riotId: player.riotId, role: 'main' };
+  return { role: a.role === 'alt' ? 'alt' : 'main', riotId: a.riotId };
+}
+
 /* GET /api/solo?player=doran&start=5&count=5 — '더 보기 (+5판)' */
 async function moreMatches(res, player, startParam, countParam) {
   const start = Math.min(MAX_START, Math.max(0, Number(startParam) || 0));
   const count = Math.min(MAX_COUNT, Math.max(1, Number(countParam) || 5));
   try {
-    const puuid = await puuidFor(player);
-    const ids = await riot.matchIds(puuid, count, start);
-    const rows = (await rowsFor(puuid, ids, riot.summaryCache(store, ROW_TTL))).filter(Boolean);
+    const acct = activeAccount(player) || { riotId: player.riotId, region: 'KR' };
+    const puuid = await accountsLib.puuidFor(acct);
+    const ids = await riot.matchIds(puuid, count, start, { region: acct.region });
+    const acctTag = acctOf(player);
+    const rows = (await rowsFor(puuid, ids, riot.summaryCache(store, ROW_TTL), acct.region))
+      .filter(Boolean)
+      .map(function (r) { return Object.assign({}, r, { acct: acctTag }); });
     return json(res, 200, {
       ok: true,
       source: 'riot',
       player: player.key,
+      acct: acctTag,
       start: start,
       count: count,
       matches: rows,
@@ -128,7 +128,7 @@ async function matchDetail(res, matchId) {
   if (!detail) {
     fromCache = false;
     try {
-      const raw = await riot.matchDetail(matchId);
+      const raw = await riot.matchDetail(matchId, regionOfMatch(matchId));
       detail = solodetail.normalize(raw);
       if (detail) { try { await store.setJSON(key, detail, DETAIL_TTL); } catch (e) {} }
     } catch (e) {
@@ -143,7 +143,8 @@ async function matchDetail(res, matchId) {
     }
   }
   if (!detail) return json(res, 200, { ok: false, source: 'riot', matchId: matchId, error: '이 판의 상세를 받아오지 못했어요.' });
-  const dkMap = await solodetail.loadDkMap(store, KEY_FP);
+/* 판 상세의 DK 배지 — 부계정 PUUID 까지 들어 있는 표를 씁니다(24계정 MGET 1회). */
+  const dkMap = await accountsLib.dkMap();
   const out = solodetail.decorate(detail, dkMap, proForRiotId);
   const when = kst(detail.endedAt || detail.startedAt);
   out.d = when ? when.shortDate : '';
@@ -153,6 +154,16 @@ async function matchDetail(res, matchId) {
 }
 
 function snapshotResponse(reason) {
+  /* 스냅샷 모드에서도 화면이 같은 모양을 그리도록 계정 정보를 붙입니다. */
+  const players = (snapshot.players || []).map(function (sp) {
+    const src = PLAYERS.filter(function (x) { return x.key === sp.key; })[0];
+    if (!src) return sp;
+    return Object.assign({}, sp, {
+      acct: acctOf(src),
+      accounts: accountsLib.accountsPayload(src, ''),
+      acctTotal: (src.accounts || []).length
+    });
+  });
   return {
     ok: true,
     source: 'snapshot',
@@ -160,15 +171,22 @@ function snapshotResponse(reason) {
     message: 'RIOT_API_KEY 가 없어서 2026-11-26 스냅샷을 보여줘요. Vercel 환경변수에 키를 넣으면 자동으로 실시간 전적이 됩니다.',
     fetchedAt: snapshot.generatedAt,
     serverTime: new Date().toISOString(),
-    players: snapshot.players,
+    players: players,
     liveGames: [],
     matchups: {}
   };
 }
 
+/* matchId 접두사로 라우팅 지역을 고릅니다 — 부계정(NA·EUW) 판 상세도 열 수 있게. */
+function regionOfMatch(matchId) {
+  const id = String(matchId || '');
+  if (/^NA1_/i.test(id)) return 'NA';
+  if (/^EUW1_/i.test(id)) return 'EUW';
+  return 'KR';
+}
+
 /* 인게임 · 매치업을 응답에 실을 모양으로 정리합니다. */
-function enrich(players, collected, proIndex) {
-  const dkByPuuid = dkPuuidMap(players);
+function enrich(players, collected, proIndex, dkByPuuid) {
   const liveGames = [];
 
   players.forEach(function (p) {
@@ -185,7 +203,7 @@ function enrich(players, collected, proIndex) {
           spell1: mine.spell1 || '', spell2: mine.spell2 || '', perks: mine.perks || null,
           tags: game.tags
         };
-        liveGames.push(Object.assign({ playerKey: p.key }, game));
+        liveGames.push(Object.assign({ playerKey: p.key, acct: p.acct }, game));
       }
     }
     delete p.liveRaw;
@@ -247,8 +265,11 @@ module.exports = async function handler(req, res) {
 
   const collected = {};
   const summaries = riot.summaryCache(store);
+  /* 지금 쓰는 계정 5개의 PUUID 는 MGET 1회로 읽고, 없는 것만 조회합니다. */
+  const puuidMap = await accountsLib.resolvePuuids(PLAYERS.map(function (p) { return activeAccount(p); }));
   const players = await Promise.all(PLAYERS.map(function (p) {
-    return snapshotWithPuuid(p, { summaries: summaries, collected: collected, live: '' });
+    const acct = activeAccount(p) || {};
+    return snapshotWithPuuid(p, { summaries: summaries, collected: collected, live: '' }, puuidMap[acct.riotId]);
   }));
 
   const bad = players.filter(function (p) { return p.status !== 'ok'; });
@@ -266,13 +287,30 @@ module.exports = async function handler(req, res) {
     message = '일부 선수 전적을 받지 못했어요.';
   }
 
-  const extra = enrich(players, collected, proIndex);
+  const dkByPuuid = await accountsLib.dkMap();
+  const dkPlayers = {};
+  Object.keys(dkByPuuid).forEach(function (puuid) {
+    const p = PLAYERS.filter(function (x) { return x.key === dkByPuuid[puuid]; })[0];
+    if (p) dkPlayers[puuid] = p;
+  });
+  const extra = enrich(players, collected, proIndex, dkPlayers);
 
-  /* 판 상세의 DK 배지에 쓸 PUUID 표를 함께 남깁니다(요청마다 5번 읽지 않게). */
-  const dkMap = solodetail.dkMapFrom(players.filter(function (p) { return p.status === 'ok'; }));
-  if (Object.keys(dkMap).length) {
-    try { await store.setJSON('dk:riot:dkmap:' + KEY_FP, dkMap, PUUID_TTL); } catch (e) {}
+  /* 판 상세의 DK 배지에 쓸 PUUID 표를 함께 남깁니다(요청마다 24계정을 다시 묶지 않게).
+   * 부계정 PUUID 까지 들어 있어야 부계정으로 띄운 판에서도 DK 배지가 뜨는니다. */
+  if (Object.keys(dkByPuuid).length) {
+    try { await store.setJSON('dk:riot:dkmap:' + accountsLib.KEY_FP, dkByPuuid, accountsLib.PUUID_TTL); } catch (e) {}
   }
+
+  /* 화면에 그릴 계정 정보 — 지금 쓰는 계정(acct)과 전체 계정 목록(accounts). */
+  players.forEach(function (p) {
+    const src = PLAYERS.filter(function (x) { return x.key === p.key; })[0];
+    p.acct = acctOf(src);
+    p.accounts = accountsLib.accountsPayload(src, p.liveGame ? p.acct.riotId : '');
+    p.acctTotal = p.accounts.length;
+    if (p.matches && p.matches.length) {
+      p.matches = p.matches.map(function (m) { return Object.assign({}, m, { acct: p.acct }); });
+    }
+  });
 
   const result = {
     ok: status !== 'error',

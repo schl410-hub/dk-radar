@@ -254,6 +254,58 @@
     return '<span class="onair' + (cls ? ' ' + cls : '') + '"><i></i>' + T('live.badge') + '</span>';
   }
 
+  /* =========================================================================
+     계정 표시 (v3.27 시안) — 본계정 / 부계정
+     서버는 5인의 본계정·부계정 약 20개를 모두 확인하지만,
+     화면에는 '지금 쓰는 계정'(인게임·최근 활동)만 보여 줍니다.
+     나머지 계정은 [계정 N ▾] 를 눌렀을 때만 펼쳐 보여 줍니다.
+     ========================================================================= */
+  function acctRoleText(role) { return T(role === 'alt' ? 'acct.alt' : 'acct.main'); }
+  function acctName(a) { return a ? acctRoleText(a.role) + (a.riotId ? ' · ' + a.riotId : '') : ''; }
+  function acctIsLive(a) { return !!(a && (a.live || a.inGame)); }
+  function acctTagHTML(a, cls) {
+    if (!a) return '';
+    var alt = a.role === 'alt';
+    return '<span class="acct-tag' + (acctIsLive(a) ? ' is-live' : '') + (alt ? ' is-alt' : '') + (cls ? ' ' + cls : '') + '">' +
+      (acctIsLive(a) ? '<i class="acct-dot" aria-hidden="true"></i>' : '') +
+      (alt
+        ? '<b class="acct-role">' + esc(acctRoleText('alt')) + '</b>' +
+          (a.riotId ? '<span class="acct-sep" aria-hidden="true">·</span>' +
+            '<span class="acct-id">' + esc(a.riotId) + '</span>' : '')
+        : esc(acctName(a))) +
+      '</span>';
+  }
+  function acctByRiotId(p, id) {
+    var list = (p && p.accounts) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].riotId === id) return list[i];
+    return null;
+  }
+  /* '지금 쓰는 계정' — 인게임·최근 활동 중인 계정의 맨 마지막이 now 입니다. */
+  function acctNow(p) {
+    var list = (p && p.accounts) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].now || list[i].live) return list[i];
+    return list[0] || null;
+  }
+  /* 화면에 올릴 계정 = 지금 인게임·최근 활동 계정만 (없으면 본계정 하나) */
+  function acctVisible(p) {
+    var list = (p && p.accounts) || [];
+    var g = p ? liveGameOf(p.key) : null;
+    var out = list.filter(function (a) {
+      return a.now || a.live || (g && g.acct && g.acct.riotId === a.riotId);
+    });
+    if (!out.length) out = list.slice(0, 1);
+    return out;
+  }
+  /* 인게임 카드는 서버가 보낸 liveGame.acct 를 먼저 쓰고, 없으면 data.js 계정 표에서 찾습니다. */
+  function igAcct(g, p) {
+    var a = g && g.acct;
+    if (a && a.riotId) {
+      var known = acctByRiotId(p, a.riotId);
+      return known ? { riotId: a.riotId, role: a.role || known.role, live: true } : { riotId: a.riotId, role: a.role, live: true };
+    }
+    return acctNow(p);
+  }
+
   function pName(p) {
     if (lang() === 'ko') return p.nameKo;
     if (lang() === 'ja') return p.nameJa || p.nameIntl || p.nameKo;
@@ -864,6 +916,7 @@
     var host = $('#pickBanner');
     if (!host) return;
     var p = current();
+    var acct = acctNow(p);
     var pinned = p.key === myPick;
     var fav = player(myPick);
     var lv = liveOf(p.key);
@@ -882,7 +935,8 @@
       '<div class="pick-main">' +
         avatar(p) +
         '<div class="pick-id">' +
-          '<div class="pick-name">' + pName(p) + '<em>' + pReal(p) + '</em>' + liveBadge(p.key, 'pick-onair') + '</div>' +
+          '<div class="pick-name">' + pName(p) + '<em>' + pReal(p) + '</em>' + liveBadge(p.key, 'pick-onair') +
+            (acct && acct.role === 'alt' ? acctTagHTML(acct, 'is-pick') : '') + '</div>' +
           (lv
             ? '<div class="pick-stline is-live"><i class="st-dot" aria-hidden="true"></i>' +
                 T('home.rowLive', { platform: platformText(lv.platform) }) +
@@ -930,8 +984,10 @@
         st = '<i class="d-live"></i>' + esc(T('home.rowLive', { platform: platformText(lv.platform) })) +
           (lv.startedAt ? '<span class="hr-dim">· ' + esc(clockOf(new Date(lv.startedAt))) + '</span>' : '');
       } else if (ig) {
-        /* 게임 중이면 어떤 모드인지(솔랭·자유랭·칼바람·아레나) 바로 보이게 */
-        st = '<i class="d-live"></i>' + esc(liveBadgeText(ig));
+        /* 게임 중이면 어떤 모드인지(솔랭·자유랭·칼바람·아레나) 바로 보이게 — 부계정이면 '부계정' 표시 */
+        var igA = (ig.acct && (acctByRiotId(p, ig.acct.riotId) || ig.acct)) || acctNow(p);
+        st = '<i class="d-live"></i>' + esc(liveBadgeText(ig)) +
+          (igA && igA.role === 'alt' ? '<span class="hr-acct">' + esc(acctRoleText('alt')) + '</span>' : '');
       } else if (nt) {
         var t = castNoticeTime(nt);
         st = '<i class="d-note"></i>' + esc(T('home.rowNotice')) +
@@ -2224,6 +2280,8 @@
   function nfTitle(e) {
     var p = nfPlayerOf(e);
     var name = p ? pName(p) : '';
+    /* 부계정으로 뛴 판은 이름 옆에 '(부계정)' 을 붙입니다 — 예: 스매쉬(부계정) · 빅토르 · 솔로랭크 게임 시작 */
+    if (name && e.acct && e.acct.role === 'alt') name = T('nf.igNameAlt', { name: name });
     if (e.kind === 'ingame' && name && e.champ) {
       var mode = nfModeText(e);
       var champ = champText(e.champ);
@@ -2342,6 +2400,8 @@
           '<span class="nf-tags"><span class="nf-tag ' + b.cls + '">' + esc(T(b.key)) + '</span>' +
             (p ? '<span class="nf-who">' + esc(pName(p)) + '</span>' : '') +
             (e.champ ? '<span class="nf-who">' + esc(champText(e.champ)) + '</span>' : '') +
+            /* 부계정으로 뛴 판만 계정 배지를 붙입니다(본계정은 이름 그대로 — 목록을 깔끔하게) */
+            (e.acct && e.acct.role === 'alt' ? acctTagHTML({ role: 'alt', riotId: e.acct.riotId }, 'is-row') : '') +
           '</span>' +
           '<span class="nf-title">' + esc(nfTitle(e)) + '</span>' +
           ((e.pros && e.pros.length) ? '<span class="nf-pros">' + e.pros.slice(0, 3).map(function (pr) {
@@ -3644,7 +3704,8 @@
     var html = '<button class="ig-head" type="button" data-ig-fold aria-expanded="' + (!fold) + '"' +
       ' aria-label="' + esc(T(fold ? 'ig.unfoldAria' : 'ig.foldAria')) + '">' +
       '<span class="ig-hl">' +
-        '<b class="hc-title"><i class="hc-em is-ig" aria-hidden="true"><i class="ig-em-dot"></i></i>' + esc(T('ig.title', { name: pName(p) })) + '</b>' +
+        '<b class="hc-title"><i class="hc-em is-ig" aria-hidden="true"><i class="ig-em-dot"></i></i>' + esc(T('ig.title', { name: pName(p) })) +
+          ((function (a) { return a && a.role === 'alt' ? acctTagHTML(a, 'is-head') : ''; })(igAcct(g, p))) + '</b>' +
         '<span class="hs-sub">' + esc(sub) + '</span>' +
       '</span>' +
       '<span class="ig-fold">' + esc(T(fold ? 'ig.unfold' : 'ig.fold')) + '<i aria-hidden="true">' + (fold ? '▾' : '▴') + '</i></span>' +
@@ -6803,6 +6864,27 @@
     } catch (e) { fallback(); }
   }
 
+  /* ---------- 진입 팝업 집계 (v3.27.0) ----------
+   * 서포트·투표 팝업의 노출·클릭·숨김을 서버에 한 줄로 알립니다(숫자만 · 개인정보 없음).
+   * sendBeacon 은 페이지를 떠나는 순간에도 전송되고 응답을 보지 않습니다.
+   * 실패해도 화면 동작(팝업 열기·닫기)에는 영향이 없습니다. */
+  function popPing(popId, event) {
+    if (!popId) return;
+    try {
+      var body = JSON.stringify({ popId: popId, event: event });
+      if (navigator.sendBeacon) {
+        var blob = new Blob([body], { type: 'text/plain;charset=UTF-8' });
+        if (navigator.sendBeacon('./api/pop', blob)) return;
+      }
+      if (window.fetch) {
+        fetch('./api/pop', {
+          method: 'POST', body: body, keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' }
+        }).catch(function () {});
+      }
+    } catch (e) { /* 집계 실패는 조용히 넘어갑니다 */ }
+  }
+
   /* ---------- 진행 중인 투표 팝업 ---------- */
   var VOTE_POP_KEY = 'dk.signal.votePop.hide';
 
@@ -6858,6 +6940,7 @@
     renderVotePop();
     modal.hidden = false;
     document.body.classList.add('is-sheet');
+    popPing('vote', 'open');
     var sheet = modal.querySelector('.lg-sheet');
     if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
   }
@@ -6870,6 +6953,7 @@
   function hideVotePopToday() {
     var d = new Date();
     store.set(VOTE_POP_KEY, d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));
+    popPing('vote', 'hide');
     closeVotePop();
   }
   /* ---------- 진입 팝업 순서 (v3.26.1) ----------
@@ -6949,6 +7033,7 @@
     supSeen[want] = true;
     modal.hidden = false;
     document.body.classList.add('is-sheet');
+    popPing(want, 'open');
     var sheet = modal.querySelector('.lg-sheet');
     if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
   }
@@ -6968,7 +7053,10 @@
     }
   }
   function hideSupportPopToday() {
-    if (supActiveId) store.set(SUP_HIDE_KEY + supActiveId, ymd(new Date()));
+    if (supActiveId) {
+      store.set(SUP_HIDE_KEY + supActiveId, ymd(new Date()));
+      popPing(supActiveId, 'hide');
+    }
     closeSupportPop();
   }
   /* 아직 안 띄운 서포트를 차례대로 띄웁니다 (진입 안내에서는 이게 투표 팝업보다 먼저). */
@@ -7491,6 +7579,15 @@
     var r = recent(p, 5);
     var t = tally(r);
     var src = LIVE.soloSource === 'riot' ? T('solo.srcRiot') : T('solo.srcSnapshot');
+    /* 계정 이름은 '계정' 줄의 칩이 보여 주므로 여기선 티어·전적으로 시작합니다. */
+    var a = acctNow(p);
+    var tier = a ? [a.tier, a.lp].filter(Boolean).join(' ') : '';
+    if (tier) {
+      return T('solo.metaAcct', {
+        tier: tier, n: r.length, w: t.w, l: t.l,
+        stamp: window.I18N.stamp(state.checked), src: src
+      });
+    }
     return T('solo.meta', {
       riotId: p.riotId, n: r.length, w: t.w, l: t.l,
       stamp: window.I18N.stamp(state.checked), src: src
@@ -7542,6 +7639,7 @@
     var meta2 = $('#soloMeta2');
     if (meta2) {
       meta2.textContent = metaText(p);
+      renderAcctRow(p);
       renderSoloInline();
       $('#soloOpgg2').textContent = p.statsLabel;
       $('#soloOpgg2').href = p.opgg;
@@ -7552,6 +7650,53 @@
     }
     var title = $('#soloTitle');
     if (title) title.textContent = T('solo.title');
+  }
+
+  /* ---------- '계정' 줄 (v3.27 시안) ----------
+   * 지금 쓰는 계정(인게임·최근 활동)만 칩으로 보여 주고, 나머지는 [계정 N ▾] 로 필요할 때만 펼칩니다. */
+  var acctOpen = {};
+  function acctAllHTML(p, vis) {
+    var list = p.accounts || [];
+    return '<div class="acct-all">' +
+      '<p class="acct-all-note">' + esc(T('acct.allNote', { n: list.length })) + '</p>' +
+      '<ul>' + list.map(function (a) {
+        var on = vis.some(function (x) { return x.riotId === a.riotId; });
+        var tier = a.tier === '언랭크' ? T('tier.UNRANKED') : [a.tier, a.lp].filter(Boolean).join(' ');
+        return '<li' + (on ? ' class="is-on"' : '') + '>' +
+          '<span class="aa-id"><b class="aa-role ' + (a.role === 'alt' ? 'is-alt' : 'is-main') + '">' + esc(acctRoleText(a.role)) + '</b>' + esc(a.riotId) +
+            (acctIsLive(a) ? '<i class="acct-dot" aria-hidden="true"></i>' : '') + '</span>' +
+          '<span class="aa-meta">' + esc([a.region, tier].filter(Boolean).join(' · ')) + '</span>' +
+          '<span class="aa-last">' + esc(a.last || '') + '</span></li>';
+      }).join('') + '</ul></div>';
+  }
+  function renderAcctRow(p) {
+    var host = $('#soloAcctRow');
+    if (!host) return;
+    var vis = acctVisible(p);
+    var total = (p.accounts || []).length;
+    var html = '<span class="acct-lead">' + esc(T('acct.lead')) + '</span>';
+    html += vis.slice(0, 2).map(function (a, i) {
+      var alt = a.role === 'alt';
+      return '<button class="acct-chip' + (i === 0 ? ' is-on' : '') + (acctIsLive(a) ? ' is-live' : '') +
+        (alt ? ' is-alt' : '') + '"' +
+        ' type="button" role="tab" aria-selected="' + (i === 0) + '" data-acct="' + esc(a.riotId) + '"' +
+        ' aria-label="' + esc(T('acct.rowAria', { id: acctName(a) })) + '">' +
+        (acctIsLive(a) ? '<i class="acct-dot" aria-hidden="true"></i>' : '') +
+        (alt
+          ? '<b class="acct-role">' + esc(acctRoleText('alt')) + '</b>' +
+            (a.riotId ? '<span class="acct-sep" aria-hidden="true">·</span>' +
+              '<span class="acct-id">' + esc(a.riotId) + '</span>' : '')
+          : esc(acctName(a))) +
+        (acctIsLive(a) ? '<em>' + esc(T('acct.live')) + '</em>' : '') + '</button>';
+    }).join('');
+    if (!vis.length) html += '<span class="acct-none">' + esc(T('acct.none')) + '</span>';
+    if (vis.length > 2) html += '<span class="acct-tag is-row">+' + (vis.length - 2) + '</span>';
+    if (total > vis.length) {
+      html += '<button class="acct-more" type="button" data-acct-all="1" aria-expanded="' + (acctOpen[p.key] ? 'true' : 'false') + '">' +
+        esc(T('acct.more', { n: total })) + '</button>';
+    }
+    if (acctOpen[p.key]) html += acctAllHTML(p, vis);
+    host.innerHTML = html;
   }
 
   /* ---------- 솔로랭크 인라인 상세 (최근 1판 기본 펼침 · 10명 상세 · 더 보기) ---------- */
@@ -7750,7 +7895,7 @@
     return siDetailHTML(m, d);
   }
 
-  function siItemHTMLCard(m) {
+  function siItemHTMLCard(m, showAcct) {
     var open = !!m.matchId && m.matchId === siState.openId && !siState.closed;
     return '<article class="si-item' + (open ? ' is-open' : '') + '" role="listitem">' +
       '<button class="si-head" type="button" data-si-toggle="' + esc(m.matchId || '') + '" aria-expanded="' + open + '"' +
@@ -7762,6 +7907,7 @@
             (m.role ? '<span class="si-role">' + esc(roleText(m.role)) + '</span>' : '') + matchTagsHTML(m.matchId) +
             (open ? '<span class="si-open-tag">' + esc(T('solo.siOpenTag')) + '</span>' : '') + '</span>' +
           '<span class="si-l2">' + esc(matchDate(m.d)) + ' ' + esc(m.t || '') + (m.dur ? ' · ' + esc(m.dur) : '') + '</span>' +
+          (showAcct ? '<span class="si-l3">' + acctTagHTML(m.acct, 'is-row') + '</span>' : '') +
         '</span>' +
         '<span class="si-kda">' + siKdaHTML(m.kda) + (m.perfect ? '<span class="perfect">P</span>' : '') + '</span>' +
         '<span class="si-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
@@ -7792,7 +7938,14 @@
     if (!rows.length) {
       host.innerHTML = '<p class="empty">' + esc(T('solo.empty')) + '</p>';
     } else {
-      host.innerHTML = rows.map(siItemHTMLCard).join('');
+      /* 계정이 바뀌는 첫 행에만 '부계정 · Smash#KR2' 배지를 붙입니다(같은 계정이 이어지면 반복하지 않음). */
+      var prevAcct = '';
+      host.innerHTML = rows.map(function (m) {
+        var id = (m && m.acct && m.acct.riotId) || '';
+        var show = !!id && id !== prevAcct;
+        prevAcct = id;
+        return siItemHTMLCard(m, show);
+      }).join('');
     }
     renderSiDetailPanel();
 
@@ -8693,6 +8846,27 @@
         if (sp.record) p.record = sp.record;
       }
       p.inGame = !!sp.inGame;
+      /* v3.27.0 — 서버가 준 계정 목록을 data.js 계정 표에 합칩니다.
+       * role·region 은 서버(players.js)가 기준이고, 목록에 보이는 티어·'마지막' 문구는 data.js 값을 씁니다.
+       * '지금 쓰는 계정(now)'·'인게임(live)' 표시는 서버 응답 그대로입니다. */
+      if (Array.isArray(sp.accounts) && sp.accounts.length) {
+        var mine = {};
+        (p.accounts || []).forEach(function (a) { mine[a.riotId] = a; });
+        p.accounts = sp.accounts.map(function (a) {
+          var base = mine[a.riotId] || {};
+          return {
+            riotId: a.riotId,
+            role: a.role || base.role || 'alt',
+            region: a.region || base.region || 'KR',
+            tier: base.tier || a.tier || '',
+            lp: base.lp || a.lp || '',
+            wins: base.wins, losses: base.losses,
+            now: !!a.now, live: !!a.live,
+            last: base.last || ''
+          };
+        });
+        p.acctTotal = p.accounts.length;
+      }
       if (sp.liveGame) p.liveChamp = sp.liveGame.champion || '';
       p.tag = sp.tag || null;
       if (isRiot && Array.isArray(sp.matches) && sp.matches.length) {
@@ -8911,6 +9085,12 @@
     if (e.target.closest('#alertSheetClose, #alertSheetVeil')) { closeAlertSheet(); return; }
     /* v3.24.0 지난 알림(알림 보관함): 🔔 → 시트 · 선수 필터 · 전체 읽음 · 알림 설정 · 항목 이동 */
     if (e.target.closest('#notifBell')) { openNotifHub(); return; }
+    if (e.target.closest('[data-acct-all]')) {
+      var acctP = current();
+      acctOpen[acctP.key] = !acctOpen[acctP.key];
+      renderAcctRow(acctP);
+      return;
+    }
     if (e.target.closest('#nfClose, #notifHubVeil')) { closeNotifHub(); return; }
     if (e.target.closest('#nfReadAll')) { nfMarkAllRead(); return; }
     if (e.target.closest('#nfSettings')) { closeNotifHub(); openAlertSheet(); return; }
@@ -9088,12 +9268,15 @@
     if (e.target.closest('#votePopClose') || e.target.closest('#votePopDone') || e.target.closest('#votePopVeil')) {
       closeVotePop(); return;
     }
+    /* v3.27.0 팝업 클릭 집계 — 링크 이동은 그대로 두고 숫자만 셉니다. */
+    if (e.target.closest('#votePopList a.vp-go')) popPing('vote', 'click');
     if (e.target.closest('#votePopHide')) { hideVotePopToday(); return; }
     /* 🎁 쇼메이커 9주년 서포트 안내 */
     if (e.target.closest('#supPopClose') || e.target.closest('#supPopDone') || e.target.closest('#supPopVeil')) {
       closeSupportPop(); return;
     }
     if (e.target.closest('#supPopHide')) { hideSupportPopToday(); return; }
+    if (e.target.closest('#supPopGo')) popPing(supActiveId, 'click');
     var supOpen = e.target.closest('[data-sup-open]');
     if (supOpen) {
       /* 캘린더 날짜 상세에서 누른 경우엔 상세를 먼저 닫고 그 서포트 단독 팝업을 엽니다. */

@@ -1,6 +1,6 @@
 /* 지난 알림 보관함 — 팬이 놓친 알림을 앱 안에서 다시 볼 수 있게 Redis `dk:notif:recent` 에 남깁니다.
  *
- *  · 남기는 값: { id, at, kind, player, mode, champ, title, body, url } 뿐입니다.
+ *  · 남기는 값: { id, at, kind, player, mode, champ, acct, title, body, url } 뿐입니다.
  *    발송 성공/실패·도달률 같은 수치는 이 키에 넣지 않습니다(관리자 앱 전용 · pushlog 담당).
  *    endpoint · 기기 정보도 저장하지 않습니다.
  *  · 실제로 발송을 시도한 알림만 broadcast() 에서 기록합니다(테스트 알림 제외).
@@ -61,6 +61,11 @@ function clean(row) {
   };
   const champ = clip(r.champ, 40);
   if (champ) out.champ = champ;
+  /* v3.27.0 — 부계정으로 뛴 판은 지난 알림에도 '부계정 · Smash#KR2' 배지가 붙습니다. */
+  const acct = r.acct && typeof r.acct === 'object' ? r.acct : null;
+  if (acct && acct.riotId) {
+    out.acct = { role: acct.role === 'alt' ? 'alt' : 'main', riotId: clip(acct.riotId, 40) };
+  }
   const pros = prosOf(r.pros);
   if (pros.length) out.pros = pros;
   return out;
@@ -109,6 +114,7 @@ async function note(payload) {
     player: p.player || '',
     mode: p.mode || '',
     champ: p.champ || '',
+    acct: p.acct || null,
     pros: p.pros || [],
     title: p.title || '',
     body: p.body || '',
