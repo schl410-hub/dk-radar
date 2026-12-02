@@ -7656,27 +7656,12 @@
   }
 
   /* ---------- '계정' 줄 (v3.27 시안) ----------
-   * 지금 쓰는 계정(인게임·최근 활동)만 칩으로 보여 주고, 나머지는 [계정 N ▾] 로 필요할 때만 펼칩니다. */
-  var acctOpen = {};
-  function acctAllHTML(p, vis) {
-    var list = p.accounts || [];
-    return '<div class="acct-all">' +
-      '<p class="acct-all-note">' + esc(T('acct.allNote', { n: list.length })) + '</p>' +
-      '<ul>' + list.map(function (a) {
-        var on = vis.some(function (x) { return x.riotId === a.riotId; });
-        var tier = a.tier === '언랭크' ? T('tier.UNRANKED') : [a.tier, a.lp].filter(Boolean).join(' ');
-        return '<li' + (on ? ' class="is-on"' : '') + '>' +
-          '<span class="aa-id"><b class="aa-role ' + (a.role === 'alt' ? 'is-alt' : 'is-main') + '">' + esc(acctRoleText(a.role)) + '</b>' + esc(a.riotId) +
-            (acctIsLive(a) ? '<i class="acct-dot" aria-hidden="true"></i>' : '') + '</span>' +
-          '<span class="aa-meta">' + esc([a.region, tier].filter(Boolean).join(' · ')) + '</span>' +
-          '<span class="aa-last">' + esc(a.last || '') + '</span></li>';
-      }).join('') + '</ul></div>';
-  }
+   * 지금 쓰는 계정(인게임·최근 활동)만 칩으로 보여 줍니다.
+   * v3.27.1 — 서버는 계정 24개를 계속 감시하지만, 화면에 다른 계정 목록은 펼치지 않습니다. */
   function renderAcctRow(p) {
     var host = $('#soloAcctRow');
     if (!host) return;
     var vis = acctVisible(p);
-    var total = (p.accounts || []).length;
     var html = '<span class="acct-lead">' + esc(T('acct.lead')) + '</span>';
     html += vis.slice(0, 2).map(function (a, i) {
       var alt = a.role === 'alt';
@@ -7694,11 +7679,6 @@
     }).join('');
     if (!vis.length) html += '<span class="acct-none">' + esc(T('acct.none')) + '</span>';
     if (vis.length > 2) html += '<span class="acct-tag is-row">+' + (vis.length - 2) + '</span>';
-    if (total > vis.length) {
-      html += '<button class="acct-more" type="button" data-acct-all="1" aria-expanded="' + (acctOpen[p.key] ? 'true' : 'false') + '">' +
-        esc(T('acct.more', { n: total })) + '</button>';
-    }
-    if (acctOpen[p.key]) html += acctAllHTML(p, vis);
     host.innerHTML = html;
   }
 
@@ -7821,7 +7801,24 @@
     }).join('');
   }
 
-  function siPlayerHTML(p, maxDmg) {
+  /* 10인 상세의 '같은 팀' 기준 — 지금 보고 있는 선수(★ MY PICK)가 이 판에서 속한 팀.
+   * 서버는 참가자마다 DK 키를 주므로, 그 줄이 들어 있는 팀 블록의 teamId 를 기준으로 삼습니다.
+   * (v3.27.1 — 도란 판 커즈처럼 같은 팀인 프로가 'vs 커즈'로 뜨던 것을 바로잡음) */
+  function siAllyTeamId(d) {
+    var mine = null, any = null;
+    ['blue', 'red'].forEach(function (side) {
+      var block = d && d[side];
+      if (!block) return;
+      (block.players || []).forEach(function (p) {
+        if (!p.dkKey) return;
+        if (any == null) any = block.teamId;
+        if (mine == null && p.dkKey === state.player) mine = block.teamId;
+      });
+    });
+    return mine != null ? mine : any;
+  }
+
+  function siPlayerHTML(p, maxDmg, teamId, allyTeamId) {
     var star = p.dkKey && p.dkKey === state.player;
     var badges = '';
     if (p.dkKey) {
@@ -7829,7 +7826,10 @@
     }
     if (p.pro && (p.pro.name || p.pro.nameKo)) {
       var proName = lang() === 'ko' ? (p.pro.nameKo || p.pro.name) : p.pro.name;
-      badges += '<span class="si-badge is-pro">' + esc(T('solo.siVsPro', { pro: proName })) + '</span>';
+      /* 같은 팀이면 🤝 with(민트), 상대 팀이면 ⚔️ vs(골드) — 위쪽 배지와 같은 기준입니다. */
+      var withMe = allyTeamId != null && teamId != null && teamId === allyTeamId;
+      badges += '<span class="si-badge is-pro' + (withMe ? ' is-with' : '') + '">' +
+        esc(T(withMe ? 'solo.siWithPro' : 'solo.siVsPro', { pro: proName })) + '</span>';
     }
     var pct = maxDmg ? Math.max(2, Math.round((p.dmg / maxDmg) * 100)) : 0;
     var items = (p.items || []).map(siItemHTML).join('');
@@ -7850,9 +7850,12 @@
     '</div>';
   }
 
-  function siTeamHTML(team, side, maxDmg) {
+  function siTeamHTML(team, side, maxDmg, allyTeamId) {
     var isBlue = side === 'blue';
-    var rows = (team.players || []).map(function (p) { return siPlayerHTML(p, maxDmg); }).join('');
+    var teamId = team.teamId != null ? team.teamId : (isBlue ? 100 : 200);
+    var rows = (team.players || []).map(function (p) {
+      return siPlayerHTML(p, maxDmg, p.teamId != null ? p.teamId : teamId, allyTeamId);
+    }).join('');
     return '<div class="si-team is-' + side + '">' +
       '<div class="si-thead">' +
         '<span class="si-side is-' + side + '"><i></i>' + esc(T(isBlue ? 'solo.siBlue' : 'solo.siRed')) + '</span>' +
@@ -7871,6 +7874,7 @@
     var info = [T('mt.tabSolo'), d.duration ? mtDur(d.duration) : '', d.patch ? T('solo.siPatch', { v: d.patch }) : '', ((d.d || m.d) + ' ' + (d.t || m.t)).trim()]
       .filter(Boolean).join(' · ');
     var bans = (blue.bans || []).length + (red.bans || []).length;
+    var allyTeamId = siAllyTeamId(d);
     return '<div class="si-top">' +
         '<span class="si-top-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
         '<span class="si-top-k"><b>' + (blue.kills || 0) + '</b><i>:</i><b>' + (red.kills || 0) + '</b><em>KILLS</em></span>' +
@@ -7881,7 +7885,7 @@
         '<span class="si-ban-mid">BAN ' + (blue.bans || []).length + ' : ' + (red.bans || []).length + '</span>' +
         '<span class="si-ban-side is-red">' + siBansHTML(red.bans) + '</span>' +
       '</div>' +
-      siTeamHTML(blue, 'blue', maxDmg) + siTeamHTML(red, 'red', maxDmg) +
+      siTeamHTML(blue, 'blue', maxDmg, allyTeamId) + siTeamHTML(red, 'red', maxDmg, allyTeamId) +
       (bans ? '' : '<p class="si-src">' + esc(T('solo.siBanNone')) + '</p>');
   }
 
@@ -9097,12 +9101,6 @@
     if (e.target.closest('#alertSheetClose, #alertSheetVeil')) { closeAlertSheet(); return; }
     /* v3.24.0 지난 알림(알림 보관함): 🔔 → 시트 · 선수 필터 · 전체 읽음 · 알림 설정 · 항목 이동 */
     if (e.target.closest('#notifBell')) { openNotifHub(); return; }
-    if (e.target.closest('[data-acct-all]')) {
-      var acctP = current();
-      acctOpen[acctP.key] = !acctOpen[acctP.key];
-      renderAcctRow(acctP);
-      return;
-    }
     if (e.target.closest('#nfClose, #notifHubVeil')) { closeNotifHub(); return; }
     if (e.target.closest('#nfReadAll')) { nfMarkAllRead(); return; }
     if (e.target.closest('#nfSettings')) { closeNotifHub(); openAlertSheet(); return; }

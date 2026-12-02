@@ -3463,6 +3463,9 @@ html[data-theme="mint"] .si-item { background: rgba(255, 255, 255, .58); }
 .si-badge { flex: none; font-size: 8px; font-weight: 900; padding: 1px 4px; border-radius: 4px; white-space: nowrap; letter-spacing: -.01em; }
 .si-badge.is-dk { color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); }
 .si-badge.is-pro { color: #FFC46B; background: rgba(255, 196, 107, .12); border: 1px solid rgba(255, 196, 107, .32); }
+/* v3.27.1 — 같은 팀 프로는 with(민트), 상대 팀은 vs(골드). 위쪽 매치업 배지와 같은 색입니다. */
+.si-badge.is-pro.is-with { color: #86EFF3; background: rgba(136, 219, 225, .22); border-color: rgba(160, 240, 246, .62); }
+html[data-theme="mint"] .si-badge.is-pro.is-with { color: #0A5A5E; background: rgba(136, 219, 225, .38); border-color: rgba(15, 120, 126, .30); }
 .si-pkda { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 3px; }
 .si-pkda .si-kda-v { font-size: 10px; }
 .si-kav { font-style: normal; font-size: 8px; font-weight: 700; color: var(--muted-2); }
@@ -4556,36 +4559,6 @@ html[data-theme="mint"] .sup-row .hv-d { background: rgba(255, 158, 190, .28); c
 .acct-chip.is-alt em { color: #7ED9E0; }
 .acct-chip.is-on.is-alt { background: rgba(255, 168, 76, .13); border-color: rgba(255, 168, 76, .44); }
 .acct-none { font-size: 8.5px; font-weight: 700; color: var(--muted-2); }
-/* [다른 계정 N ▾] — 접힌 계정이 있다는 걸 알아보게 라벨을 키우고 버튼처럼 */
-.acct-more {
-  margin-left: auto; flex: none; cursor: pointer; font-family: inherit;
-  display: inline-flex; align-items: center; gap: 3px;
-  height: 23px; padding: 0 9px; border-radius: 999px;
-  font-size: 9px; font-weight: 800; letter-spacing: -.01em; color: var(--ink-2);
-  background: rgba(255, 255, 255, .045); border: 1px solid var(--line);
-  transition: color .18s ease, border-color .18s ease;
-}
-.acct-more:hover { color: var(--ink); border-color: rgba(136, 219, 225, .34); }
-.acct-more[aria-expanded="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
-
-/* [계정 N ▾] 를 눌렀을 때만 펼쳐지는 전체 목록 */
-.acct-all {
-  flex: 0 0 100%; margin-top: 5px; padding: 8px 9px 7px;
-  border-radius: 11px; background: rgba(255, 255, 255, .032);
-  border: 1px dashed var(--line);
-}
-.acct-all-note { margin: 0 0 6px; font-size: 8px; line-height: 1.5; color: var(--muted-2); }
-.acct-all ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-.acct-all li { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; align-items: center; }
-.acct-all .aa-id { font-size: 8.5px; font-weight: 700; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
-.acct-all .aa-role { font-size: 7px; font-weight: 900; padding: 1px 4px; border-radius: 4px; letter-spacing: -.01em; }
-.acct-all .aa-role.is-alt { color: #FFB463; background: rgba(255, 168, 76, .13); }
-.acct-all .aa-role.is-main { color: var(--muted); background: rgba(255, 255, 255, .06); }
-.acct-all .aa-meta { font-size: 7.5px; color: var(--muted); text-align: right; }
-.acct-all .aa-last { grid-column: 1 / -1; font-size: 7.5px; color: var(--muted-2); }
-.acct-all li.is-on .aa-id { color: var(--ink); }
-.acct-all li.is-on .aa-last { color: #7ED9E0; }
-
 /* 홈 5인 보드 · 인게임 줄의 '부계정' 칩 — 앰버로 분리하고 크기·대비를 올림 */
 .hr-acct {
   margin-left: 4px; display: inline-flex; align-items: center; gap: 3px;
@@ -4628,4 +4601,3 @@ html[data-theme="mint"] .hr-acct::before { background: #C47014; }
 html[data-theme="mint"] #soloLinks { border-top-color: rgba(18, 60, 52, .08); }
 #soloLinks .link-chip { font-size: 8px; padding: 4px 8px; }
 #soloLinks .link-chip .dot { width: 4.5px; height: 4.5px; }
-html[data-theme="mint"] .acct-all { background: rgba(18, 60, 52, .035); }

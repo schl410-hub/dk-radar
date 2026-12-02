@@ -95,6 +95,37 @@ if (process.env.DK_SOLO_FIXTURE === '1') {
   };
 }
 
+/* DK_SOLO_DIR=<dir>: 라이브에서 떠 둔 응답 파일로 /api/solo 를 그대로 재생합니다.
+ *   <dir>/solo-all.json          → /api/solo (5인 목록 · 매치업 포함)
+ *   <dir>/detail-<matchId>.json  → /api/solo?detail=<matchId> (그 판 10명 상세)
+ *   <dir>/more-<player>.json     → /api/solo?player=<key> (없으면 hasMore:false)
+ * 실제 화면을 네트워크 없이 같은 데이터로 다시 보기 위한 검증용입니다. */
+if (process.env.DK_SOLO_DIR) {
+  const dir = path.resolve(process.env.DK_SOLO_DIR);
+  const readJson = function (file) { return JSON.parse(fs.readFileSync(file, 'utf8')); };
+  HANDLERS['/api/solo'] = function (req, res) {
+    const u = new URL(req.url || '/api/solo', 'http://127.0.0.1');
+    const detailId = u.searchParams.get('detail');
+    const playerKey = u.searchParams.get('player');
+    let body;
+    if (detailId) {
+      const file = path.join(dir, 'detail-' + detailId + '.json');
+      body = fs.existsSync(file)
+        ? readJson(file)
+        : { ok: false, source: 'fixture', matchId: detailId, error: '이 판의 상세를 받아오지 못했어요.' };
+    } else if (playerKey) {
+      const all = readJson(path.join(dir, 'solo-all.json'));
+      const row = (all.players || []).filter(function (p) { return p.key === playerKey; })[0] || {};
+      body = { ok: true, source: 'riot', player: playerKey, start: 0, count: (row.matches || []).length, matches: row.matches || [], hasMore: false };
+    } else {
+      body = readJson(path.join(dir, 'solo-all.json'));
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    /* DK_INGAME_FAKE 처럼 응답을 한 번 손보는 래퍼가 res.send 를 감싸고 있으면 그쪽으로 보냅니다. */
+    return typeof res.send === 'function' ? res.send(JSON.stringify(body)) : res.end(JSON.stringify(body));
+  };
+}
+
 /* DK_LIVE_FAKE=1: 실제 방송이 없을 때도 라이브 배지 UI 를 검증할 수 있게 가짜 상태를 돌려줍니다. */
 if (process.env.DK_LIVE_FAKE === '1' || process.env.DK_LIVE_FAKE === 'off') {
   HANDLERS['/api/live'] = function (req, res) {

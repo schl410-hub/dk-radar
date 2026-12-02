@@ -1063,7 +1063,7 @@ async function main() {
   const voteItem = cfgPop2.json.popStats.items.filter(function (i) { return i.id === 'vote'; })[0];
   check('config popStats yesterday numbers when present', !!voteItem && voteItem.yesterday && voteItem.yesterday.hide === 3 && voteItem.yesterday.open === 0,
     JSON.stringify(voteItem && voteItem.yesterday));
-  check('config version 3.27.0', cfgPop2.json.version === '3.27.0', cfgPop2.json.version);
+  check('config version 3.27.1', cfgPop2.json.version === '3.27.1', cfgPop2.json.version);
 
 
   const setB = await call(config, {

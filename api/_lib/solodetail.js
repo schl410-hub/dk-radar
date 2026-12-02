@@ -73,7 +73,10 @@ function normalize(match) {
   const blocks = { 100: [], 200: [] };
   info.participants.forEach(function (p) {
     const teamId = num(p.teamId) === 200 ? 200 : 100;
-    blocks[teamId].push(playerRow(p, ids));
+    const row = playerRow(p, ids);
+    /* 10인 상세에서 '같은 팀(with) / 상대 팀(vs)' 배지를 가릴 수 있게 참가자의 팀을 남깁니다. */
+    row.teamId = teamId;
+    blocks[teamId].push(row);
   });
   Object.keys(blocks).forEach(function (k) {
     blocks[k].sort(function (x, y) {
@@ -129,7 +132,8 @@ function dkMapFrom(players) {
 }
 
 /* 판 데이터에 'DK 배지'와 '같은 판 타 팀 프로' 배지를 붙입니다.
- *   dkMap : { puuid: 'doran' }   proForRiotId(name, tag) → { slug, nameKo, name, team } | null */
+ *   dkMap : { puuid: 'doran' }   proForRiotId(name, tag) → { slug, nameKo, name, team } | null
+ *   참가자마다 teamId 를 남겨, 화면이 같은 팀 프로를 'with'(민트)·상대 팀을 'vs'(골드)로 가릅니다. */
 function decorate(detail, dkMap, proForRiotId) {
   if (!detail) return null;
   const out = Object.assign({}, detail);
@@ -139,6 +143,8 @@ function decorate(detail, dkMap, proForRiotId) {
     if (!block) return;
     block.players = block.players.map(function (p) {
       const row = Object.assign({}, p);
+      /* 예전에 캐시된 판(teamId 없음)도 있으니 팀 블록 값으로 채워 둡니다. */
+      if (row.teamId == null) row.teamId = num(block.teamId) || (side === 'blue' ? 100 : 200);
       row.dkKey = (dkMap && dkMap[p.puuid]) || '';
       if (row.dkKey && dkKeys.indexOf(row.dkKey) < 0) dkKeys.push(row.dkKey);
       let pro = null;
