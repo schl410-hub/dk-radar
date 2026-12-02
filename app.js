@@ -2138,7 +2138,7 @@
     aram: { key: 'nf.mAram', cls: 'is-aram', icon: '❄️' },
     arena: { key: 'nf.mArena', cls: 'is-aram', icon: '🏅' },
     normal: { key: 'nf.mNormal', cls: 'is-flex', icon: '🎮' },
-    other: { key: 'nf.mIngame', cls: '', icon: '🔴' }
+    other: { key: 'nf.mIngame', cls: '', icon: '🎮' }
   };
   var NF_KIND = {
     live: { key: 'nf.mLive', cls: 'is-live', icon: '📺' },
