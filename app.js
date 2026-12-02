@@ -355,7 +355,10 @@
   function relDay(str) {
     var d = parseMatchDate(str);
     if (!d) return matchDate(str);
-    var base = new Date(2026, 10, 26);
+    /* v3.27.0 — 기준일을 '앱을 만든 날'(2026-11-26)로 고정해 두어서, 시간이 지나면
+     * 11.23 판이 '3일 전'처럼 어긋나 보였습니다. 오늘 0시를 기준으로 셉니다. */
+    var now = new Date();
+    var base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     var diff = Math.round((base - d) / 86400000);
     if (diff <= 0) return T('day.today');
     if (diff === 1) return T('day.yesterday');

@@ -69,9 +69,14 @@ async def main():
                    meta: (document.getElementById('soloMeta2') || {}).innerText || '' };
         }""")
         print("solo:", json.dumps(row, ensure_ascii=False))
-        # 계정 줄이 화면 위쪽에 오도록 카드 시작점으로 스크롤
-        await page.evaluate("""() => { const c = document.getElementById('soloInlineCard'); if (c) c.scrollIntoView({block: 'center'}); }""")
-        await page.wait_for_timeout(400)
+        # 계정 줄(카드 머리)이 화면에 오도록 카드 시작점으로 스크롤 — sticky 앱바 높이만큼 띄웁니다.
+        await page.evaluate("""() => {
+          const c = document.getElementById('soloInlineCard');
+          if (!c) return;
+          const y = c.getBoundingClientRect().top + window.scrollY - 130;
+          window.scrollTo(0, Math.max(0, y));
+        }""")
+        await page.wait_for_timeout(500)
         await page.screenshot(path=str(OUT / "live-v3270-solo.png"))
         try:
             await page.click('[data-acct-all]')
