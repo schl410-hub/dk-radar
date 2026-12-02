@@ -35,6 +35,7 @@ const push = require('./_lib/push');
 const pushlog = require('./_lib/pushlog');
 const subslog = require('./_lib/subslog');
 const schedule = require('./_lib/schedule');
+const notiflog = require('./_lib/notiflog');
 const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
@@ -169,6 +170,9 @@ async function broadcast(subs, matchPref, payload, dry) {
     try {
       await pushlog.bump({ sent: sent.length, failed: errors.length, gone: gone.length });
     } catch (e) { /* 집계 실패도 발송 결과를 바꾸지 않게 */ }
+    /* v3.24.0 지난 알림 보관함 — 팬이 앱에서 다시 볼 수 있게 7일간 남깁니다.
+     * 성공/실패 수치는 여기로 넘기지 않습니다(관리자 전용). */
+    try { await notiflog.note(payload); } catch (e) { /* 기록 실패가 발송 결과를 바꾸지 않게 */ }
   }
   return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, tookMs: tookMs, preview: payload };
 }
@@ -239,7 +243,10 @@ async function checkSolo(state, subs, dry) {
             tag: 'solo-' + player.key + '-' + fresh[0],
             url: './?tab=solo&player=' + player.key,
             kind: 'solo',
-            player: player.key
+            player: player.key,
+            /* v3.24.0 지난 알림함: 게임 모드(솔랭/칼바람/자랭…)와 챔피언을 함께 남깁니다. */
+            mode: 'solo',
+            champ: row.champ || ''
           };
           if (ck) { payload.icon = championIcon(ck); payload.image = championSplash(ck); }
           const res = await broadcast(subs, function (prefs) {
@@ -253,7 +260,8 @@ async function checkSolo(state, subs, dry) {
               tag: 'solo-' + player.key + '-batch',
               url: './?tab=solo&player=' + player.key,
               kind: 'solo',
-              player: player.key
+              player: player.key,
+              mode: 'solo'
             };
             const res2 = await broadcast(subs, function (prefs) {
               return Array.isArray(prefs.solo) && prefs.solo.indexOf(player.key) > -1;
@@ -381,7 +389,11 @@ async function checkIngame(state, subs, dry) {
       if (built) {
         built.dk.allies.forEach(function (a) { extra.push('🤝 ' + a.nameKo); });
         built.dk.enemies.forEach(function (a) { extra.push('🔥 vs ' + a.nameKo); });
-        built.pros.forEach(function (p) { extra.push((p.ally ? '🤝 with ' : '⚔️ vs ') + p.name); });
+        /* v3.24.0: 같은 팀 프로(🤝 with)도 상대 팀 프로(⚔️ vs)와 나란히 — 칼바람·솔랭·자랭 구분 없이 */
+        built.pros.forEach(function (p) {
+          var nm = (p.name || p.nameKo || '') + (p.team ? '(' + p.team + ')' : '');
+          extra.push((p.ally ? '🤝 with ' : '⚔️ vs ') + nm);
+        });
       }
       /* v3.20.0: 제목은 '🔴 도란 · Yasuo 인게임 시작!', 본문은 '솔로랭크 탑 · 🤝 카나비 · ⚔️ vs 쵸비'.
        * 챔피언 썸네일(icon)과 16:9 스플래시(image)를 함께 보냅니다. */
@@ -393,7 +405,14 @@ async function checkIngame(state, subs, dry) {
         tag: 'ingame-' + player.key + '-' + rec.gameId,
         url: './?tab=feed&player=' + player.key,
         kind: 'ingame',
-        player: player.key
+        player: player.key,
+        /* v3.24.0 지난 알림함: queueKey(solo·aram·flex·arena…)로 모드 배지를 그리고,
+         * 같은 판에 있던 프로(같은 팀/상대 팀)를 함께 남겨 나중에도 배지가 보이게 합니다. */
+        mode: (built && built.queueKey) || 'other',
+        champ: me.champion || '',
+        pros: built ? built.pros.slice(0, 8).map(function (p) {
+          return { name: p.name || p.nameKo || '', team: p.team || '', ally: !!p.ally };
+        }) : []
       };
       if (ck) { payload.icon = championIcon(ck); payload.image = championSplash(ck); }
       const res = await broadcast(subs, function (prefs) {

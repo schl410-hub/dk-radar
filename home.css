@@ -873,3 +873,30 @@ html[data-theme="mint"] .vb-pos { color: #0B4A43; background: rgba(255, 255, 255
 html[data-theme="mint"] .vb-start { color: rgba(8, 43, 38, .86); background: rgba(255, 255, 255, .72); border-color: rgba(8, 43, 38, .12); }
 html[data-theme="mint"] .vb-tier { color: rgba(8, 43, 38, .8); text-shadow: 0 1px 6px rgba(255, 255, 255, .7); }
 html[data-theme="mint"] .vb-veil { background: linear-gradient(180deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .10) 58%, rgba(244, 253, 250, .72) 80%, rgba(240, 252, 249, .97) 100%); }
+
+/* ============================================================
+   v3.24.0 — 칼바람·솔랭·자랭 구분 없이 같은 팀 프로도 표시
+   · 상단: ❄️ 칼바람 알약 (칼바람일 때만)
+   · 하단: 🤝 with 페이커 (T1) 민트 + ⚔️ vs 킹겐 (NS) 골드 나란히
+   ============================================================ */
+.vb-top { justify-content: flex-start; }
+.vb-top .vb-start { margin-left: auto; }
+.vb-mode {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  height: 21px; padding: 0 9px; border-radius: 999px;
+  font-size: 9px; font-weight: 900; letter-spacing: -.01em; line-height: 1; color: #DCFAFF;
+  background: rgba(72, 162, 255, .24); border: 1px solid rgba(150, 210, 255, .52);
+  box-shadow: 0 4px 14px -8px rgba(0, 0, 0, .8), inset 0 0 12px rgba(120, 190, 255, .16);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+/* 배지가 두 개(같은 팀 + 상대 팀)면 320~360px 폭에서도 한 줄에 들어오게 좌우를 조금 넓힙니다. */
+.vb-tags.is-wide { width: calc(100% + 44px); margin-left: -22px; margin-right: -22px; }
+.ig-vs.is-with {
+  color: #86EFF3;
+  background: rgba(136, 219, 225, .22);
+  border-color: rgba(160, 240, 246, .62);
+  box-shadow: 0 4px 14px -8px rgba(0, 0, 0, .8), inset 0 0 12px rgba(136, 219, 225, .20);
+}
+html[data-theme="mint"] .vb-mode { color: #0C4C74; background: rgba(72, 162, 255, .18); border-color: rgba(30, 110, 178, .30); }
+html[data-theme="mint"] .ig-vs.is-with { color: #0A5A5E; background: rgba(136, 219, 225, .38); border-color: rgba(15, 120, 126, .30); }

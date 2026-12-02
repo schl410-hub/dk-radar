@@ -28,10 +28,11 @@ const push = require('./_lib/push');
 const pushlog = require('./_lib/pushlog');
 const subslog = require('./_lib/subslog');
 const schedule = require('./_lib/schedule');
+const notiflog = require('./_lib/notiflog');
 const stats = require('./_lib/stats');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.23.1';
+const VERSION = '3.24.0';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';
@@ -261,10 +262,11 @@ module.exports = async function handler(req, res) {
   let statsRaw = null;
   let auditRaw = null;
   let scheduleRaw = null;
+  let notifRaw = null;
   try {
     const rows = await store.getJSONMany([
       'dk:lastcheck', SUBS_KEY, DAILY_KEY, pushlog.KEY, BANNER_KEY, BSTAGE_KEY,
-      pushlog.STATS_KEY, subslog.KEY, schedule.KEY
+      pushlog.STATS_KEY, subslog.KEY, schedule.KEY, notiflog.KEY
     ]);
     last = rows[0];
     subs = Array.isArray(rows[1]) ? rows[1] : [];
@@ -275,6 +277,7 @@ module.exports = async function handler(req, res) {
     statsRaw = rows[6];
     auditRaw = rows[7];
     scheduleRaw = rows[8];
+    notifRaw = rows[9];
   } catch (e) { /* 저장소가 없으면 아래 기본값으로 */ }
 
   const total = subs.length;
@@ -327,6 +330,13 @@ module.exports = async function handler(req, res) {
     playerStats: players,
     langStats: langs,
     pushLog: log.filter(function (r) { return r && r.at; }).slice(0, KEEP_LOG).map(pushlog.clean),
+    /* v3.24.0 지난 알림함 — 팬이 앱에서 다시 보는 최근 7일 알림입니다.
+     * notiflog 가 비어 있는 첫 배포에는 예전 발송 기록(pushlog · 최근 15건)에서 kind·제목·시각만 되살립니다.
+     * 발송 성공/실패 수치는 여기 담기지 않습니다(관리자 앱 전용). */
+    notifRecent: (function () {
+      const list = notiflog.listFrom(notifRaw, notiflog.DAYS);
+      return list.length ? list : notiflog.fromPushLog(log, notiflog.DAYS);
+    })(),
     pushStats: pushStats,
     subAudit: subAudit,
     schedule: scheduled,
@@ -475,6 +485,8 @@ async function handlePost(req, res, cors, originAllowed) {
         });
       } catch (e) {}
       try { await pushlog.bump({ sent: sent.length, failed: errors, gone: gone.length }); } catch (e) {}
+      /* v3.24.0 지난 알림함: 관리자 전체 알림도 팬 보관함에 남깁니다(수치 없이 제목·시각만). */
+      try { await notiflog.note(payload); } catch (e) {}
     }
     return send(200, {
       ok: true, action: 'broadcast', dryRun: false,

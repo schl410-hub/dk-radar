@@ -60,6 +60,13 @@
         </span>
       </a>
       <div class="head-actions">
+        <!-- v3.24.0 지난 알림함: 받은 알림을 다시 보는 종 (MY PICK의 선수별 🔔 구독과 역할이 다름) -->
+        <button class="nf-bell" id="notifBell" type="button"
+                data-i18n-attr="aria-label:nf.bellAria" aria-label="지난 알림 보기">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.4 15.6V10a5.6 5.6 0 0 1 11.2 0v5.6l1.3 1.6H5.1l1.3-1.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.8 19.4a2.3 2.3 0 0 0 4.4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <i class="nf-dot" id="notifDot" hidden aria-hidden="true"></i>
+          <em class="nf-badge" id="notifBadge" hidden></em>
+        </button>
         <div class="langsel" id="langSwitch" role="group" data-i18n-attr="aria-label:lang.label" aria-label="언어"></div>
         <button class="theme-btn" id="themeBtn" type="button" aria-pressed="false" aria-label="소프트 민트 테마로 전환" title="다크 / 소프트 테마 전환">
           <svg class="ic ic-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 14.7A8.6 8.6 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
@@ -565,6 +572,36 @@
       </button>
       <span class="hc-foot-gap"></span>
       <button class="hc-save" type="button" id="hcSave" data-i18n="hc.save">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 지난 알림 보관함 시트: 상단 앱바 🔔 → 최근 7일 알림 타임라인 (v3.24.0) -->
+<div class="lg-modal hm-sheet-modal nf-modal" id="notifHub" hidden>
+  <div class="lg-veil" id="notifHubVeil"></div>
+  <div class="lg-sheet nf-sheet" role="dialog" aria-modal="true" aria-labelledby="nfTitle">
+    <div class="nf-head">
+      <span class="nf-hico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6.4 15.6V10a5.6 5.6 0 0 1 11.2 0v5.6l1.3 1.6H5.1l1.3-1.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.8 19.4a2.3 2.3 0 0 0 4.4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </span>
+      <span class="nf-ht">
+        <b class="lg-title" id="nfTitle" data-i18n="nf.title">지난 알림</b>
+        <span class="nf-new" id="nfNew" hidden></span>
+      </span>
+      <button class="nf-read" id="nfReadAll" type="button" data-i18n="nf.readAll">전체 읽음</button>
+      <button class="lg-close" id="nfClose" type="button" data-i18n-attr="aria-label:ingame.close" aria-label="닫기">✕</button>
+    </div>
+    <p class="nf-sub" id="nfSub"></p>
+    <div class="nf-chips" id="nfChips" role="tablist" aria-label="선수 필터"></div>
+    <p class="nf-line" id="nfLine"></p>
+    <div class="nf-list" id="nfList"></div>
+    <p class="nf-empty" id="nfEmpty" hidden>
+      <b data-i18n="nf.empty">최근 7일 동안 받은 알림이 없어요</b>
+      <span data-i18n="nf.emptySub">알림을 켜 두면 새 소식이 여기에 쌓여요.</span>
+    </p>
+    <div class="nf-foot">
+      <span data-i18n="nf.keep">7일이 지난 알림은 자동으로 정리돼요</span>
+      <button class="nf-set" id="nfSettings" type="button" data-i18n="nf.settings">알림 설정</button>
     </div>
   </div>
 </div>

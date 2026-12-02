@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v35';
+const CACHE = 'dk-signal-v36';
 const ASSETS = [
   './',
   './index.html',
@@ -128,14 +128,32 @@ self.addEventListener('push', (event) => {
   if (payload.kind === 'official') {
     options.actions = [{ action: 'open', title: '일정 보기' }];
   }
+  /* v3.24.0 지난 알림함: 앱을 열어 둔 기기에는 받은 알림을 바로 보내 🔔 배지·목록에 바로 반영합니다. */
+  const tellClients = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    list.forEach((client) => {
+      try {
+        client.postMessage({
+          type: 'dk-push',
+          payload: {
+            id: payload.tag || '', title: title, body: body, url: payload.url || '',
+            kind: payload.kind || '', player: payload.player || '', mode: payload.mode || '',
+            champ: payload.champ || '', pros: payload.pros || []
+          }
+        });
+      } catch (e) {}
+    });
+  }).catch(() => {});
   event.waitUntil(
-    self.registration.showNotification(title, options).catch(() =>
-      self.registration.showNotification(title, {
-        body: body,
-        tag: options.tag,
-        data: options.data
-      }).catch(() => {})
-    )
+    Promise.all([
+      tellClients,
+      self.registration.showNotification(title, options).catch(() =>
+        self.registration.showNotification(title, {
+          body: body,
+          tag: options.tag,
+          data: options.data
+        }).catch(() => {})
+      )
+    ])
   );
 });
 

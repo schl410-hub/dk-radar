@@ -2071,6 +2071,290 @@
     document.body.classList.remove('is-sheet');
   }
 
+  /* ---------- v3.24.0 지난 알림(알림 보관함) ----------
+   * 서버(/api/check)가 알림을 보낼 때 Redis 에 7일간 남긴 목록을 /api/config 의 notifRecent 로 받아
+   * 상단 🔔 시트에 날짜별 타임라인으로 그립니다. 발송 성공/실패 수치는 팬 화면에 넣지 않습니다.
+   * 읽음은 이 기기에만 저장합니다(localStorage) — 기기마다 따로 표시됩니다. */
+  var NF_READ_AT = 'dk.signal.notif.readAt';
+  var NF_READ_IDS = 'dk.signal.notif.readIds';
+  var NF_LOCAL = 'dk.signal.notif.local';   /* 앱을 열어 둔 동안 도착한 푸시(SW → postMessage) */
+  var NF_CACHE = 'dk.signal.notif.cache';   /* 마지막으로 받은 서버 목록(오프라인 대비) */
+  var notifState = { player: 'all' };
+
+  function nfTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function nfDayKey(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  /* 제목 앞 이모지를 떼어 문장만 남깁니다(서버가 보낸 한국어 제목을 다른 언어에서도 읽기 좋게). */
+  function nfPlain(s) { return String(s || '').replace(/^[^0-9A-Za-z가-힣]+/, '').trim(); }
+
+  function nfServerList() {
+    var out = [];
+    if (LIVE.config && Array.isArray(LIVE.config.notifRecent)) out = LIVE.config.notifRecent.slice();
+    else {
+      var cached = store.get(NF_CACHE, []);
+      out = Array.isArray(cached) ? cached.slice() : [];
+    }
+    if (out.length) store.set(NF_CACHE, out.slice(0, 60));
+    return out;
+  }
+
+  function nfEntries() {
+    var seen = {};
+    var all = [];
+    nfServerList().concat(store.get(NF_LOCAL, []) || []).forEach(function (e) {
+      if (!e || !e.at || !e.id || seen[e.id]) return;
+      seen[e.id] = true;
+      all.push(e);
+    });
+    all.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+    /* 7일이 지난 것은 서버가 지워 주지만, 오프라인 캐시에 남은 것도 같이 정리합니다. */
+    var cut = Date.now() - 7 * 86400000;
+    return all.filter(function (e) { return Date.parse(e.at) >= cut; });
+  }
+
+  function nfReadIds() {
+    var v = store.get(NF_READ_IDS, []);
+    return Array.isArray(v) ? v : [];
+  }
+  function nfIsNew(e) {
+    if (nfReadIds().indexOf(e.id) > -1) return false;
+    return Date.parse(e.at) > (Number(store.get(NF_READ_AT, 0)) || 0);
+  }
+  function nfUnread(list) {
+    return (list || nfEntries()).filter(nfIsNew).length;
+  }
+
+  /* 모드 배지: Riot queueId 키(solo·flex·aram·arena·normal…)와 알림 종류를 10개국어 문구로 */
+  var NF_MODE = {
+    solo: { key: 'nf.mSolo', cls: 'is-solo', icon: '⚔️' },
+    flex: { key: 'nf.mFlex', cls: 'is-flex', icon: '🛡️' },
+    aram: { key: 'nf.mAram', cls: 'is-aram', icon: '❄️' },
+    arena: { key: 'nf.mArena', cls: 'is-aram', icon: '🏅' },
+    normal: { key: 'nf.mNormal', cls: 'is-flex', icon: '🎮' },
+    other: { key: 'nf.mIngame', cls: '', icon: '🔴' }
+  };
+  var NF_KIND = {
+    live: { key: 'nf.mLive', cls: 'is-live', icon: '📺' },
+    notice: { key: 'nf.mNotice', cls: 'is-notice', icon: '📢' },
+    official: { key: 'nf.mOfficial', cls: 'is-official', icon: '🏆' },
+    broadcast: { key: 'nf.mBroadcast', cls: 'is-notice', icon: '📢' }
+  };
+  function nfBadge(e) {
+    if (e.kind === 'ingame' || e.kind === 'solo') {
+      var m = NF_MODE[e.mode] || (e.kind === 'solo' ? NF_MODE.solo : NF_MODE.other);
+      return m;
+    }
+    return NF_KIND[e.kind] || { key: 'nf.mNotice', cls: '', icon: '🔔' };
+  }
+  function nfPlayerOf(e) {
+    if (!e.player) return null;
+    var p = calPlayer(e.player);
+    return p || null;
+  }
+  function nfTitle(e) {
+    var p = nfPlayerOf(e);
+    var name = p ? pName(p) : '';
+    if (e.kind === 'ingame' && name && e.champ) return T('nf.igTitle', { name: name, champ: champText(e.champ) });
+    if (e.kind === 'ingame' && name) return nfPlain(e.title) || name;
+    if (e.kind === 'live' && name) return T('nf.liveTitle', { name: name });
+    if (e.kind === 'notice' && name) return T('nf.noticeTitle', { name: name });
+    return nfPlain(e.title) || (name ? T('nf.igTitle', { name: name, champ: e.champ ? champText(e.champ) : '' }) : nfPlain(e.title));
+  }
+  function nfWhen(e) {
+    var t = Date.parse(e.at);
+    if (!t) return '';
+    var diff = Date.now() - t;
+    if (diff < 60000) return T('nf.now');
+    if (diff < 3600000) return T('nf.minAgo', { n: Math.max(1, Math.round(diff / 60000)) });
+    if (nfDayKey(e.at) === nfDayKey(new Date().toISOString())) return T('nf.today') + ' ' + nfTime(e.at);
+    var y = new Date(Date.now() - 86400000).toISOString();
+    if (nfDayKey(e.at) === nfDayKey(y)) return T('nf.yesterday') + ' ' + nfTime(e.at);
+    return T('nf.dayAgo', { n: Math.max(1, Math.round(diff / 86400000)) });
+  }
+  function nfAction(e) {
+    if (e.kind === 'live') return T('nf.goStream');
+    if (e.kind === 'notice' || e.kind === 'broadcast') return T('nf.goNotice');
+    if (e.kind === 'official') return T('nf.goMatch');
+    return T('nf.goGame');
+  }
+  function nfDayLabel(key, iso) {
+    var d = new Date(iso);
+    var today = nfDayKey(new Date().toISOString());
+    var yest = nfDayKey(new Date(Date.now() - 86400000).toISOString());
+    var label = window.I18N.dayLabel(d);
+    if (key === today) return T('nf.today') + ' · ' + label;
+    if (key === yest) return T('nf.yesterday') + ' · ' + label;
+    return label;
+  }
+
+  function renderNotifBell() {
+    var bell = $('#notifBell'), dot = $('#notifDot'), badge = $('#notifBadge');
+    if (!bell) return;
+    var n = nfUnread();
+    bell.setAttribute('aria-label', T('nf.bellAria') + (n ? ' · ' + T('nf.newCount', { n: n }) : ''));
+    if (dot) dot.hidden = !n;
+    if (badge) {
+      badge.hidden = n < 1;
+      badge.textContent = n > 9 ? '9+' : String(n);
+    }
+  }
+
+  function renderNotifHub() {
+    var list = nfEntries();
+    var host = $('#nfList');
+    var chips = $('#nfChips');
+    if (!host || !chips) return;
+
+    /* 필터 칩: 전체 + 5인 (각자 개수) */
+    var counts = { all: list.length };
+    PLAYERS.forEach(function (p) { counts[p.key] = 0; });
+    list.forEach(function (e) { if (counts[e.player] != null) counts[e.player]++; });
+    if (notifState.player !== 'all' && counts[notifState.player] == null) notifState.player = 'all';
+    chips.innerHTML = '<button class="nf-chip' + (notifState.player === 'all' ? ' is-on' : '') + '" type="button" data-nf-player="all" role="tab" aria-selected="' + (notifState.player === 'all') + '">' +
+        esc(T('nf.all')) + ' <em>' + counts.all + '</em></button>' +
+      PLAYERS.map(function (p) {
+        var on = notifState.player === p.key;
+        return '<button class="nf-chip' + (on ? ' is-on' : '') + '" type="button" data-nf-player="' + p.key + '" role="tab" aria-selected="' + on + '">' +
+          esc(pName(p)) + '</button>';
+      }).join('');
+
+    var shown = notifState.player === 'all' ? list : list.filter(function (e) { return e.player === notifState.player; });
+
+    /* 머리말: N NEW · 기간 */
+    var unread = nfUnread(list);
+    var nfNew = $('#nfNew');
+    if (nfNew) {
+      nfNew.hidden = unread < 1;
+      nfNew.textContent = T('nf.newBadge', { n: unread });
+    }
+    var sub = $('#nfSub');
+    if (sub) {
+      var dates = list.map(function (e) { return Date.parse(e.at); }).filter(Boolean);
+      var from = dates.length ? window.I18N.shortDate(new Date(Math.min.apply(null, dates))) : '';
+      var to = dates.length ? window.I18N.shortDate(new Date(Math.max.apply(null, dates))) : '';
+      sub.textContent = T('nf.sub', { from: from || '–', to: to || '–' });
+    }
+    var line = $('#nfLine');
+    if (line) {
+      line.innerHTML = unread
+        ? '<b>' + esc(T('nf.newLine', { n: unread })) + '</b>'
+        : esc(T('nf.total', { n: shown.length }));
+    }
+    var empty = $('#nfEmpty');
+    if (empty) empty.hidden = shown.length > 0;
+
+    /* 날짜별 타임라인 */
+    var html = '';
+    var lastDay = '';
+    shown.forEach(function (e) {
+      var day = nfDayKey(e.at);
+      if (day !== lastDay) {
+        lastDay = day;
+        var dayNew = shown.filter(function (x) { return nfDayKey(x.at) === day && nfIsNew(x); }).length;
+        html += '<p class="nf-day">' + esc(nfDayLabel(day, e.at)) +
+          (dayNew ? '<em>' + esc(T('nf.newCount', { n: dayNew })) + '</em>' : '') + '</p>';
+      }
+      var b = nfBadge(e);
+      var p = nfPlayerOf(e);
+      var isNew = nfIsNew(e);
+      html += '<button class="nf-item' + (isNew ? ' is-new' : '') + '" type="button" data-nf-go="' + esc(e.id) + '">' +
+        '<span class="nf-ic" aria-hidden="true">' + b.icon + '</span>' +
+        '<span class="nf-body">' +
+          '<span class="nf-tags"><span class="nf-tag ' + b.cls + '">' + esc(T(b.key)) + '</span>' +
+            (p ? '<span class="nf-who">' + esc(pName(p)) + '</span>' : '') +
+            (e.champ ? '<span class="nf-who">' + esc(champText(e.champ)) + '</span>' : '') +
+          '</span>' +
+          '<span class="nf-title">' + esc(nfTitle(e)) + '</span>' +
+          ((e.pros && e.pros.length) ? '<span class="nf-pros">' + e.pros.slice(0, 3).map(function (pr) {
+            return '<span class="nf-pro' + (pr.ally ? ' is-with' : '') + '">' +
+              (pr.ally ? '🤝 with ' : '⚔️ vs ') + esc(pr.name) + '</span>';
+          }).join('') + '</span>' : '') +
+          '<span class="nf-time">' + esc(nfWhen(e)) + '</span>' +
+        '</span>' +
+        '<span class="nf-go">' + esc(nfAction(e)) + ' →</span>' +
+      '</button>';
+    });
+    host.innerHTML = html;
+    renderNotifBell();
+  }
+
+  function openNotifHub() {
+    var host = $('#notifHub');
+    if (!host) return;
+    host.hidden = false;
+    document.body.classList.add('is-sheet');
+    var bell = $('#notifBell');
+    if (bell) bell.classList.add('is-on');
+    renderNotifHub();
+    var close = $('#nfClose');
+    if (close) { try { close.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeNotifHub() {
+    var host = $('#notifHub');
+    if (host) host.hidden = true;
+    document.body.classList.remove('is-sheet');
+    var bell = $('#notifBell');
+    if (bell) bell.classList.remove('is-on');
+  }
+  function nfMarkAllRead() {
+    store.set(NF_READ_AT, Date.now());
+    store.set(NF_READ_IDS, []);
+    renderNotifHub();
+  }
+  function nfGo(id) {
+    var list = nfEntries();
+    var hit = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) { hit = list[i]; break; }
+    if (!hit) return;
+    /* 누른 알림은 읽음으로 (이 기기에서만) */
+    var ids = nfReadIds();
+    if (ids.indexOf(hit.id) < 0) { ids.push(hit.id); store.set(NF_READ_IDS, ids.slice(-200)); }
+    renderNotifHub();
+    var url = String(hit.url || '');
+    if (/^https?:\/\//.test(url)) {
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
+    closeNotifHub();
+    var tab = /[?&]tab=([a-z]+)/.exec(url);
+    if (tab) { switchTab(tab[1]); return; }
+    if (hit.kind === 'official') { switchTab('official'); return; }
+    if (hit.kind === 'live') { switchTab('feed'); return; }
+    switchTab('solo');
+  }
+
+  /* 앱을 열어 둔 동안 도착한 푸시(sw.js → postMessage)를 이 기기 목록에 바로 더합니다. */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (d.type !== 'dk-push' || !d.payload) return;
+      var p = d.payload;
+      var id = String(p.id || '') || (p.kind + '-' + Date.now());
+      var entry = {
+        id: id, at: new Date().toISOString(), kind: p.kind || '',
+        player: p.player || '', mode: p.mode || '', champ: p.champ || '',
+        title: p.title || '', body: p.body || '', url: p.url || '',
+        pros: Array.isArray(p.pros) ? p.pros.slice(0, 8) : []
+      };
+      var local = store.get(NF_LOCAL, []);
+      local = Array.isArray(local) ? local : [];
+      var next = [entry].concat(local.filter(function (x) { return x && x.id !== id; }))
+        .filter(function (x) { return Date.parse(x.at) >= Date.now() - 7 * 86400000; })
+        .slice(0, 60);
+      store.set(NF_LOCAL, next);
+      renderNotifBell();
+      var hub = $('#notifHub');
+      if (hub && !hub.hidden) renderNotifHub();
+    });
+  }
+
   /* ---------- 이벤트 · D-DAY ---------- */
   function isoDate(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
@@ -3118,27 +3402,35 @@
     return 1 + (((g.dk && g.dk.allies) || []).length) + (((g.dk && g.dk.enemies) || []).length);
   }
   function igProCount(g) { return ((g && g.pros) || []).length; }
-  /* 이번 판에서 만난 '다른 팀 프로' — 같은 이름이 두 번 들어오지 않게 한 번만. */
-  function igVsPros(g) {
+  /* 이번 판에서 만난 프로 — 상대 팀(⚔️ vs)과 같은 팀(🤝 with)을 모두 넣습니다.
+   * v3.24.0: 칼바람·솔랭·자랭 구분 없이 같은 팀 프로도 카드에 나란히 보여 줍니다. */
+  function igMatchPros(g) {
     var out = [];
     ((g && g.pros) || []).forEach(function (x) {
-      if (!x || x.ally) return;
-      var id = x.slug || x.name || '';
-      for (var i = 0; i < out.length; i++) if ((out[i].slug || out[i].name || '') === id) return;
+      if (!x) return;
+      var id = (x.ally ? 'with:' : 'vs:') + (x.slug || x.name || '');
+      for (var i = 0; i < out.length; i++) if (out[i].__id === id) return;
+      try { x.__id = id; } catch (e) {}
       out.push(x);
     });
     return out;
   }
+  /* 예전 이름 그대로 쓰는 곳이 있어 남겨 둡니다(상대 팀 프로만). */
+  function igVsPros(g) {
+    return igMatchPros(g).filter(function (x) { return !x.ally; });
+  }
   /* v3.22.0 — 카드 안에 '⚔️ vs 킹겐 (NS)'. 만난 프로가 없는 일반 판에서는 아무것도 그리지 않습니다.
-   * 카드에는 한 명만 크게 보이고, 더 있으면 '+N' 으로만 표시합니다(줄바꿈으로 카드가 길어지지 않게). */
+   * v3.24.0 — 같은 팀 프로는 민트 '🤝 with 페이커 (T1)' 로 나란히 붙습니다.
+   * 카드에는 두 명까지 크게 보이고, 더 있으면 '+N' 으로만 표시합니다(줄바꿈으로 카드가 길어지지 않게). */
   function igVsRowHTML(g, max) {
-    var list = igVsPros(g);
+    var list = igMatchPros(g);
     var shown = list.slice(0, max || 2);
     var html = shown.map(function (x) {
       var pro = { slug: x.slug, name: x.name, nameKo: x.nameKo, team: x.team };
       var full = proLabel(pro);
-      return '<span class="ig-vs" data-pro="' + esc(x.slug || x.name || '') + '" title="' +
-        esc(T('ig.vsAria', { pro: full })) + '">' + T('mu.vs', { pro: esc(full) }) + '</span>';
+      var ally = !!x.ally;
+      return '<span class="ig-vs' + (ally ? ' is-with' : '') + '" data-pro="' + esc(x.slug || x.name || '') + '" title="' +
+        esc(T('ig.vsAria', { pro: full })) + '">' + T(ally ? 'mu.with' : 'mu.vs', { pro: esc(full) }) + '</span>';
     }).join('');
     if (max && list.length > shown.length) html += '<span class="ig-vs is-more">+' + (list.length - shown.length) + '</span>';
     return html;
@@ -3286,20 +3578,22 @@
       '</div>';
     }
 
-    var vsHTML = igVsRowHTML(g, 1);
+    var vsHTML = igVsRowHTML(g, 2);
     var hero = '<div class="vb-hero">' +
       '<img class="vb-art" src="' + esc(igChampSplash(champ)) + '" alt="" aria-hidden="true">' +
       '<span class="vb-veil" aria-hidden="true"></span>' +
       '<div class="vb-top">' +
+        (liveModeKey(g) === 'aram' ? '<span class="vb-mode">❄️ ' + esc(T('nf.mAram')) + '</span>' : '') +
         '<span class="vb-live"><i class="live-dot" aria-hidden="true"></i>LIVE <b>' + esc(igClock(g)) + '</b></span>' +
         (igStartClock(g) ? '<span class="vb-start">' + esc(T('ig.start', { time: igStartClock(g) })) + '</span>' : '') +
       '</div>' +
       /* v3.22.0 — 챔피언명·알약·매치업·선수·티어를 하단 어두운 영역으로 내렸습니다.
-       *   위에는 🔴 LIVE · 시작 시각만 남겨 챔피언 얼굴과 상반신을 가리지 않습니다. */
+       *   위에는 🔴 LIVE · 시작 시각만 남겨 챔피언 얼굴과 상반신을 가리지 않습니다.
+       * v3.24.0 — 같은 팀 프로까지 두 명이 되면 320~360px 에서도 한 줄로: .is-wide */
       '<div class="vb-stack">' +
         (champName ? '<b class="vb-champ">' + esc(champName) + '</b>' : '') +
-        '<span class="vb-tags">' + vsHTML +
-          '<i>' + esc(pos) + '</i><i>' + esc(liveModeText(g)) + '</i></span>' +
+        '<span class="vb-tags' + (igMatchPros(g).length > 1 ? ' is-wide' : '') + '">' + vsHTML +
+          (liveModeKey(g) === 'aram' ? '' : '<i>' + esc(pos) + '</i><i>' + esc(liveModeText(g)) + '</i>') + '</span>' +
         '<div class="vb-center">' +
           '<span class="vb-pos" title="' + esc(pos) + '" aria-label="' + esc(pos) + '">' + igPosIcon(p.pos) + '</span>' +
           '<div class="vb-id"><b class="vb-tm">DK</b>' + esc(pName(p)) + '<img class="vb-dk" src="./logo/dpluskia.svg" alt="" aria-hidden="true">' + '</div>' +
@@ -5560,6 +5854,437 @@
     });
   }
 
+  /* ---------- v3.24.0 · 오늘 요약 카드 「혼합안(C안)」 ----------
+   * 대형 스코어 + TEAM TOTAL 띠 + 5:5 선수 비교 + 독립 POM 박스 + 5:5 한 줄 밴픽.
+   * 데이터 정합성(클로드 피드백): TEAM TOTAL 킬은 '선수 5인의 킬 합계'로 계산해 화면 안에서
+   * 100% 일치시킵니다. (라이브 데이터에서 팀 표기 킬과 선수 합이 1개 어긋나는 판이 있었습니다.)
+   * 선수 5인이 없을 때만 팀 표기 값으로 대체합니다. */
+  function mixTotals(players, team) {
+    var list = Array.isArray(players) ? players : [];
+    var five = list.length >= 5;
+    var kills = 0, gold = 0;
+    list.forEach(function (p) { kills += Number(p.k) || 0; gold += Number(p.gold) || 0; });
+    return {
+      kills: five ? kills : (Number(team && team.kills) || kills),
+      gold: five ? gold : (Number(team && team.gold) || gold),
+      dragons: Number(team && team.dragons) || 0,
+      barons: Number(team && team.barons) || 0
+    };
+  }
+  function mixK(n) {
+    n = Number(n) || 0;
+    return (n / 1000).toFixed(1) + 'k';
+  }
+  function mixDur(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    return Math.floor(s / 60) + ':' + pad(s % 60);
+  }
+  function drawMatchMixCard(logo, m, d, set, icons) {
+    var W = 1080, H = 1350;
+    var canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    var C = scColors();
+    var now = new Date();
+    scBg(ctx, W, H);
+    scHeader(ctx, logo, C, T('summary.rkicker'), window.I18N.feedDate(now));
+
+    var px = 64, pw = 952;
+    var dkRows = (set && set.players) || [];
+    var opRows = (set && set.oppPlayers) || [];
+    var team = set && set.team ? set.team : {};
+    var totDK = mixTotals(dkRows, team.dk);
+    var totOP = mixTotals(opRows, team.opp);
+    var opp = m.opponent || {};
+    var oppCode = String(opp.code || opp.name || 'TBD');
+    var dkCode = String((m.dk && (m.dk.code || 'DK')) || 'DK');
+    var dkWins = d && d.dk && d.dk.wins != null ? d.dk.wins : (m.dk && m.dk.gameWins);
+    var opWins = d && d.opponent && d.opponent.wins != null ? d.opponent.wins : (opp.wins != null ? opp.wins : opp.gameWins);
+    var dkWon = d && d.win != null ? d.win : m.win;
+    var pom = scPomOf(d, set);
+    var pomRow = null;
+    if (pom) {
+      var all = dkRows.concat(opRows);
+      for (var i = 0; i < all.length; i++) {
+        var nm = all[i].player || '';
+        var app = all[i].key ? calPlayer(all[i].key) : null;
+        if (normChamp(nm) === normChamp(pom.name) || (app && normChamp(pName(app)) === normChamp(pom.name))) { pomRow = all[i]; break; }
+      }
+    }
+    /* 공식 POM 이 없으면 그 세트 딜 비중 1위를 '세트 MVP'로 (박스는 그대로 보여 줍니다). */
+    var pomFallback = false;
+    if (!pom) {
+      var best = null;
+      dkRows.concat(opRows).forEach(function (r) {
+        if (!best || (Number(r.damageShare) || 0) > (Number(best.damageShare) || 0)) best = r;
+      });
+      if (best) {
+        pomFallback = true;
+        var app2 = best.key ? calPlayer(best.key) : null;
+        var inDk = dkRows.indexOf(best) > -1;
+        pom = {
+          name: app2 ? pName(app2) : best.player,
+          team: inDk ? dkCode : oppCode,
+          isOpp: !inDk,
+          champion: best.champion || '',
+          role: best.role || '',
+          kda: (best.k || 0) + '/' + (best.d || 0) + '/' + (best.a || 0)
+        };
+        pomRow = best;
+      }
+    }
+
+    /* ===== 1) 대형 스코어 패널 ===== */
+    var py = 182, ph = 230;
+    var g = ctx.createLinearGradient(px, py, px + pw, py + ph);
+    g.addColorStop(0, 'rgba(' + C.mintRGB + ',.10)'); g.addColorStop(.5, C.gradA); g.addColorStop(1, C.gradB);
+    ctx.fillStyle = g;
+    roundRect(ctx, px, py, pw, ph, 28); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.32)'; ctx.lineWidth = 1.8;
+    roundRect(ctx, px, py, pw, ph, 28); ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = C.mint; ctx.font = scFont(15, 900);
+    ctx.fillText(T('summary.finalScore').split('').join('\u200A'), px + pw / 2, py + 30);
+
+    /* DK 로고 상자 · 상대 팀 코드 상자 */
+    var boxW = 136, boxH = 84, boxY = py + 44;
+    if (logo) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(' + C.mintRGB + ',.08)';
+      roundRect(ctx, px + 56, boxY, boxW, boxH, 22); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.30)'; ctx.lineWidth = 1.6;
+      roundRect(ctx, px + 56, boxY, boxW, boxH, 22); ctx.stroke();
+      try { ctx.filter = C.logoFilter; } catch (e) {}
+      ctx.drawImage(logo, px + 56 + (boxW - 108) / 2, boxY + (boxH - 62) / 2, 108, 62);
+      ctx.restore();
+    } else {
+      scTeamBadge(ctx, C, dkCode, px + 56, boxY, boxW, boxH, false);
+    }
+    ctx.fillStyle = C.ink2; ctx.font = scFont(15, 800);
+    ctx.fillText(String((m.dk && m.dk.name) || 'DPLUS KIA').toUpperCase(), px + 56 + boxW / 2, boxY + boxH + 22);
+    scTeamBadge(ctx, C, oppCode, px + pw - 56 - boxW, boxY, boxW, boxH, true);
+    ctx.fillStyle = C.ink2; ctx.font = scFont(15, 800);
+    ctx.fillText(String(opp.name || oppCode).toUpperCase(), px + pw - 56 - boxW / 2, boxY + boxH + 22);
+
+    /* 스코어 — 진 쪽 숫자는 흐리게 */
+    var cx = px + pw / 2;
+    var sDK = dkWins == null ? '-' : String(dkWins);
+    var sOP = opWins == null ? '-' : String(opWins);
+    ctx.font = scFont(104, 900);
+    var wDK = ctx.measureText(sDK).width, wColon = ctx.measureText(' : ').width, wOP = ctx.measureText(sOP).width;
+    var sx = cx - (wDK + wColon + wOP) / 2;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = dkWon === false ? C.dim : C.ink;
+    ctx.fillText(sDK, sx, py + 128);
+    ctx.fillStyle = C.dim; ctx.fillText(' : ', sx + wDK, py + 128);
+    ctx.fillStyle = dkWon === true ? C.dim : C.ink;
+    ctx.fillText(sOP, sx + wDK + wColon, py + 128);
+
+    /* 승리 팀 · DK WIN/LOSE 알약 */
+    ctx.textAlign = 'center';
+    var winCode = dkWon ? dkCode : oppCode;
+    var winTxt = winCode + ' ' + T('sc.win');
+    var pillTxt = dkWon ? T('sc.dkWon') : T('sc.dkLost');
+    ctx.font = scFont(16, 900);
+    var wWin = ctx.measureText(winTxt).width;
+    ctx.font = scFont(13, 900);
+    var wPill = ctx.measureText(pillTxt).width + 26;
+    var lineX = cx - (wWin + 10 + wPill) / 2;
+    ctx.textAlign = 'left';
+    ctx.font = scFont(16, 900);
+    ctx.fillStyle = dkWon ? C.mint : C.red;
+    ctx.fillText(winTxt, lineX, py + 158);
+    ctx.font = scFont(13, 900);
+    ctx.fillStyle = dkWon ? 'rgba(' + C.mintRGB + ',.16)' : 'rgba(' + C.redRGB + ',.14)';
+    roundRect(ctx, lineX + wWin + 10, py + 143, wPill, 22, 11); ctx.fill();
+    ctx.strokeStyle = dkWon ? 'rgba(' + C.mintRGB + ',.55)' : 'rgba(' + C.redRGB + ',.55)'; ctx.lineWidth = 1.3;
+    roundRect(ctx, lineX + wWin + 10, py + 143, wPill, 22, 11); ctx.stroke();
+    ctx.fillStyle = dkWon ? C.mint : C.red;
+    ctx.fillText(pillTxt, lineX + wWin + 10 + 13, py + 158);
+
+    /* 메타 줄: 리그 · 단계 · BO · 세트 시간 */
+    var meta = [leagueName(m.league), blockText(m.block), m.bo ? T('mt.bo', { n: m.bo }) : '',
+      T('mt.setN', { n: set ? set.number : 1 }) + (set && set.duration ? ' ' + mixDur(set.duration) : '')].filter(Boolean).join(' · ');
+    ctx.textAlign = 'center';
+    ctx.fillStyle = C.muted; ctx.font = scFont(14, 700);
+    ctx.fillText(fitText(ctx, meta, pw - 120, 14, 700), cx, py + 178);
+
+    /* TEAM TOTAL 띠 */
+    var bandY = py + ph - 40;
+    ctx.strokeStyle = C.lineSoft; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(px + 22, bandY); ctx.lineTo(px + pw - 22, bandY); ctx.stroke();
+    ctx.textAlign = 'left';
+    var tx = px + 30, baseY = bandY + 27;
+    ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
+    ctx.fillText(T('sc.teamTotal'), tx, baseY);
+    tx += ctx.measureText(T('sc.teamTotal')).width + 26;
+    function bandStat(label, a, b, colored) {
+      ctx.fillStyle = C.dim; ctx.font = scFont(11, 900);
+      ctx.fillText(label, tx, baseY);
+      tx += ctx.measureText(label).width + 9;
+      ctx.fillStyle = colored ? C.ink : C.ink2; ctx.font = scFont(15, 900);
+      ctx.fillText(String(a), tx, baseY);
+      tx += ctx.measureText(String(a)).width + 4;
+      ctx.fillStyle = C.dim; ctx.font = scFont(13, 900);
+      ctx.fillText(':', tx, baseY);
+      tx += ctx.measureText(':').width + 4;
+      ctx.fillStyle = colored ? C.ink : C.ink2; ctx.font = scFont(15, 900);
+      ctx.fillText(String(b), tx, baseY);
+      tx += ctx.measureText(String(b)).width + 22;
+    }
+    bandStat(T('sc.totalKill'), totDK.kills, totOP.kills, true);
+    bandStat(T('sc.gold'), mixK(totDK.gold), mixK(totOP.gold), true);
+    if (tx < px + pw - 240) bandStat(T('sc.dragon'), totDK.dragons, totOP.dragons, true);
+    if (tx < px + pw - 150) bandStat(T('sc.baron'), totDK.barons, totOP.barons, true);
+
+    /* ===== 2) 5:5 선수 비교 ===== */
+    var colHeadY = py + ph + 30;
+    var panelW = 466, gapP = 20;
+    var leftX = px, rightX = px + panelW + gapP;
+    var colX = [300, 372, 452];   /* KDA · CS · GOLD 의 오른쪽 끝(패널 기준) */
+    function colHeads(x, code, name, isOppSide) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isOppSide ? C.red : C.mint; ctx.font = scFont(17, 900);
+      ctx.fillText(code, x + 4, colHeadY);
+      var cw = ctx.measureText(code).width;
+      ctx.fillStyle = C.muted; ctx.font = scFont(13, 800);
+      ctx.fillText(fitText(ctx, name, panelW - cw - 90, 13, 800), x + 8 + cw, colHeadY);
+      ctx.textAlign = 'right'; ctx.fillStyle = C.dim; ctx.font = scFont(10, 900);
+      ctx.fillText(T('sc.kdaLabel'), x + colX[0], colHeadY);
+      ctx.fillText(T('sc.cs'), x + colX[1], colHeadY);
+      ctx.fillText(T('sc.gold'), x + colX[2], colHeadY);
+      ctx.textAlign = 'left';
+    }
+    colHeads(leftX, dkCode, String((m.dk && m.dk.name) || '').toUpperCase(), false);
+    colHeads(rightX, oppCode, String(opp.name || '').toUpperCase(), true);
+
+    var py0 = colHeadY + 12, rh = 100, rowsH = rh * 5 + 10;
+    var grad = ctx.createLinearGradient(leftX, py0, rightX + panelW, py0 + rowsH);
+    grad.addColorStop(0, C.statsA); grad.addColorStop(1, C.statsB);
+    ctx.fillStyle = grad;
+    roundRect(ctx, leftX, py0, panelW, rowsH, 26); ctx.fill();
+    roundRect(ctx, rightX, py0, panelW, rowsH, 26); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.18)'; ctx.lineWidth = 1.6;
+    roundRect(ctx, leftX, py0, panelW, rowsH, 26); ctx.stroke();
+    roundRect(ctx, rightX, py0, panelW, rowsH, 26); ctx.stroke();
+
+    function playerRows(rows, x, isOppSide) {
+      rows.slice(0, 5).forEach(function (p, i) {
+        var y = py0 + 5 + i * rh;
+        if (i) {
+          ctx.strokeStyle = C.track; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(x + 14, y - 3); ctx.lineTo(x + panelW - 14, y - 3); ctx.stroke();
+        }
+        var isPom = pomRow && p === pomRow;
+        if (isPom) {
+          ctx.fillStyle = 'rgba(240,198,116,.08)';
+          roundRect(ctx, x + 7, y + 2, panelW - 14, rh - 7, 16); ctx.fill();
+          ctx.strokeStyle = 'rgba(240,198,116,.62)'; ctx.lineWidth = 1.8;
+          roundRect(ctx, x + 7, y + 2, panelW - 14, rh - 7, 16); ctx.stroke();
+        }
+        /* 챔피언 초상화 74px */
+        var ix = x + 14, iy = y + 14, isz = 74;
+        var icon = icons && p.champion ? icons[p.champion] : null;
+        if (icon) {
+          ctx.save();
+          roundRect(ctx, ix, iy, isz, isz, 15); ctx.clip();
+          ctx.drawImage(icon, ix, iy, isz, isz);
+          ctx.restore();
+          ctx.strokeStyle = isOppSide ? 'rgba(' + C.redRGB + ',.34)' : 'rgba(' + C.mintRGB + ',.36)';
+          ctx.lineWidth = 1.6;
+          roundRect(ctx, ix, iy, isz, isz, 15); ctx.stroke();
+        } else {
+          ctx.fillStyle = C.track;
+          roundRect(ctx, ix, iy, isz, isz, 15); ctx.fill();
+        }
+        /* 이름 · 챔피언/포지션 · 딜 비중 바 */
+        var app = p.key ? calPlayer(p.key) : null;
+        var nm = app ? pName(app) : String(p.player || '');
+        ctx.textAlign = 'left';
+        ctx.fillStyle = C.ink; ctx.font = scFont(27, 900);
+        ctx.fillText(fitText(ctx, nm, 150, 27, 900), ix + isz + 12, y + 44);
+        ctx.fillStyle = C.muted; ctx.font = scFont(13, 700);
+        ctx.fillText(fitText(ctx, [champText(p.champion), roleText(p.role)].filter(Boolean).join(' · '), 168, 13, 700), ix + isz + 12, y + 66);
+        var barX = ix + isz + 12, barY = y + 78, barW = 108;
+        ctx.fillStyle = C.line2;
+        roundRect(ctx, barX, barY, barW, 5, 3); ctx.fill();
+        if (p.damageShare != null) {
+          var bw = Math.max(3, Math.min(barW, barW * (Number(p.damageShare) / 34)));
+          var bg2 = ctx.createLinearGradient(barX, 0, barX + bw, 0);
+          if (isOppSide) { bg2.addColorStop(0, '#C99B4E'); bg2.addColorStop(1, '#F0C674'); }
+          else { bg2.addColorStop(0, '#5CC4CC'); bg2.addColorStop(1, '#88DBE1'); }
+          ctx.fillStyle = bg2;
+          roundRect(ctx, barX, barY, bw, 5, 3); ctx.fill();
+        }
+        ctx.fillStyle = isOppSide ? '#F0C674' : C.mint; ctx.font = scFont(11, 900);
+        ctx.fillText(T('sc.dmg') + ' ' + (p.damageShare == null ? '–' : Number(p.damageShare).toFixed(1) + '%'), barX + barW + 8, barY + 5);
+
+        /* KDA · CS · GOLD */
+        ctx.textAlign = 'right';
+        ctx.font = scFont(21, 900);
+        var kstr = String(p.k) + ' / ' + String(p.d) + ' / ' + String(p.a);
+        var parts = [[String(p.k), C.ink], [' / ', C.dim], [String(p.d), C.red], [' / ', C.dim], [String(p.a), C.ink]];
+        var totalW = 0;
+        parts.forEach(function (pp) { totalW += ctx.measureText(pp[0]).width; });
+        var kx = x + colX[0] - totalW;
+        ctx.textAlign = 'left';
+        parts.forEach(function (pp) { ctx.fillStyle = pp[1]; ctx.fillText(pp[0], kx, y + 52); kx += ctx.measureText(pp[0]).width; });
+        ctx.textAlign = 'right';
+        ctx.fillStyle = C.ink2; ctx.font = scFont(21, 800);
+        ctx.fillText(String(p.cs == null ? '-' : p.cs), x + colX[1], y + 52);
+        ctx.font = scFont(20, 800);
+        ctx.fillText(p.gold ? mixK(p.gold) : '-', x + colX[2], y + 52);
+        ctx.textAlign = 'left';
+      });
+    }
+    playerRows(dkRows, leftX, false);
+    playerRows(opRows, rightX, true);
+
+    /* ===== 3) 독립 POM 하이라이트 박스 ===== */
+    var pomY = py0 + rowsH + 14, pomH = 100;
+    if (pom) {
+      var pg = ctx.createLinearGradient(px, pomY, px + pw, pomY + pomH);
+      pg.addColorStop(0, 'rgba(' + C.mintRGB + ',.20)');
+      pg.addColorStop(.62, 'rgba(' + C.mintRGB + ',.05)');
+      pg.addColorStop(1, 'rgba(240,198,116,.10)');
+      ctx.fillStyle = pg;
+      roundRect(ctx, px, pomY, pw, pomH, 22); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.46)'; ctx.lineWidth = 1.7;
+      roundRect(ctx, px, pomY, pw, pomH, 22); ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#F0C674'; ctx.font = scFont(13, 900);
+      ctx.fillText('🏆 ' + T('summary.pom'), px + 26, pomY + 34);
+      ctx.fillStyle = C.muted; ctx.font = scFont(11, 800);
+      ctx.fillText(pomFallback ? T('sc.setMvp') : T('summary.pomSub'), px + 26, pomY + 56);
+
+      var pomIcon = icons && pom.champion ? icons[pom.champion] : null;
+      var pix = px + 190, piy = pomY + 14, pisz = 72;
+      if (pomIcon) {
+        ctx.save();
+        roundRect(ctx, pix, piy, pisz, pisz, 16); ctx.clip();
+        ctx.drawImage(pomIcon, pix, piy, pisz, pisz);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = C.track;
+        roundRect(ctx, pix, piy, pisz, pisz, 16); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(240,198,116,.7)'; ctx.lineWidth = 2;
+      roundRect(ctx, pix, piy, pisz, pisz, 16); ctx.stroke();
+
+      ctx.fillStyle = C.ink; ctx.font = scFont(34, 900);
+      ctx.fillText(fitText(ctx, pom.name, 330, 34, 900), pix + pisz + 20, pomY + 52);
+      ctx.fillStyle = C.muted; ctx.font = scFont(15, 700);
+      var pomSub = [pom.champion ? champText(pom.champion) : '', roleText(pom.role), pom.team].filter(Boolean).join(' · ');
+      ctx.fillText(fitText(ctx, pomSub || T('summary.pomSub'), 400, 15, 700), pix + pisz + 20, pomY + 76);
+
+      /* 오른쪽: KDA + 팀 배지 + OFFICIAL POM */
+      ctx.textAlign = 'right';
+      ctx.font = scFont(30, 900);
+      ctx.fillStyle = C.ink; ctx.fillText(pom.kda || '', px + pw - 190, pomY + 54);
+      ctx.textAlign = 'left';
+      scTeamBadge(ctx, C, pom.team, px + pw - 168, pomY + 16, 74, 34, pom.isOpp);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = C.dim; ctx.font = scFont(9, 900);
+      ctx.fillText(pomFallback ? T('sc.setMvp') : T('sc.officialPom'), px + pw - 26, pomY + 76);
+      ctx.textAlign = 'left';
+    }
+
+    /* ===== 4) BAN / PICK (5:5 한 줄) ===== */
+    var by = pom ? pomY + pomH + 18 : py0 + rowsH + 22;
+    var hasBans = !!(set && set.bans && ((set.bans.dk && set.bans.dk.length) || (set.bans.opp && set.bans.opp.length)));
+    ctx.textAlign = 'left';
+    ctx.fillStyle = C.mint; ctx.font = scFont(14, 900);
+    ctx.fillText(T('sc.banPick'), px, by + 16);
+    var bpW = ctx.measureText(T('sc.banPick')).width;
+    ctx.fillStyle = C.ink; ctx.font = scFont(20, 900);
+    ctx.fillText(T('mt.banTitle', { n: set ? set.number : 1 }), px + bpW + 12, by + 17);
+    var btW = ctx.measureText(T('mt.banTitle', { n: set ? set.number : 1 })).width;
+    ctx.fillStyle = C.dim; ctx.font = scFont(12, 700);
+    ctx.fillText(T('mt.banSub') + (set && set.dkSide ? ' · ' + (set.dkSide === 'blue' ? '🔵 ' + T('mt.blue') : '🔴 ' + T('mt.red')) : ''), px + bpW + 22 + btW, by + 17);
+
+    /* 세트 탭 (오른쪽) */
+    var tabs = (d && d.sets) || [];
+    var tabW = 70, tabH = 26, gapT = 5;
+    var tx0 = px + pw - (tabs.length * (tabW + gapT) - gapT);
+    tabs.forEach(function (s, i) {
+      var on = set && Number(s.number) === Number(set.number);
+      var x = tx0 + i * (tabW + gapT);
+      ctx.fillStyle = on ? 'rgba(' + C.mintRGB + ',.22)' : C.panel;
+      roundRect(ctx, x, by, tabW, tabH, 8); ctx.fill();
+      ctx.strokeStyle = on ? 'rgba(' + C.mintRGB + ',.5)' : C.lineSoft; ctx.lineWidth = 1.2;
+      roundRect(ctx, x, by, tabW, tabH, 8); ctx.stroke();
+      ctx.fillStyle = on ? C.ink : C.muted; ctx.font = scFont(11, 800); ctx.textAlign = 'center';
+      ctx.fillText(T('mt.setN', { n: s.number }), x + tabW / 2, by + 17);
+      ctx.textAlign = 'left';
+    });
+
+    var banY = by + 44, banSize = 50, banGap = 11, nameY = banY + banSize + 16;
+    ctx.fillStyle = C.mint; ctx.font = scFont(11, 900);
+    ctx.fillText(T('sc.banTag', { team: dkCode.toUpperCase() }), px, banY - 8);
+    ctx.textAlign = 'right'; ctx.fillStyle = C.red;
+    ctx.fillText(T('sc.banTag', { team: oppCode.toUpperCase() }), px + pw, banY - 8);
+    ctx.textAlign = 'left';
+    if (hasBans) {
+      scBanLine(ctx, C, (set.bans && set.bans.dk) || [], px, banY, banSize, banGap, icons, false);
+      scBanLine(ctx, C, (set.bans && set.bans.opp) || [], px + pw - (5 * (banSize + banGap) - banGap), banY, banSize, banGap, icons, true);
+    } else {
+      ctx.fillStyle = C.dim; ctx.font = scFont(14, 600);
+      ctx.fillText(T('mt.banNone'), px, banY + 26);
+    }
+
+    /* ===== 5) 꼬리: 내 한 줄 코멘트 + 주소 ===== */
+    var fy = Math.min(1244, nameY + 16);
+    ctx.fillStyle = C.panel;
+    roundRect(ctx, px, fy, 730, 74, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + C.mintRGB + ',.22)'; ctx.lineWidth = 1.4;
+    roundRect(ctx, px, fy, 730, 74, 18); ctx.stroke();
+    var cmt = scComment();
+    ctx.fillStyle = C.mint; ctx.font = scFont(12, 900);
+    ctx.fillText('✍️ ' + T('summary.myComment'), px + 24, fy + 28);
+    ctx.fillStyle = cmt ? C.ink2 : C.dim; ctx.font = scFont(cmt ? 18 : 15, cmt ? 700 : 600);
+    ctx.fillText(fitText(ctx, cmt || T('sc.commentHint'), 660, cmt ? 18 : 15, cmt ? 700 : 600), px + 24, fy + 56);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = C.mint; ctx.font = scFont(17, 800);
+    ctx.fillText('dk-signal.vercel.app', px + pw, fy + 30);
+    ctx.fillStyle = C.dim; ctx.font = scFont(12, 600);
+    ctx.fillText(T('summary.basis', { time: pad(now.getHours()) + ':' + pad(now.getMinutes()) }), px + pw, fy + 54);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.font = scFont(11, 600);
+    ctx.fillText('DK SIGNAL · ' + window.I18N.feedDate(now) + ' · ' + T('mt.setN', { n: set ? set.number : 1 }), px, fy + 96);
+    return canvas;
+  }
+
+  /* 밴 5개를 한 줄로 — 흑백 + 붉은 사선 (C안 하단) */
+  function scBanLine(ctx, C, bans, x, y, size, gap, icons, isOpp) {
+    (bans || []).slice(0, 5).forEach(function (b, i) {
+      var ix = x + i * (size + gap);
+      var icon = icons && b ? icons[b] : null;
+      if (icon) {
+        ctx.save();
+        roundRect(ctx, ix, y, size, size, 11); ctx.clip();
+        try { ctx.filter = 'grayscale(.85) brightness(.9)'; } catch (e) {}
+        ctx.drawImage(icon, ix, y, size, size);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = C.track;
+        roundRect(ctx, ix, y, size, size, 11); ctx.fill();
+      }
+      ctx.strokeStyle = isOpp ? 'rgba(' + C.redRGB + ',.32)' : 'rgba(' + C.mintRGB + ',.28)'; ctx.lineWidth = 1.2;
+      roundRect(ctx, ix, y, size, size, 11); ctx.stroke();
+      ctx.strokeStyle = 'rgba(' + C.redRGB + ',.85)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ix + 8, y + size - 8);
+      ctx.lineTo(ix + size - 8, y + 8);
+      ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.font = scFont(10, 700); ctx.textAlign = 'center';
+      ctx.fillText(fitText(ctx, champText(b), size + 6, 10, 700), ix + size / 2, y + size + 14);
+      ctx.textAlign = 'left';
+    });
+  }
+
   function renderSummaryPreview() {
     var stage = $('#scStage'), img = $('#scImg'), loading = $('#scLoading');
     if (!stage) return;
@@ -5685,12 +6410,15 @@
     var names = [];
     (d.sets || []).forEach(function (s) {
       (s.players || []).forEach(function (p) { if (p.champion) names.push(p.champion); });
+      /* v3.24.0 C안: 상대 5인 초상화와 POM 초상화도 그려야 합니다. */
+      (s.oppPlayers || []).forEach(function (p) { if (p.champion) names.push(p.champion); });
       if (s.bans) { s.bans.dk.forEach(function (b) { names.push(b); }); s.bans.opp.forEach(function (b) { names.push(b); }); }
     });
     Promise.all([ensureFont(), loadImage('./logo/dpluskia.svg'), loadChampIcons(names)]).then(function (res) {
       var canvas;
       try {
-        canvas = drawMatchResultCard(res[1], m, d, set, res[2]);
+        /* v3.24.0: 경기 결과 카드는 「혼합안(C안)」 으로 그립니다. */
+        canvas = drawMatchMixCard(res[1], m, d, set, res[2]);
       } catch (e) {
         var loading = $('#scLoading');
         if (loading) { loading.textContent = T('summary.saveFail'); loading.hidden = false; }
@@ -7844,6 +8572,7 @@
     renderOfficialView();
     renderRecords();
     renderNotify();
+    renderNotifBell();
   }
 
   /* ---------- 이벤트 ---------- */
@@ -7869,6 +8598,15 @@
     var sheetOpen = e.target.closest('[data-sheet]');
     if (sheetOpen) { openAlertSheet(); return; }
     if (e.target.closest('#alertSheetClose, #alertSheetVeil')) { closeAlertSheet(); return; }
+    /* v3.24.0 지난 알림(알림 보관함): 🔔 → 시트 · 선수 필터 · 전체 읽음 · 알림 설정 · 항목 이동 */
+    if (e.target.closest('#notifBell')) { openNotifHub(); return; }
+    if (e.target.closest('#nfClose, #notifHubVeil')) { closeNotifHub(); return; }
+    if (e.target.closest('#nfReadAll')) { nfMarkAllRead(); return; }
+    if (e.target.closest('#nfSettings')) { closeNotifHub(); openAlertSheet(); return; }
+    var nfChipBtn = e.target.closest('[data-nf-player]');
+    if (nfChipBtn) { notifState.player = nfChipBtn.getAttribute('data-nf-player') || 'all'; renderNotifHub(); return; }
+    var nfItemBtn = e.target.closest('[data-nf-go]');
+    if (nfItemBtn) { nfGo(nfItemBtn.getAttribute('data-nf-go')); return; }
     /* 5인 다가오는 기념일: 전체 | 🎉 데뷔일 | 🎂 생일 */
     var anViewBtn = e.target.closest('[data-an-view]');
     if (anViewBtn) {

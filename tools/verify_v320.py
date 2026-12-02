@@ -111,7 +111,8 @@ async def main():
 
         # 3) v3.22.0 — 만난 프로는 '⚔️ vs 이름 (팀)' 배지로만 (옛 VS 대결 패널은 그대로 없음)
         vs_badges = await card.locator(".ig-vs").all_inner_texts()
-        check("vs 프로 배지", len(vs_badges) >= 1 and "쵸비" in vs_badges[0] and "(GEN)" in vs_badges[0], vs_badges)
+        # v3.24.0 부터는 같은 팀 프로(🤝 with)가 먼저 올 수 있어 '목록 안에 챸비(GEN) 배지가 있는지'로 봅니다.
+        check("vs 프로 배지", any("쵸비" in t and "(GEN)" in t for t in vs_badges), vs_badges)
         check("VS 대결 패널 없음(.vb-vs)", await card.locator(".vb-vs").count() == 0)
         check("아군·적군 패널 없음(.vb-side)", await card.locator(".vb-side").count() == 0)
         body_txt = (await card.inner_text()).replace("\n", " / ")
