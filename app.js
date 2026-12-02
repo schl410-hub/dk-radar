@@ -5609,8 +5609,6 @@
     scImage = { canvas: canvas, url: url };
     if (loading) loading.hidden = true;
     if (img) { img.src = url; img.hidden = false; }
-    var open = $('#scOpen');
-    if (open) { open.href = url; open.hidden = false; }
     var save = $('#scSave');
     if (save) save.disabled = false;
     renderScSets();
@@ -5712,43 +5710,83 @@
     return base + '.png';
   }
 
-  function saveSummary() {
+  function saveSummary(silent) {
     if (!scImage) return;
     var canvas = scImage.canvas;
     try {
       if (canvas.toBlob) {
         canvas.toBlob(function (blob) {
-          if (!blob) { toast(T('summary.saveFail')); return; }
+          if (!blob) { if (!silent) toast(T('summary.saveFail')); return; }
           var url = URL.createObjectURL(blob);
           var a = document.createElement('a');
           a.href = url; a.download = summaryFileName();
           document.body.appendChild(a);
           a.click();
           setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 4000);
-          toast(T('summary.saved'));
+          if (!silent) toast(T('summary.saved'));
         }, 'image/png');
         return;
       }
       var a2 = document.createElement('a');
       a2.href = scImage.url; a2.download = summaryFileName();
       document.body.appendChild(a2); a2.click(); a2.remove();
-      toast(T('summary.saved'));
-    } catch (e) { toast(T('summary.saveFail')); }
+      if (!silent) toast(T('summary.saved'));
+    } catch (e) { if (!silent) toast(T('summary.saveFail')); }
   }
 
-  function shareSummary() {
+  /* =========================================================================
+     v3.22.2 — 요약 카드 𝕏 바로 올리기 (홈 인게임 카드 v3.22.0 과 같은 동작)
+     - 모바일: navigator.share(이미지 + 글)로 공유 시트에 한 번에 넘깁니다.
+     - PC·공유 미지원: PNG 를 저장하고 X 글쓰기 창(x.com/intent/post)을 엽니다.
+     ========================================================================= */
+  function summaryShareHead() {
+    var m = summaryMatch();
+    var opp = (m && m.opponent && (m.opponent.code || m.opponent.name)) || 'TBD';
+    if (scState.mode === 'result' && m) {
+      var d = mtCache[m.id] || {};
+      var a = d.dk && d.dk.wins != null ? d.dk.wins : (m.dk && m.dk.gameWins);
+      var b = d.opponent && d.opponent.wins != null ? d.opponent.wins : (m.opponent && m.opponent.gameWins);
+      var set = summarySet();
+      return 'DK vs ' + opp + ' ' + (a == null ? '-' : a) + ':' + (b == null ? '-' : b) +
+        (set ? ' · ' + T('mt.setN', { n: set.number }) : '');
+    }
+    if (scState.mode === 'matchday' && m) {
+      return ['DK vs ' + opp, eventDate(m), m.time].filter(Boolean).join(' · ');
+    }
+    var rows = summaryData();
+    return T('summary.shareSolo', { w: rows.w, l: rows.l });
+  }
+
+  function summaryShareText() {
+    return T('summary.shareText', {
+      head: summaryShareHead(),
+      url: 'https://dk-signal.vercel.app'
+    }).replace(/\s+$/, '');
+  }
+
+  function postSummaryX() {
     if (!scImage) return;
+    var text = summaryShareText();
     var canvas = scImage.canvas;
-    function fallback() { toast(T('summary.shareNo')); }
-    if (!canvas.toBlob || !navigator.canShare) { fallback(); return; }
-    canvas.toBlob(function (blob) {
-      if (!blob) { fallback(); return; }
-      try {
-        var file = new File([blob], summaryFileName(), { type: 'image/png' });
-        if (!navigator.canShare({ files: [file] })) { fallback(); return; }
-        navigator.share({ files: [file], title: T('summary.title') }).catch(function () {});
-      } catch (e) { fallback(); }
-    }, 'image/png');
+    function fallback() {
+      saveSummary(true);
+      try { window.open('https://x.com/intent/post?text=' + encodeURIComponent(text), '_blank', 'noopener'); } catch (e) {}
+      toast(T('ig.shareSaved'));
+    }
+    if (!canvas || !canvas.toBlob || !navigator.canShare || !navigator.share) { fallback(); return; }
+    try {
+      canvas.toBlob(function (blob) {
+        if (!blob) { fallback(); return; }
+        try {
+          var file = new File([blob], summaryFileName(), { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: text }).catch(function () {});
+            return;
+          }
+        } catch (e) {}
+        fallback();
+      }, 'image/png');
+    } catch (e) { fallback(); }
   }
 
   /* ---------- 진행 중인 투표 팝업 ---------- */
@@ -7929,7 +7967,7 @@
     }
     if (e.target.closest('#summaryClose') || e.target.closest('#summaryVeil')) { closeSummary(); return; }
     if (e.target.closest('#scSave')) { saveSummary(); return; }
-    if (e.target.closest('#scShare')) { shareSummary(); return; }
+    if (e.target.closest('#scPostX')) { postSummaryX(); return; }
     if (e.target.closest('#votePopClose') || e.target.closest('#votePopDone') || e.target.closest('#votePopVeil')) {
       closeVotePop(); return;
     }

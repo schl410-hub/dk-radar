@@ -162,7 +162,7 @@ async def test_mobile(browser):
     size = await page.evaluate(
         "() => { const i = document.querySelector('#scImg'); return i && !i.hidden ? [i.naturalWidth, i.naturalHeight] : null; }")
     check("summary card is 1080x1350", size == [1080, 1350], size)
-    check("summary save/share buttons", await page.is_visible("#scSave") and await page.is_visible("#scShare"))
+    check("summary save/post-to-X buttons", await page.is_visible("#scSave") and await page.is_visible("#scPostX"))
     await page.screenshot(path=str(OUT / "mobile-summary.png"))
     await page.click("#summaryClose")
     await page.wait_for_timeout(200)

@@ -781,10 +781,17 @@
     </div>
     <p class="sc-note" id="scNote" data-i18n="summary.note">1080×1350 PNG · 이 기기에 저장하거나 공유할 수 있어요.</p>
     <p class="sc-note sc-note-dim" id="scCommentNote" data-i18n="summary.commentNote">코멘트는 이 기기에만 저장되고 카드 이미지에만 담겨요.</p>
+    <!-- v3.22.2: 홈 인게임 카드와 같은 2버튼 📷 이미지 저장 · 𝕏 바로 올리기
+         (모바일은 공유 시트로 이미지+글 · PC는 PNG 저장 + X 글쓰기 창) -->
     <div class="sc-actions">
-      <button class="sc-btn is-primary" id="scSave" type="button" data-i18n="summary.save">이미지 저장</button>
-      <button class="sc-btn" id="scShare" type="button" data-i18n="summary.share">공유</button>
-      <a class="sc-btn" id="scOpen" href="#" target="_blank" rel="noopener" hidden data-i18n="summary.open">새 창에서 열기</a>
+      <button class="sc-btn" id="scSave" type="button" data-i18n-attr="aria-label:summary.saveAria" aria-label="요약 카드 이미지 저장">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 8.7A2.7 2.7 0 0 1 6.9 6h1.2l1-1.7h5.8l1 1.7h1.2a2.7 2.7 0 0 1 2.7 2.7v7.6A2.7 2.7 0 0 1 17.1 19H6.9a2.7 2.7 0 0 1-2.7-2.7z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12.4" r="3.2" stroke="currentColor" stroke-width="1.9"/></svg>
+        <span data-i18n="summary.save">이미지 저장</span>
+      </button>
+      <button class="sc-btn is-x" id="scPostX" type="button" data-i18n-attr="aria-label:summary.postXAria" aria-label="요약 카드를 X에 바로 올리기">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.1 3h4.7l4.2 5.6L16.9 3h3.6l-6.6 8.2L21.3 21h-4.7l-4.5-6-5.4 6H3.1l7.1-8.6z" fill="currentColor"/></svg>
+        <span data-i18n="ig.share">바로 올리기</span>
+      </button>
     </div>
   </div>
 </div>

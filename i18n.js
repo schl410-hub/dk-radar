@@ -9331,6 +9331,78 @@
     Object.keys(V322[code]).forEach(function (k) { DICT[code][k] = V322[code][k]; });
   });
 
+  /* ================= v3.22.2 · 요약 카드 2버튼(이미지 저장 · 𝕏 바로 올리기) · 10개국어 =================
+     - 홈 인게임 카드(v3.22.0)와 같은 2버튼 균형. 버튼에 𝕏 로고가 있어 글자에서 X 를 뺐습니다. */
+  var V3222 = {
+    ko: {
+      'summary.saveAria': '요약 카드 이미지 저장',
+      'summary.postXAria': '요약 카드를 X에 바로 올리기',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #딮기시그널',
+      'summary.shareSolo': 'DK 5인 · 최근 5경기 {w}승 {l}패'
+    },
+    en: {
+      'summary.saveAria': 'Save the summary card image',
+      'summary.postXAria': 'Post the summary card to X',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DKSIGNAL',
+      'summary.shareSolo': 'DK 5 · last 5 games {w}W {l}L'
+    },
+    ja: {
+      'summary.saveAria': '要約カード画像を保存',
+      'summary.postXAria': '要約カードをXに投稿',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #ディプギシグナル',
+      'summary.shareSolo': 'DK 5人 · 直近5試合 {w}勝{l}敗'
+    },
+    zh: {
+      'summary.saveAria': '保存摘要卡图片',
+      'summary.postXAria': '把摘要卡发到 X',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #迪普基信号',
+      'summary.shareSolo': 'DK 五人 · 最近5场 {w}胜{l}负'
+    },
+    tw: {
+      'summary.saveAria': '儲存摘要卡圖片',
+      'summary.postXAria': '把摘要卡發到 X',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #迪普基訊號',
+      'summary.shareSolo': 'DK 五人 · 最近 5 場 {w}勝 {l}敗'
+    },
+    vi: {
+      'summary.saveAria': 'Lưu ảnh thẻ tổng kết',
+      'summary.postXAria': 'Đăng thẻ tổng kết lên X',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DKSIGNAL',
+      'summary.shareSolo': 'DK 5 người · 5 trận gần nhất {w} thắng {l} thua'
+    },
+    es: {
+      'summary.save': 'Guardar',
+      'summary.saveAria': 'Guardar la imagen del resumen',
+      'summary.postXAria': 'Publicar el resumen en X',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DKSIGNAL',
+      'summary.shareSolo': 'DK 5 · últimos 5 partidos {w}V {l}D'
+    },
+    pt: {
+      'summary.save': 'Salvar',
+      'summary.saveAria': 'Salvar a imagem do resumo',
+      'summary.postXAria': 'Publicar o resumo no X',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DKSIGNAL',
+      'summary.shareSolo': 'DK 5 · últimos 5 jogos {w}V {l}D'
+    },
+    th: {
+      'summary.saveAria': 'บันทึกรูปการ์ดสรุป',
+      'summary.postXAria': 'โพสต์การ์ดสรุปลง X',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DKSIGNAL',
+      'summary.shareSolo': 'DK 5 คน · 5 เกมล่าสุด ชนะ {w} แพ้ {l}'
+    },
+    id: {
+      'summary.save': 'Simpan',
+      'summary.saveAria': 'Simpan gambar kartu ringkasan',
+      'summary.postXAria': 'Posting kartu ringkasan ke X',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DKSIGNAL',
+      'summary.shareSolo': 'DK 5 · 5 game terakhir {w}M {l}K'
+    }
+  };
+  Object.keys(V3222).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3222[code]).forEach(function (k) { DICT[code][k] = V3222[code][k]; });
+  });
+
   /* 표시용 날짜·시간 */
 
   /* 표시용 날짜·시간 */

@@ -9,6 +9,14 @@
 
 ## 지금 동작하는 것
 
+### v3.22.2 (2026-12-02) 바뀐 것 — 📷 이미지 저장 · 𝕏 바로 올리기 **2버튼** (요약 카드 시트)
+- **`오늘 요약 카드` 시트 하단을 2버튼 한 줄로**: `📷 이미지 저장` | `𝕏 바로 올리기` — 홈 인게임 카드(v3.22.0)와 같은 균형(각 1:1, 177px)입니다. 시안에서 고른 2버튼 안 그대로입니다.
+- **`↗ 새 창` 버튼 제거**: `#scOpen`(이미지 원본을 새 탭에서 열기)을 마크업·스크립트(`finishPreview`)·스타일(`.sc-btn.is-open`)·문구(`summary.open`/`summary.openAria`)에서 모두 걷어냈습니다. 이미지 저장이 같은 역할을 하고, 390px 화면에서 세 번째 버튼이 글자를 눌러 앉히던 자리도 없어졌습니다.
+- **𝕏 바로 올리기 동작(인게임 카드와 동일)**: 모바일은 `navigator.share`로 **1080×1350 PNG + 글**(`[DK SIGNAL] DK vs BLG 0:3 · 1세트` / 경기 전엔 `DK vs T1 · 날짜 · 시각` / 경기 없으면 `DK 5인 · 최근 5경기 16승 9패` + `https://dk-signal.vercel.app #DK #딮기시그널`)을 공유 시트로 한 번에 넘깁니다. 공유가 없는 브라우저(PC)는 PNG를 내려받고 `x.com/intent/post` 글쓰기 창을 엽니다.
+- **10개국어**: `summary.saveAria` · `summary.postXAria` · `summary.shareText` · `summary.shareSolo` 를 KO/EN/JA/ZH/TW/VI/ES/PT/TH/ID 로 넣었고, 버튼 글자는 10개국어 모두 한 줄·잘림 0입니다(`Save image`/`画像を保存`/`保存图片`/`Lưu ảnh`/`Guardar`/`Salvar`/`บันทึกรูป`/`Simpan`, 𝕏 쪽은 `Post now`/`投稿`/`发布`/`Đăng`/`Publicar`/`Posting` …).
+- **버전**: `api/config.js`·`package.json` **3.22.2**, 서비스워커 캐시 **v33**.
+- **검증**: `tools/shoot_v3222_modal_x.py` 62항목(2버튼·너비 균등·10개국어 잘림 0·모바일 공유 시트 이미지+글·PC 폴백·경기 전/없음 문구·콘솔 오류 0) · `tools/verify_v320_card.py` 24 · `tools/verify_v320.py` 62 · `tools/verify_match.py` · `tools/verify_lang10.py` 421 통과. 라이브 390×844 캡처는 `downloads/dk-signal/live-v3222-modal.png`.
+
 ### v3.22.1 (2026-12-02) 바뀐 것 — 🗂️ 오늘 요약 카드 시트: `오늘의 5인 카드` 탭 제거 → `최근 경기 카드` 하나만
 - **진입점은 그대로**: 홈 `5인 라이브 & 공지` 헤더의 `오늘 요약 카드`(`#summaryBtn`)와 경기로그 상단의 같은 버튼(`#summaryBtn2`)이 그대로 있습니다.
 - **시트 안 탭 바 제거**: `[최근 경기 카드] | [오늘의 5인 카드]` 두 칸(`#scSrc`)을 걷어냈습니다. 시트를 열면 바로 **최근 경기 카드** 하나가 뜨고, 그 아래에 `세트 1·2·3` 선택 → 공식 POM → 코멘트 → 테마 → 저장 순서입니다.
