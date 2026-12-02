@@ -806,6 +806,11 @@ async function main() {
         igEvent && igEvent.preview.title);
   check('check ingame push body has matchups', !!igEvent && /🤝/.test(igEvent.preview.body) && /🔥/.test(igEvent.preview.body),
         igEvent && igEvent.preview.body);
+  /* v3.24.0: 같은 팀 프로도 푸시 본문에 '🤝 with 이름(팀)' 으로 붙습니다(칼바람·솔랭·자랭 공통). */
+  check('check ingame push body has with-pro + team', !!igEvent && /🤝 with \S+\(T1\)/.test(igEvent.preview.body),
+        igEvent && igEvent.preview.body);
+  check('check ingame push carries mode for 알림함', !!igEvent && igEvent.preview.mode === 'solo',
+        igEvent && igEvent.preview && igEvent.preview.mode);
   check('check ingame push title has champion', !!igEvent && /Yasuo/.test(igEvent.preview.title),
         igEvent && igEvent.preview.title);
   check('check ingame push body has mode · position', !!igEvent && /솔로랭크/.test(igEvent.preview.body) && /탑/.test(igEvent.preview.body),
