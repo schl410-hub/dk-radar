@@ -1356,20 +1356,71 @@ const SOOP_NOTICES = [
   }
 ];
 
-/* 🎁 쇼메이커 9주년 서포트(쇼랑단 구함) — 2026-11-29 주최자 원문 X 공지에서 확인한 값만
- *  · 모금 2026.11.29 ~ 12.28 · 메시지북 2026.11.29 ~ 12.21 · 드랍 전달 예정 2027.01.19(2군 챌코 기준 9주년)
- *  문구는 i18n.js(sup.*) 10개국어, 날짜·링크·포스터만 여기서 고칩니다. */
-const SUPPORT = {
-  id: 'showmaker-9th',
-  host: '쇼랑단 구함',
-  url: 'https://x.com/O722O119/status/2126914903198072863',
-  poster: './assets/showmaker-9th-support.jpg',
-  fund: { start: '2026-11-29', end: '2026-12-28' },
-  messagebook: { start: '2026-11-29', end: '2026-12-21' },
-  deliver: { date: '2027-01-19' },
-  /* 포스터에 적힌 입금·문의 정보 — 한 곳만 고치면 팝업·캘린더 상세에 모두 반영됩니다. */
-  account: { bankNo: '3333-23-2643386 ㅈㄱㅁ', paypal: 'smk23zip@gmail.com', email: 'smk23zip@gmail.com', minKrw: 10000 }
-};
+/* 🎁 팬 서포트 모음 — 2026-12-03 스매쉬 데뷔 2주년(@positiiivez)을 더하며 1건 → 배열로.
+ *  · 쇼메이커 9주년(쇼랑단 구함): 모금 2026.11.29 ~ 12.28 · 메시지북 2026.11.29 ~ 12.21 · 드랍 2027.01.19(2군 챌코 기준)
+ *  · 스매쉬 2주년(@positiiivez): 모금 2026.12.03 ~ 2027.01.03 · 메시지북 2026.12.31 까지 · 드랍 전달 2027.01.24(주최자 예정일)
+ *  이름·기간·링크·포스터만 여기서 고칩니다. account 가 있는 서포트만 캘린더 상세에 계좌·특전 블록을 더 그립니다
+ *  (스매쉬는 주최자 원본 포스터 안에 입금 계좌가 들어 있어 팝업·상세 모두 포스터 그대로 보여 줍니다).
+ *  문구는 i18n.js(sup.*) 10개국어. */
+const SUPPORTS = [
+  {
+    id: 'showmaker-9th',
+    player: 'showmaker',
+    name: {
+      ko: '쇼메이커 9주년 서포트', en: 'ShowMaker 9th anniversary support',
+      ja: 'ShowMaker 9周年サポート', zh: 'ShowMaker 9周年应援', tw: 'ShowMaker 9週年應援', vi: 'Ủng hộ ShowMaker 9 năm',
+      es: 'Apoyo por el 9.º aniversario de ShowMaker', pt: 'Apoio de 9 anos do ShowMaker',
+      th: 'ซัพพอร์ตครบ 9 ปีของ ShowMaker', id: 'Dukungan 9 tahun ShowMaker'
+    },
+    short: {
+      ko: '쇼메이커 9주년', en: 'ShowMaker 9th', ja: 'ShowMaker 9周年', zh: 'ShowMaker 9周年', tw: 'ShowMaker 9週年', vi: 'ShowMaker 9 năm',
+      es: 'ShowMaker 9.º', pt: 'ShowMaker 9 anos', th: 'ShowMaker 9 ปี', id: 'ShowMaker 9 th'
+    },
+    host: '쇼랑단 구함',
+    url: 'https://x.com/O722O119/status/2126914903198072863',
+    poster: './assets/showmaker-9th-support.jpg',
+    fund: { start: '2026-11-29', end: '2026-12-28' },
+    messagebook: { start: '2026-11-29', end: '2026-12-21' },
+    deliver: { date: '2027-01-19', note: { ko: '2군 챌코 기준 9주년', en: '9th year by Challengers (2nd team)' } },
+    /* 포스터에 적힌 입금·문의 정보 — 한 곳만 고치면 팝업·캘린더 상세에 모두 반영됩니다. */
+    account: { bankNo: '3333-23-2643386 ㅈㄱㅁ', paypal: 'smk23zip@gmail.com', email: 'smk23zip@gmail.com', minKrw: 10000 }
+  },
+  {
+    id: 'smash-2nd',
+    player: 'smash',
+    name: {
+      ko: '스매쉬 2주년 서포트', en: 'Smash 2nd debut anniversary support',
+      ja: 'Smash デビュー2周年サポート', zh: 'Smash 出道2周年应援', tw: 'Smash 出道2週年應援', vi: 'Ủng hộ Smash 2 năm ra mắt',
+      es: 'Apoyo por el 2.º aniversario de Smash', pt: 'Apoio de 2 anos do Smash',
+      th: 'ซัพพอร์ตครบ 2 ปีของ Smash', id: 'Dukungan 2 tahun Smash'
+    },
+    short: {
+      ko: '스매쉬 2주년', en: 'Smash 2nd', ja: 'Smash 2周年', zh: 'Smash 2周年', tw: 'Smash 2週年', vi: 'Smash 2 năm',
+      es: 'Smash 2.º', pt: 'Smash 2 anos', th: 'Smash 2 ปี', id: 'Smash 2 th'
+    },
+    host: '@positiiivez',
+    url: 'https://x.com/positiiivez/status/2124047316885942276',
+    /* 주최자가 올린 원본 포스터 그대로 (입금 계좌가 포스터 안에 있습니다) */
+    poster: './assets/smash-2nd-support.webp',
+    fund: { start: '2026-12-03', end: '2027-01-03' },
+    /* 원문에 "메시지북 2026년 12월 31일까지"만 적혀 있어 시작일 없이 마감만 씁니다. */
+    messagebook: { start: null, end: '2026-12-31' },
+    /* 주최자가 맞추려는 예정일 — 확정 전이라 '예정'을 함께 적습니다. */
+    deliver: {
+      date: '2027-01-24',
+      note: {
+        ko: '예정 · 주최자 준비 일정', en: 'planned · host target date',
+        ja: '予定 · 主催者準備日程', zh: '预计 · 主办方准备日程', tw: '預計 · 主辦準備日程', vi: 'dự kiến · theo chủ dự án',
+        es: 'previsto · fecha del organizador', pt: 'previsto · data do organizador',
+        th: 'กำหนดไว้ · ตามผู้จัด', id: 'rencana · per organisator'
+      }
+    },
+    /* 계좌·특전은 원본 포스터 안에 그대로 — 별도 블록은 두지 않습니다. */
+    account: null
+  }
+];
+/* 기존 한 건짜리 코드(다른 도구·검사 스크립트)가 SUPPORT 를 봐도 첫 서포트로 동작하게 남겨 둡니다. */
+const SUPPORT = SUPPORTS[0];
 
 /* Data Dragon 이미지 CDN (챔피언·스펠 아이콘) — api/_lib/champions.js 와 같은 버전 */
 const DD_CDN = 'https://ddragon.leagueoflegends.com/cdn/16.23.1';

@@ -958,44 +958,83 @@
     if (sub) sub.textContent = T('home.boardSub', { live: liveCount, note: noteCount });
   }
 
-  /* ---------- 🎁 쇼메이커 9주년 서포트 (쇼랑단 구함) ----------
-   * 진입 안내 2/2 팝업 · 홈 '다가오는 일정 & 투표' 카드 · 캘린더 기간 배지가 같은 값을 씁니다.
-   * 값(기간·링크·포스터)은 data.js `SUPPORT`, 문구는 i18n.js `sup.*`(10개국어). */
-  var SUP_POP_KEY = 'dk.signal.supPop.hide';
-  var supPopShown = false;   /* 이번 화면에서 안내 팝업이 이미 떴는지 */
+  /* ---------- 🎁 팬 서포트 (쇼메이커 9주년 · 스매쉬 2주년) ----------
+   * 진입 팝업(서포트마다 따로 — 1/2 → 2/2 로 이어짐) · 홈 '다가오는 일정 & 투표' 카드 · 캘린더 기간 배지가 같은 값을 씁니다.
+   * 값(이름·기간·링크·포스터)은 data.js `SUPPORTS`, 문구는 i18n.js `sup.*`(10개국어). */
+  var SUP_POP_KEY = 'dk.signal.supPop.hide';      /* 예전 한 건짜리 키 — 오늘 하루 전체 숨김으로 계속 동작 */
+  var SUP_HIDE_KEY = 'dk.signal.supPop.hide.';    /* 서포트별 '오늘 하루 보지 않기' */
+  var supSeen = {};          /* 이번 화면에서 이미 띄운 서포트 id */
+  var supActiveId = '';      /* 지금 팝업에 열려 있는 서포트 id */
+  var supChain = false;      /* 이 팝업을 닫으면 다음 서포트(2/2)로 이어서 띄울지 — 진입 안내에서만 true */
 
-  function supportSrc() { return (typeof SUPPORT !== 'undefined') ? SUPPORT : null; }
+  function supportList() { return (typeof SUPPORTS !== 'undefined') ? SUPPORTS : []; }
+  /* id 없이 부르면 첫 서포트 — 예전 한 건짜리 호출과 호환 */
+  function supportSrc(id) {
+    var list = supportList();
+    if (!list.length) return null;
+    for (var i = 0; i < list.length; i++) if (id && list[i].id === id) return list[i];
+    return list[0];
+  }
   /* 서포트 기간(모금 마감까지) 안이면 남은 일수, 밖이면 null */
-  function supportDays() {
-    var s = supportSrc();
-    if (!s) return null;
+  function supportDaysOf(s) {
+    if (!s || !s.fund) return null;
     var start = dateOf(s.fund.start), end = dateOf(s.fund.end);
     if (!start || !end) return null;
-    var now = new Date();
-    var t = startOfDay(now);
+    var t = startOfDay(new Date());
     if (t < startOfDay(start) || t > startOfDay(end)) return null;
     return Math.round((startOfDay(end) - t) / 86400000);
+  }
+  /* 지금 모금이 돌고 있는 서포트만 — 홈 카드 · 진입 팝업 · 캘린더 배지 */
+  function supportsLive() {
+    return supportList().filter(function (s) { return supportDaysOf(s) != null; });
+  }
+  /* 진행 중인 서포트를 모금 시작 순으로 — 진입 팝업 1/2 · 2/2 순서도 이 순서입니다. */
+  function supOrdered() {
+    return supportsLive().slice().sort(function (a, b) {
+      var x = a.fund.start || '', y = b.fund.start || '';
+      if (x !== y) return x < y ? -1 : 1;
+      return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+    });
+  }
+  /* 이번 해면 12.28, 해가 바뀌면 2027.01.03 처럼 연도를 붙입니다. */
+  function supMd(iso) {
+    var d = dateOf(iso);
+    if (!d) return '';
+    return d.getFullYear() === new Date().getFullYear()
+      ? calMd(d)
+      : d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
   }
   function supDate(iso) {
     var d = dateOf(iso);
     return d ? d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) : '';
   }
-  /* 팝업·캘린더 상세가 함께 쓰는 3줄(모금 · 메시지북 · 9주년 전달) */
-  function supLinesHTML() {
-    var s = supportSrc();
+  /* 메시지북 줄 — 시작일이 없는 서포트(스매쉬)는 마감만 보여 줍니다. */
+  function supMbRange(s) {
+    if (!s || !s.messagebook || !s.messagebook.end) return '';
+    return s.messagebook.start
+      ? supDate(s.messagebook.start) + ' ~ ' + supDate(s.messagebook.end)
+      : '~ ' + supDate(s.messagebook.end);
+  }
+  /* 팝업·캘린더 상세가 함께 쓰는 3줄(모금 · 메시지북 · 드랍 전달) */
+  function supLinesHTML(id) {
+    var s = supportSrc(id);
     if (!s) return '';
     var fundDd = daysUntil(s.fund.end), msgDd = daysUntil(s.messagebook.end);
+    var deliver = (s.deliver && s.deliver.date)
+      ? '<li><span>' + esc(T('sup.deliverLabel')) + '</span><b>' + esc(supDate(s.deliver.date)) + '</b>' +
+          '<i class="is-note">' + esc(L(s.deliver.note) || T('sup.deliverNote')) + '</i></li>'
+      : '<li><span>' + esc(T('sup.deliverLabel')) + '</span><b>' + esc(T('sup.deliverTbd')) + '</b>' +
+          '<i class="is-note">' + esc(L(s.deliver && s.deliver.note) || '') + '</i></li>';
     return '<li><span>' + esc(T('sup.fund')) + '</span><b>' + esc(supDate(s.fund.start) + ' ~ ' + supDate(s.fund.end)) + '</b>' +
         '<i>' + esc(T('sup.due', { dday: ddayText(fundDd) })) + '</i></li>' +
-      '<li><span>' + esc(T('sup.messagebook')) + '</span><b>' + esc(supDate(s.messagebook.start) + ' ~ ' + supDate(s.messagebook.end)) + '</b>' +
+      '<li><span>' + esc(T('sup.messagebook')) + '</span><b>' + esc(supMbRange(s)) + '</b>' +
         '<i>' + esc(T('sup.due', { dday: ddayText(msgDd) })) + '</i></li>' +
-      '<li><span>' + esc(T('sup.deliver')) + '</span><b>' + esc(supDate(s.deliver.date)) + '</b>' +
-        '<i class="is-note">' + esc(T('sup.deliverNote')) + '</i></li>';
+      deliver;
   }
 
-  /* 캘린더 날짜 상세용 — 포스터 안의 입금계좌·특전·안내까지 */
-  function supInfoHTML() {
-    var s = supportSrc();
+  /* 캘린더 날짜 상세용 — 포스터 안의 입금계좌·특전·안내까지 (계좌 정보가 있는 서포트만) */
+  function supInfoHTML(id) {
+    var s = supportSrc(id);
     if (!s || !s.account) return '';
     var a = s.account;
     return '<div class="sup-info">' +
@@ -1024,17 +1063,38 @@
   function homeSchedHTML() {
     var cards = [];
     var today = ymd(new Date());
-    /* 🎁 쇼메이커 9주년 서포트 — 진행 중이면 맨 위에 */
-    var supDays = supportDays();
-    var sup = supportSrc();
-    if (sup && supDays != null) {
+    /* 🎁 팬 서포트 — 진행 중이면 맨 위에. 두 건 이상이면 한 장에 줄로 묶고,
+     * 줄을 누르면 그 서포트 단독 팝업이 열립니다. (투표 묶음 카드와 같은 모양) */
+    var supLive = supOrdered();
+    if (supLive.length === 1) {
+      var sup = supLive[0];
       var supDd = daysUntil(sup.messagebook.end);
-      cards.push('<button class="hm-ev is-support" type="button" data-sup-open="1">' +
-        '<span class="hm-ev-top"><span class="hm-ev-k">🎁 ' + esc(T('sup.home')) + '</span>' +
+      cards.push('<button class="hm-ev is-support" type="button" data-sup-open="' + esc(sup.id) + '">' +
+        '<span class="hm-ev-top"><span class="hm-ev-k">🎁 ' + esc(L(sup.name)) + '</span>' +
           '<span class="hm-ev-d">' + esc(supDd == null ? '' : ddayText(supDd)) + '</span></span>' +
-        '<b class="hm-ev-t">' + esc(T('sup.homeSub', { msg: calMd(dateOf(sup.messagebook.end)), fund: calMd(dateOf(sup.fund.end)) })) + '</b>' +
-        '<span class="hm-ev-s">' + esc(sup.host + ' · ' + T('sup.deliverShort', { date: supDate(sup.deliver.date) })) + '</span>' +
+        '<b class="hm-ev-t">' + esc(T('sup.homeSub', { msg: supMd(sup.messagebook.end), fund: supMd(sup.fund.end) })) + '</b>' +
+        '<span class="hm-ev-s">' + esc(sup.host + (sup.deliver && sup.deliver.date ? ' · ' + T('sup.deliverShort', { date: supDate(sup.deliver.date) }) : '')) + '</span>' +
       '</button>');
+    } else if (supLive.length > 1) {
+      var nearest = supLive.slice().sort(function (x, y) {
+        return (daysUntil(x.messagebook.end) == null ? 999 : daysUntil(x.messagebook.end)) -
+               (daysUntil(y.messagebook.end) == null ? 999 : daysUntil(y.messagebook.end));
+      })[0];
+      var nearestDd = daysUntil(nearest.messagebook.end);
+      cards.push('<article class="hm-ev is-support is-multi">' +
+        '<div class="hm-ev-top">' +
+          '<span class="hm-ev-k">🎁 ' + esc(T('sup.homeGroup')) + ' <b class="hv-n">' + supLive.length + '</b></span>' +
+          '<span class="hm-ev-d">' + esc(nearestDd == null ? '' : ddayText(nearestDd)) + '</span>' +
+        '</div>' +
+        '<div class="hv-groups">' + supLive.map(function (x) {
+          var dd = daysUntil(x.messagebook.end);
+          return '<button class="hv-row sup-row" type="button" data-sup-open="' + esc(x.id) + '">' +
+            '<span class="hv-t"><b>' + esc(L(x.name)) + '</b><span class="hv-d">' + esc(dd == null ? '' : ddayText(dd)) + '</span></span>' +
+            '<span class="hv-c">' + esc(T('sup.homeSub', { msg: supMd(x.messagebook.end), fund: supMd(x.fund.end) })) +
+              ' · ' + esc(x.host) + '</span>' +
+          '</button>';
+        }).join('') + '</div>' +
+      '</article>');
     }
     var open = openVotes();
     if (open.length) {
@@ -2916,30 +2976,30 @@
       });
     });
 
-    /* 4) 팬 서포트 — 쇼메이커 9주년(쇼랑단 구함): 모금 기간 배지 + 드랍 전달 예정일 */
-    var supData = supportSrc();
-    if (supData) {
+    /* 4) 팬 서포트 — 진행 중인 서포트마다 모금 기간 배지 + (있는 경우) 드랍 전달 예정일.
+     *    두 서포트가 같은 날 겹치면 캘린더가 lane 을 늘려 두 줄로 나란히 그립니다. */
+    (typeof SUPPORTS !== 'undefined' ? SUPPORTS : []).forEach(function (supData) {
       var supStart = dateOf(supData.fund.start), supEnd = dateOf(supData.fund.end);
       if (supStart && supEnd && year >= supStart.getFullYear() && year <= supEnd.getFullYear()) {
         push({
           cat: 'support', start: supData.fund.start, end: supData.fund.end,
-          bar: T('sup.calBar'),
-          title: T('sup.calTitle'),
-          sub: T('sup.homeSub', { msg: calMd(dateOf(supData.messagebook.end)), fund: calMd(supEnd) }),
-          url: supData.url, action: 'sup.ctaX', support: true
+          bar: '🎁 ' + L(supData.short),
+          title: L(supData.name) + ' (' + supData.host + ')',
+          sub: T('sup.homeSub', { msg: supMd(supData.messagebook.end), fund: supMd(supData.fund.end) }),
+          url: supData.url, action: 'sup.ctaX', support: supData.id
         });
       }
-      var supDeliver = dateOf(supData.deliver.date);
+      var supDeliver = dateOf(supData.deliver && supData.deliver.date);
       if (supDeliver && year === supDeliver.getFullYear()) {
         push({
           cat: 'support', start: supData.deliver.date, end: supData.deliver.date,
-          bar: T('sup.calDeliverBar'),
-          title: T('sup.calDeliverTitle'),
-          sub: T('sup.deliverNote'),
-          url: supData.url, action: 'sup.ctaX'
+          bar: '🎁 ' + L(supData.short) + ' ' + T('sup.deliverLabel'),
+          title: L(supData.name) + ' · ' + T('sup.deliverLabel'),
+          sub: L(supData.deliver.note) || T('sup.deliverNote'),
+          url: supData.url, action: 'sup.ctaX', support: supData.id
         });
       }
-    }
+    });
 
     /* 5) 방송 — 시상식 일정 + SOOP 방송국 공지 */
     (typeof EVENTS !== 'undefined' ? EVENTS : []).forEach(function (ev) {
@@ -2994,11 +3054,11 @@
         if (free) { lane = i; break; }
       }
       if (lane < 0) { lane = lanes.length; lanes.push([]); }
-      if (lane > 3) return; /* 4줄을 넘는 주는 아래 목록에서 */
+      if (lane > 4) return; /* 5줄을 넘는 주는 아래 목록에서 */
       lanes[lane].push([cs, ce]);
       placed.push({ ev: ev, cs: cs, ce: ce, lane: lane });
     });
-    return { placed: placed, rows: Math.min(4, lanes.length) };
+    return { placed: placed, rows: Math.min(5, lanes.length) };
   }
 
   function renderCalendar() {
@@ -3076,23 +3136,27 @@
         sub = T('cal.voteUntil', { md: calMd(ev.endDate), time: ev.voteTime || '' });
       }
       if (ev.cat === 'support') {
-        /* 팬 서포트는 기간 3줄 + 포스터 썸네일 + 입금계좌·특전·안내까지 한 카드에 */
-        return (ev.support
+        /* 팬 서포트는 기간 3줄 + 포스터 썸네일 + (계좌 정보가 있으면) 입금계좌·특전·안내까지 한 카드에.
+         * 머리(태그·이름·D-day)를 누르면 그 서포트 단독 팝업이 바로 열립니다. */
+        var supEv = supportSrc(ev.support);
+        return (ev.support && supEv
           ? '<li class="cal-day-item sup-item">' +
-              '<div class="sup-head">' +
+              '<button class="sup-head" type="button" data-sup-open="' + esc(supEv.id) + '"' +
+                ' aria-label="' + esc(T('sup.openPop', { name: L(supEv.name) })) + '">' +
                 '<span class="sup-tag">🎁 ' + esc(T('sup.tag')) + '</span>' +
-                '<b class="sup-title">' + esc(ev.title) + ' <em>' + esc(T('sup.titleEm')) + '</em></b>' +
-                '<span class="sup-dd">' + esc(ddayText(daysUntil(supportSrc().messagebook.end))) + '</span>' +
-              '</div>' +
+                '<b class="sup-title">' + esc(L(supEv.name)) + ' <em>(' + esc(supEv.host) + ')</em></b>' +
+                '<span class="sup-dd">' + esc(ddayText(daysUntil(supEv.messagebook.end))) + '</span>' +
+                '<span class="sup-more" aria-hidden="true">›</span>' +
+              '</button>' +
               '<div class="sup-media">' +
-                '<a class="sup-thumb" href="' + esc(supportSrc().poster) + '" target="_blank" rel="noopener"' +
+                '<a class="sup-thumb" href="' + esc(supEv.poster) + '" target="_blank" rel="noopener"' +
                   ' aria-label="' + esc(T('sup.posterView')) + '">' +
-                  '<img src="' + esc(supportSrc().poster) + '" alt="' + esc(T('sup.posterAlt')) + '" loading="lazy" decoding="async"></a>' +
-                '<ul class="sup-rows">' + supLinesHTML() + '</ul>' +
+                  '<img src="' + esc(supEv.poster) + '" alt="' + esc(T('sup.posterAltN', { name: L(supEv.name) })) + '" loading="lazy" decoding="async"></a>' +
+                '<ul class="sup-rows">' + supLinesHTML(supEv.id) + '</ul>' +
               '</div>' +
-              supInfoHTML() +
-              '<div class="sup-foot"><span class="sup-host">' + esc(T('sup.host', { host: supportSrc().host })) + '</span>' +
-                '<a class="sup-go" href="' + esc(ev.url) + '" target="_blank" rel="noopener">' + esc(T('sup.ctaX')) + ' ↗</a></div>' +
+              supInfoHTML(supEv.id) +
+              '<div class="sup-foot"><span class="sup-host">' + esc(T('sup.host', { host: supEv.host })) + '</span>' +
+                '<a class="sup-go" href="' + esc(supEv.url) + '" target="_blank" rel="noopener">' + esc(T('sup.ctaX')) + ' ↗</a></div>' +
             '</li>'
           : '<li class="cal-day-item">' +
               '<span class="cal-tag is-support">' + esc(T('sup.tag')) + '</span>' +
@@ -6831,53 +6895,84 @@
     }, 900);
   }
 
-  /* ---------- 🎁 쇼메이커 9주년 서포트 안내 (진입 2/2) ---------- */
-  function supPopAllowed() {
-    if (supPopShown) return false;
-    if (supportDays() == null) return false;
-    return store.get(SUP_POP_KEY, '') !== ymd(new Date());
+  /* ---------- 🎁 팬 서포트 안내 (서포트마다 따로 뜨는 단독 팝업 · 1/2 → 2/2) ---------- */
+  /* 이 서포트를 오늘은 안 띄우기로 했는지 (예전 한 건짜리 키는 전체 숨김으로 계속 동작) */
+  function supHiddenToday(id) {
+    var today = ymd(new Date());
+    if (store.get(SUP_POP_KEY, '') === today) return true;
+    return !!id && store.get(SUP_HIDE_KEY + id, '') === today;
+  }
+  function supPopAllowed(id) { return !!id && !supSeen[id] && !supHiddenToday(id); }
+  /* 아직 안 띄운 서포트 중 순서상 첫 번째 — 팝업은 언제나 모금이 빨리 시작한 서포트부터 */
+  function nextSupId() {
+    var list = supOrdered();
+    for (var i = 0; i < list.length; i++) if (supPopAllowed(list[i].id)) return list[i].id;
+    return '';
+  }
+  function supKickerText(id) {
+    var list = supOrdered(), n = list.length, at = 0;
+    for (var i = 0; i < n; i++) if (list[i].id === id) { at = i + 1; break; }
+    return T('sup.kickerSeq', { i: at || 1, n: n || 1 });
   }
   function renderSupPop() {
-    var lines = $('#supPopLines'), dd = $('#supPopDday'), s = supportSrc();
-    if (lines) lines.innerHTML = supLinesHTML();
-    if (dd && s) dd.textContent = ddayText(daysUntil(s.messagebook.end));
-    var go = $('#supPopGo');
-    if (go && s) go.href = s.url;
+    var s = supportSrc(supActiveId);
+    if (!s) return;
+    var lines = $('#supPopLines'), dd = $('#supPopDday');
+    if (lines) lines.innerHTML = supLinesHTML(s.id);
+    if (dd) dd.textContent = ddayText(daysUntil(s.messagebook.end));
+    var go = $('#supPopGo'); if (go) go.href = s.url;
+    var kick = $('#supPopKicker'); if (kick) kick.textContent = supKickerText(s.id);
+    var title = $('#supPopTitleText'); if (title) title.textContent = L(s.name);
+    var em = $('#supPopTitleEm'); if (em) em.textContent = '(' + s.host + ')';
+    var sub = $('#supPopSub'); if (sub) sub.textContent = T('sup.subPop', { host: s.host, fund: supMd(s.fund.end) });
     var link = $('#supPosterLink'), img = $('#supPoster');
-    if (s) {
-      if (link) link.href = s.poster;
-      if (img && img.getAttribute('src') !== s.poster) img.src = s.poster;
-    }
+    if (link) link.href = s.poster;
+    if (img && img.getAttribute('src') !== s.poster) img.src = s.poster;
+    if (img) img.alt = T('sup.posterAltN', { name: L(s.name) });
   }
-  function openSupportPop() {
+  /* 홈 카드·캘린더에서 그 서포트를 누르면 그 서포트 단독 팝업이 바로 열립니다.
+   * chain 이 true 인 건 앱 진입 안내라서, 닫을 때 다음 서포트로 이어집니다. */
+  function openSupportPop(id, chain) {
     var modal = $('#supPop');
     if (!modal) return;
+    var want = id || supActiveId || nextSupId() || (supOrdered()[0] || {}).id || '';
+    if (!want) return;
+    supActiveId = want;
+    supChain = !!chain;
     renderSupPop();
-    supPopShown = true;
+    supSeen[want] = true;
     modal.hidden = false;
     document.body.classList.add('is-sheet');
     var sheet = modal.querySelector('.lg-sheet');
     if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
   }
+  /* 진입 안내로 띄운 팝업을 닫으면 오늘 안 본 다른 서포트(2/2)가 이어서 —
+   * '오늘 하루 보지 않기' 한 서포트는 건너뜁니다. 홈·캘린더에서 하나만 열어 본 경우엔 그냥 닫힙니다. */
   function closeSupportPop() {
     var modal = $('#supPop');
     if (modal) modal.hidden = true;
+    supActiveId = '';
     document.body.classList.remove('is-sheet');
+    var chained = supChain;
+    supChain = false;
+    if (chained) queueSupportPop(380);
   }
   function hideSupportPopToday() {
-    store.set(SUP_POP_KEY, ymd(new Date()));
+    if (supActiveId) store.set(SUP_HIDE_KEY + supActiveId, ymd(new Date()));
     closeSupportPop();
   }
-  /* 투표 팝업을 닫은 뒤(또는 투표 팝업이 없을 때) 한 번만 띄웁니다. */
+  /* 투표 팝업을 닫은 뒤(또는 투표 팝업이 없을 때) 아직 안 띄운 서포트를 차례대로 띄웁니다. */
   function queueSupportPop(delay) {
-    if (!supPopAllowed()) return;
+    if (!nextSupId()) return;
     setTimeout(function () {
       if (document.hidden) return;
       var vote = $('#votePop');
       if (vote && !vote.hidden) return;      /* 투표 팝업이 열려 있으면 그게 닫힐 때 이어서 */
       var sup = $('#supPop');
       if (sup && !sup.hidden) return;
-      openSupportPop();
+      var next = nextSupId();
+      if (!next) return;
+      openSupportPop(next, true);
     }, delay || 400);
   }
 
@@ -8989,7 +9084,13 @@
       closeSupportPop(); return;
     }
     if (e.target.closest('#supPopHide')) { hideSupportPopToday(); return; }
-    if (e.target.closest('[data-sup-open]')) { openSupportPop(); return; }
+    var supOpen = e.target.closest('[data-sup-open]');
+    if (supOpen) {
+      /* 캘린더 날짜 상세에서 누른 경우엔 상세를 먼저 닫고 그 서포트 단독 팝업을 엽니다. */
+      if (supOpen.closest('#calSheet')) closeCalSheet();
+      openSupportPop(supOpen.getAttribute('data-sup-open'));
+      return;
+    }
 
     var cheerDel = e.target.closest('[data-cheer]');
     if (cheerDel) {

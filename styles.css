@@ -2919,7 +2919,7 @@ html[data-theme="mint"] .sup-dd { color: #A8305A; background: rgba(255, 158, 190
 html[data-theme="mint"] .sup-lines { background: rgba(18, 60, 52, .04); }
 .sup-lines li, .sup-rows li { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .sup-lines span, .sup-rows span {
-  flex: none; width: 64px; font-size: 8px; font-weight: 800; color: var(--muted); letter-spacing: -.02em;
+  flex: none; width: 72px; font-size: 8px; font-weight: 800; color: var(--muted); letter-spacing: -.02em;
   line-height: 1.2; word-break: keep-all;
 }
 .sup-lines b, .sup-rows b {
@@ -2937,7 +2937,12 @@ html[data-theme="mint"] .sup-lines i, html[data-theme="mint"] .sup-rows i { colo
   border-color: rgba(255, 158, 190, .28);
 }
 html[data-theme="mint"] .cal-day-item.sup-item { border-color: rgba(196, 74, 116, .26); }
-.sup-head { display: flex; align-items: center; gap: 7px; }
+.sup-head {
+  display: flex; align-items: center; gap: 7px; width: 100%;
+  padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer;
+}
+.sup-head:hover .sup-more, .sup-head:focus-visible .sup-more { color: var(--ink); }
+.sup-more { flex: none; font-size: 12px; font-weight: 800; line-height: 1; color: var(--muted-2); }
 .sup-tag {
   flex: none; padding: 3px 7px; border-radius: 8px;
   font-size: 7.5px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap;
@@ -4459,3 +4464,26 @@ html[data-theme="mint"] .sc-picker-grip { background: rgba(18, 60, 52, .16); }
 }
 .sc-pk-badge.is-w { color: var(--accent); background: var(--win-soft); border: 1px solid var(--accent-line); }
 .sc-pk-badge.is-l { color: var(--lose); background: var(--lose-soft); border: 1px solid rgba(255, 107, 122, .28); }
+
+/* ==========================================================================
+   🎁 팬 서포트 두 건 (2026-12-03 스매쉬 2주년 · v3.26.0)
+   — 홈 '다가오는 일정 & 투표' 카드의 서포트 줄 (투표 묶음 카드와 같은 모양)
+   ========================================================================== */
+.hm-ev.is-support.is-multi { padding-bottom: 9px; }
+.hm-ev.is-support .hv-n { background: rgba(255, 158, 190, .22); color: #FFC6D7; }
+html[data-theme="mint"] .hm-ev.is-support .hv-n { background: rgba(255, 158, 190, .30); color: #A8305A; }
+.sup-row {
+  display: block; width: 100%; font: inherit; text-align: left; cursor: pointer;
+  background: rgba(255, 158, 190, .06); border-color: rgba(255, 158, 190, .22);
+}
+.sup-row:hover, .sup-row:focus-visible { border-color: rgba(255, 158, 190, .55); }
+.sup-row .hv-t b { font-size: 10.5px; }
+.sup-row .hv-d { background: rgba(255, 158, 190, .16); color: #FFB2C9; }
+.sup-row .hv-c { color: var(--muted); }
+html[data-theme="mint"] .sup-row { background: rgba(255, 158, 190, .12); border-color: rgba(196, 74, 116, .22); }
+html[data-theme="mint"] .sup-row .hv-d { background: rgba(255, 158, 190, .28); color: #A8305A; }
+
+@media (min-width: 560px) {
+  .sup-row .hv-t b { font-size: 13px; }
+  .sup-row .hv-c { font-size: 10px; }
+}
