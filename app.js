@@ -5234,6 +5234,12 @@
   function scOpp(m) {
     return (m.opponent && (m.opponent.code || m.opponent.name)) || 'TBD';
   }
+  /* 요일은 서버 문구 대신 경기 날짜(KST)로 다시 계산 — 언어를 바꿔도 바로 따라갑니다 (v3.25.0) */
+  function scWeekday(m) {
+    var mm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((m && m.startIso) || ''));
+    if (!mm) return (m && m.weekday) || '';
+    return window.I18N.weekday(new Date(Number(mm[1]), Number(mm[2]) - 1, Number(mm[3])));
+  }
   function scResultText(m) {
     var r = m.win === true ? T('mt.win') : m.win === false ? T('mt.lose') : '';
     var sc = String(m.score || '').replace(/\s*:\s*/g, ':');
@@ -5244,7 +5250,7 @@
     if (!m) return { t: T('sc.none'), s: '' };
     var g = { key: String(m.startIso || '').slice(0, 10), m: m };
     return {
-      t: scDayText(g) + ' (' + (m.weekday || '') + ') · ' + scLeagueLabel(m),
+      t: scDayText(g) + ' (' + scWeekday(m) + ') · ' + scLeagueLabel(m),
       s: 'vs ' + scOpp(m) + ' · ' + scResultText(m)
     };
   }
@@ -5256,7 +5262,7 @@
       ' aria-pressed="' + on + '" data-sc-pick="' + esc(m.id) + '">' +
       '<span class="sc-pk-l">' +
       '<span class="sc-pk-d">' + (on ? '<i class="sc-pk-check" aria-hidden="true">✓</i>' : '') +
-      esc(p.y + '.' + p.mo + '.' + p.d) + ' <em>(' + esc(m.weekday || '') + ')</em> <u>' + esc(m.time || '') + '</u></span>' +
+      esc(p.y + '.' + p.mo + '.' + p.d) + ' <em>(' + esc(scWeekday(m)) + ')</em> <u>' + esc(m.time || '') + '</u></span>' +
       '<span class="sc-pk-m">' + esc(scRowLeague(m)) + ' · vs ' + esc(scOpp(m)) + '</span>' +
       '</span>' +
       '<span class="sc-pk-badge ' + (m.win ? 'is-w' : 'is-l') + '">' + esc(scResultText(m)) + '</span>' +
@@ -5327,7 +5333,7 @@
     var iso = String((m && m.startIso) || '');
     var mm = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
     if (!mm) return window.I18N.feedDate(new Date());
-    return mm[1] + '.' + mm[2] + '.' + mm[3] + (m.weekday ? ' (' + m.weekday + ')' : '');
+    return mm[1] + '.' + mm[2] + '.' + mm[3] + (scWeekday(m) ? ' (' + scWeekday(m) + ')' : '');
   }
 
   /* 챔피언 아이콘은 Data Dragon 이 CORS 를 허용해 캔버스에 그릴 수 있습니다. */
@@ -9671,6 +9677,8 @@
     if (lgOpenKey) closeLive();
     renderAll();
     applyLiveStatus();
+    /* 요약 카드 시트가 열려 있으면 카드·경기 선택 바텀시트 글자도 새 언어로 다시 그립니다 (v3.25.0) */
+    if ($('#summaryModal') && !$('#summaryModal').hidden) renderSummaryPreview();
     if ($('#votePop') && !$('#votePop').hidden) renderVotePop();
     if ($('#supPop') && !$('#supPop').hidden) renderSupPop();
     if (canUseApi() && !LIVE.offline) refreshLive();
