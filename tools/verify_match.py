@@ -118,6 +118,8 @@ def official_body(mode, detail):
         "dk": detail["dk"], "opponent": detail["opponent"], "streams": 0
     }
     iso, d = today_iso()
+    old = json.loads(json.dumps(entry))
+    old.update({"startIso": "2026-11-06T07:00:00+09:00", "date": "2026.11.06", "time": "07:00"})
     if mode == "result":
         entry = json.loads(json.dumps(entry))
         entry.update({"startIso": iso, "date": d.strftime("%Y.%m.%d"), "time": "17:00",
@@ -132,9 +134,12 @@ def official_body(mode, detail):
                     "weekday": ["월", "화", "수", "목", "금", "토", "일"][d.weekday()]})
         base["next"] = nxt
         base["upcoming"] = [nxt]
+        # v3.22.1: 오늘 경기가 있으면 최근에 끝난 경기보다 오늘 경기 카드를 먼저 그린다
+        base["recent"] = [json.loads(json.dumps(old))]
+    elif mode == "empty":
+        base["status"] = "no_upcoming"
+        base["note"] = "공식 일정이 아직 없어요"
     else:
-        old = json.loads(json.dumps(entry))
-        old.update({"startIso": "2026-11-06T07:00:00+09:00", "date": "2026.11.06", "time": "07:00"})
         base["recent"] = [old]
         base["status"] = "no_upcoming"
     return base
@@ -448,7 +453,7 @@ async def main():
             await page.wait_for_timeout(1000)
             await page.click("#summaryBtn")
             await page.wait_for_timeout(2200)
-            check("경기 전엔 세트 선택 없음", not await page.is_visible(".sc-set"))
+            check("경기 전엔 세트 선택 없음(오늘 경기가 최근 경기보다 우선)", not await page.is_visible(".sc-set"))
             size = await page.eval_on_selector("#scImg", "e=>[e.naturalWidth, e.naturalHeight]")
             check("경기 전 카드 1080×1350", size == [1080, 1350], size)
             await page.screenshot(path=str(OUT / "match-summary-matchday.png"))
@@ -457,7 +462,7 @@ async def main():
             (OUT / "match-summary-matchday-card.png").write_bytes(base64.b64decode(url.split(",", 1)[1]))
             await ctx.close()
 
-            # ---------- 14. 요약 카드: 경기 없는 날 (기존 5인 카드 유지) ----------
+            # ---------- 14. 요약 카드: 경기 없는 날 → 최근 경기 결과 카드 (v3.22.1: 5인 카드 탭 제거) ----------
             ctx = await browser.new_context(viewport={"width": 390, "height": 844},
                                             device_scale_factor=2, locale="ko-KR", color_scheme="dark")
             await hide_vote_pop(ctx)
@@ -468,9 +473,27 @@ async def main():
             await page.wait_for_timeout(900)
             await page.click("#summaryBtn")
             await page.wait_for_timeout(2200)
-            check("경기 없는 날엔 세트 선택 없음", not await page.is_visible(".sc-set"))
+            check("오늘 경기가 없으면 최근 경기 결과 카드", await page.locator(".sc-set").count() == 3,
+                  await page.locator(".sc-set").count())
+            check("카드 종류 탭은 없음", await page.locator("#scSrc").count() == 0)
             size = await page.eval_on_selector("#scImg", "e=>[e.naturalWidth, e.naturalHeight]")
-            check("5인 요약 카드 1080×1350 유지", size == [1080, 1350], size)
+            check("최근 경기 카드 1080×1350", size == [1080, 1350], size)
+            await ctx.close()
+
+            # ---------- 14-1. 요약 카드: 경기가 하나도 없을 때만 5인 카드 ----------
+            ctx = await browser.new_context(viewport={"width": 390, "height": 844},
+                                            device_scale_factor=2, locale="ko-KR", color_scheme="dark")
+            await hide_vote_pop(ctx)
+            await route_official(ctx, official_body("empty", detail))
+            page = await ctx.new_page()
+            page.on("pageerror", lambda e: logs.append(("pageerror", str(e))))
+            await page.goto(BASE, wait_until="networkidle")
+            await page.wait_for_timeout(900)
+            await page.click("#summaryBtn")
+            await page.wait_for_timeout(2200)
+            check("경기가 하나도 없으면 세트 선택 없음", not await page.is_visible(".sc-set"))
+            size = await page.eval_on_selector("#scImg", "e=>[e.naturalWidth, e.naturalHeight]")
+            check("5인 요약 카드 1080×1350", size == [1080, 1350], size)
             await ctx.close()
 
             # ---------- 15. 콘솔 오류 ----------

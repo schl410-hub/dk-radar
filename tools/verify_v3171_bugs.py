@@ -1,4 +1,4 @@
-"""딮기 시그널 v3.17.1 버그 2건 검증 — ① 5인 라이브&공지 🔔 즉시 ON/OFF ② 요약 카드 탭 전환
+"""딮기 시그널 v3.17.1 버그 검증 — ① 5인 라이브&공지 🔔 즉시 ON/OFF ② 요약 카드(탭 없이 최근 경기 카드 하나, v3.22.1)
 
   python3 tools/verify_v3171_bugs.py
 
@@ -6,12 +6,9 @@
 - 확인 항목
   1) `5인 라이브 & 공지` 보드의 스매쉬·딜라이트 종 버튼: 클릭 즉시 `is-off` 클래스와
      `aria-checked` 가 함께 토글되고, 한 번 더 누르면 원래대로 돌아온다.
-  2) 오늘 공식 경기가 없는 날(`DK_FIXTURE=none`): `오늘 요약 카드` 를 열면
-     `오늘의 5인 카드` 가 활성 · 5인 카드(세트 버튼 없음)가 그려진다.
-     → `최근 경기 카드` 클릭 시 최근 경기 카드 활성 · 공식 경기 카드(세트 버튼)로 전환.
-     → 다시 `오늘의 5인 카드` 클릭 시 5인 카드로 정상 복귀.
-  3) 오늘 공식 경기가 있는 날(경기 응답을 브라우저에서 바꿔 넣음): `오늘의 5인 카드` 를 눌러도
-     5인 카드가 유지되고, `최근 경기 카드` 로 오늘 경기 카드를 볼 수 있다.
+  2) 오늘 공식 경기가 없는 날(`DK_FIXTURE=none`, v3.22.1): `오늘 요약 카드` 를 열면 카드 종류 탭이
+     없고 바로 최근 경기 결과 카드(세트 버튼)가 그려진다.
+  3) 오늘 공식 경기가 있는 날(경기 응답을 브라우저에서 바꿔 넣음): 탭 없이 오늘 경기 카드가 바로 그려진다.
 - 스크린샷: /workspace/downloads/dk-signal-v3/v3171-*.png
 """
 import asyncio
@@ -205,63 +202,20 @@ async def run_suite(browser, width, height, tag, today_match=False):
     }""")
     check(f"{tag} ①MY PICK 배너 종 원래대로", pick_back == pick_off, f'{pick_off} -> {pick_back}')
 
-    # ---------- ② 요약 카드 탭 ----------
+    # ---------- ② 요약 카드: 카드 종류 탭 없이 최근 경기 카드 하나 (v3.22.1) ----------
     await page.click("#summaryBtn")
     await page.wait_for_selector("#summaryModal:not([hidden])")
-    await page.wait_for_timeout(1600)
+    await page.wait_for_timeout(1800)
     s = await sum_state(page)
-    check(f"{tag} ②탭 표시(최근 경기 있음)", s["visible"], s)
+    check(f"{tag} ②카드 종류 탭 없음", not s["visible"] and s["match"] is None and s["daily"] is None, s)
     if today_match:
-        check(f"{tag} ②오늘 경기 있는 날 기본 = 경기 카드",
-              s["match"] and s["match"]["on"] and s["daily"]["on"] is False, s)
+        check(f"{tag} ②오늘 경기 있는 날 = 오늘 경기 결과 카드", s["setsShown"], s)
     else:
-        check(f"{tag} ②오늘 경기 없는 날 = '오늘의 5인 카드' 활성",
-              s["daily"] and s["daily"]["on"] and s["daily"]["aria"] == "true", s)
-        check(f"{tag} ②'최근 경기 카드' 비활성", s["match"] and not s["match"]["on"]
-              and s["match"]["aria"] == "false", s)
-        check(f"{tag} ②5인 카드(세트 버튼 없음)가 그려짐", not s["setsShown"] and s["imgW"] > 0, s)
-        await page.screenshot(path=str(OUT / f"v3171-{tag}-summary-daily.png"))
-        daily_src = s["imgSrc"]
-
-        await page.click('#scSrc [data-sc-src="match"]')
-        await page.wait_for_timeout(1800)
-        s = await sum_state(page)
-        check(f"{tag} ②'최근 경기 카드' 클릭 → 활성", s["match"] and s["match"]["on"]
-              and s["match"]["aria"] == "true", s)
-        check(f"{tag} ②'오늘의 5인 카드' 비활성", s["daily"] and not s["daily"]["on"], s)
-        check(f"{tag} ②공식 경기 카드(세트 버튼)로 전환", s["setsShown"] and s["setCount"] >= 1, s)
-        check(f"{tag} ②카드 이미지도 바뀜", s["imgSrc"] != daily_src, f'{daily_src} -> {s["imgSrc"]}')
-        await page.screenshot(path=str(OUT / f"v3171-{tag}-summary-match.png"))
-
-        await page.click('#scSrc [data-sc-src="daily"]')
-        await page.wait_for_timeout(1600)
-        s = await sum_state(page)
-        check(f"{tag} ②다시 5인 카드 → 정상 복귀", s["daily"] and s["daily"]["on"]
-              and not s["setsShown"] and s["imgW"] > 0, s)
-        await page.screenshot(path=str(OUT / f"v3171-{tag}-summary-daily-back.png"))
-
-        # 창을 닫았다 다시 열어도 5인 카드 유지
-        await page.click("#summaryClose")
-        await page.wait_for_timeout(200)
-        await page.click("#summaryBtn")
-        await page.wait_for_selector("#summaryModal:not([hidden])")
-        await page.wait_for_timeout(1200)
-        s = await sum_state(page)
-        check(f"{tag} ②다시 열어도 5인 카드 유지", s["daily"] and s["daily"]["on"]
-              and not s["setsShown"], s)
-
-    if today_match:
-        await page.click('#scSrc [data-sc-src="daily"]')
-        await page.wait_for_timeout(1500)
-        s = await sum_state(page)
-        check(f"{tag} ③오늘 경기 있는 날 '오늘의 5인 카드' → 5인 카드 유지",
-              s["daily"] and s["daily"]["on"] and not s["setsShown"] and s["imgW"] > 0, s)
-        await page.screenshot(path=str(OUT / f"v3171-{tag}-summary-today-daily.png"))
-        await page.click('#scSrc [data-sc-src="match"]')
-        await page.wait_for_timeout(1800)
-        s = await sum_state(page)
-        check(f"{tag} ③'최근 경기 카드' → 오늘 경기 카드", s["match"] and s["match"]["on"]
-              and s["setsShown"], s)
+        check(f"{tag} ②오늘 경기 없는 날 = 최근 경기 결과 카드", s["setsShown"] and s["setCount"] >= 1, s)
+    check(f"{tag} ②카드 이미지 그려짐", s["imgW"] > 0 and not s["imgHidden"], s)
+    await page.screenshot(path=str(OUT / f"v3171-{tag}-summary-one-card.png"))
+    await page.click("#summaryClose")
+    await page.wait_for_timeout(200)
 
     check(f"{tag} 콘솔 오류 0", len(errs) == 0, errs[:4])
     await ctx.close()

@@ -4748,7 +4748,7 @@
   var SC_THEME_KEY = 'dk.signal.sc.theme';
   var SC_COMMENT_KEY = 'dk.signal.sc.comment';   /* 경기·세트별 코멘트 (이 기기에만) */
   var scTheme = store.get(SC_THEME_KEY, 'dark') === 'light' ? 'light' : 'dark';
-  var scState = { mode: 'solo', matchId: '', sets: [], idx: 0, loading: false, failed: '', src: 'auto' };
+  var scState = { mode: 'solo', matchId: '', sets: [], idx: 0, loading: false, failed: '' };
 
   /* 내 한 줄 코멘트 — 경기·세트별로 이 기기에만 저장합니다. */
   function scCommentId() {
@@ -4809,16 +4809,16 @@
     return list[0] || null;
   }
   function summaryMatch() {
-    if (scState.src === 'match') return scRecentMatch();
-    /* 'daily' = 오늘의 5인 카드 고정 — 오늘 경기가 있어도 경기 카드로 바뀌지 않게. */
-    if (scState.src === 'daily') return null;
+    /* v3.22.1: '오늘의 5인 카드' 탭을 없애 최근 경기 카드 하나만 만듭니다.
+       오늘 경기가 있으면 그 경기(경기 전·진행 중·결과), 없으면 가장 최근에 끝난 공식 경기,
+       둘 다 없을 때만 기존 5인 카드로 대체합니다 — 탭이 없어진 만큼 빈 시트가 뜨지 않게. */
     var today = kstTodayKey();
     var list = mtList();
     for (var i = 0; i < list.length; i++) {
       var iso = String(list[i].startIso || '');
       if (iso.slice(0, 10) === today) return list[i];
     }
-    return null;
+    return scRecentMatch();
   }
   function summarySet() {
     if (!scState.sets.length) return null;
@@ -5575,20 +5575,6 @@
 
   /* 시트 안: 공식 POM 표시 · 내 한 줄 코멘트 · 카드 테마 */
   function renderScTools() {
-    var srcHost = $('#scSrc');
-    if (srcHost) {
-      var recent = scRecentMatch();
-      srcHost.hidden = !recent;
-      if (recent) {
-        var cur = summaryMatch();
-        var onMatch = !!cur && String(cur.id) === String(recent.id);
-        srcHost.innerHTML =
-          '<button class="sc-src-b' + (onMatch ? ' is-on' : '') + '" type="button" data-sc-src="match" aria-pressed="' + onMatch + '">' +
-            esc(T('summary.srcMatch')) + '</button>' +
-          '<button class="sc-src-b' + (!onMatch ? ' is-on' : '') + '" type="button" data-sc-src="daily" aria-pressed="' + (!onMatch) + '">' +
-            esc(T('summary.srcDaily')) + '</button>';
-      }
-    }
     var pomHost = $('#scPom');
     if (pomHost) {
       var m = summaryMatch();
@@ -7796,14 +7782,6 @@
     var lgDone = e.target.closest('#lgClose, #lgVeil');
     if (lgDone) { closeLive(); return; }
     /* 홈 알림 카드의 '선수별 솔랭 알림 · 테스트 알림' → 알림 설정 시트 */
-    /* 요약 카드 시트: 최근 경기 카드 / 오늘의 5인 카드 전환 */
-    var scSrcBtn = e.target.closest('[data-sc-src]');
-    if (scSrcBtn) {
-      scState.src = scSrcBtn.getAttribute('data-sc-src');
-      scState.idx = 0;
-      renderSummaryPreview();
-      return;
-    }
     /* 요약 카드 시트: 다크/라이트 테마 */
     var scThemeBtn = e.target.closest('[data-sc-theme]');
     if (scThemeBtn) {

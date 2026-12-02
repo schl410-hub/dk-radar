@@ -3937,7 +3937,7 @@ html[data-theme="mint"] .hm-dday {
 /* =========================================================================
    v3.16.0 · 요약 카드 시트 — 공식 POM · 내 한 줄 코멘트 · 카드 테마
    ========================================================================= */
-.sc-pom[hidden], .sc-src[hidden] { display: none; }
+.sc-pom[hidden] { display: none; }
 .sc-pom {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   margin: 2px 0 4px; padding: 9px 11px;
@@ -3981,14 +3981,6 @@ html[data-theme="mint"] .sc-pom-t.is-opp { color: #C9485A; }
 }
 .sc-seg-b.is-on { color: var(--accent-ink); background: linear-gradient(140deg, var(--accent), var(--accent-2)); border-color: transparent; }
 .sc-note-dim { margin-top: 4px; font-size: 8px; color: var(--muted-2); }
-
-/* 요약 카드 시트: 카드 종류 전환 (최근 경기 ↔ 오늘의 5인) */
-.sc-src { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 0 0 4px; padding: 3px; border-radius: 12px; background: var(--chip-bg); border: 1px solid var(--line); }
-.sc-src-b {
-  padding: 7px 8px; border-radius: 9px; border: 1px solid transparent; background: transparent;
-  font-family: inherit; font-size: 9.5px; font-weight: 800; color: var(--muted); cursor: pointer;
-}
-.sc-src-b.is-on { color: var(--accent-ink); background: linear-gradient(140deg, var(--accent), var(--accent-2)); }
 
 /* =========================================================================
    v3.16.0 · 공식 경기 POM (Leaguepedia MatchSchedule.MVP)
