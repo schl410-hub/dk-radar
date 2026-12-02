@@ -331,11 +331,16 @@ module.exports = async function handler(req, res) {
     langStats: langs,
     pushLog: log.filter(function (r) { return r && r.at; }).slice(0, KEEP_LOG).map(pushlog.clean),
     /* v3.24.0 지난 알림함 — 팬이 앱에서 다시 보는 최근 7일 알림입니다.
-     * notiflog 가 비어 있는 첫 배포에는 예전 발송 기록(pushlog · 최근 15건)에서 kind·제목·시각만 되살립니다.
+     * notiflog 가 비어 있는 첫 배포에는 예전 발송 기록(pushlog · 최근 15건)에서 kind·제목·시각만 되살리고,
+     * 새 기록이 쌓이면 그보다 오래된 pushlog 기록만 뒤에 이어 붙여 목록이 끊기지 않게 합니다.
      * 발송 성공/실패 수치는 여기 담기지 않습니다(관리자 앱 전용). */
     notifRecent: (function () {
       const list = notiflog.listFrom(notifRaw, notiflog.DAYS);
-      return list.length ? list : notiflog.fromPushLog(log, notiflog.DAYS);
+      const old = notiflog.fromPushLog(log, notiflog.DAYS);
+      if (!list.length) return old;
+      const oldest = list.length ? Date.parse(list[list.length - 1].at) : 0;
+      const tail = old.filter(function (e) { return Date.parse(e.at) < oldest; });
+      return list.concat(tail).slice(0, notiflog.MAX);
     })(),
     pushStats: pushStats,
     subAudit: subAudit,
