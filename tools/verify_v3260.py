@@ -138,9 +138,9 @@ def static_checks():
     css = (ROOT / "styles.css").read_text(encoding="utf-8")
     check("좁은 라벨 폭 64px→72px", ".sup-lines span, .sup-rows span {\n  flex: none; width: 72px;" in css)
     cfg = (ROOT / "api" / "config.js").read_text(encoding="utf-8")
-    check("/api/config VERSION 3.26.0", "const VERSION = '3.26.0';" in cfg)
+    check("/api/config VERSION 3.26.1", "const VERSION = '3.26.1';" in cfg)
     sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-    check("sw.js 캐시 버스트 dk-signal-v40", "dk-signal-v40" in sw)
+    check("sw.js 캐시 버스트 dk-signal-v41", "dk-signal-v41" in sw)
     return by
 
 
@@ -201,7 +201,7 @@ async def main():
             page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
             await page.goto(BASE, wait_until="networkidle")
             await page.wait_for_timeout(500)
-            had_vote = await close_vote(page)
+            # v3.26.1 — 진입은 서포트(1/2 → 2/2) 먼저, 투표 팝업은 마지막
             st1 = await wait_popup(page)
             check("진입 1/2 — 쇼메이커 9주년 단독 팝업", st1["open"] and st1["title"] == "쇼메이커 9주년 서포트", st1)
             check("1/2 kicker 'FAN SUPPORT · 안내 1 / 2'", st1["kicker"] == "FAN SUPPORT · 안내 1 / 2", st1["kicker"])
@@ -209,8 +209,8 @@ async def main():
             check("1/2 탭 UI 없음", st1["tabs"] is False, st1["tabs"])
             check("1/2 세 줄 (모금·메시지북·드랍 전달)", len(st1["lines"]) == 3 and "2027.01.19" in st1["lines"][2], st1["lines"])
             check("1/2 부제에 주최·모금", "쇼랑단 구함" in st1["sub"] and "12.28" in st1["sub"], st1["sub"])
-            if had_vote:
-                check("투표 팝업이 먼저 떴음", True)
+            vote_open_first = await page.evaluate("() => { const v = document.getElementById('votePop'); return !!v && !v.hidden; }")
+            check("진입 — 서포트가 뜰 때 투표 팝업은 아직 닫혀 있음", vote_open_first is False, vote_open_first)
             await page.screenshot(path=str(OUT / "_v3260-local-showmaker-popup.png"))
 
             await page.click("#supPopDone")
@@ -230,7 +230,17 @@ async def main():
             await page.click("#supPopDone")
             await page.wait_for_timeout(900)
             st3 = await read_popup(page)
-            check("마지막 팝업을 닫으면 더 뜨지 않음", st3["open"] is False, st3)
+            check("마지막 서포트를 닫으면 더 뜨지 않음", st3["open"] is False, st3)
+            # v3.26.1 — 서포트가 모두 끝나면 투표 팝업이 이어서
+            vote_after = await page.evaluate("() => { const v = document.getElementById('votePop'); return !!v && !v.hidden; }")
+            check("서포트(2/2)를 닫으면 투표 팝업이 이어서 뜸", vote_after is True, vote_after)
+            if vote_after:
+                await page.screenshot(path=str(OUT / "_v3261-local-vote-last.png"))
+                await page.click("#votePopDone")
+                await page.wait_for_timeout(900)
+            check("투표 팝업까지 닫으면 진입 안내 끝",
+                  (await read_popup(page))["open"] is False
+                  and await page.evaluate("() => { const v = document.getElementById('votePop'); return !!v && !v.hidden; }") is False)
 
             # ---------- 2) 홈 묶음 카드
             home = await page.evaluate("""() => {
@@ -300,7 +310,6 @@ async def main():
             p2.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
             await p2.goto(BASE, wait_until="networkidle")
             await p2.wait_for_timeout(400)
-            await close_vote(p2)
             s1 = await wait_popup(p2)
             check("(새 기기) 1/2 쇼메이커 팝업", s1["open"] and s1["title"] == "쇼메이커 9주년 서포트", s1["title"])
             await p2.click("#supPopHide")
@@ -317,9 +326,9 @@ async def main():
                   and keys.get("dk.signal.supPop.hide.smash-2nd") in (None, ""), keys)
             await p2.click("#supPopDone")
             await p2.wait_for_timeout(900)
+            await close_vote(p2)
             await p2.reload(wait_until="networkidle")
             await p2.wait_for_timeout(1200)
-            await close_vote(p2)
             after = await wait_popup(p2, timeout_s=4)
             check("같은 기기 새로고침 — 숨긴 쇼메이커는 건너뛰고 스매쉬만", after["open"] and after["title"] == "스매쉬 2주년 서포트", after["title"])
             await ctx2.close()
@@ -333,7 +342,6 @@ async def main():
                 p3.on("console", lambda m: errors.append(f"console[{code}]: " + m.text) if m.type == "error" else None)
                 await p3.goto(BASE + f"?lang={code}", wait_until="networkidle")
                 await p3.wait_for_timeout(400)
-                await close_vote(p3)
                 s = await wait_popup(p3)
                 ok = s["open"] and s["title"] and s["lines"] and len(s["lines"]) == 3
                 # 라벨이 두 줄로 접히지 않는지 (span 높이 ≤ 14px · scrollWidth ≤ clientWidth)
@@ -358,7 +366,6 @@ async def main():
             p4.on("console", lambda m: errors.append("console[pc]: " + m.text) if m.type == "error" else None)
             await p4.goto(BASE, wait_until="networkidle")
             await p4.wait_for_timeout(400)
-            await close_vote(p4)
             s7 = await wait_popup(p4)
             ovf_pc = await p4.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
             check("PC 1440 — 1/2 팝업 · 가로 넘침 없음", s7["open"] and ovf_pc <= 1, [s7["title"], ovf_pc])
@@ -368,6 +375,7 @@ async def main():
             await p4.screenshot(path=str(OUT / "_v3260-local-pc-smash-popup.png"))
             await p4.click("#supPopDone")
             await p4.wait_for_timeout(500)
+            await close_vote(p4)
             await p4.evaluate("() => { const c = document.querySelector('#homeSched .hm-ev.is-support'); c && c.scrollIntoView({ block: 'center' }); }")
             await p4.wait_for_timeout(400)
             await p4.screenshot(path=str(OUT / "_v3260-local-pc-home.png"))

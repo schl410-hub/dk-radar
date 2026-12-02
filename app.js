@@ -6863,36 +6863,42 @@
   }
   function closeVotePop() {
     var modal = $('#votePop');
-    var wasOpen = !!(modal && !modal.hidden);
     if (modal) modal.hidden = true;
     document.body.classList.remove('is-sheet');
-    /* 투표 안내(1/2)를 닫으면 쇼메이커 9주년 서포트(2/2) 안내로 이어집니다. */
-    if (wasOpen) queueSupportPop(420);
+    /* v3.26.1 — 투표 팝업은 진입 안내의 마지막이라 닫아도 이어지는 팝업이 없습니다. */
   }
   function hideVotePopToday() {
     var d = new Date();
     store.set(VOTE_POP_KEY, d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));
     closeVotePop();
   }
-  function initVotePop() {
-    if (!openVotes().length) {
-      /* 투표 팝업이 없을 때는 서포트 안내만 톡 띄웁니다. */
-      queueSupportPop(900);
-      return;
-    }
+  /* ---------- 진입 팝업 순서 (v3.26.1) ----------
+   * ① 쇼메이커 9주년 서포트(1/2) → ② 스매쉬 2주년 서포트(2/2) → ③ 진행 중인 투표 팝업.
+   * 서포트를 모두 '오늘 하루 보지 않기'로 숨겼으면 투표 팝업이 바로 뜨고,
+   * 투표 팝업을 보지 않기로 했으면 서포트만 순서대로 뜨고 끝납니다. */
+  function votePopAllowed() {
+    if (!openVotes().length) return false;
     var d = new Date();
     var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    if (store.get(VOTE_POP_KEY, '') === today) {
-      /* 오늘 투표 팝업은 보지 않기로 했어도 서포트 안내는 따로 한 번 띄웁니다. */
-      queueSupportPop(900);
-      return;
-    }
+    return store.get(VOTE_POP_KEY, '') !== today;
+  }
+  /* 서포트 안내가 모두 끝난 뒤(또는 뜰 서포트가 없을 때) 투표 팝업을 띄웁니다. */
+  function queueVotePop(delay) {
+    if (!votePopAllowed()) return;
     setTimeout(function () {
-      var modal = $('#votePop');
-      if (!modal || !modal.hidden) return;
       if (document.hidden) return;
+      if (!votePopAllowed()) return;
+      var vote = $('#votePop');
+      if (vote && !vote.hidden) return;
+      var sup = $('#supPop');
+      if (sup && !sup.hidden) return;      /* 서포트 안내가 열려 있으면 그게 닫힐 때 이어서 */
       openVotePop();
-    }, 900);
+    }, delay || 400);
+  }
+  /* 앱 진입 — 아직 안 띄운 서포트가 있으면 서포트부터, 다 숨겼으면 투표 팝업부터 */
+  function initEntryPopups() {
+    if (nextSupId()) { queueSupportPop(900); return; }
+    queueVotePop(900);
   }
 
   /* ---------- 🎁 팬 서포트 안내 (서포트마다 따로 뜨는 단독 팝업 · 1/2 → 2/2) ---------- */
@@ -6955,13 +6961,17 @@
     document.body.classList.remove('is-sheet');
     var chained = supChain;
     supChain = false;
-    if (chained) queueSupportPop(380);
+    /* 진입 안내로 띄운 팝업을 닫으면 다음 서포트 → 다 떴으면 투표 팝업으로 이어집니다. */
+    if (chained) {
+      if (nextSupId()) queueSupportPop(380);
+      else queueVotePop(380);
+    }
   }
   function hideSupportPopToday() {
     if (supActiveId) store.set(SUP_HIDE_KEY + supActiveId, ymd(new Date()));
     closeSupportPop();
   }
-  /* 투표 팝업을 닫은 뒤(또는 투표 팝업이 없을 때) 아직 안 띄운 서포트를 차례대로 띄웁니다. */
+  /* 아직 안 띄운 서포트를 차례대로 띄웁니다 (진입 안내에서는 이게 투표 팝업보다 먼저). */
   function queueSupportPop(delay) {
     if (!nextSupId()) return;
     setTimeout(function () {
@@ -9799,7 +9809,7 @@
   applyLiveStatus();
   refreshLive();
   scheduleLivePoll();
-  initVotePop();
+  initEntryPopups();
   setInterval(function () {
     if (!document.hidden && !LIVE.offline) refreshLive();
   }, LIVE_INTERVAL);
