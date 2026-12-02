@@ -9971,6 +9971,74 @@
     Object.keys(V324[code]).forEach(function (k) { DICT[code][k] = V324[code][k]; });
   });
 
+  /* ================= v3.24.1 · 지난 알림: 기간 표기 정리 · 「이전 알림 더보기」 (10개국어) ================= */
+  var V3241 = {
+    ko: {
+      'nf.sub': '받은 알림을 모아 두었어요 · {from} ~ {to}',
+      'nf.empty': '아직 받은 알림이 없어요',
+      'nf.more': '이전 알림 더보기',
+      'nf.moreEnd': '모든 알림을 확인했어요'
+    },
+    en: {
+      'nf.sub': 'Every alert saved for you · {from} ~ {to}',
+      'nf.empty': 'No alerts yet',
+      'nf.more': 'Load older alerts',
+      'nf.moreEnd': 'You have seen every alert'
+    },
+    ja: {
+      'nf.sub': '受け取った通知をまとめています · {from} ~ {to}',
+      'nf.empty': 'まだ通知はありません',
+      'nf.more': '過去の通知をもっと見る',
+      'nf.moreEnd': 'すべての通知を確認しました'
+    },
+    zh: {
+      'nf.sub': '已保存的通知 · {from} ~ {to}',
+      'nf.empty': '还没有收到通知',
+      'nf.more': '加载更早的通知',
+      'nf.moreEnd': '已查看全部通知'
+    },
+    tw: {
+      'nf.sub': '已儲存的通知 · {from} ~ {to}',
+      'nf.empty': '還沒有收到通知',
+      'nf.more': '載入更早的通知',
+      'nf.moreEnd': '已查看全部通知'
+    },
+    vi: {
+      'nf.sub': 'Các thông báo đã lưu · {from} ~ {to}',
+      'nf.empty': 'Chưa có thông báo nào',
+      'nf.more': 'Xem thông báo cũ hơn',
+      'nf.moreEnd': 'Bạn đã xem hết thông báo'
+    },
+    es: {
+      'nf.sub': 'Todos los avisos guardados · {from} ~ {to}',
+      'nf.empty': 'Aún no hay avisos',
+      'nf.more': 'Ver avisos anteriores',
+      'nf.moreEnd': 'Has visto todos los avisos'
+    },
+    pt: {
+      'nf.sub': 'Todos os avisos salvos · {from} ~ {to}',
+      'nf.empty': 'Ainda não há avisos',
+      'nf.more': 'Ver avisos anteriores',
+      'nf.moreEnd': 'Você viu todos os avisos'
+    },
+    th: {
+      'nf.sub': 'การแจ้งเตือนที่บันทึกไว้ · {from} ~ {to}',
+      'nf.empty': 'ยังไม่มีการแจ้งเตือน',
+      'nf.more': 'ดูการแจ้งเตือนก่อนหน้า',
+      'nf.moreEnd': 'คุณดูการแจ้งเตือนครบแล้ว'
+    },
+    id: {
+      'nf.sub': 'Notifikasi tersimpan · {from} ~ {to}',
+      'nf.empty': 'Belum ada notifikasi',
+      'nf.more': 'Muat notifikasi lama',
+      'nf.moreEnd': 'Semua notifikasi sudah dilihat'
+    }
+  };
+  Object.keys(V3241).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3241[code]).forEach(function (k) { DICT[code][k] = V3241[code][k]; });
+  });
+
 
   /* 표시용 날짜·시간 */
 

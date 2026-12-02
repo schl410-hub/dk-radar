@@ -863,7 +863,23 @@ async function main() {
     cfg.json && JSON.stringify(cfg.json.daily));
   check('config daily history 7 days', cfg.json && cfg.json.dailyHistory.length === 7 && cfg.json.dailyHistory[6].total === 1,
     cfg.json && JSON.stringify(cfg.json.dailyHistory));
-  check('config push log empty', cfg.json && Array.isArray(cfg.json.pushLog) && cfg.json.pushLog.length === 0);
+  /* v3.24.1 — 발송 수치는 공개 응답에 없고, PIN 헤더를 붙인 GET 에만 있습니다. */
+  const cfgAdmin = await call(config, { url: '/api/config', headers: { 'x-admin-pin': PIN_HASH } });
+  check('config admin push log empty', cfgAdmin.json && Array.isArray(cfgAdmin.json.pushLog) && cfgAdmin.json.pushLog.length === 0);
+  check('config public hides send stats',
+    cfg.json && cfg.json.admin === false &&
+    !('pushStats' in cfg.json) && !('pushLog' in cfg.json) &&
+    !('subAudit' in cfg.json) && !('schedule' in cfg.json) &&
+    !('lastRun' in cfg.json.check),
+    cfg.json && Object.keys(cfg.json).join(','));
+  check('config admin GET has send stats',
+    cfgAdmin.json && cfgAdmin.json.admin === true &&
+    Array.isArray(cfgAdmin.json.pushLog) && Array.isArray(cfgAdmin.json.subAudit) &&
+    Array.isArray(cfgAdmin.json.schedule) &&
+    !!cfgAdmin.json.pushStats && Array.isArray(cfgAdmin.json.pushStats.days) && cfgAdmin.json.pushStats.days.length === 7,
+    cfgAdmin.status + ' ' + Object.keys(cfgAdmin.json || {}).join(','));
+  check('config public text has no send counters',
+    !/"pushStats"|도달률|발송 성공률|failed|gone/.test(cfg.raw || ''), (cfg.raw || '').slice(0, 160));
   check('config banner off by default', cfg.json && cfg.json.banner.enabled === false);
   check('config never exposes endpoints or keys', !/fcm\.googleapis|p256dh|endpoint/i.test(cfg.raw), (cfg.raw || '').slice(0, 120));
 

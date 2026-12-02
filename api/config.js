@@ -1,15 +1,20 @@
-/* /api/config — 프론트가 쓰는 공개 설정값 + 관리자 대시보드용 집계 + 관리자 전용 동작
+/* /api/config — 프론트가 쓰는 공개 설정값 + (관리자 PIN 이 있을 때만) 대시보드 집계 + 관리자 전용 동작
  *
  *  GET  : 설정·크론 요약 + 대시보드 집계
  *         - playerStats   : 선수별 솔랭/인게임 알림 구독 기기 수 (개인정보 없이 숫자만)
  *         - langStats     : 언어별 구독 기기 수 (기록이 없는 기기는 unknown)
- *         - pushLog       : 최근 실제 발송 10건 (dk:pushlog · 최대 15건 보관, 실패/410 건수 포함)
- *         - pushStats     : 최근 7일 날짜별 발송 성공/실패/410 + 합계·도달률 (dk:pushstats)
- *         - subAudit      : 만료(410) 정리 이력 최근 3건 (dk:sub-audit)
- *         - schedule      : 예약 발송 목록 (dk:push-schedule)
  *         - daily/dailyDelta/dailyHistory : 오늘 증감 + 최근 7일 구독자 기록
  *         - banner        : 메인 화면 한 줄 공지
  *         - bstageVote    : 2026 b.stage Awards 대상 예선 · 도란 순위/득표 (10분 자동 갱신)
+ *         - notifRecent   : 🔔 지난 알림함(팬 공개 · 30일 보관 중 최근 120건 · 종류·제목·시각만, 발송 수치 없음)
+ *
+ *  GET + 관리자 (X-Admin-Pin 헤더 = 관리자 PIN SHA-256) 만 내려가는 값 — 공개 응답에는 키 자체가 없습니다.
+ *         - pushLog       : 최근 실제 발송 10건 (dk:pushlog · 최대 15건 보관, 성공/실패/410 건수 포함)
+ *         - pushStats     : 최근 7일 날짜별 발송 성공/실패/410 + 합계·도달률 (dk:pushstats)
+ *         - subAudit      : 만료(410) 정리 이력 최근 3건 (dk:sub-audit)
+ *         - schedule      : 예약 발송 목록 (dk:push-schedule · 아직 보내지 않은 문구)
+ *         - check.lastRun : 마지막 점검 상세(발송·정리 건수, 선수별 수집 상태)
+ *         · 응답의 admin:true/false 로 어느 쪽인지 알 수 있습니다.
  *
  *  POST : 관리자 전용 (X-Admin-Pin 헤더 = 관리자 PIN SHA-256)
  *         { action: 'runCheck' }                     점검 1회 실행 (api/check.js 의 runCheck)
@@ -32,7 +37,7 @@ const notiflog = require('./_lib/notiflog');
 const stats = require('./_lib/stats');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.24.0';
+const VERSION = '3.24.1';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';
@@ -253,6 +258,10 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return json(res, 204, {}, cors);
   if (req.method === 'POST') return handlePost(req, res, cors, originAllowed);
 
+  /* v3.24.1 — 발송 성공/실패·도달률 같은 운영 수치는 관리자 PIN(X-Admin-Pin)이 맞을 때만 내려갑니다.
+   * 팬 앱은 공개 값(설정·공지·지난 알림)만 쓰고, 없어진 키를 읽는 곳이 없습니다. */
+  const isAdmin = adminOk(req);
+
   let last = null;
   let subs = [];
   let dailyRaw = null;
@@ -303,13 +312,10 @@ module.exports = async function handler(req, res) {
 
   const log = Array.isArray(logRaw) ? logRaw : [];
 
-  /* 관리자 v2 — 7일 발송 성공률·410 추세, 만료 정리 이력, 예약 발송 목록 (위 MGET 값 그대로, 추가 명령 없음) */
-  const pushStats = pushlog.buildStats(statsRaw, 7);
-  const subAudit = subslog.listFrom(auditRaw, 3);
-  const scheduled = schedule.listFrom(scheduleRaw);
-
-  return json(res, 200, {
+  /* 팬 공개 값 — 여기에는 발송 성공/실패·도달률·정리 건수가 하나도 들어가지 않습니다. */
+  const out = {
     ok: true,
+    admin: isAdmin,
     version: VERSION,    serverTime: new Date().toISOString(),
     official: { source: 'lolesports' },
     solo: { source: process.env.RIOT_API_KEY ? 'riot' : 'snapshot' },
@@ -322,15 +328,14 @@ module.exports = async function handler(req, res) {
       durable: store.durable()
     },
     check: {
-      secret: !!process.env.CHECK_SECRET,
-      lastRun: last && last.at ? last : null
+      secret: !!process.env.CHECK_SECRET
     },
     subsTotal: total,
     subs: breakdown,
     playerStats: players,
     langStats: langs,
-    pushLog: log.filter(function (r) { return r && r.at; }).slice(0, KEEP_LOG).map(pushlog.clean),
-    /* v3.24.0 지난 알림함 — 팬이 앱에서 다시 보는 최근 7일 알림입니다.
+    /* v3.24.1 지난 알림함 — 팬이 앱에서 다시 보는 알림입니다(서버 보관 30일 · 최근 120건).
+     * 앱은 15건씩 먼저 보여 주고 「이전 알림 더보기」로 이어 그립니다.
      * notiflog 가 비어 있는 첫 배포에는 예전 발송 기록(pushlog · 최근 15건)에서 kind·제목·시각만 되살리고,
      * 새 기록이 쌓이면 그보다 오래된 pushlog 기록만 뒤에 이어 붙여 목록이 끊기지 않게 합니다.
      * 발송 성공/실패 수치는 여기 담기지 않습니다(관리자 앱 전용). */
@@ -342,15 +347,24 @@ module.exports = async function handler(req, res) {
       const tail = old.filter(function (e) { return Date.parse(e.at) < oldest; });
       return list.concat(tail).slice(0, notiflog.MAX);
     })(),
-    pushStats: pushStats,
-    subAudit: subAudit,
-    schedule: scheduled,
     daily: { date: daily.date, baseline: daily.baseline, current: daily.current, delta: daily.delta },
     dailyDelta: daily.delta,
     dailyHistory: daily.history,
     banner: publicBanner(bannerRaw),
     bstageVote: await ensureBstageVote(bstageRaw)
-  }, originAllowed ? cors : {});
+  };
+
+  /* 관리자 v2 — 7일 발송 성공률·410 추세, 만료 정리 이력, 예약 발송 목록, 마지막 점검 상세.
+   * PIN 이 확인된 요청에만 붙입니다 (위 MGET 값 그대로, 추가 명령 없음). */
+  if (isAdmin) {
+    out.pushLog = log.filter(function (r) { return r && r.at; }).slice(0, KEEP_LOG).map(pushlog.clean);
+    out.pushStats = pushlog.buildStats(statsRaw, 7);
+    out.subAudit = subslog.listFrom(auditRaw, 3);
+    out.schedule = schedule.listFrom(scheduleRaw);
+    out.check.lastRun = last && last.at ? last : null;
+  }
+
+  return json(res, 200, out, originAllowed ? cors : {});
 };
 
 /* ───────────── 관리자 전용 POST ───────────── */

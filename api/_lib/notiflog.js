@@ -4,15 +4,16 @@
  *    발송 성공/실패·도달률 같은 수치는 이 키에 넣지 않습니다(관리자 앱 전용 · pushlog 담당).
  *    endpoint · 기기 정보도 저장하지 않습니다.
  *  · 실제로 발송을 시도한 알림만 broadcast() 에서 기록합니다(테스트 알림 제외).
- *  · 최근 7일 · 최대 MAX 건만 남기고 오래된 것은 버립니다.
- *  · /api/config 가 GET 응답의 notifRecent 로 내려주고, 앱의 🔔 지난 알림 시트가 그립니다.
+ *  · v3.24.1(2026-12-02): 앱 시트의 「이전 알림 더보기」가 7일을 넘어 볼 수 있도록
+ *    보관 기간을 30일로 늘렸습니다(최대 MAX 건 · 오래된 것부터 버림).
+ *  · /api/config 가 GET 응답의 notifRecent 로 내려주고, 앱의 🔔 지난 알림 시트가 15건씩 이어 그립니다.
  */
 const store = require('./store');
 const { PLAYERS } = require('./players');
 
 const KEY = 'dk:notif:recent';
 const MAX = 120;
-const DAYS = 7;
+const DAYS = 30;
 const DAY_MS = 86400000;
 const TITLE_MAX = 120;
 const BODY_MAX = 180;

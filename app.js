@@ -1211,13 +1211,13 @@
     { id: 'sched',  em: '🗓️', tone: 'is-sched', name: 'home.schedTitle', sub: 'home.schedSub', h: 280 },
     { id: 'hot',    em: '🔥', tone: 'is-hot',   name: 'home.hlTitle', sub: 'hc.hotSub',    h: 400 },
     { id: 'anni',   em: '🎂', tone: 'is-anni',  name: 'hc.anni',   sub: 'hc.anniSub',   h: 330 },
-    { id: 'bell',   em: '🔔', tone: 'is-bell',  name: 'hc.bell',   sub: 'hc.bellSub',   h: 210 },
+    /* v3.24.1: 🔔 알림 설정 카드는 홈에서 뺐습니다 — 상단 🔔 지난 알림 시트 아래 ⚙️ 알림 설정으로 모았습니다. */
     { id: 'solo',   em: '⚔️', tone: 'is-solo',  name: 'hc.solo',   sub: 'hc.soloSub',   h: 250, baseOff: true }
   ];
 
   /* 원클릭 프리셋 — 선택형 2종(알림 설정 · 5인 솔랭)은 프리셋에서 뺍니다. */
   var HOME_PRESETS = [
-    { id: 'all',   em: '✨', label: 'hc.presetAll',   on: ['notice', 'cal', 'score', 'video', 'sched', 'hot', 'anni', 'bell'] },
+    { id: 'all',   em: '✨', label: 'hc.presetAll',   on: ['notice', 'cal', 'score', 'video', 'sched', 'hot', 'anni'] },
     { id: 'light', em: '⚡', label: 'hc.presetLight', on: ['notice', 'cal', 'score', 'sched'] },
     { id: 'media', em: '🎥', label: 'hc.presetMedia', on: ['notice', 'video', 'hot'] }
   ];
@@ -1831,24 +1831,9 @@
     window.requestAnimationFrame(function () { measureHomeLanes(order); });
   }
 
-  /* ---------- ⑧ 알림 설정 (토글은 문서 클릭 위임으로 동작) ---------- */
-  function renderHomeBell() {
-    var card = homeNodes.bell;
-    if (!card) return;
-    card.className = 'hm-block hc-card hm-alertcard';
-    card.innerHTML = hcHead('bell', '', '<span class="hs-sub"><span id="notifySummary"></span> · ' + esc(T('home.deviceOnly')) + '</span>') +
-      '<div class="hm-alertlist">' +
-        '<div class="hm-arow"><span>' + esc(T('notify.official')) + '</span>' +
-          '<button class="toggle sm" data-official-toggle type="button" role="switch" aria-checked="true"><span></span></button></div>' +
-        '<div class="hm-arow"><span>' + esc(T('notify.live')) + '</span>' +
-          '<button class="toggle sm" data-live-toggle type="button" role="switch" aria-checked="true"><span></span></button></div>' +
-        '<div class="hm-arow"><span>' + esc(T('notify.notice')) + '</span>' +
-          '<button class="toggle sm" data-notice-toggle type="button" role="switch" aria-checked="true"><span></span></button></div>' +
-      '</div>' +
-      '<button class="hm-more2" id="alertSheetBtn" type="button" data-sheet="alertSheet">' +
-        '<span>' + esc(T('home.alertMore')) + '</span><span aria-hidden="true">›</span></button>';
-    renderNotify();
-  }
+  /* ---------- ⑧ 알림 설정 카드 — v3.24.1 부터 홈에 두지 않습니다 ---
+   * 상단 🔔 지난 알림 시트 맨 아래 ⚙️ 알림 설정 버튼이 같은 역할을 합니다.
+   * 토글 렌더링은 알림 설정 시트(#alertSheet)의 renderNotify() 가 담당합니다. */
 
   /* ---------- ⑨ 5인 최근 솔랭 현황 (기본 OFF) ---------- */
   function renderHomeSoloMini() {
@@ -1882,7 +1867,6 @@
     renderHomeSchedCard();
     renderHomeHLCard();
     renderHomeAnni();
-    renderHomeBell();
     renderHomeSoloMini();
     renderPick();
     renderBoard();
@@ -2072,14 +2056,17 @@
   }
 
   /* ---------- v3.24.0 지난 알림(알림 보관함) ----------
-   * 서버(/api/check)가 알림을 보낼 때 Redis 에 7일간 남긴 목록을 /api/config 의 notifRecent 로 받아
-   * 상단 🔔 시트에 날짜별 타임라인으로 그립니다. 발송 성공/실패 수치는 팬 화면에 넣지 않습니다.
+   * 서버(/api/check)가 알림을 보낼 때 Redis 에 남긴 목록(30일 · 최대 120건)을 /api/config 의 notifRecent 로 받아
+   * 상단 🔔 시트에 날짜별 타임라인으로 그립니다. 한 번에 15건씩 보여 주고 「이전 알림 더보기」로 이어 그립니다.
+   * 발송 성공/실패 수치는 팬 화면에 넣지 않습니다.
    * 읽음은 이 기기에만 저장합니다(localStorage) — 기기마다 따로 표시됩니다. */
   var NF_READ_AT = 'dk.signal.notif.readAt';
   var NF_READ_IDS = 'dk.signal.notif.readIds';
   var NF_LOCAL = 'dk.signal.notif.local';   /* 앱을 열어 둔 동안 도착한 푸시(SW → postMessage) */
   var NF_CACHE = 'dk.signal.notif.cache';   /* 마지막으로 받은 서버 목록(오프라인 대비) */
-  var notifState = { player: 'all' };
+  var NF_PAGE = 15;                          /* 한 번에 보여 주는 건수 · 더보기로 15건씩 이어 붙임 */
+  var NF_KEEP_DAYS = 30;                     /* 서버 보관 기간과 맞춥니다(오프라인 캐시 정리 기준) */
+  var notifState = { player: 'all', limit: NF_PAGE };
 
   function nfTime(iso) {
     var d = new Date(iso);
@@ -2101,7 +2088,7 @@
       var cached = store.get(NF_CACHE, []);
       out = Array.isArray(cached) ? cached.slice() : [];
     }
-    if (out.length) store.set(NF_CACHE, out.slice(0, 60));
+    if (out.length) store.set(NF_CACHE, out.slice(0, 120));
     return out;
   }
 
@@ -2114,8 +2101,8 @@
       all.push(e);
     });
     all.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
-    /* 7일이 지난 것은 서버가 지워 주지만, 오프라인 캐시에 남은 것도 같이 정리합니다. */
-    var cut = Date.now() - 7 * 86400000;
+    /* 서버가 오래된 기록을 지워 주지만, 오프라인 캐시에 남은 것도 같은 기간으로 정리합니다. */
+    var cut = Date.now() - NF_KEEP_DAYS * 86400000;
     return all.filter(function (e) { return Date.parse(e.at) >= cut; });
   }
 
@@ -2226,6 +2213,10 @@
       }).join('');
 
     var shown = notifState.player === 'all' ? list : list.filter(function (e) { return e.player === notifState.player; });
+    /* 15건씩 보여 주고 「더보기」로 이어 그립니다 (필터를 바꾸면 처음 15건으로 돌아감). */
+    if (!(notifState.limit > 0)) notifState.limit = NF_PAGE;
+    var visible = shown.slice(0, notifState.limit);
+    var hasMore = shown.length > visible.length;
 
     /* 머리말: N NEW · 기간 */
     var unread = nfUnread(list);
@@ -2253,11 +2244,11 @@
     /* 날짜별 타임라인 */
     var html = '';
     var lastDay = '';
-    shown.forEach(function (e) {
+    visible.forEach(function (e) {
       var day = nfDayKey(e.at);
       if (day !== lastDay) {
         lastDay = day;
-        var dayNew = shown.filter(function (x) { return nfDayKey(x.at) === day && nfIsNew(x); }).length;
+        var dayNew = visible.filter(function (x) { return nfDayKey(x.at) === day && nfIsNew(x); }).length;
         html += '<p class="nf-day">' + esc(nfDayLabel(day, e.at)) +
           (dayNew ? '<em>' + esc(T('nf.newCount', { n: dayNew })) + '</em>' : '') + '</p>';
       }
@@ -2281,6 +2272,13 @@
         '<span class="nf-go">' + esc(nfAction(e)) + ' →</span>' +
       '</button>';
     });
+    /* 목록 끝 — 이전 알림이 더 있으면 더보기, 다 봤으면 안내 한 줄 */
+    if (hasMore) {
+      html += '<div class="nf-more-wrap"><button class="nf-more" id="nfMore" type="button" data-nf-more="1">' +
+        esc(T('nf.more')) + '<em>+' + Math.min(NF_PAGE, shown.length - visible.length) + '</em></button></div>';
+    } else if (shown.length > NF_PAGE) {
+      html += '<p class="nf-end">' + esc(T('nf.moreEnd')) + '</p>';
+    }
     host.innerHTML = html;
     renderNotifBell();
   }
@@ -2292,6 +2290,7 @@
     document.body.classList.add('is-sheet');
     var bell = $('#notifBell');
     if (bell) bell.classList.add('is-on');
+    notifState.limit = NF_PAGE;   /* 다시 열면 최근 15건부터 */
     renderNotifHub();
     var close = $('#nfClose');
     if (close) { try { close.focus({ preventScroll: true }); } catch (e) {} }
@@ -8604,7 +8603,21 @@
     if (e.target.closest('#nfReadAll')) { nfMarkAllRead(); return; }
     if (e.target.closest('#nfSettings')) { closeNotifHub(); openAlertSheet(); return; }
     var nfChipBtn = e.target.closest('[data-nf-player]');
-    if (nfChipBtn) { notifState.player = nfChipBtn.getAttribute('data-nf-player') || 'all'; renderNotifHub(); return; }
+    if (nfChipBtn) {
+      notifState.player = nfChipBtn.getAttribute('data-nf-player') || 'all';
+      notifState.limit = NF_PAGE;
+      renderNotifHub();
+      return;
+    }
+    if (e.target.closest('[data-nf-more]')) {
+      notifState.limit += NF_PAGE;
+      var nfListEl = $('#nfList');
+      var prevTop = nfListEl ? nfListEl.scrollTop : 0;
+      renderNotifHub();
+      /* 이어 붙인 뒤에도 보던 자리가 튀지 않게 */
+      if (nfListEl) nfListEl.scrollTop = prevTop;
+      return;
+    }
     var nfItemBtn = e.target.closest('[data-nf-go]');
     if (nfItemBtn) { nfGo(nfItemBtn.getAttribute('data-nf-go')); return; }
     /* 5인 다가오는 기념일: 전체 | 🎉 데뷔일 | 🎂 생일 */

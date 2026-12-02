@@ -67,11 +67,11 @@ async function callConfig(method, body, headers) {
   await config({ method, headers: Object.assign({ origin: 'https://dk-signal-admin.vercel.app' }, headers || {}), body: body }, r);
   let json = null;
   try { json = JSON.parse(r.body); } catch (e) { json = null; }
-  return { status: r.statusCode, json: json };
+  return { status: r.statusCode, json: json, raw: r.body };
 }
+const PIN_HASH = '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45';
 
 (async function main() {
-  const PIN_HASH = '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45';
   await store.setJSON('dk:subs', SUBS);
 
   /* 1) 예약 발송 — 형식 검증 */
@@ -129,9 +129,22 @@ async function callConfig(method, body, headers) {
   eq('두 번째 실행도 발송', again.pushes.length, 0); /* 예약이 이미 지워져 발송 없음 */
   await new Promise((r) => setTimeout(r, 5));
 
-  /* 5) /api/config GET — 관리자 v2 필드 */
-  const get = await callConfig('GET');
-  eq('GET 200', get.status, 200);
+  /* 5) /api/config GET — 관리자 v2 필드. v3.24.1 부터는 PIN 헤더가 있어야만 발송 수치가 내려운다. */
+  const getPublic = await callConfig('GET');
+  eq('공개 GET 200', getPublic.status, 200);
+  ok('공개 GET admin:false', getPublic.json.admin === false, getPublic.json.admin);
+  ok('공개 GET 에 pushStats/pushLog/subAudit/schedule/check.lastRun 없음',
+    !('pushStats' in getPublic.json) && !('pushLog' in getPublic.json) &&
+    !('subAudit' in getPublic.json) && !('schedule' in getPublic.json) &&
+    !('lastRun' in (getPublic.json.check || {})),
+    Object.keys(getPublic.json).join(','));
+  ok('공개 GET 에 발송 수치 문자열 없음', !/"pushStats"|"pushLog"|"subAudit"|"schedule"|도달률/.test(getPublic.raw || ''),
+    (getPublic.raw || '').slice(0, 160));
+  ok('공개 GET 에 endpoint·keys 없음', (getPublic.raw || '').indexOf('push.example.com') === -1 && (getPublic.raw || '').indexOf('p256dh') === -1);
+
+  const get = await callConfig('GET', null, { 'x-admin-pin': PIN_HASH });
+  eq('관리자 GET 200', get.status, 200);
+  ok('관리자 GET admin:true', get.json.admin === true, get.json.admin);
   ok('활성 구독자(subsTotal) 내려옴', get.json.subsTotal === 5, get.json.subsTotal);
   ok('pushStats 7일', Array.isArray(get.json.pushStats.days) && get.json.pushStats.days.length === 7, !!get.json.pushStats);
   ok('pushStats 합계 도달률', get.json.pushStats.totals.rate === 40, get.json.pushStats.totals);
@@ -151,7 +164,6 @@ async function callConfig(method, body, headers) {
   eq('취소 뒤 목록 0건', cancelPost.json.schedule.length, 0);
   const cancelMissing = await callConfig('POST', { action: 'cancelPush', id: 'nope' }, { 'x-admin-pin': PIN_HASH });
   eq('없는 예약 취소 404', cancelMissing.status, 404);
-
   /* 7) 전체 알림(가짜 발송) — 집계·정리 이력·기록 */
   const before = await pushlog.stats(7);
   const bc = await callConfig('POST', { action: 'broadcast', title: '전체 공지', body: '테스트' }, { 'x-admin-pin': PIN_HASH });

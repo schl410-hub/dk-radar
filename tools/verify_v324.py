@@ -1,10 +1,10 @@
-"""v3.24.0 로컬 검증 — 오늘 요약 카드 C안 + 지난 알림함 + 프로 매칭 배지 (390×844)
+"""v3.24.1 로컬 검증 — 지난 알림 더보기·칩 잘림 수정 + 요약 카드 C안 + 프로 매칭 배지 (390×844)
 
     cd work/dk-radar
     python3 tools/verify_v324.py
 
 - tools/dev_server.js 를 스스로 띄웁니다(DK_MATCH_FIXTURE=1 · DK_SOLO_FIXTURE=1 · DK_LIVE_FAKE=1).
-- /api/config 는 실제 응답에 검증용 지난 알림 9건(notifRecent)을 얹어서 씁니다(운영 데이터 아님).
+- /api/config 는 실제 응답에 검증용 지난 알림 22건(notifRecent · 30일치)을 얹어서 씁니다(운영 데이터 아님).
 - 확인: 콘솔 오류 0 · 390/360px 가로 넘침 0 · 🔔 열림/닫힘 · 선수 필터 · 전체 읽음 ·
         C안 카드가 그려지는지(캔버스 1080×1350) · 킬 합계와 TEAM TOTAL 일치(픽스처 기준 9:24) ·
         알림 항목의 🤝 with / ⚔️ vs 배지 · 인게임 카드의 같은 팀/상대 팀 배지.
@@ -112,6 +112,13 @@ def fixture_notifs():
          "champ": "Rakan", "title": "🔴 딜라이트 · Rakan 인게임 시작!", "body": "솔로랭크 · 서폿",
          "url": "./?tab=feed&player=delight",
          "pros": [{"name": "쵸비", "team": "GEN", "ally": False}]},
+    ] + [
+        # 「이전 알림 더보기」 검증용 — 7일을 넘긴 예전 기록
+        {"id": f"older-solo-{d}", "at": iso(now - timedelta(days=d, hours=3)), "kind": "solo",
+         "player": ["doran", "kanavi", "showmaker", "smash", "delight"][d % 5],
+         "mode": "solo", "champ": "Azir", "title": f"🏁 {d}일 전 솔로랭크 기록",
+         "body": "솔로랭크 · 미드 · 28:40", "url": "./?tab=solo"}
+        for d in range(4, 16)
     ]
 
 
@@ -219,11 +226,30 @@ async def main():
             txt = await page.inner_text("#notifHub")
             check("제목 '지난 알림'", "지난 알림" in txt)
             check("N NEW 표시", "NEW" in txt, [l for l in txt.split("\n") if "NEW" in l][:2])
-            check("부제(최근 7일)", "최근 7일" in txt)
+            check("부제(받은 알림 모음)", "받은 알림을 모아" in txt, txt.split("\n")[:3])
             chips = await page.locator("#nfChips .nf-chip").count()
             check("선수 필터 칩 6개(전체+5인)", chips == 6, chips)
             items = await page.locator("#nfList .nf-item").count()
-            check("알림 항목 렌더", items >= 8, items)
+            check("처음엔 15건만 렌더", items == 15, items)
+            more = page.locator("#nfMore")
+            check("「이전 알림 더보기」 버튼 있음", await more.is_visible() and "이전 알림 더보기" in (await more.inner_text()), await more.inner_text() if await more.count() else None)
+            geo = await page.evaluate("""() => {
+                const r = (el) => el.getBoundingClientRect();
+                const chips = document.getElementById('nfChips');
+                const chip = chips.querySelector('.nf-chip');
+                const sub = document.getElementById('nfSub');
+                const line = document.getElementById('nfLine');
+                return {
+                    chipH: r(chip).height, chipScroll: chip.scrollHeight, chipClient: chip.clientHeight,
+                    chipsTop: r(chips).top, chipsBottom: r(chips).bottom, chipBottom: r(chip).bottom,
+                    lineTop: r(line).top, subBottom: r(sub).bottom
+                };
+            }""")
+            check("필터 칩 높이 28px 이상", geo["chipH"] >= 28, geo)
+            check("칩 글씨 잘림 없음(scrollHeight ≤ clientHeight)", geo["chipScroll"] <= geo["chipClient"] + 1, geo)
+            check("칩 아래 여백 확보", geo["chipBottom"] + 3 <= geo["chipsBottom"], geo)
+            check("부제와 칩이 겹치지 않음", geo["subBottom"] <= geo["chipsTop"] + 1, geo)
+            check("칩과 안내줄이 겹치지 않음", geo["chipsBottom"] <= geo["lineTop"] + 1, geo)
             check("모드 배지(칼바람 나락)", "칼바람 나락" in txt)
             check("모드 배지(솔로랭크)", "솔로랭크" in txt)
             check("모드 배지(자유랭크)", "자유랭크" in txt)
@@ -233,17 +259,27 @@ async def main():
             check("같은 팀 배지 '🤝 with'", "with" in with_txt, with_txt)
             vs_txt = await page.locator("#nfList .nf-pro:not(.is-with)").first.inner_text()
             check("상대 팀 배지 '⚔️ vs'", "vs" in vs_txt, vs_txt)
-            check("하단 고정 안내(7일)", "7일이 지난 알림은 자동으로 정리돼요" in txt)
+            check("7일 삭제 안내 없음", "7일이 지난 알림은 자동으로 정리돼요" not in txt)
             check("⚙️ 알림 설정 버튼", await page.locator("#nfSettings").is_visible())
             overflow = await page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             check("[390] 시트 가로 넘침 없음", overflow <= 0, overflow)
             await page.screenshot(path=str(OUT / "mockup-v3240-hub.png"))
+
+            # 더보기 → 다음 15건 이어 붙임
+            await page.click("#nfMore")
+            await page.wait_for_timeout(350)
+            items2 = await page.locator("#nfList .nf-item").count()
+            check("더보기 뒤 전체 22건", items2 == 22, items2)
+            check("더보기 버튼 사라짐", await page.locator("#nfMore").count() == 0)
+            check("모두 봄 안내", "모든 알림을 확인했어요" in (await page.inner_text("#nfList")), (await page.inner_text("#nfList"))[-80:])
+            check("[390] 더보기 뒤 가로 넘침 없음", await page.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0)
 
             # 선수 필터
             await page.click('[data-nf-player="kanavi"]')
             await page.wait_for_timeout(300)
             ktxt = await page.inner_text("#nfList")
             check("선수 필터(카나비) 동작", "카나비" in ktxt and "도란" not in ktxt, ktxt[:120])
+            check("필터를 바꾸면 처음 건수로", await page.locator("#nfList .nf-item").count() <= 15, await page.locator("#nfList .nf-item").count())
             await page.click('[data-nf-player="all"]')
             await page.wait_for_timeout(200)
 
@@ -340,16 +376,16 @@ async def main():
 
             # ---------- 6) 10개국어 문구 ----------
             await page.set_viewport_size({"width": 390, "height": 844})
-            for code, title, keep in [
-                ("en", "Past alerts", "last 7 days"),
-                ("ja", "過去の通知", "直近7日"),
-                ("zh", "历史通知", "最近 7 天"),
-                ("tw", "歷史通知", "最近 7 天"),
-                ("vi", "Thông báo trước", "7 ngày"),
-                ("es", "Avisos anteriores", "7 días"),
-                ("pt", "Avisos anteriores", "7 dias"),
-                ("th", "การแจ้งเตือนที่ผ่านมา", "7 วัน"),
-                ("id", "Notifikasi lampau", "7 hari"),
+            for code, title, keep, more_label in [
+                ("en", "Past alerts", "saved for you", "Load older alerts"),
+                ("ja", "過去の通知", "まとめています", "過去の通知をもっと見る"),
+                ("zh", "历史通知", "已保存的通知", "加载更早的通知"),
+                ("tw", "歷史通知", "已儲存的通知", "載入更早的通知"),
+                ("vi", "Thông báo trước", "đã lưu", "Xem thông báo cũ hơn"),
+                ("es", "Avisos anteriores", "guardados", "Ver avisos anteriores"),
+                ("pt", "Avisos anteriores", "salvos", "Ver avisos anteriores"),
+                ("th", "การแจ้งเตือนที่ผ่านมา", "บันทึกไว้", "ดูการแจ้งเตือนก่อนหน้า"),
+                ("id", "Notifikasi lampau", "tersimpan", "Muat notifikasi lama"),
             ]:
                 await page.evaluate("(c) => window.I18N.setLang(c)", code)
                 await page.wait_for_timeout(250)
@@ -357,6 +393,7 @@ async def main():
                 await page.wait_for_timeout(400)
                 t = await page.inner_text("#notifHub")
                 check(f"[{code}] 시트 제목·부제 번역", title in t and keep in t, t.split("\n")[:3])
+                check(f"[{code}] 더보기 라벨 번역", more_label in t, [l for l in t.split("\n") if more_label in l][:1])
                 overflow = await page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
                 check(f"[{code}] 넘침 없음", overflow <= 0, overflow)
                 await page.click("#nfClose")
