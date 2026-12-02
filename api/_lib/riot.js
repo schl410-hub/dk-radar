@@ -59,10 +59,20 @@ async function spectator(puuid) {
   }
 }
 
-async function matchIds(puuid, count, start) {
+/* opts 를 주면 기간·큐를 바꿔 조회합니다(지난 알림 복구용).
+ *   opts.queueId   : '420' 처럼 큐를 지정, '' 이면 모든 큐(칼바람·자랭 등)
+ *   opts.startTime / opts.endTime : epoch 초 (경기 종료 시각 기준) */
+async function matchIds(puuid, count, start, opts) {
+  const o = opts || {};
+  const queue = o.queueId == null ? RANKED_SOLO_QUEUE : String(o.queueId);
+  const params = [];
+  if (queue) params.push('queue=' + enc(queue));
+  params.push('start=' + Math.max(0, Number(start) || 0));
+  params.push('count=' + (count || 5));
+  if (o.startTime) params.push('startTime=' + Math.floor(Number(o.startTime)));
+  if (o.endTime) params.push('endTime=' + Math.floor(Number(o.endTime)));
   const data = await riotGet(ASIA,
-    '/lol/match/v5/matches/by-puuid/' + enc(puuid) + '/ids?queue=' + RANKED_SOLO_QUEUE +
-    '&start=' + Math.max(0, Number(start) || 0) + '&count=' + (count || 5));
+    '/lol/match/v5/matches/by-puuid/' + enc(puuid) + '/ids?' + params.join('&'));
   return Array.isArray(data) ? data : [];
 }
 

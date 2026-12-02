@@ -44,6 +44,7 @@ const { getLive } = require('./_lib/live');
 const { loadProIndex } = require('./_lib/pros');
 const { buildLiveGame } = require('./_lib/ingame');
 const { championKey, championIcon, championSplash } = require('./_lib/champions');
+const { championKo } = require('./_lib/champ-ko');
 const { stationNotice } = require('./_lib/soop-notice');
 
 const STATE_KEY = 'dk:state';
@@ -395,12 +396,17 @@ async function checkIngame(state, subs, dry) {
           extra.push((p.ally ? '🤝 with ' : '⚔️ vs ') + nm);
         });
       }
-      /* v3.20.0: 제목은 '🔴 도란 · Yasuo 인게임 시작!', 본문은 '솔로랭크 탑 · 🤝 카나비 · ⚔️ vs 쵸비'.
+      /* v3.24.2: 제목은 '🔴 스매쉬 · 아지르 · 칼바람 게임 시작!', 본문은 '칼바람 · 원딜 · 🤝 카나비 · ⚔️ vs 쵸비'.
+       * 챔피언 이름은 Spectator-V5 가 id 만 주므로 champ-ko 표로 한국어로 바꾸고(못 찾으면 영어 이름),
+       * 모드는 queueKey → MODE_KO 로 '솔로랭크 · 자유랭크 · 칼바람 · 아레나 · 일반 게임 · 격전'(없으면 '인게임').
        * 챔피언 썸네일(icon)과 16:9 스플래시(image)를 함께 보냅니다. */
       const ck = championKey(me.championId, me.champion);
-      const line = [MODE_KO[(built && built.queueKey) || 'other'] || MODE_KO.other, player.posKo || ''].filter(Boolean).join(' · ');
+      const modeKey = (built && built.queueKey) || 'other';
+      const modeName = MODE_KO[modeKey] || MODE_KO.other;
+      const champKo = me.champion ? championKo(me.championId, me.champion) : '';
+      const line = [modeName, player.posKo || ''].filter(Boolean).join(' · ');
       const payload = {
-        title: '🔴 ' + player.nameKo + (me.champion ? ' · ' + me.champion : '') + ' 인게임 시작!',
+        title: '🔴 ' + player.nameKo + (champKo ? ' · ' + champKo : '') + ' · ' + modeName + ' 게임 시작!',
         body: line + (extra.length ? ' · ' + extra.join(' · ') : ' · 지금 인게임에 들어갔어요'),
         tag: 'ingame-' + player.key + '-' + rec.gameId,
         url: './?tab=feed&player=' + player.key,

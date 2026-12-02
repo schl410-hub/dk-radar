@@ -35,9 +35,10 @@ const subslog = require('./_lib/subslog');
 const schedule = require('./_lib/schedule');
 const notiflog = require('./_lib/notiflog');
 const stats = require('./_lib/stats');
+const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.24.1';
+const VERSION = '3.24.2';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';
@@ -96,6 +97,20 @@ function adminOk(req) {
 
 function cleanText(value, max) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/* 선수 PUUID — solo.js·check.js 와 같은 키 지문 캐시를 그대로 씁니다(중복 조회 방지). */
+const RIOT_KEY_FP = require('crypto').createHash('sha256')
+  .update(process.env.RIOT_API_KEY || 'none').digest('hex').slice(0, 10);
+async function riotPuuid(player) {
+  const key = 'dk:riot:puuid:' + RIOT_KEY_FP + ':' + player.key;
+  try {
+    const hit = await store.getJSON(key);
+    if (hit && hit.puuid) return hit.puuid;
+  } catch (e) { /* 저장소가 없으면 매번 조회 */ }
+  const puuid = await riot.accountPuuid(player.riotId);
+  try { await store.setJSON(key, { puuid: puuid, riotId: player.riotId }, 30 * 24 * 3600); } catch (e) {}
+  return puuid;
 }
 
 function num(v) {
@@ -452,6 +467,64 @@ async function handlePost(req, res, cors, originAllowed) {
       return send(503, { ok: false, error: 'store_error', message: '순위를 저장하지 못했어요.' });
     }
     return send(200, { ok: true, action: 'setBstageVote', bstageVote: publicBstageVote(bstageVote) });
+  }
+
+  /* ── 지난 알림 복구용(관리자 전용 · 2026-12-02) ──
+   *  riotProbe : 한 선수의 Match-V5 경기 ID 목록을 기간·큐 제한 없이 읽습니다(쓰기 없음).
+   *  notifBackfill : 복구한 알림을 dk:notif:recent 에 반영합니다(dry 면 미리보기만).
+   *  두 동작 모두 PIN 확인을 거친 뒤에만 실행됩니다. */
+  if (action === 'riotProbe') {
+    if (!riot.hasKey()) return send(200, { ok: false, error: 'no_key', message: 'RIOT_API_KEY 가 없어요.' });
+    const player = PLAYERS.filter(function (p) { return p.key === String(body.player || '').toLowerCase(); })[0];
+    if (!player) return send(400, { ok: false, error: 'bad_player' });
+    const from = Math.max(0, Number(body.from) || 0);
+    const to = Math.max(0, Number(body.to) || 0);
+    if (!from || !to) return send(400, { ok: false, error: 'bad_range', message: 'from·to(epoch 초)가 필요해요.' });
+    try {
+      const puuid = await riotPuuid(player);
+      const ids = await riot.matchIds(puuid, Math.min(100, Number(body.count) || 100), 0, {
+        queueId: '', startTime: from, endTime: to
+      });
+      return send(200, { ok: true, action: 'riotProbe', player: player.key, from: from, to: to, ids: ids, count: ids.length });
+    } catch (e) {
+      return send(200, { ok: false, error: 'riot_error', status: (e && e.status) || 0, message: String((e && e.message) || e).slice(0, 160) });
+    }
+  }
+
+  if (action === 'notifBackfill') {
+    const rawEntries = Array.isArray(body.entries) ? body.entries.slice(0, 60) : [];
+    const rawRemove = Array.isArray(body.remove) ? body.remove.slice(0, 60) : [];
+    if (!rawEntries.length && !rawRemove.length) {
+      return send(400, { ok: false, error: 'empty', message: '반영할 알림이 없어요.' });
+    }
+    let current = [];
+    let pushRaw = null;
+    try { current = (await store.getJSON(notiflog.KEY)) || []; } catch (e) { current = []; }
+    try { pushRaw = await store.getJSON(pushlog.KEY); } catch (e) { pushRaw = null; }
+    const entries = rawEntries.map(notiflog.clean);
+    const drop = {};
+    rawRemove.concat(entries.map(function (e) { return e.id; })).forEach(function (id) { drop[String(id)] = 1; });
+    let next = (Array.isArray(current) ? current : []).filter(function (e) { return e && !drop[String(e.id)]; });
+    next = entries.concat(next);
+    next.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+    next = next.slice(0, notiflog.MAX);
+    if (body.dry === true || body.dry === 1) {
+      return send(200, {
+        ok: true, action: 'notifBackfill', dry: true,
+        backup: { notifRaw: current.slice(0, notiflog.MAX), pushlogRaw: pushRaw },
+        proposed: notiflog.listFrom(next, notiflog.DAYS)
+      });
+    }
+    try {
+      await store.setJSON(notiflog.KEY, next, notiflog.DAYS * 24 * 3600);
+    } catch (e) {
+      return send(503, { ok: false, error: 'store_error', message: '지난 알림을 저장하지 못했어요.' });
+    }
+    return send(200, {
+      ok: true, action: 'notifBackfill', dry: false,
+      written: entries.length, removed: rawRemove.length,
+      notifRecent: notiflog.listFrom(next, notiflog.DAYS)
+    });
   }
 
   if (action === 'broadcast') {

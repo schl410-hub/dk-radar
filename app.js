@@ -2127,6 +2127,16 @@
     normal: { key: 'nf.mNormal', cls: 'is-flex', icon: '🎮' },
     other: { key: 'nf.mIngame', cls: '', icon: '🎮' }
   };
+  /* 제목용 모드 이름 — 배지(nf.mAram '칼바람 나락')와 달리 제목은 '칼바람'처럼 짧게 씁니다.
+   * 여기에 없는 모드(urf·ofa·custom·other…)는 제목에서 모드를 빼고 '{선수} · {챔피언} 게임 시작'으로 둡니다. */
+  var NF_TMODE = {
+    solo: 'nf.tmSolo',
+    flex: 'nf.tmFlex',
+    aram: 'nf.tmAram',
+    arena: 'nf.tmArena',
+    normal: 'nf.tmNormal',
+    clash: 'nf.tmClash'
+  };
   var NF_KIND = {
     live: { key: 'nf.mLive', cls: 'is-live', icon: '📺' },
     notice: { key: 'nf.mNotice', cls: 'is-notice', icon: '📢' },
@@ -2145,14 +2155,25 @@
     var p = calPlayer(e.player);
     return p || null;
   }
+  /* v3.24.2 — 인게임 알림 제목에 모드까지: '스매쉬 · 아지르 · 칼바람 게임 시작'
+   * 모드 정보가 없는 옛 기록은 '· {mode}' 없이 '{선수} · {챔피언} 게임 시작'으로 그립니다. */
+  function nfModeText(e) {
+    var key = e && NF_TMODE[e.mode];
+    return key ? T(key) : '';
+  }
   function nfTitle(e) {
     var p = nfPlayerOf(e);
     var name = p ? pName(p) : '';
-    if (e.kind === 'ingame' && name && e.champ) return T('nf.igTitle', { name: name, champ: champText(e.champ) });
+    if (e.kind === 'ingame' && name && e.champ) {
+      var mode = nfModeText(e);
+      var champ = champText(e.champ);
+      return mode ? T('nf.igTitle', { name: name, champ: champ, mode: mode })
+                  : T('nf.igTitleNoMode', { name: name, champ: champ });
+    }
     if (e.kind === 'ingame' && name) return nfPlain(e.title) || name;
     if (e.kind === 'live' && name) return T('nf.liveTitle', { name: name });
     if (e.kind === 'notice' && name) return T('nf.noticeTitle', { name: name });
-    return nfPlain(e.title) || (name ? T('nf.igTitle', { name: name, champ: e.champ ? champText(e.champ) : '' }) : nfPlain(e.title));
+    return nfPlain(e.title) || (name && e.champ ? T('nf.igTitleNoMode', { name: name, champ: champText(e.champ) }) : (nfPlain(e.title) || name));
   }
   function nfWhen(e) {
     var t = Date.parse(e.at);

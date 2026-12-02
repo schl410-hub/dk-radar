@@ -10039,6 +10039,117 @@
     Object.keys(V3241[code]).forEach(function (k) { DICT[code][k] = V3241[code][k]; });
   });
 
+  /* ================= v3.24.2 · 지난 알림 제목에 모드까지 (10개국어) =================
+   *  nf.igTitle        : '{선수} · {챔피언} · {모드} 게임 시작' — 모드를 알 때
+   *  nf.igTitleNoMode  : '{선수} · {챔피언} 게임 시작' — 모드가 없는 옛 기록
+   *  nf.tm*            : 제목에 들어가는 짧은 모드 이름 (배지 nf.m* 와 달리 한국어 칼바람은 '칼바람') */
+  var V3242 = {
+    ko: {
+      'nf.igTitle': '{name} · {champ} · {mode} 게임 시작',
+      'nf.igTitleNoMode': '{name} · {champ} 게임 시작',
+      'nf.tmSolo': '솔로랭크',
+      'nf.tmFlex': '자유랭크',
+      'nf.tmAram': '칼바람',
+      'nf.tmArena': '아레나',
+      'nf.tmNormal': '일반',
+      'nf.tmClash': '격전'
+    },
+    en: {
+      'nf.igTitle': '{name} · {champ} · {mode} game started',
+      'nf.igTitleNoMode': '{name} · {champ} game started',
+      'nf.tmSolo': 'Solo queue',
+      'nf.tmFlex': 'Flex',
+      'nf.tmAram': 'ARAM',
+      'nf.tmArena': 'Arena',
+      'nf.tmNormal': 'Normal',
+      'nf.tmClash': 'Clash'
+    },
+    ja: {
+      'nf.igTitle': '{name} · {champ} · {mode} 試合開始',
+      'nf.igTitleNoMode': '{name} · {champ} 試合開始',
+      'nf.tmSolo': 'ソロランク',
+      'nf.tmFlex': 'フレックス',
+      'nf.tmAram': 'ARAM',
+      'nf.tmArena': 'アリーナ',
+      'nf.tmNormal': 'ノーマル',
+      'nf.tmClash': 'クラッシュ'
+    },
+    zh: {
+      'nf.igTitle': '{name} · {champ} · {mode} 开始游戏',
+      'nf.igTitleNoMode': '{name} · {champ} 开始游戏',
+      'nf.tmSolo': '单双排',
+      'nf.tmFlex': '灵活组排',
+      'nf.tmAram': '极地大乱斗',
+      'nf.tmArena': '斗魂竞技场',
+      'nf.tmNormal': '匹配模式',
+      'nf.tmClash': '冠军杯赛'
+    },
+    tw: {
+      'nf.igTitle': '{name} · {champ} · {mode} 開始遊戲',
+      'nf.igTitleNoMode': '{name} · {champ} 開始遊戲',
+      'nf.tmSolo': '單雙排',
+      'nf.tmFlex': '彈性積分',
+      'nf.tmAram': '隨機單中',
+      'nf.tmArena': '競技場',
+      'nf.tmNormal': '一般模式',
+      'nf.tmClash': '冠軍盃'
+    },
+    vi: {
+      'nf.igTitle': '{name} · {champ} · {mode} bắt đầu trận',
+      'nf.igTitleNoMode': '{name} · {champ} bắt đầu trận',
+      'nf.tmSolo': 'Đơn/Đôi',
+      'nf.tmFlex': 'Linh hoạt',
+      'nf.tmAram': 'ARAM',
+      'nf.tmArena': 'Đấu trường',
+      'nf.tmNormal': 'Thường',
+      'nf.tmClash': 'Clash'
+    },
+    es: {
+      'nf.igTitle': '{name} · {champ} · {mode} empezó partida',
+      'nf.igTitleNoMode': '{name} · {champ} empezó partida',
+      'nf.tmSolo': 'SoloQ',
+      'nf.tmFlex': 'Flex',
+      'nf.tmAram': 'ARAM',
+      'nf.tmArena': 'Arena',
+      'nf.tmNormal': 'Normal',
+      'nf.tmClash': 'Clash'
+    },
+    pt: {
+      'nf.igTitle': '{name} · {champ} · {mode} começou a partida',
+      'nf.igTitleNoMode': '{name} · {champ} começou a partida',
+      'nf.tmSolo': 'SoloQ',
+      'nf.tmFlex': 'Flex',
+      'nf.tmAram': 'ARAM',
+      'nf.tmArena': 'Arena',
+      'nf.tmNormal': 'Normal',
+      'nf.tmClash': 'Clash'
+    },
+    th: {
+      'nf.igTitle': '{name} · {champ} · {mode} เริ่มเกม',
+      'nf.igTitleNoMode': '{name} · {champ} เริ่มเกม',
+      'nf.tmSolo': 'โซโล่',
+      'nf.tmFlex': 'เฟล็กซ์',
+      'nf.tmAram': 'ARAM',
+      'nf.tmArena': 'อารีน่า',
+      'nf.tmNormal': 'ปกติ',
+      'nf.tmClash': 'แคลช'
+    },
+    id: {
+      'nf.igTitle': '{name} · {champ} · {mode} mulai bermain',
+      'nf.igTitleNoMode': '{name} · {champ} mulai bermain',
+      'nf.tmSolo': 'SoloQ',
+      'nf.tmFlex': 'Flex',
+      'nf.tmAram': 'ARAM',
+      'nf.tmArena': 'Arena',
+      'nf.tmNormal': 'Normal',
+      'nf.tmClash': 'Clash'
+    }
+  };
+  Object.keys(V3242).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3242[code]).forEach(function (k) { DICT[code][k] = V3242[code][k]; });
+  });
+
 
   /* 표시용 날짜·시간 */
 

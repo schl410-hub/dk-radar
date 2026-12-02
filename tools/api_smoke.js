@@ -802,7 +802,10 @@ async function main() {
   check('check ingame new game push', !!igEvent && igEvent.player === 'doran' && igEvent.gameId === 99112444,
         igEvent && JSON.stringify({ player: igEvent.player, gameId: igEvent.gameId }));
   check('check ingame push target = solo prefs', !!igEvent && igEvent.targets === 1, igEvent && igEvent.targets);
-  check('check ingame push title', !!igEvent && /도란/.test(igEvent.preview.title) && /인게임 시작!/.test(igEvent.preview.title),
+  /* v3.24.2: 제목에 모드까지 — '🔴 도란 · 야스오 · 솔로랭크 게임 시작!' */
+  check('check ingame push title', !!igEvent && /도란/.test(igEvent.preview.title) && /·\s*솔로랭크 게임 시작!/.test(igEvent.preview.title),
+        igEvent && igEvent.preview.title);
+  check('check ingame push title mode = queueKey', !!igEvent && /솔로랭크/.test(igEvent.preview.title) && !/인게임 시작/.test(igEvent.preview.title),
         igEvent && igEvent.preview.title);
   check('check ingame push body has matchups', !!igEvent && /🤝/.test(igEvent.preview.body) && /🔥/.test(igEvent.preview.body),
         igEvent && igEvent.preview.body);
@@ -811,7 +814,8 @@ async function main() {
         igEvent && igEvent.preview.body);
   check('check ingame push carries mode for 알림함', !!igEvent && igEvent.preview.mode === 'solo',
         igEvent && igEvent.preview && igEvent.preview.mode);
-  check('check ingame push title has champion', !!igEvent && /Yasuo/.test(igEvent.preview.title),
+  /* v3.24.2: 푸시 제목의 챔피언은 한국어(champ-ko 표) — Spectator-V5 는 id 만 줍니다. */
+  check('check ingame push title has champion (KO)', !!igEvent && /야스오/.test(igEvent.preview.title) && !/Yasuo/.test(igEvent.preview.title),
         igEvent && igEvent.preview.title);
   check('check ingame push body has mode · position', !!igEvent && /솔로랭크/.test(igEvent.preview.body) && /탑/.test(igEvent.preview.body),
         igEvent && igEvent.preview.body);
