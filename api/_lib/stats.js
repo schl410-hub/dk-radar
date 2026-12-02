@@ -127,4 +127,69 @@ async function snapshot(total) {
   return build(saved, today, total);
 }
 
-module.exports = { KEY, DAYS, kstDate, lastDays, build, ensureBaseline, observe, snapshot };
+/* 관리자 백필 (2026-12-03) — 기록이 비어 있는 날짜(null·누락)만 실제 확인된 수치로 채웁니다.
+ *   · 이미 값이 있는 날짜는 절대 덮어쓰지 않고 skipped(already_set)로 돌려줍니다.
+ *   · 오늘 관측값(date·baseline·total)은 손대지 않고 history 칸만 늘립니다.
+ *   · opts.dry === true 면 저장하지 않고 계산 결과만 돌려줍니다(backup 에 저장 전 값).
+ *   · entries 는 [{ date: 'YYYY-MM-DD', total: 457 }, ...] — 최근 7일 창 밖의 날짜는 out_of_window 로 건너뜁니다. */
+async function backfillHistory(entries, opts) {
+  const dry = !!(opts && opts.dry);
+  const today = kstDate();
+  const saved = await read();
+  const s = saved && typeof saved === 'object' ? saved : {};
+  const hist = {};
+  (Array.isArray(s.history) ? s.history : []).forEach(function (row) {
+    if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(String(row.date || ''))) return;
+    const v = validTotal(row.total);
+    if (v !== null) hist[row.date] = v;
+  });
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(s.date || ''))) {
+    const v = validTotal(s.total);
+    if (v !== null) hist[s.date] = v;
+  }
+
+  const window = lastDays(today, DAYS);
+  const filled = [];
+  const skipped = [];
+  (Array.isArray(entries) ? entries : []).forEach(function (row) {
+    const date = String((row && row.date) || '');
+    const v = validTotal(row && row.total);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { skipped.push({ date: date, reason: 'bad_date' }); return; }
+    if (window.indexOf(date) === -1) { skipped.push({ date: date, reason: 'out_of_window' }); return; }
+    if (v === null) { skipped.push({ date: date, reason: 'bad_total' }); return; }
+    if (Object.prototype.hasOwnProperty.call(hist, date)) {
+      skipped.push({ date: date, reason: 'already_set', total: hist[date] });
+      return;
+    }
+    hist[date] = v;
+    filled.push({ date: date, total: v });
+  });
+
+  const history = window.map(function (date) {
+    return { date: date, total: Object.prototype.hasOwnProperty.call(hist, date) ? hist[date] : null };
+  });
+  const baseTotal = validTotal(s.total);
+  const baseBaseline = validTotal(s.baseline);
+  const out = {
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(s.date || '')) ? s.date : today,
+    baseline: baseBaseline === null ? (baseTotal || 0) : baseBaseline,
+    total: baseTotal === null ? (baseBaseline || 0) : baseTotal,
+    history: history
+  };
+
+  let written = false;
+  if (filled.length && !dry) {
+    try { written = await write(out); } catch (e) { written = false; }
+  }
+  return {
+    dry: dry,
+    today: today,
+    written: written,
+    filled: filled,
+    skipped: skipped,
+    backup: saved || null,
+    history: history
+  };
+}
+
+module.exports = { KEY, DAYS, kstDate, lastDays, build, ensureBaseline, observe, snapshot, backfillHistory };

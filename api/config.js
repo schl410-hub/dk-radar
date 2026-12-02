@@ -24,6 +24,8 @@
  *         { action: 'broadcast', title, body }        전체 구독자에게 알림 발송
  *         { action: 'schedulePush', at, title, body }  예약 발송 등록 (dk:push-schedule)
  *         { action: 'cancelPush', id }                 예약 발송 취소
+ *         { action: 'statsBackfill', entries, dry }    최근 7일 구독자 기록의 빈 날짜(null)만 채우기 (dk:stats:daily)
+ *                                                      entries=[{date:'YYYY-MM-DD', total}] · 이미 값이 있는 날은 덮어쓰지 않음
  *
  *  ※ 모든 집계는 숫자만 내려갑니다. endpoint·keys·기기 정보는 응답에 넣지 않습니다.
  */
@@ -606,6 +608,26 @@ async function handlePost(req, res, cors, originAllowed) {
     const res = await schedule.cancel(body.id);
     if (!res.ok) return send(res.error === 'store_error' ? 503 : 404, { ok: false, error: res.error, message: res.message });
     return send(200, { ok: true, action: 'cancelPush', item: res.item, schedule: await schedule.list() });
+  }
+
+  if (action === 'statsBackfill') {
+    const rawEntries = Array.isArray(body.entries) ? body.entries.slice(0, 14) : [];
+    if (!rawEntries.length) {
+      return send(400, { ok: false, error: 'empty', message: '채울 날짜를 date·total 로 넘겨 주세요.' });
+    }
+    try {
+      const res = await stats.backfillHistory(rawEntries, { dry: body.dry === true || body.dry === 1 });
+      if (!res.dry && res.filled.length && !res.written) {
+        return send(503, { ok: false, error: 'store_error', message: '구독자 기록을 저장하지 못했어요.' });
+      }
+      return send(200, {
+        ok: true, action: 'statsBackfill',
+        dry: res.dry, today: res.today, written: res.written,
+        filled: res.filled, skipped: res.skipped, backup: res.backup, history: res.history
+      });
+    } catch (e) {
+      return send(500, { ok: false, error: 'backfill_failed', message: String((e && e.message) || e).slice(0, 200) });
+    }
   }
 
   return send(400, { ok: false, error: 'unknown_action', message: '알 수 없는 요청이에요.' });
