@@ -8865,6 +8865,15 @@
             last: base.last || ''
           };
         });
+        /* 지금 쓰는 계정의 티어·LP 는 서버가 방금 확인한 값(Riot 실시간)을 씁니다 —
+         * data.js 는 배포 시점 스냅샷이라, 승급·강등이 있으면 카드와 계정 줄이 어긋납니다. */
+        p.accounts = p.accounts.map(function (a) {
+          if (!a.now) return a;
+          return Object.assign({}, a, {
+            tier: p.tier || a.tier,
+            lp: (p.lp && p.lp !== '-') ? p.lp : a.lp
+          });
+        });
         p.acctTotal = p.accounts.length;
       }
       if (sp.liveGame) p.liveChamp = sp.liveGame.champion || '';
