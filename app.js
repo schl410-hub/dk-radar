@@ -5098,7 +5098,8 @@
   var SC_THEME_KEY = 'dk.signal.sc.theme';
   var SC_COMMENT_KEY = 'dk.signal.sc.comment';   /* 경기·세트별 코멘트 (이 기기에만) */
   var scTheme = store.get(SC_THEME_KEY, 'dark') === 'light' ? 'light' : 'dark';
-  var scState = { mode: 'solo', matchId: '', sets: [], idx: 0, loading: false, failed: '' };
+  var SC_PICK_KEY = 'dk.signal.sc.pick';   /* 마지막으로 고른 경기 — 이 기기에만 */
+  var scState = { mode: 'solo', matchId: '', pick: String(store.get(SC_PICK_KEY, '') || ''), picked: false, sets: [], idx: 0, loading: false, failed: '' };   /* v3.25.0: 고른 경기를 기억 */
 
   /* 내 한 줄 코멘트 — 경기·세트별로 이 기기에만 저장합니다. */
   function scCommentId() {
@@ -5161,19 +5162,172 @@
   function summaryMatch() {
     /* v3.22.1: '오늘의 5인 카드' 탭을 없애 최근 경기 카드 하나만 만듭니다.
        오늘 경기가 있으면 그 경기(경기 전·진행 중·결과), 없으면 가장 최근에 끝난 공식 경기,
-       둘 다 없을 때만 기존 5인 카드로 대체합니다 — 탭이 없어진 만큼 빈 시트가 뜨지 않게. */
+       둘 다 없을 때만 기존 5인 카드로 대체합니다 — 탭이 없어진 만큼 빈 시트가 뜨지 않게.
+       v3.25.0: 이번에 직접 고른 경기(picked)가 있으면 그 경기, 없으면 오늘 경기가 우선이고,
+       오늘 경기가 없는 날에는 지난번에 고른 경기(localStorage)를 그대로 보여 줍니다. */
     var today = kstTodayKey();
     var list = mtList();
+    if (scState.pick && (scState.picked || !hasTodayMatch(list, today))) {
+      for (var j = 0; j < list.length; j++) {
+        if (String(list[j].id) === String(scState.pick)) return list[j];
+      }
+    }
     for (var i = 0; i < list.length; i++) {
       var iso = String(list[i].startIso || '');
       if (iso.slice(0, 10) === today) return list[i];
     }
+    if (scState.pick) {
+      for (var k = 0; k < list.length; k++) {
+        if (String(list[k].id) === String(scState.pick)) return list[k];
+      }
+    }
     return scRecentMatch();
+  }
+  function hasTodayMatch(list, today) {
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].startIso || '').slice(0, 10) === today) return true;
+    }
+    return false;
   }
   function summarySet() {
     if (!scState.sets.length) return null;
     var idx = Math.max(0, Math.min(scState.sets.length - 1, scState.idx));
     return scState.sets[idx];
+  }
+
+  /* ---------- 경기 선택: 딮기가 실제로 뛴 날만 (v3.25.0) ---------- */
+  function scMatchDays() {
+    var seen = {}, out = [];
+    mtList().forEach(function (g) {
+      if (!g || g.state !== 'completed') return;
+      var key = String(g.startIso || g.date || '').slice(0, 10);
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      out.push({ key: key, m: g });
+    });
+    return out;
+  }
+  /* 리그 약칭 — 월즈는 팬들이 부르는 이름(T('sc.worlds')), LCK 는 그대로, 나머지는 leagueName() */
+  function scLeagueShort(m) {
+    var slug = String((m.league && m.league.slug) || '').toLowerCase();
+    if (slug === 'worlds') return T('sc.worlds');
+    if (slug === 'lck') return 'LCK';
+    return leagueName(m.league) || '';
+  }
+  function scDateParts(g) {
+    var mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(g.key || ''));
+    return mm ? { y: mm[1], mo: mm[2], d: mm[3] } : { y: '', mo: '', d: '' };
+  }
+  function scDayText(g) {
+    var p = scDateParts(g);
+    return p.y ? p.y + '.' + p.mo + '.' + p.d : String(g.m.date || m0(g));
+  }
+  function m0(g) { return (g && g.m && g.m.date) || ''; }
+  function scBlock(m) { return String((m && m.block) || '').trim(); }
+  function scLeagueLabel(m) {
+    return [scLeagueShort(m), m && m.block ? blockText(m.block) : ''].filter(Boolean).join(' ');
+  }
+  /* 시트 행의 '리그 · 스테이지' — 서버 언어와 무관하게 다시 표기합니다 */
+  function scRowLeague(m) {
+    return [leagueName(m && m.league), m && m.block ? blockText(m.block) : ''].filter(Boolean).join(' · ');
+  }
+  function scOpp(m) {
+    return (m.opponent && (m.opponent.code || m.opponent.name)) || 'TBD';
+  }
+  function scResultText(m) {
+    var r = m.win === true ? T('mt.win') : m.win === false ? T('mt.lose') : '';
+    var sc = String(m.score || '').replace(/\s*:\s*/g, ':');
+    return (sc + (r ? ' ' + r : '')).trim();
+  }
+  function scPickLabel() {
+    var m = summaryMatch();
+    if (!m) return { t: T('sc.none'), s: '' };
+    var g = { key: String(m.startIso || '').slice(0, 10), m: m };
+    return {
+      t: scDayText(g) + ' (' + (m.weekday || '') + ') · ' + scLeagueLabel(m),
+      s: 'vs ' + scOpp(m) + ' · ' + scResultText(m)
+    };
+  }
+  function scPickRow(g, curId) {
+    var m = g.m;
+    var on = String(curId || '') === String(m.id);
+    var p = scDateParts(g);
+    return '<button class="sc-pk-row' + (on ? ' is-on' : '') + '" type="button"' +
+      ' aria-pressed="' + on + '" data-sc-pick="' + esc(m.id) + '">' +
+      '<span class="sc-pk-l">' +
+      '<span class="sc-pk-d">' + (on ? '<i class="sc-pk-check" aria-hidden="true">✓</i>' : '') +
+      esc(p.y + '.' + p.mo + '.' + p.d) + ' <em>(' + esc(m.weekday || '') + ')</em> <u>' + esc(m.time || '') + '</u></span>' +
+      '<span class="sc-pk-m">' + esc(scRowLeague(m)) + ' · vs ' + esc(scOpp(m)) + '</span>' +
+      '</span>' +
+      '<span class="sc-pk-badge ' + (m.win ? 'is-w' : 'is-l') + '">' + esc(scResultText(m)) + '</span>' +
+      '</button>';
+  }
+  function scPickGroups(days) {
+    var out = [], cur = '';
+    days.forEach(function (g) {
+      var p = scDateParts(g);
+      var label = scMonthLabel(p);
+      if (label !== cur) { cur = label; out.push({ label: label, rows: [] }); }
+      out[out.length - 1].rows.push(g);
+    });
+    return out;
+  }
+  /* 월 머리글 — '2026년 11월' / 'November 2026' / '11月 2026' … */
+  function scMonthLabel(p) {
+    var mon = '';
+    if (p.y && p.mo) {
+      mon = window.I18N.monthShort(new Date(Number(p.y), Number(p.mo) - 1, 1));
+    }
+    return T('sc.month', { y: p.y, m: String(Number(p.mo) || ''), mon: mon });
+  }
+  function renderScDates() {
+    var days = scMatchDays();
+    var bar = $('#scPickBar');
+    if (bar) bar.hidden = days.length === 0;
+    if (!days.length) {
+      var empty = $('#scPickList');
+      if (empty) empty.innerHTML = '';
+      return;
+    }
+    if (!scState.pick || !days.some(function (g) { return String(g.m.id) === String(scState.pick); })) {
+      /* 저장해 둔 경기가 이제 목록에 없으면(일정 창이 넘어감) 지우고, 기본은 오늘/최근 경기 */
+      if (scState.pick) { scState.pick = ''; scState.picked = false; store.del(SC_PICK_KEY); }
+    }
+    var lab = scPickLabel();
+    var tEl = $('#scPickTitle'), sEl = $('#scPickSub');
+    if (tEl) tEl.textContent = lab.t;
+    if (sEl) sEl.textContent = lab.s;
+    var list = $('#scPickList');
+    if (list) {
+      var curMatch = summaryMatch();
+      var curId = curMatch ? curMatch.id : '';
+      list.innerHTML = scPickGroups(days).map(function (grp) {
+        return '<div class="sc-pk-grp"><div class="sc-pk-gh">' + esc(grp.label) + '</div>' +
+          grp.rows.map(function (g) { return scPickRow(g, curId); }).join('') + '</div>';
+      }).join('');
+      var n = $('#scPickCount');
+      if (n) n.textContent = T('sc.count', { n: days.length });
+    }
+  }
+  function openScPick() {
+    var host = $('#scPicker');
+    if (!host) return;
+    host.hidden = false;
+    var on = host.querySelector('.sc-pk-row.is-on');
+    if (on && on.scrollIntoView) {
+      try { on.scrollIntoView({ block: 'center' }); } catch (e) {}
+    }
+  }
+  function closeScPick() {
+    var host = $('#scPicker');
+    if (host) host.hidden = true;
+  }
+  /* 카드에 적는 날짜 — 오늘이 아니라 그 경기가 열린 날 */
+  function scMatchDate(m) {
+    var iso = String((m && m.startIso) || '');
+    var mm = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+    if (!mm) return window.I18N.feedDate(new Date());
+    return mm[1] + '.' + mm[2] + '.' + mm[3] + (m.weekday ? ' (' + m.weekday + ')' : '');
   }
 
   /* 챔피언 아이콘은 Data Dragon 이 CORS 를 허용해 캔버스에 그릴 수 있습니다. */
@@ -5907,7 +6061,7 @@
     var C = scColors();
     var now = new Date();
     scBg(ctx, W, H);
-    scHeader(ctx, logo, C, T('summary.rkicker'), window.I18N.feedDate(now));
+    scHeader(ctx, logo, C, T('summary.rkicker'), scMatchDate(m));
 
     var px = 64, pw = 952;
     var dkRows = (set && set.players) || [];
@@ -6273,7 +6427,7 @@
     ctx.fillText(T('summary.basis', { time: pad(now.getHours()) + ':' + pad(now.getMinutes()) }), px + pw, fy + 54);
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.font = scFont(11, 600);
-    ctx.fillText('DK SIGNAL · ' + window.I18N.feedDate(now) + ' · ' + T('mt.setN', { n: set ? set.number : 1 }), px, fy + 96);
+    ctx.fillText('DK SIGNAL · ' + scMatchDate(m) + ' · ' + T('mt.setN', { n: set ? set.number : 1 }), px, fy + 96);
     return canvas;
   }
 
@@ -6308,6 +6462,7 @@
   function renderSummaryPreview() {
     var stage = $('#scStage'), img = $('#scImg'), loading = $('#scLoading');
     if (!stage) return;
+    renderScDates();
     renderScTools();
     if (loading) loading.hidden = false;
     if (img) img.hidden = true;
@@ -6477,6 +6632,7 @@
     if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
   }
   function closeSummary() {
+    closeScPick();
     var modal = $('#summaryModal');
     if (modal) modal.hidden = true;
     document.body.classList.remove('is-sheet');
@@ -8124,24 +8280,40 @@
     return 'Round ' + n;
   }
 
-  /* 리그 이름: 서버가 준 언어와 무관하게 슬러그로 다시 표기 */
+  /* 리그 이름: 서버가 준 언어와 무관하게 슬러그로 다시 표기 (10개국어) */
   var LEAGUE_NAME = {
-    worlds: { ko: '월드 챔피언십', en: 'Worlds', ja: 'Worlds' },
-    msi: { ko: 'MSI', en: 'MSI', ja: 'MSI' },
-    lck: { ko: 'LCK', en: 'LCK', ja: 'LCK' },
-    first_stand: { ko: 'First Stand', en: 'First Stand', ja: 'First Stand' },
-    lck_challengers_league: { ko: 'LCK CL', en: 'LCK CL', ja: 'LCK CL' },
-    emea_masters: { ko: 'EMEA Masters', en: 'EMEA Masters', ja: 'EMEA Masters' }
+    worlds: { ko: '월드 챔피언십', en: 'Worlds', ja: 'Worlds', zh: '世界赛', tw: '世界賽', vi: 'Worlds', es: 'Worlds', pt: 'Worlds', th: 'Worlds', id: 'Worlds' },
+    msi: { ko: 'MSI', en: 'MSI', ja: 'MSI', zh: 'MSI', tw: 'MSI', vi: 'MSI', es: 'MSI', pt: 'MSI', th: 'MSI', id: 'MSI' },
+    lck: { ko: 'LCK', en: 'LCK', ja: 'LCK', zh: 'LCK', tw: 'LCK', vi: 'LCK', es: 'LCK', pt: 'LCK', th: 'LCK', id: 'LCK' },
+    first_stand: { ko: 'First Stand', en: 'First Stand', ja: 'First Stand', zh: 'First Stand', tw: 'First Stand', vi: 'First Stand', es: 'First Stand', pt: 'First Stand', th: 'First Stand', id: 'First Stand' },
+    lck_challengers_league: { ko: 'LCK CL', en: 'LCK CL', ja: 'LCK CL', zh: 'LCK CL', tw: 'LCK CL', vi: 'LCK CL', es: 'LCK CL', pt: 'LCK CL', th: 'LCK CL', id: 'LCK CL' },
+    emea_masters: { ko: 'EMEA Masters', en: 'EMEA Masters', ja: 'EMEA Masters', zh: 'EMEA Masters', tw: 'EMEA Masters', vi: 'EMEA Masters', es: 'EMEA Masters', pt: 'EMEA Masters', th: 'EMEA Masters', id: 'EMEA Masters' },
+    demacia_cup: { ko: '데마시아 컵', en: 'Demacia Cup', ja: 'Demacia Cup', zh: '德玛西亚杯', tw: '德瑪西亞盃', vi: 'Demacia Cup', es: 'Demacia Cup', pt: 'Demacia Cup', th: 'Demacia Cup', id: 'Demacia Cup' }
   };
-  /* 스테이지 이름(스위스·8강 …)은 서버 언어와 무관하게 다시 표기합니다. */
+  /* 스테이지 이름(스위스·8강 …)은 서버 언어와 무관하게 다시 표기합니다 (10개국어). */
   var BLOCKS = [
-    { ko: '플레이-인', en: 'Play-In', ja: 'プレイイン' },
-    { ko: '스위스', en: 'Swiss', ja: 'スイス' },
-    { ko: '녹아웃', en: 'Knockout', ja: 'ノックアウト' },
-    { ko: '8강', en: 'Quarterfinals', ja: 'ベスト8' },
-    { ko: '4강', en: 'Semifinals', ja: 'ベスト4' },
-    { ko: '결승', en: 'Final', ja: '決勝' }
+    { ko: '플레이-인', en: 'Play-In', ja: 'プレイイン', zh: '入围赛', tw: '入圍賽', vi: 'Vòng khởi động', es: 'Fase previa', pt: 'Fase de entrada', th: 'รอบเพลย์อิน', id: 'Play-In' },
+    { ko: '스위스', en: 'Swiss', ja: 'スイス', zh: '瑞士轮', tw: '瑞士輪', vi: 'Thụy Sĩ', es: 'Suizo', pt: 'Suíço', th: 'สวิส', id: 'Swiss' },
+    { ko: '녹아웃', en: 'Knockout', ja: 'ノックアウト', zh: '淘汰赛', tw: '淘汰賽', vi: 'Loại trực tiếp', es: 'Eliminación', pt: 'Eliminatória', th: 'น็อกเอาต์', id: 'Knockout' },
+    { ko: '8강', en: 'Quarterfinals', ja: 'ベスト8', zh: '八强', tw: '八強', vi: 'Tứ kết', es: 'Cuartos de final', pt: 'Quartas de final', th: 'รอบ 8 ทีม', id: 'Perempat final' },
+    { ko: '4강', en: 'Semifinals', ja: 'ベスト4', zh: '四强', tw: '四強', vi: 'Bán kết', es: 'Semifinales', pt: 'Semifinais', th: 'รอบรองชนะเลิศ', id: 'Semifinal' },
+    { ko: '결승', en: 'Final', ja: '決勝', zh: '决赛', tw: '決賽', vi: 'Chung kết', es: 'Final', pt: 'Final', th: 'รอบชิงชนะเลิศ', id: 'Final' },
+    { ko: '플레이오프', en: 'Playoffs', ja: 'プレーオフ', zh: '季后赛', tw: '季後賽', vi: 'Playoffs', es: 'Playoffs', pt: 'Playoffs', th: 'เพลย์ออฟ', id: 'Playoff' },
+    { ko: '토너먼트 스테이지', en: 'Tournament Stage', ja: 'トーナメント', zh: '淘汰赛阶段', tw: '淘汰賽階段', vi: 'Vòng loại trực tiếp', es: 'Fase eliminatoria', pt: 'Fase eliminatória', th: 'รอบแพ้คัดออก', id: 'Tahap gugur' }
   ];
+  /* 'N주 차' / 'Week N' */
+  function weekText(n) {
+    var l = lang();
+    if (l === 'ko') return n + '주 차';
+    if (l === 'ja') return '第' + n + '週';
+    if (l === 'zh') return '第' + n + '周';
+    if (l === 'tw') return '第' + n + '週';
+    if (l === 'vi') return 'Tuần ' + n;
+    if (l === 'es' || l === 'pt') return 'Semana ' + n;
+    if (l === 'th') return 'สัปดาห์ที่ ' + n;
+    if (l === 'id') return 'Pekan ' + n;
+    return 'Week ' + n;
+  }
   function normBlock(s) {
     return String(s || '').toLowerCase()
       .replace(/\s*(stage|스테이지|ステージ)\s*/g, ' ')
@@ -8160,6 +8332,10 @@
     if (m) return roundText(m[1]);
     m = /^Round\s*(\d+)$/i.exec(s);
     if (m) return roundText(m[1]);
+    m = /^(\d+)\s*주\s*차$/.exec(s);
+    if (m) return weekText(m[1]);
+    m = /^Week\s*(\d+)$/i.exec(s);
+    if (m) return weekText(m[1]);
     return s;
   }
 
@@ -8768,6 +8944,21 @@
       switchTab('solo');
       delete mtState.tried[oid];
       mtSelect(oid);
+      return;
+    }
+    if (e.target.closest('#scPickBtn')) { openScPick(); return; }
+    if (e.target.closest('#scPickClose') || e.target.closest('#scPickerVeil')) { closeScPick(); return; }
+    var scPick = e.target.closest('[data-sc-pick]');
+    if (scPick) {
+      var want = scPick.getAttribute('data-sc-pick');
+      closeScPick();
+      if (want && want !== scState.pick) {
+        scState.pick = want;
+        scState.picked = true;
+        store.set(SC_PICK_KEY, String(want));
+        scState.idx = 0;
+        renderSummaryPreview();
+      }
       return;
     }
     var scSet = e.target.closest('[data-sc-set]');

@@ -367,7 +367,7 @@ async function getDkOfficial(options) {
     note: upcoming.length ? '' : messageFor(langForHl(hl), 'noUpcoming'),
     next: next || null,
     upcoming: upcoming.slice(0, 5),
-    recent: recent.slice(0, 8)
+    recent: recent.slice(0, 24)
   };
 }
 

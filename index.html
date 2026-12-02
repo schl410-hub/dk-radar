@@ -792,8 +792,16 @@
   <div class="lg-veil" id="summaryVeil"></div>
   <div class="lg-sheet sc-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="scTitle">
     <div class="lg-head">
-      <b class="lg-title" id="scTitle" data-i18n="summary.prevTitle">오늘 요약 카드 미리보기</b>
+      <b class="lg-title" id="scTitle" data-i18n="summary.prevTitle">경기 요약 카드</b>
       <button class="lg-close" id="summaryClose" type="button" data-i18n-attr="aria-label:summary.close" aria-label="닫기">✕</button>
+    </div>
+    <!-- 경기 선택: 지금 보고 있는 경기를 누르면 목록 바텀시트가 열립니다 (v3.25.0) -->
+    <div class="sc-pickbar" id="scPickBar" hidden>
+      <button class="sc-pickbtn" id="scPickBtn" type="button" aria-haspopup="dialog" data-i18n-attr="aria-label:sc.pick" aria-label="경기 선택">
+        <span class="sc-pick-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.2" y="5.4" width="17.6" height="15.2" rx="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M3.2 9.8h17.6M8 3.4v3.7M16 3.4v3.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span class="sc-pick-main"><b id="scPickTitle">경기</b><em id="scPickSub"></em></span>
+        <span class="sc-pick-caret" aria-hidden="true">▾</span>
+      </button>
     </div>
     <div class="sc-sets" id="scSets" role="tablist" data-i18n-attr="aria-label:summary.setAria" aria-label="저장할 세트 선택" hidden></div>
     <!-- 공식 POM(경기 MVP): Leaguepedia 공식 발표가 있을 때만 보입니다 -->
@@ -829,6 +837,19 @@
         <span data-i18n="ig.share">바로 올리기</span>
       </button>
     </div>
+  </div>
+</div>
+
+<!-- 경기 선택 바텀시트 (v3.25.0) -->
+<div class="lg-modal sc-picker-modal" id="scPicker" hidden>
+  <div class="sc-picker-veil" id="scPickerVeil"></div>
+  <div class="sc-picker-sheet" role="dialog" aria-modal="true" data-i18n-attr="aria-label:sc.pick" aria-label="경기 선택">
+    <div class="sc-picker-grip" aria-hidden="true"></div>
+    <div class="sc-picker-hd">
+      <b data-i18n="sc.pick">경기 선택</b><span id="scPickCount"></span>
+      <button class="sc-pk-x" id="scPickClose" type="button" data-i18n-attr="aria-label:summary.close" aria-label="닫기">✕</button>
+    </div>
+    <div class="sc-picker-list" id="scPickList"></div>
   </div>
 </div>
 
