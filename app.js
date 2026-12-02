@@ -6647,6 +6647,10 @@
   function summaryFileName() {
     var d = new Date();
     var base = 'dk-signal-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+    /* v3.25.0: 지난 경기를 골라 카드를 만든 경우 파일명도 그 경기 날짜로 — 같은 날 여러 경기 카드가 겹치지 않게 */
+    var m = summaryMatch();
+    var mm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((m && m.startIso) || ''));
+    if (mm && scState.mode !== 'solo') base = 'dk-signal-' + mm[1] + mm[2] + mm[3];
     if (scState.mode === 'result') {
       var s = summarySet();
       if (s) base += '-s' + s.number;
