@@ -9,6 +9,13 @@
 
 ## 지금 동작하는 것
 
+### v3.23.1 (2026-12-02) 새로 추가 — 📺 **카나비 · 딜라이트 SOOP 방송국 정식 연결** (5인 전원 SOOP 완비)
+- **방송국 링크**: `data.js` `PLAYERS` 의 `streams` 에 두 건을 추가했습니다 — **카나비 `kanavi27`** `https://ch.sooplive.co.kr/kanavi27` · **딜라이트 `nieh14`** `https://ch.sooplive.co.kr/nieh14`(닉네임 `그냥여행가자`). 두 선수 모두 기존 치지직과 **나란히** `SOOP` · `CHZZK` 칩으로 서고, 도란·쇼메이커·스매쉬와 같은 `SOOP → CHZZK` 순서입니다.
+- **라이브 감지·방송국 공지도 연결**: 서버 계정 정의 `api/_lib/players.js` 의 `stations` 에 `soop` 을 넣어, `api/live` 가 두 선수의 **SOOP 방송 중** 상태를 먼저 확인하고(없으면 치지직으로 넘어감) `api/check` 의 **선수 라이브 알림**·`api/notices` 의 **방송국 공지**도 SOOP 기준으로 동작합니다.
+- **확인 근거**: 두 방송국 모두 SOOP 공개 API(`chapi.sooplive.co.kr/api/{id}/station`)에서 소개글이 `안녕하세요 Dplus Kia JUG 카나비입니다.` / `안녕하세요 Dplus Kia SUP 딜라이트입니다.`, `user_nick` 이 `kanavi27` / `그냥여행가자` 로 확인됐습니다(2026-12-02 19:0x KST, 두 곳 모두 방송 중 아님).
+- **버전**: `api/config.js`·`package.json` **3.23.1**, 서비스워커 캐시 **v35**.
+- **검증**: 홈 `5인 라이브 & 공지` 5인 전원 방송국 칩·선수 카드 `SOOP`/`CHZZK` 링크 href·10개국어(360·390·430·1440px) 가로 넘침 0·콘솔 오류 0. 라이브 390×844 캡처는 `downloads/dk-signal/live-v3231-soop.png`.
+
 ### v3.23.0 (2026-12-02) 새로 추가 — 🗳️ 2026 이스포츠 명예의 전당 헌액식 **'스타즈' 팬 투표** (카나비 · 딜라이트)
 - **투표 등록**: `data.js` `VOTES` 에 `esports-hof-stars-2026` 한 건 추가 — 기간 **2026.12.02 ~ 12.07 23:59**, 후보 **`카나비 (서진혁) · 딜라이트 (유환중)`**, `구글 폼으로 투표 · 1인당 1회 · 최대 6명 선택`, `LCK LoL 부문 · 6인 선정`, 링크는 공식 구글 폼(`docs.google.com/forms/d/e/1FAIpQLSdegPzxnA418itgS1JcXgaQg8PqedK8pzAGDWug7hK3u1psrA/viewform`). 구글 폼 원문에서 확인한 값만 넣었습니다.
 - **진입 투표 팝업(4건)**: b.stage(12.10) · 하이원 인기상(12.04) · 하이원 신인상(12.04) · 스타즈(12.07)가 한 목록에 서고, b.stage 가 아닌 투표에는 참여 방법 줄(`구글 폼으로 투표 · 1인당 1회 · 최대 6명 선택`)이 붙습니다(`.vp-rule`). 데스크톱은 목록만 스크롤되고 닫기 버튼은 화면에 남습니다.

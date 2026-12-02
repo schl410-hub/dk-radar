@@ -194,6 +194,7 @@ const PLAYERS = [
     statsLabel: 'OP.GG ↗',
     heroLink: { label: '선수 프로필', url: 'https://ko.lol/ko/pros/kanavi/' },
     streams: [
+      { platform: 'soop', url: 'https://ch.sooplive.co.kr/kanavi27', handle: 'kanavi27' },
       { platform: 'chzzk', url: 'https://chzzk.naver.com/e351edbd85f1ebf4eb975c21179a4c43', handle: 'HLE Kanavi' }
     ],
     highlights: [
@@ -450,6 +451,7 @@ const PLAYERS = [
     statsLabel: 'u.gg ↗',
     heroLink: { label: '선수 프로필', url: 'https://ko.lol/ko/pros/delight/' },
     streams: [
+      { platform: 'soop', url: 'https://ch.sooplive.co.kr/nieh14', handle: '그냥여행가자' },
       { platform: 'chzzk', url: 'https://chzzk.naver.com/59dd654778e3d0b64f3ed06baece805d', handle: 'HLE Delight' }
     ],
     highlights: [

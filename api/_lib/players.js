@@ -5,7 +5,8 @@
  *   - soop   : chapi.sooplive.co.kr/api/{id}/station 의 station.user_id
  *   - chzzk  : api.chzzk.naver.com/polling/v2/channels/{id}/live-status 의 채널 ID
  *   DK 는 SOOP 과 파트너십(2026~2028)을 맺고 있어 SOOP 방송국이 확인된 선수는 SOOP 를 먼저 봅니다.
- *   확인되지 않은 방송국은 넣지 않았습니다(카나비·딜라이트 SOOP 방송국은 아직 확인되지 않음).
+ *   확인되지 않은 방송국은 넣지 않았습니다. 2026-12-02 카나비(kanavi27)·딜라이트(nieh14) SOOP 방송국이
+ *   공개 API 로 확인되어(방송국 소개 'Dplus Kia JUG 카나비' · 'Dplus Kia SUP 딜라이트') 5인 전원이 SOOP 를 갖췄습니다.
  */
 const PLAYERS = [
   {
@@ -14,7 +15,7 @@ const PLAYERS = [
   },
   {
     key: 'kanavi', nameKo: '카나비', pos: 'JUNGLE', posKo: '정글', riotId: 'vinaka#KR1',
-    stations: { chzzk: 'e351edbd85f1ebf4eb975c21179a4c43' }
+    stations: { soop: 'kanavi27', chzzk: 'e351edbd85f1ebf4eb975c21179a4c43' }
   },
   {
     key: 'showmaker', nameKo: '쇼메이커', pos: 'MIDDLE', posKo: '미드', riotId: 'DK ShowMaker#KR1',
@@ -26,7 +27,7 @@ const PLAYERS = [
   },
   {
     key: 'delight', nameKo: '딜라이트', pos: 'SUPPORT', posKo: '서폿', riotId: '죽각딜#KR02',
-    stations: { chzzk: '59dd654778e3d0b64f3ed06baece805d' }
+    stations: { soop: 'nieh14', chzzk: '59dd654778e3d0b64f3ed06baece805d' }
   }
 ];
 
