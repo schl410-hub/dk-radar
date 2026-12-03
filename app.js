@@ -1095,29 +1095,56 @@
       deliver;
   }
 
-  /* 캘린더 날짜 상세용 — 포스터 안의 입금계좌·특전·안내까지 (계좌 정보가 있는 서포트만) */
-  function supInfoHTML(id) {
+  /* 참여 링크 — data.js `forms` 에 있는 것만 버튼으로 (입금폼 · 메시지북) */
+  function supFormsHTML(s) {
+    var f = (s && s.forms) || {};
+    var btns = '';
+    if (f.deposit) {
+      btns += '<a class="sup-cta" href="' + esc(f.deposit) + '" target="_blank" rel="noopener">' +
+        '<span aria-hidden="true">📝</span>' + esc(T('sup.depositForm')) + ' ↗</a>';
+    }
+    if (f.messagebook) {
+      btns += '<a class="sup-cta is-msg" href="' + esc(f.messagebook) + '" target="_blank" rel="noopener">' +
+        '<span aria-hidden="true">💌</span>' + esc(T('sup.messagebookForm')) + ' ↗</a>';
+    }
+    if (!btns) return '';
+    return '<div class="sup-block sup-forms">' +
+      '<span class="sup-bl">' + esc(T('sup.join')) + '</span>' +
+      '<div class="sup-cta-row">' + btns + '</div>' +
+    '</div>';
+  }
+
+  /* 입금계좌·(특전)·안내·참여 링크 — 팝업과 캘린더 상세가 같은 마크업을 씁니다 (계좌 정보가 있는 서포트만).
+   *  · 특전은 주최자 공지에 적힌 서포트만 (account.perks) — 스매쉬 원문에는 특전 안내가 없습니다.
+   *  · 안내는 문의 이메일이 있으면 쇼메이커 문구, 없으면 주최자 DM 안내(스매쉬)를 씁니다. */
+  function supInfoHTML(id, opts) {
     var s = supportSrc(id);
     if (!s || !s.account) return '';
     var a = s.account;
-    return '<div class="sup-info">' +
+    var showPerks = !(opts && opts.perks === false);
+    var html = '<div class="sup-info">' +
       '<div class="sup-block">' +
         '<span class="sup-bl">' + esc(T('sup.accounts')) + '</span>' +
-        '<div class="sup-kv"><span>' + esc(T('sup.bank')) + '</span><b>' + esc(a.bankNo) + '</b></div>' +
-        '<div class="sup-kv"><span>PayPal</span><b>' + esc(a.paypal) + '</b></div>' +
-        '<i class="sup-note">' + esc(T('sup.accNote', { n: Number(a.minKrw).toLocaleString('en-US') })) + '</i>' +
-      '</div>' +
-      '<div class="sup-block">' +
+        '<div class="sup-kv"><span>' + esc(a.bank || T('sup.bank')) + '</span><b>' + esc(a.bankNo) + '</b></div>' +
+        (a.paypal ? '<div class="sup-kv"><span>PayPal</span><b>' + esc(a.paypal) + '</b></div>' : '') +
+        (a.minKrw ? '<i class="sup-note">' + esc(T('sup.accNote', { n: Number(a.minKrw).toLocaleString('en-US') })) + '</i>' : '') +
+      '</div>';
+    if (showPerks && a.perks) {
+      html += '<div class="sup-block">' +
         '<span class="sup-bl">' + esc(T('sup.perks')) + '</span>' +
         '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.perk1')) + '</b></div>' +
         '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.perk2')) + '</b></div>' +
-      '</div>' +
-      '<div class="sup-block">' +
-        '<span class="sup-bl">' + esc(T('sup.guide')) + '</span>' +
-        '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide1')) + '</b></div>' +
-        '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide2', { email: a.email })) + '</b></div>' +
-      '</div>' +
+      '</div>';
+    }
+    html += '<div class="sup-block">' +
+      '<span class="sup-bl">' + esc(T('sup.guide')) + '</span>' +
+      (a.email
+        ? '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide1')) + '</b></div>' +
+          '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide2', { email: a.email })) + '</b></div>'
+        : '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guideDm', { host: s.host })) + '</b></div>') +
     '</div>';
+    html += supFormsHTML(s);
+    return html + '</div>';
   }
 
   /* ---------- 홈 · 다가오는 일정 & 투표 ----------
@@ -7073,6 +7100,9 @@
     if (!s) return;
     var lines = $('#supPopLines'), dd = $('#supPopDday');
     if (lines) lines.innerHTML = supLinesHTML(s.id);
+    /* 팝업에는 계좌·안내·참여 링크까지 — 특전은 캘린더 상세에만 (팝업이 길어지지 않게) */
+    var info = $('#supPopInfo');
+    if (info) info.innerHTML = supInfoHTML(s.id, { perks: false });
     if (dd) dd.textContent = ddayText(daysUntil(s.messagebook.end));
     var go = $('#supPopGo'); if (go) go.href = s.url;
     var kick = $('#supPopKicker'); if (kick) kick.textContent = supKickerText(s.id);

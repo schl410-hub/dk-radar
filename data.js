@@ -1395,8 +1395,9 @@ const SOOP_NOTICES = [
 /* 🎁 팬 서포트 모음 — 2026-12-03 스매쉬 데뷔 2주년(@positiiivez)을 더하며 1건 → 배열로.
  *  · 쇼메이커 9주년(쇼랑단 구함): 모금 2026.11.29 ~ 12.28 · 메시지북 2026.11.29 ~ 12.21 · 드랍 2027.01.19(2군 챌코 기준)
  *  · 스매쉬 2주년(@positiiivez): 모금 2026.12.03 ~ 2027.01.03 · 메시지북 2026.12.31 까지 · 드랍 전달 2027.01.24(주최자 예정일)
- *  이름·기간·링크·포스터만 여기서 고칩니다. account 가 있는 서포트만 캘린더 상세에 계좌·특전 블록을 더 그립니다
- *  (스매쉬는 주최자 원본 포스터 안에 입금 계좌가 들어 있어 팝업·상세 모두 포스터 그대로 보여 줍니다).
+ *  이름·기간·링크·포스터·계좌·참여 폼만 여기서 고칩니다. account 가 있는 서포트만 팝업·캘린더 상세에
+ *  계좌·안내 블록을 그립니다(특전은 account.perks 가 true 인 서포트만 — 스매쉬 원문에는 특전 안내가 없습니다).
+ *  forms 에 있는 링크만 버튼으로 그립니다(입금폼 · 메시지북).
  *  문구는 i18n.js(sup.*) 10개국어. */
 const SUPPORTS = [
   {
@@ -1419,7 +1420,16 @@ const SUPPORTS = [
     messagebook: { start: '2026-11-29', end: '2026-12-21' },
     deliver: { date: '2027-01-19', note: { ko: '2군 챌코 기준 9주년', en: '9th year by Challengers (2nd team)' } },
     /* 포스터에 적힌 입금·문의 정보 — 한 곳만 고치면 팝업·캘린더 상세에 모두 반영됩니다. */
-    account: { bankNo: '3333-23-2643386 ㅈㄱㅁ', paypal: 'smk23zip@gmail.com', email: 'smk23zip@gmail.com', minKrw: 10000 }
+    account: {
+      bank: '카카오뱅크', bankNo: '3333-23-2643386 ㅈㄱㅁ',
+      paypal: 'smk23zip@gmail.com', email: 'smk23zip@gmail.com',
+      minKrw: 10000, perks: true
+    },
+    /* 주최자가 연 참여 폼 — 입금폼(네이버 폼) · 메시지북(구글 폼) */
+    forms: {
+      deposit: 'https://form.naver.com/response/1sj8HCuzty2',
+      messagebook: 'https://docs.google.com/forms/d/e/1FAIpQLSdBgk-C8ToYpf5MP4DmlDxl1rGVs5DUEU5_0vhJRT1QXPFG0A/viewform?pli=1'
+    }
   },
   {
     id: 'smash-2nd',
@@ -1451,8 +1461,17 @@ const SUPPORTS = [
         th: 'กำหนดไว้ · ตามผู้จัด', id: 'rencana · per organisator'
       }
     },
-    /* 계좌·특전은 원본 포스터 안에 그대로 — 별도 블록은 두지 않습니다. */
-    account: null
+    /* 주최자 공지에 적힌 입금 계좌 — PayPal·이메일 언급은 없어 계좌만 보여 줍니다.
+     * 특전 안내가 없으므로 perks 는 false (특전 박스를 그리지 않습니다). */
+    account: {
+      bank: '하나은행', bankNo: '213-910226-96107 ㅇㅅㅈ',
+      paypal: '', email: '',
+      minKrw: 10000, perks: false
+    },
+    /* 스매쉬는 메시지북 폼만 (입금은 @positiiivez DM 으로 안내) */
+    forms: {
+      messagebook: 'https://docs.google.com/forms/d/e/1FAIpQLSd8qY82r-9bwVdjfUMmtgHmMAJvs25Z0D9VHlWx6fI9evYZAw/viewform?pli=1'
+    }
   }
 ];
 /* 기존 한 건짜리 코드(다른 도구·검사 스크립트)가 SUPPORT 를 봐도 첫 서포트로 동작하게 남겨 둡니다. */
