@@ -1108,9 +1108,13 @@
         '<span aria-hidden="true">💌</span>' + esc(T('sup.messagebookForm')) + ' ↗</a>';
     }
     if (!btns) return '';
+    /* 💌 메시지북은 Google 로그인이 필요한 Google Form 이라, 버튼 바로 아래에 한 줄로 알려 줍니다. */
+    var note = f.messagebook
+      ? '<p class="sup-form-note">' + esc(T('sup.googleLoginNote')) + '</p>'
+      : '';
     return '<div class="sup-block sup-forms">' +
       '<span class="sup-bl">' + esc(T('sup.join')) + '</span>' +
-      '<div class="sup-cta-row">' + btns + '</div>' +
+      '<div class="sup-cta-row">' + btns + '</div>' + note +
     '</div>';
   }
 

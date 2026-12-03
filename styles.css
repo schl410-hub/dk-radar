@@ -2895,7 +2895,7 @@ html[data-theme="mint"] .sup-pop .vp-kicker { color: #A8305A; }
   display: block; width: 100%; height: auto; max-height: 42vh; object-fit: contain;
 }
 /* 팝업에서 계좌·안내·참여 링크까지 한 화면에 들어오도록 포스터 높이를 줄입니다 (넓은 화면은 아래 미디어쿼리에서 다시 키움) */
-.sup-sheet .sup-poster img { max-height: 33vh; }
+.sup-sheet .sup-poster img { max-height: 29vh; }
 .sup-detail {
   display: flex; flex-direction: column; gap: 6px; min-width: 0;
   padding: 10px 11px 9px; border-radius: 14px;
@@ -3014,6 +3014,24 @@ html[data-theme="mint"] .sup-bl { color: #A8305A; }
 .sup-cta.is-msg { color: var(--ink); background: rgba(255, 158, 190, .18); border-color: rgba(255, 158, 190, .36); }
 html[data-theme="mint"] .sup-cta.is-msg { color: #A8305A; background: rgba(255, 158, 190, .22); border-color: rgba(196, 74, 116, .34); }
 .sup-cta:hover, .sup-cta:focus-visible { filter: brightness(1.06); }
+/* 💌 메시지북 버튼 아래 한 줄 — Google 로그인 후 참여 (팝업·캘린더 상세 공통) */
+.sup-form-note {
+  margin: 5px 1px 0; font-size: 10.5px; font-weight: 700; letter-spacing: -.02em;
+  color: var(--muted-2); line-height: 1.35; word-break: keep-all;
+}
+.sup-detail .sup-form-note { margin-top: 5px; font-size: 10.5px; }
+
+/* 390×844 한 화면에 포스터 · 계좌 · 안내 · 참여 버튼 · 닫기까지 (긴 번역이 들어가도) */
+.sup-pop .sup-sheet { padding-top: 10px; }
+.sup-pop .lg-head { margin-bottom: 5px; }
+.sup-pop .vp-sub { margin-bottom: 6px; }
+.sup-pop .sup-body { gap: 7px; }
+.sup-pop .sup-detail { gap: 4px; padding: 8px 10px; }
+.sup-pop .sup-lines { margin: 1px 0; padding: 7px 8px; gap: 5px; }
+.sup-pop .sup-info { gap: 4px; }
+.sup-pop .sup-block { padding: 5px 8px 6px; }
+.sup-pop .vp-actions { margin-top: 8px; }
+.sup-pop .vp-note { margin-top: 5px; }
 
 /* 팝업 안에서는 상세 카드보다 한 단계 큰 글씨로 (sup-lines 와 같은 결) */
 .sup-detail .sup-info { margin-top: 2px; gap: 6px; }
@@ -3062,6 +3080,7 @@ html[data-theme="mint"] .sup-cta.is-msg { color: #A8305A; background: rgba(255, 
   .sup-detail .sup-kv b { font-size: 12px; }
   .sup-detail .sup-note { font-size: 9.5px; }
   .sup-detail .sup-cta { flex-basis: 170px; min-height: 36px; font-size: 11.5px; }
+  .sup-form-note, .sup-detail .sup-form-note { font-size: 11.5px; }
 }
 
 /* 새 폴더 인라인 폼 */
