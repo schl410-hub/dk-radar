@@ -1435,7 +1435,7 @@ const SUPPORTS = [
       es: 'Smash 2.º', pt: 'Smash 2 anos', th: 'Smash 2 ปี', id: 'Smash 2 th'
     },
     host: '@positiiivez',
-    url: 'https://x.com/positiiivez/status/2124047316885942276',
+    url: 'https://x.com/positiiivez/status/2128159289252741483',
     /* 주최자가 올린 원본 포스터 그대로 (입금 계좌가 포스터 안에 있습니다) */
     poster: './assets/smash-2nd-support.webp',
     fund: { start: '2026-12-03', end: '2027-01-03' },

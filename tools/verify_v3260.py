@@ -94,7 +94,7 @@ def static_checks():
     check("스매쉬 드랍 전달 2027.01.24 (예정 메모)", (sm.get("deliver") or {}).get("date") == "2027-01-24"
           and "예정" in ((sm.get("deliver") or {}).get("note") or {}).get("ko", ""), sm.get("deliver"))
     check("스매쉬 주최 @positiiivez · 원문 링크", sm.get("host") == "@positiiivez"
-          and sm.get("url") == "https://x.com/positiiivez/status/2124047316885942276", [sm.get("host"), sm.get("url")])
+          and sm.get("url") == "https://x.com/positiiivez/status/2128159289252741483", [sm.get("host"), sm.get("url")])
     poster = ROOT / str(sm.get("poster", "")).replace("./", "")
     check("스매쉬 포스터 파일 존재 (원본 webp 그대로)", poster.exists() and poster.stat().st_size > 10000,
           [str(poster), poster.stat().st_size if poster.exists() else None])
@@ -223,7 +223,7 @@ async def main():
             check("2/2 모금 2026.12.03 ~ 2027.01.03", any("2026.12.03 ~ 2027.01.03" in l for l in st2["lines"]), st2["lines"])
             check("2/2 메시지북 '~ 2026.12.31'", any("2026.12.31" in l and l.startswith("메시지북") for l in st2["lines"]), st2["lines"])
             check("2/2 드랍 전달 2027.01.24 · 예정", any("2027.01.24" in l and "예정" in l for l in st2["lines"]), st2["lines"])
-            check("2/2 원문 X 링크 = positiiivez", "positiiivez/status/2124047316885942276" in st2["go"], st2["go"])
+            check("2/2 원문 X 링크 = positiiivez", "positiiivez/status/2128159289252741483" in st2["go"], st2["go"])
             check("2/2 하단 안내 = 포스터·원문 X", "포스터" in st2["note"] and "X" in st2["note"], st2["note"])
             await page.screenshot(path=str(OUT / "_v3260-local-smash-popup.png"))
 
