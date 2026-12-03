@@ -304,6 +304,7 @@ function startMockStreams() {
               board_type: r.board_type === undefined ? 104 : r.board_type,
               is_notice: r.is_notice === undefined ? true : r.is_notice,
               reg_date: r.reg_date || '2026-11-28 15:08:31',
+              content: r.content === undefined ? '' : r.content,
               user_id: id
             };
           })
@@ -819,7 +820,9 @@ async function main() {
   check('check notices no push without new notice', noticeQuiet.json.notices.pushes.length === 0,
         JSON.stringify(noticeQuiet.json.notices.players));
 
-  streamState.notices['showmakerr'].unshift({ title_no: 213808933, title_name: '11월 29일 방송공지', reg_date: '2026-11-28 15:08:31' });
+  streamState.notices['showmakerr'].unshift({ title_no: 213808933, title_name: '11월 29일 방송공지', reg_date: '2026-11-28 15:08:31',
+    /* 본문 발췌(줄바꿈 없음) — 12월 4일·12월 6일 방송 일정 파싱 확인용 */
+    content: '12월 4일 (금) 05:00 토트넘 vs 풀럼 입중계12월 6일 (일) 밤 10시쯤에 켜서민폐를 안 끼치기 위한 sll 대비 재활 솔랭좀 하다가새벽 1시 반에 아스날 vs 토트넘...' });
   streamState.notices['choi15778'].unshift({ title_no: 202801099, title_name: '새 공지', reg_date: '2026-11-28 16:00:00' });
   const noticePush = await call(checkFn, { url: '/api/check?only=notices&token=smoke-secret' });
   const nPushes = noticePush.json.notices.pushes || [];
@@ -845,6 +848,38 @@ async function main() {
         smNotice && JSON.stringify(smNotice));
   check('notices api url', !!smNotice && smNotice.url === 'https://ch.sooplive.co.kr/showmakerr/post/213808933', smNotice && smNotice.url);
   check('notices api no secret leak', assertNoSecrets(noticesApi.json));
+
+  /* --- 5-2. 공지 본문에서 방송 예정 날짜 파싱 (2026-12-03 쇼메이커 "방송일정~~~~~") ---
+   *   SOOP home API 의 content 는 발췌(약 100자·줄바꿈 없음) — 날짜 토큰 사이를 그날 내용으로 씁니다. */
+  const { parseSchedules } = require('../api/_lib/soop-notice');
+  const smSched = (smNotice && smNotice.schedules) || [];
+  check('notices api carries body schedules', smSched.length === 2, JSON.stringify(smSched));
+  check('notices api schedule 12/4 05:00', !!smSched[0] && smSched[0].date === '2026-12-04' && smSched[0].time === '05:00',
+        JSON.stringify(smSched[0]));
+  check('notices api schedule 12/4 summary', !!smSched[0] && /토트넘 vs 풀럼 입중계/.test(smSched[0].summary),
+        smSched[0] && smSched[0].summary);
+  check('notices api schedule 12/6 22:00', !!smSched[1] && smSched[1].date === '2026-12-06' && smSched[1].time === '22:00',
+        JSON.stringify(smSched[1]));
+  check('notices api schedule 12/6 summary keeps both games',
+        !!smSched[1] && /아스날 vs 토트넘/.test(smSched[1].summary) && /솔랭/.test(smSched[1].summary),
+        smSched[1] && smSched[1].summary);
+  const postedNotScheduled = smSched.every(function (s) { return s.date !== '2026-11-28'; });
+  check('notices api does not pin schedule to posted date', postedNotScheduled, JSON.stringify(smSched.map(function (s) { return s.date; })));
+
+  /* 해 넘김 — 12월 공지의 1월 날짜는 다음 해 */
+  const nySched = parseSchedules('1월 3일 (일) 밤 9시 방송합니다', '2026-12-20');
+  check('parse schedules year boundary 2027-01-03', !!nySched[0] && nySched[0].date === '2027-01-03' && nySched[0].time === '21:00',
+        JSON.stringify(nySched));
+  /* 방송과 상관없는 날짜(구독·가격 안내)는 일정으로 잡지 않음 — 도란 구독 혜택 공지 */
+  const priceSched = parseSchedules('※ 구독플러스 가격은 8월 13일 00시부터 9,500원으로 변경됩니다.구독자 Q&A 바로가기', '2026-07-29');
+  check('parse schedules ignores subscription price date', priceSched.length === 0, JSON.stringify(priceSched));
+  /* 내일/모레 같은 상대 날짜 */
+  const relSched = parseSchedules('내일 오후 5시에 오겠습니다 FM27 죽어도 토트넘 합니다', '2026-11-24');
+  check('parse schedules reads 내일', !!relSched[0] && relSched[0].date === '2026-11-25' && relSched[0].time === '17:00',
+        JSON.stringify(relSched));
+  /* 날짜가 없는 일반 공지는 빈 배열 — 앱은 제목·작성일 기준 그대로 */
+  const noneSched = parseSchedules('안녕하세요, T1 입니다. 스트리밍 일정 안내 드립니다.', '2026-02-06');
+  check('parse schedules empty without date', noneSched.length === 0, JSON.stringify(noneSched));
 
   /* --- 6-2. 인게임 알림: 같은 게임은 한 번만, 새 게임이면 다시 --- */
   check('check ingame counts baseline game', run3.json.ingame && run3.json.ingame.inGameCount === 2,
@@ -1063,7 +1098,7 @@ async function main() {
   const voteItem = cfgPop2.json.popStats.items.filter(function (i) { return i.id === 'vote'; })[0];
   check('config popStats yesterday numbers when present', !!voteItem && voteItem.yesterday && voteItem.yesterday.hide === 3 && voteItem.yesterday.open === 0,
     JSON.stringify(voteItem && voteItem.yesterday));
-  check('config version 3.27.2', cfgPop2.json.version === '3.27.2', cfgPop2.json.version);
+  check('config version 3.27.3', cfgPop2.json.version === '3.27.3', cfgPop2.json.version);
 
 
   const setB = await call(config, {

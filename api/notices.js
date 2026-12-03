@@ -5,7 +5,10 @@
  *  (새 공지 푸시는 /api/check 가 같은 dk:state.notices 를 보며 판단합니다).
  *
  *  응답: { ok, source: 'redis' | 'soop' | 'empty', fetchedAt, notices: [
- *    { player, soop, titleNo, titleName, posted, url } ] }
+ *    { player, soop, titleNo, titleName, posted, url,
+ *      schedules: [{ date, time, summary }] } ] }
+ *    · schedules 는 공지 본문에서 읽은 방송 예정 날짜(soop-notice.js). 없으면 빈 배열이고,
+ *      그때 앱은 지금처럼 제목·작성일 기준으로 표시합니다.
  */
 const { json, fail } = require('./_lib/http');
 const store = require('./_lib/store');
@@ -31,6 +34,7 @@ function toList(state) {
       titleNo: Number(row.titleNo),
       titleName: row.titleName || '',
       posted: row.posted || null,
+      schedules: Array.isArray(row.schedules) ? row.schedules : [],
       url: row.url || ('https://ch.sooplive.co.kr/' + encodeURIComponent(p.stations.soop) + '/post/' + row.titleNo)
     };
   }).filter(Boolean);

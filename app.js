@@ -971,7 +971,11 @@
     var notes = {};
     var noteCount = 0;
     calNotices().forEach(function (n) {
-      if (n.date !== today || !calPlayer(n.player)) return;
+      if (!calPlayer(n.player)) return;
+      /* 본문에서 읽은 일정이 있는 공지는 그 날짜에만 (글 쓴 날에 걸지 않음) */
+      var sch = castSchedules(n);
+      var hit = sch ? castDaySchedule(n, today) : (n.date === today ? n : null);
+      if (!hit) return;
       noteCount++;
       if (!notes[n.player]) notes[n.player] = n;
     });
@@ -992,9 +996,9 @@
         st = '<i class="d-live"></i>' + esc(liveBadgeText(ig)) +
           (igA && igA.role === 'alt' ? '<span class="hr-acct">' + esc(acctRoleText('alt')) + '</span>' : '');
       } else if (nt) {
-        var t = castNoticeTime(nt);
+        var t = castDayTimeText(nt, today);
         st = '<i class="d-note"></i>' + esc(T('home.rowNotice')) +
-          '<span class="hr-dim">· ' + esc(t ? noticeTimeText(t) : T('cal.today')) + '</span>';
+          '<span class="hr-dim">· ' + esc(t || T('cal.today')) + '</span>';
       } else {
         var last = p.matches[0];
         st = '<i class="d-off"></i>' + esc(T('home.rowOff')) +
@@ -1164,12 +1168,15 @@
       var rest = open.filter(function (v) { return v !== bs; });
       if (rest.length) cards.push(voteGroupCardHTML(rest));
     }
-    var casts = calNotices().filter(function (n) { return n.date === today && calPlayer(n.player); });
+    var casts = calNotices().filter(function (n) {
+      if (!calPlayer(n.player)) return false;
+      return castSchedules(n) ? !!castDaySchedule(n, today) : n.date === today;
+    });
     if (casts.length) {
       var names = casts.map(function (n) {
         var p = calPlayer(n.player);
-        var t = castNoticeTime(n);
-        return pName(p) + (t ? ' ' + noticeTimeText(t) : '');
+        var t = castDayTimeText(n, today);
+        return pName(p) + (t ? ' ' + t : '');
       }).join(' · ');
       cards.push('<button class="hm-ev is-cast" type="button" data-tab="official">' +
         '<span class="hm-ev-top"><span class="hm-ev-k">📣 ' + esc(T('home.castToday')) + '</span>' +
@@ -1517,8 +1524,11 @@
     var list = calNotices().slice().sort(function (a, b) {
       return String(b.posted || '').localeCompare(String(a.posted || ''));
     });
-    var todays = list.filter(function (n) { return n.date === today; });
+    var todays = list.filter(function (n) {
+      return castSchedules(n) ? !!castDaySchedule(n, today) : n.date === today;
+    });
     var feat = todays[0] || list[0] || null;
+    var featToday = !!feat && (castSchedules(feat) ? !!castDaySchedule(feat, today) : feat.date === today);
     var rest = list.filter(function (n) { return n !== feat; }).slice(0, 2);
     var html = hcHead('notice',
       T('hc.noticeSubN', { today: todays.length, past: Math.max(0, list.length - todays.length) }),
@@ -1528,13 +1538,13 @@
       var p = calPlayer(feat.player);
       var name = p ? pName(p) : (feat.player || '');
       var st = p ? soopOf(p) : null;
-      var t = castNoticeTime(feat);
-      var meta = t ? noticeTimeText(t) + ' ' + T('hc.cast') : '';
+      var t = castDayTimeText(feat, today);
+      var meta = t ? t + ' ' + T('hc.cast') : '';
       html += '<a class="mn-feat" href="' + esc(feat.url || '#') + '" target="_blank" rel="noopener">' +
         '<div class="mn-feat-top">' +
           '<span class="mn-av" aria-hidden="true">' + esc(String(name).slice(0, 1)) + '</span>' +
           '<span class="mn-who"><b>' + esc(name) + ' <i>SOOP</i></b><span>' + esc(meta) + '</span></span>' +
-          (feat.date === today ? '<span class="mn-today">' + esc(T('cal.today')) + '</span>' : '') +
+          (featToday ? '<span class="mn-today">' + esc(T('cal.today')) + '</span>' : '') +
         '</div>' +
         '<span class="mn-title">' + esc(noticeTitleOf(feat)) + '</span>' +
         '<div class="mn-feat-foot"><em>' + esc(T('hc.noticePosted', { d: noticeWhen(feat) })) + '</em>' +
@@ -2817,6 +2827,8 @@
           if (item.titleName) prev.titleName = item.titleName;
           /* 제목에서 읽은 방송 날짜가 있으면 그 날짜로 (오래된 스냅샷 날짜에 묶이지 않게) */
           if (item.date) prev.date = item.date;
+          /* 본문에서 읽은 방송 예정 날짜(/api/notices 의 schedules)도 최신 값으로 */
+          if (item.schedules && item.schedules.length) prev.schedules = item.schedules;
           return;
         }
         if (Number(item.titleNo || 0) >= Number(prev.titleNo || 0)) out[i] = item;
@@ -2826,16 +2838,19 @@
     }
     (typeof SOOP_NOTICES !== 'undefined' ? SOOP_NOTICES : []).forEach(function (n) {
       merge({ player: n.player, titleNo: n.titleNo, posted: n.posted, date: n.date || n.posted,
-        title: n.title, titleName: '', url: n.url });
+        title: n.title, titleName: '', url: n.url, schedules: n.schedules || [] });
     });
     (LIVE.notices || []).forEach(function (n) {
       var p = calPlayer(n.player);
       if (!p) return;
       var name = n.titleName || '';
+      var sch = (n.schedules && n.schedules.length) ? n.schedules : [];
       var m = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(name);
       var day = (m && n.posted) ? n.posted.slice(0, 4) + '-' + pad2(m[1]) + '-' + pad2(m[2]) : (n.posted || '');
+      /* 본문에 방송 예정 날짜가 적혀 있으면 작성일 대신 그 날짜부터 (12/3 공지 → 12/4·12/6) */
+      if (sch.length && sch[0].date) day = sch[0].date;
       merge({ player: n.player, titleNo: n.titleNo, posted: n.posted, date: day,
-        title: null, titleName: name, url: n.url });
+        title: null, titleName: name, url: n.url, schedules: sch });
     });
     return out;
   }
@@ -2879,6 +2894,17 @@
     return pad(t.h) + ':' + pad(mm);
   }
 
+  /* 공지 본문에서 읽은 방송 예정 날짜 — 없으면 null (제목·작성일 기준 기존 동작) */
+  function castSchedules(n) {
+    return (n && n.schedules && n.schedules.length) ? n.schedules : null;
+  }
+  function castDaySchedule(n, dayKey) {
+    var list = castSchedules(n);
+    if (!list || !dayKey) return null;
+    for (var i = 0; i < list.length; i++) if (list[i].date === dayKey) return list[i];
+    return null;
+  }
+
   /* 공지 제목에서 방송 시간만 뽑아 둡니다(목록·팝업용과 칸용 문구가 함께 씁니다). */
   function castNoticeTime(n) {
     var cands = [n.titleName];
@@ -2893,21 +2919,41 @@
     return null;
   }
 
-  /* 목록·팝업: '쇼메이커 19시 방송' / '쇼메이커 방송 공지' */
-  function castNoticeLabel(p, n) {
-    var name = pName(p);
+  /* 그날의 방송 시간 — 본문에서 읽은 일정이 있는 날이면 그 시간('05:00' · '22:00'),
+   * 아니면 제목에서 읽어 기존 표기('19시')로. */
+  function castDayTimeText(n, dayKey) {
+    var s = dayKey ? castDaySchedule(n, dayKey) : null;
+    if (s && s.time) return String(s.time);
     var t = castNoticeTime(n);
-    if (!t) return T('cal.castNotice', { name: name });
-    return T('cal.castAt', { name: name, time: noticeTimeText(t) });
+    return t ? noticeTimeText(t) : '';
+  }
+
+  /* 일정 줄의 부제 — 본문 발췌(summary)에서 제목에 이미 쓴 시간("05:00 ")은 덜어 냅니다. */
+  function castScheduleSub(s, handle) {
+    var text = String((s && s.summary) || '').trim();
+    var m = /^(\d{1,2})[:：](\d{2})\s+/.exec(text);
+    if (m && s && s.time) {
+      var parts = String(s.time).split(':');
+      if (Number(m[1]) === Number(parts[0]) && Number(m[2]) === Number(parts[1])) text = text.slice(m[0].length);
+    }
+    return text || T('cal.castSub', { handle: handle });
+  }
+
+  /* 목록·팝업: '쇼메이커 19시 방송' / '쇼메이커 방송 공지' */
+  function castNoticeLabel(p, n, dayKey) {
+    var name = pName(p);
+    var time = castDayTimeText(n, dayKey);
+    if (!time) return T('cal.castNotice', { name: name });
+    return T('cal.castAt', { name: name, time: time });
   }
 
   /* 달력 칸(좁은 배지): 이름이 길면 낱말 경계에서 줄이 바뀌게 <wbr> 를 넣습니다. */
-  function castNoticeBarHTML(p, n) {
+  function castNoticeBarHTML(p, n, dayKey) {
     var name = barNameHTML(pBarName(p));
-    var t = castNoticeTime(n);
-    if (!t) return T('cal.castBarNotice', { name: name + '<br>' });
+    var time = castDayTimeText(n, dayKey);
+    if (!time) return T('cal.castBarNotice', { name: name + '<br>' });
     /* 좁은 칸에서는 이름과 시간을 각각 한 줄로 두어 두 줄 안에 들어가게 합니다. */
-    return T('cal.castBarAt', { name: name + '<br>', time: noticeTimeText(t) });
+    return T('cal.castBarAt', { name: name + '<br>', time: time });
   }
 
   /* 투표는 같은 대회·같은 기간을 한 묶음으로 보여줍니다 (인기상·신인상 → 하이원 본선 투표). */
@@ -3078,10 +3124,25 @@
       var p = calPlayer(n.player);
       if (!p || !n.date) return;
       var st = soopOf(p);
+      var handle = (st && st.handle) || n.soop;
+      var sch = castSchedules(n);
+      if (sch) {
+        /* 본문에 방송 예정 날짜가 적힌 공지 — 그 날짜마다 따로 걸고, 글 쓴 날에는 걸지 않습니다.
+         * (12/3 에 올린 "12월 4일·12월 6일" 공지가 12/3 방송으로 뜨던 것을 바로잡음) */
+        sch.forEach(function (s) {
+          if (!s || !s.date) return;
+          var label = castNoticeLabel(p, n, s.date);
+          push({ cat: 'cast', start: s.date, end: s.date,
+            bar: label, barHtml: castNoticeBarHTML(p, n, s.date), title: label,
+            sub: castScheduleSub(s, handle),
+            url: n.url, action: 'cal.noticeLink' });
+        });
+        return;
+      }
       var label = castNoticeLabel(p, n);
       push({ cat: 'cast', start: n.date, end: n.date,
         bar: label, barHtml: castNoticeBarHTML(p, n), title: label,
-        sub: T('cal.castSub', { handle: (st && st.handle) || n.soop }),
+        sub: T('cal.castSub', { handle: handle }),
         url: n.url, action: 'cal.noticeLink' });
     });
 
@@ -3098,7 +3159,7 @@
     return ev.startDate <= last && ev.endDate >= first;
   }
 
-  /* 한 주 안의 이벤트를 겹치지 않게 레인에 배치합니다 (최대 4줄). */
+  /* 한 주 안의 이벤트를 겹치지 않게 레인에 배치합니다 (최대 6줄 — 넘으면 아래 목록에서). */
   function calWeekBars(week, events) {
     var lanes = [];
     var placed = [];
@@ -3117,11 +3178,11 @@
         if (free) { lane = i; break; }
       }
       if (lane < 0) { lane = lanes.length; lanes.push([]); }
-      if (lane > 4) return; /* 5줄을 넘는 주는 아래 목록에서 */
+      if (lane > 5) return; /* 6줄을 넘는 주는 아래 목록에서 */
       lanes[lane].push([cs, ce]);
       placed.push({ ev: ev, cs: cs, ce: ce, lane: lane });
     });
-    return { placed: placed, rows: Math.min(5, lanes.length) };
+    return { placed: placed, rows: Math.min(6, lanes.length) };
   }
 
   function renderCalendar() {
