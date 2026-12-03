@@ -1050,6 +1050,7 @@ async function main() {
   const popJson = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'showmaker-9th', event: 'open' } });
   check('pop POST json 200', popJson.status === 200 && popJson.json.ok === true && popJson.json.count === 1,
     popJson.status + ' ' + JSON.stringify(popJson.json));
+  check('pop POST without lang → unknown', popJson.json.lang === 'unknown', popJson.json.lang);
   /* sendBeacon 은 text/plain 으로 JSON 문자열을 보냅니다. */
   const popText = await call(popFn, {
     method: 'POST', url: '/api/pop',
@@ -1075,7 +1076,58 @@ async function main() {
   const popHash = JSON.parse((kv.get(popKey) || {}).value || '{}');
   check('pop hash TTL 8 days', (kv.get(popKey) || {}).exp && Math.round(((kv.get(popKey).exp - Date.now()) / 86400000)) === 8,
     (kv.get(popKey) || {}).exp);
-  check('pop hash counts fields', popHash['showmaker-9th:open'] === 2 && popHash['vote:click'] === 1, JSON.stringify(popHash));
+  check('pop hash counts fields', popHash['showmaker-9th:open:unknown'] === 2 && popHash['vote:click:unknown'] === 1, JSON.stringify(popHash));
+
+  /* --- 7-0-c-2. 언어별 집계 (v3.28.2) --- */
+  const popKo = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'smash-2nd', event: 'click', lang: 'ko' } });
+  check('pop POST lang ko', popKo.status === 200 && popKo.json.lang === 'ko' && popKo.json.count === 1,
+    popKo.status + ' ' + JSON.stringify(popKo.json));
+  const popJa = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'smash-2nd', event: 'click', lang: 'JA' } });
+  check('pop POST lang JA → ja', popJa.status === 200 && popJa.json.lang === 'ja' && popJa.json.count === 1, JSON.stringify(popJa.json));
+  const popFr = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'smash-2nd', event: 'click', lang: 'fr' } });
+  check('pop POST unsupported lang → unknown', popFr.status === 200 && popFr.json.lang === 'unknown' && popFr.json.count === 1, JSON.stringify(popFr.json));
+  const popNoLang = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'smash-2nd', event: 'hide' } });
+  check('pop POST missing lang → unknown', popNoLang.json.lang === 'unknown' && popNoLang.json.count === 1, JSON.stringify(popNoLang.json));
+  const popHashLang = JSON.parse((kv.get(popKey) || {}).value || '{}');
+  check('pop lang field per event', popHashLang['smash-2nd:click:ko'] === 1 && popHashLang['smash-2nd:click:ja'] === 1 &&
+    popHashLang['smash-2nd:click:unknown'] === 1 && popHashLang['smash-2nd:hide:unknown'] === 1, JSON.stringify(popHashLang));
+  check('pop lang adds no extra redis keys', Array.from(kv.keys()).filter(function (k) { return k.indexOf('dk:pop:') === 0; }).length === 1,
+    Array.from(kv.keys()).filter(function (k) { return k.indexOf('dk:pop:') === 0; }).join(','));
+
+  /* readItems 단위 검증 — 구 포맷 + 언어 + unknown 이 한 해시에 섞여 있어도 합이 맞아야 합니다. */
+  const popLibT = require('../api/_lib/pop');
+  const synth = {
+    'showmaker-9th:open': '5',            /* 기록 시작 전(구 포맷) */
+    'showmaker-9th:click:ko': '3',
+    'showmaker-9th:click:en': '2',
+    'showmaker-9th:click:unknown': '1',
+    'showmaker-9th:hide:ja': '4',
+    'smash-2nd:open:ko': '7',
+    'smash-2nd:open:fr': '2',             /* 지원 외 문자열 — 방어적으로 untracked */
+    'vote:click:ko': '0'
+  };
+  const synthItems = popLibT.readItems(synth, {}, false);
+  const synSm = synthItems.filter(function (i) { return i.id === 'showmaker-9th'; })[0];
+  check('readItems old format summed into today', synSm.today.open === 5 && synSm.today.click === 6 && synSm.today.hide === 4,
+    JSON.stringify(synSm.today));
+  check('readItems byLang non-zero langs only', Object.keys(synSm.byLang).sort().join(',') === 'en,ja,ko' &&
+    synSm.byLang.ko.click === 3 && synSm.byLang.en.click === 2 && synSm.byLang.ja.hide === 4 && synSm.byLang.ko.open === 0,
+    JSON.stringify(synSm.byLang));
+  check('readItems untracked = old format + unknown', synSm.untracked.open === 5 && synSm.untracked.click === 1 && synSm.untracked.hide === 0,
+    JSON.stringify(synSm.untracked));
+  const synLangClicks = Object.keys(synSm.byLang).reduce(function (a, k) { return a + synSm.byLang[k].click; }, 0);
+  check('readItems byLang + untracked = today', synLangClicks + synSm.untracked.click === synSm.today.click,
+    synLangClicks + '+' + synSm.untracked.click + ' vs ' + synSm.today.click);
+  const synSmash = synthItems.filter(function (i) { return i.id === 'smash-2nd'; })[0];
+  check('readItems unsupported lang goes untracked', synSmash.byLang.ko && synSmash.byLang.ko.open === 7 && !synSmash.byLang.fr && synSmash.untracked.open === 2,
+    JSON.stringify({ byLang: synSmash.byLang, untracked: synSmash.untracked }));
+  const synVote = synthItems.filter(function (i) { return i.id === 'vote'; })[0];
+  check('readItems empty byLang is {}', JSON.stringify(synVote.byLang) === '{}' && synVote.today.click === 0 && synVote.untracked.click === 0,
+    JSON.stringify(synVote));
+  check('readItems yesterday null when absent', synSm.yesterday === null, JSON.stringify(synSm.yesterday));
+  const synY = popLibT.readItems({}, { 'showmaker-9th:open': '2', 'showmaker-9th:click:ko': '3' }, true);
+  check('readItems yesterday sums lang fields', synY[0].yesterday.open === 2 && synY[0].yesterday.click === 3,
+    JSON.stringify(synY[0].yesterday));
 
   const cfgPop = await call(config, { url: '/api/config', headers: { 'x-admin-pin': PIN_HASH } });
   const ps = cfgPop.json && cfgPop.json.popStats;
@@ -1089,7 +1141,20 @@ async function main() {
   check('config popStats badge/label', !!smItem && smItem.badge === '1/2' && smItem.label === '쇼메이커 9주년 서포트',
     smItem && (smItem.badge + ' ' + smItem.label));
   check('config popStats yesterday null when no key', !!smItem && smItem.yesterday === null, smItem && JSON.stringify(smItem.yesterday));
+  check('config popStats langTrackingSince', !!ps && ps.langTrackingSince === '2026-12-03', ps && ps.langTrackingSince);
+  const smItemLang = ps && ps.items.filter(function (i) { return i.id === 'showmaker-9th'; })[0];
+  check('config popStats byLang empty before any lang click', !!smItemLang && JSON.stringify(smItemLang.byLang) === '{}' &&
+    smItemLang.untracked.open === 2 && smItemLang.untracked.click === 0,
+    smItemLang && JSON.stringify({ byLang: smItemLang.byLang, untracked: smItemLang.untracked }));
+  const smashItem = ps && ps.items.filter(function (i) { return i.id === 'smash-2nd'; })[0];
+  check('config popStats byLang per language', !!smashItem && smashItem.byLang.ko && smashItem.byLang.ko.click === 1 &&
+    smashItem.byLang.ja && smashItem.byLang.ja.click === 1 && !smashItem.byLang.fr,
+    smashItem && JSON.stringify(smashItem.byLang));
+  check('config popStats untracked + byLang = today', !!smashItem && smashItem.today.click === 3 && smashItem.today.hide === 1 &&
+    smashItem.untracked.click === 1 && smashItem.untracked.hide === 1,
+    smashItem && JSON.stringify({ today: smashItem.today, untracked: smashItem.untracked }));
   check('config public hides popStats', !('popStats' in cfg.json), Object.keys(cfg.json || {}).join(','));
+  check('config public hides pop language fields', !/"byLang"|"untracked"|langTrackingSince/.test(cfg.raw || ''), (cfg.raw || '').slice(0, 200));
 
   /* 어제 키가 있으면 yesterday 는 0으로 채운 숫자가 됩니다(없음과 구분) */
   const popLib = require('../api/_lib/pop');
@@ -1098,7 +1163,9 @@ async function main() {
   const voteItem = cfgPop2.json.popStats.items.filter(function (i) { return i.id === 'vote'; })[0];
   check('config popStats yesterday numbers when present', !!voteItem && voteItem.yesterday && voteItem.yesterday.hide === 3 && voteItem.yesterday.open === 0,
     JSON.stringify(voteItem && voteItem.yesterday));
-  check('config version 3.28.1', cfgPop2.json.version === '3.28.1', cfgPop2.json.version);
+  check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
+    JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
+  check('config version 3.28.2', cfgPop2.json.version === '3.28.2', cfgPop2.json.version);
 
 
   const setB = await call(config, {

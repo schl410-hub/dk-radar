@@ -6959,14 +6959,18 @@
     } catch (e) { fallback(); }
   }
 
-  /* ---------- 진입 팝업 집계 (v3.27.0) ----------
+  /* ---------- 진입 팝업 집계 (v3.27.0 · 언어별 v3.28.2) ----------
    * 서포트·투표 팝업의 노출·클릭·숨김을 서버에 한 줄로 알립니다(숫자만 · 개인정보 없음).
+   * 화면 언어(10개국어)를 함께 보내 관리자 화면에서 언어별로 볼 수 있습니다.
    * sendBeacon 은 페이지를 떠나는 순간에도 전송되고 응답을 보지 않습니다.
    * 실패해도 화면 동작(팝업 열기·닫기)에는 영향이 없습니다. */
   function popPing(popId, event) {
     if (!popId) return;
+    var code = '';
+    try { code = String(lang() || ''); } catch (e) {}
+    if (!code) { try { code = String(localStorage.getItem('dk.signal.lang') || ''); } catch (e) {} }
     try {
-      var body = JSON.stringify({ popId: popId, event: event });
+      var body = JSON.stringify({ popId: popId, event: event, lang: code || 'unknown' });
       if (navigator.sendBeacon) {
         var blob = new Blob([body], { type: 'text/plain;charset=UTF-8' });
         if (navigator.sendBeacon('./api/pop', blob)) return;
