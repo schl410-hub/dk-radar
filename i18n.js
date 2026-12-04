@@ -10771,6 +10771,150 @@
     Object.keys(V327[code]).forEach(function (k) { DICT[code][k] = V327[code][k]; });
   });
 
+  /* ================= v3.31.0 오늘 마감(D-DAY) 투표 강조 + '참여 완료' (10개국어) =================
+   *  ddayBadge    : 배지 '오늘 마감' (마감 시각은 코드에서 ' · 23:59 KST' 로 붙입니다)
+   *  ddayLeftHm/M : 카운트다운 '1시간 45분 남음' / '45분 남음' (60분 이내는 한 단계 진한 색)
+   *  doneBadge    : 참여 완료 뒤 카드 배지
+   *  markDone     : 체크 옆 문구(아직) · markUndo : 완료 뒤 체크 옆 문구(누르면 해제)
+   *  markDoneAria / markUndoAria : 스크린리더·길게 눌렀을 때 설명
+   *  banner       : 목록 위 한 줄 배너 · bannerGo : 오른쪽 '지금 참여하기 ↓' */
+  var V331 = {
+    ko: {
+      'vote.ddayBadge': '오늘 마감',
+      'vote.ddayLeftHm': '{h}시간 {m}분 남음',
+      'vote.ddayLeftM': '{m}분 남음',
+      'vote.ddaySoon': '곧 마감',
+      'vote.doneBadge': '✓ 참여 완료',
+      'vote.markDone': '참여 완료',
+      'vote.markUndo': '해제',
+      'vote.markDoneAria': '오늘 투표를 참여 완료로 표시',
+      'vote.markUndoAria': '참여 완료 표시 해제',
+      'vote.banner': '오늘 마감 투표 {n}개가 아직 남았어요',
+      'vote.bannerGo': '지금 참여하기 ↓'
+    },
+    en: {
+      'vote.ddayBadge': 'Ends today',
+      'vote.ddayLeftHm': '{h}h {m}m left',
+      'vote.ddayLeftM': '{m}m left',
+      'vote.ddaySoon': 'Closing soon',
+      'vote.doneBadge': '✓ Voted',
+      'vote.markDone': 'Voted',
+      'vote.markUndo': 'Undo',
+      'vote.markDoneAria': "Mark today's vote as done",
+      'vote.markUndoAria': 'Remove the done mark',
+      'vote.banner': '{n} vote(s) closing today — still not marked',
+      'vote.bannerGo': 'Join now ↓'
+    },
+    ja: {
+      'vote.ddayBadge': '本日締切',
+      'vote.ddayLeftHm': '残り{h}時間{m}分',
+      'vote.ddayLeftM': '残り{m}分',
+      'vote.ddaySoon': 'まもなく締切',
+      'vote.doneBadge': '✓ 投票済み',
+      'vote.markDone': '投票済み',
+      'vote.markUndo': '取り消し',
+      'vote.markDoneAria': '本日の投票を投票済みにする',
+      'vote.markUndoAria': '投票済みの表示を取り消す',
+      'vote.banner': '本日締切の投票が残り{n}件です',
+      'vote.bannerGo': '今すぐ投票 ↓'
+    },
+    zh: {
+      'vote.ddayBadge': '今天截止',
+      'vote.ddayLeftHm': '还剩 {h} 小时 {m} 分',
+      'vote.ddayLeftM': '还剩 {m} 分',
+      'vote.ddaySoon': '即将截止',
+      'vote.doneBadge': '✓ 已参与',
+      'vote.markDone': '已参与',
+      'vote.markUndo': '取消',
+      'vote.markDoneAria': '将今天的投票标记为已参与',
+      'vote.markUndoAria': '取消已参与标记',
+      'vote.banner': '今天截止的投票还剩 {n} 个',
+      'vote.bannerGo': '立即参与 ↓'
+    },
+    tw: {
+      'vote.ddayBadge': '今天截止',
+      'vote.ddayLeftHm': '還剩 {h} 小時 {m} 分',
+      'vote.ddayLeftM': '還剩 {m} 分',
+      'vote.ddaySoon': '即將截止',
+      'vote.doneBadge': '✓ 已參與',
+      'vote.markDone': '已參與',
+      'vote.markUndo': '取消',
+      'vote.markDoneAria': '將今天的投票標記為已參與',
+      'vote.markUndoAria': '取消已參與標記',
+      'vote.banner': '今天截止的投票還剩 {n} 個',
+      'vote.bannerGo': '立即參與 ↓'
+    },
+    vi: {
+      'vote.ddayBadge': 'Hết hạn hôm nay',
+      'vote.ddayLeftHm': 'Còn {h} giờ {m} phút',
+      'vote.ddayLeftM': 'Còn {m} phút',
+      'vote.ddaySoon': 'Sắp hết hạn',
+      'vote.doneBadge': '✓ Đã vote',
+      'vote.markDone': 'Đã vote',
+      'vote.markUndo': 'Hủy',
+      'vote.markDoneAria': 'Đánh dấu đã bỏ phiếu hôm nay',
+      'vote.markUndoAria': 'Bỏ đánh dấu đã bỏ phiếu',
+      'vote.banner': 'Còn {n} cuộc bình chọn hết hạn hôm nay',
+      'vote.bannerGo': 'Tham gia ngay ↓'
+    },
+    es: {
+      'vote.ddayBadge': 'Cierra hoy',
+      'vote.ddayLeftHm': 'Quedan {h} h {m} min',
+      'vote.ddayLeftM': 'Quedan {m} min',
+      'vote.ddaySoon': 'Cierra pronto',
+      'vote.doneBadge': '✓ Votado',
+      'vote.markDone': 'Votado',
+      'vote.markUndo': 'Deshacer',
+      'vote.markDoneAria': 'Marcar la votación de hoy como hecha',
+      'vote.markUndoAria': 'Quitar la marca de votado',
+      'vote.banner': 'Quedan {n} votaciones que cierran hoy',
+      'vote.bannerGo': 'Votar ahora ↓'
+    },
+    pt: {
+      'vote.ddayBadge': 'Encerra hoje',
+      'vote.ddayLeftHm': 'Faltam {h} h {m} min',
+      'vote.ddayLeftM': 'Faltam {m} min',
+      'vote.ddaySoon': 'Encerra em breve',
+      'vote.doneBadge': '✓ Votado',
+      'vote.markDone': 'Votado',
+      'vote.markUndo': 'Desfazer',
+      'vote.markDoneAria': 'Marcar a votação de hoje como feita',
+      'vote.markUndoAria': 'Remover a marca de votado',
+      'vote.banner': 'Restam {n} votações que encerram hoje',
+      'vote.bannerGo': 'Votar agora ↓'
+    },
+    th: {
+      'vote.ddayBadge': 'ปิดวันนี้',
+      'vote.ddayLeftHm': 'เหลืออีก {h} ชม. {m} นาที',
+      'vote.ddayLeftM': 'เหลืออีก {m} นาที',
+      'vote.ddaySoon': 'ใกล้ปิดแล้ว',
+      'vote.doneBadge': '✓ โหวตแล้ว',
+      'vote.markDone': 'โหวตแล้ว',
+      'vote.markUndo': 'ยกเลิก',
+      'vote.markDoneAria': 'ทําเครื่องหมายว่าโหวตวันนี้แล้ว',
+      'vote.markUndoAria': 'ยกเลิกเครื่องหมายโหวตแล้ว',
+      'vote.banner': 'ยังมีอีก {n} โหวตที่ปิดวันนี้',
+      'vote.bannerGo': 'ไปโหวตเลย ↓'
+    },
+    id: {
+      'vote.ddayBadge': 'Tutup hari ini',
+      'vote.ddayLeftHm': 'Sisa {h} jam {m} menit',
+      'vote.ddayLeftM': 'Sisa {m} menit',
+      'vote.ddaySoon': 'Segera tutup',
+      'vote.doneBadge': '✓ Sudah vote',
+      'vote.markDone': 'Sudah',
+      'vote.markUndo': 'Batalkan',
+      'vote.markDoneAria': 'Tandai voting hari ini selesai',
+      'vote.markUndoAria': 'Batalkan tanda selesai',
+      'vote.banner': 'Masih ada {n} voting yang tutup hari ini',
+      'vote.bannerGo': 'Ikut vote sekarang ↓'
+    }
+  };
+  Object.keys(V331).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V331[code]).forEach(function (k) { DICT[code][k] = V331[code][k]; });
+  });
+
   /* 표시용 날짜·시간 */
 
   /* 표시용 날짜·시간 */

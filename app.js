@@ -2756,6 +2756,99 @@
       });
   }
 
+  /* ---------- 🗳️ 오늘 마감(D-DAY) 투표 강조 + '참여 완료' 체크 (v3.31.0) ----------
+   *  2026-12-05 수아 님 결정: 2차 시안(배지 옆 작은 체크) 그대로 + 체크 옆에 '참여 완료' 문구.
+   *  · 오늘 마감 = 마감일이 오늘(기기 날짜)이고 아직 마감 전인 '진행 중' 투표
+   *  · 참여 완료는 이 폰 브라우저(localStorage)에만 저장하고 날짜가 바뀌면 자동으로 비웁니다.
+   *  · 카드 전체가 <a class="vote-link"> 라서 버튼을 그 안에 넣지 않고 카드 우상단에 겹쳐 둡니다
+   *    (HTML 규칙 위반 없이 탭하면 체크만 바뀌고 투표 페이지로 넘어가지 않게 preventDefault). */
+  var VOTE_DONE_KEY = 'dk.signal.voteDone';
+  function voteDayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function voteDoneAll() {
+    var raw = store.get(VOTE_DONE_KEY, '');
+    var obj = null;
+    try { obj = raw ? JSON.parse(raw) : null; } catch (e) { obj = null; }
+    if (!obj || typeof obj !== 'object' || obj.date !== voteDayKey()) return {};
+    if (!obj.ids || typeof obj.ids !== 'object') return {};
+    return obj.ids;
+  }
+  function voteDoneSave(ids) {
+    try {
+      if (!ids || !Object.keys(ids).length) store.del(VOTE_DONE_KEY);
+      else store.set(VOTE_DONE_KEY, JSON.stringify({ date: voteDayKey(), ids: ids }));
+    } catch (e) {}
+  }
+  function voteIsDone(v) { return !!(v && v.id && voteDoneAll()[v.id]); }
+  function voteIsDday(v) { return !!v && !voteClosed(v) && daysUntil(v.deadline) === 0; }
+  function voteToggleDone(id) {
+    if (!id) return;
+    var ids = voteDoneAll();
+    if (ids[id]) delete ids[id]; else ids[id] = 1;
+    voteDoneSave(ids);
+    renderVotes();
+    var host = $('#votesHost');
+    var again = host ? host.querySelector('[data-vote-done="' + id + '"]') : null;
+    if (again && again.focus) { try { again.focus({ preventScroll: true }); } catch (e) { again.focus(); } }
+  }
+  /* '오늘 마감 · 23:59 KST' — 마감 시각이 적혀 있으면 함께 보여 줍니다. */
+  function voteDdayBadge(v) {
+    var t = /T(\d{2}:\d{2})/.exec(String(v.deadline || ''));
+    var time = (t && t[1] !== '00:00') ? ' · ' + t[1] + ' KST' : '';
+    return T('vote.ddayBadge') + time;
+  }
+  /* 남은 시간: '1시간 45분 남음' · '45분 남음' · '곧 마감' */
+  function voteLeftHTML(v) {
+    var mins = Math.max(0, Math.floor((Date.parse(v.deadline) - Date.now()) / 60000));
+    var soon = mins < 60;
+    var text = mins < 1 ? T('vote.ddaySoon')
+      : (mins < 60 ? T('vote.ddayLeftM', { m: mins })
+        : T('vote.ddayLeftHm', { h: Math.floor(mins / 60), m: mins % 60 }));
+    return '<span class="vote-dday-left' + (soon ? ' is-soon' : '') + '">' +
+      '<svg class="vdl-ic" viewBox="0 0 24 24" width="8" height="8" fill="none" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="2.6"/>' +
+      '<path d="M12 7.4V12l3.3 2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' +
+      esc(text) + '</span>';
+  }
+  /* 배지 옆 체크 + 문구: 아직이면 '참여 완료', 눌러서 완료한 뒤에는 '해제' */
+  function voteMarkHTML(v, done) {
+    var label = T(done ? 'vote.markUndo' : 'vote.markDone');
+    var aria = T(done ? 'vote.markUndoAria' : 'vote.markDoneAria');
+    return '<button class="vote-dday-ck' + (done ? ' is-on' : '') + '" type="button" role="checkbox"' +
+      ' aria-checked="' + (done ? 'true' : 'false') + '" aria-label="' + esc(aria) + '" title="' + esc(aria) + '"' +
+      ' data-vote-done="' + esc(v.id) + '">' +
+      '<span class="vck-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="9" height="9" fill="none">' +
+      '<path d="M4.6 12.6l4.6 4.6L19.4 6.8" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg></span>' +
+      '<span class="vck-txt" aria-hidden="true">' + esc(label) + '</span>' +
+    '</button>';
+  }
+  /* 카드 목록은 다시 그려지므로, 한 번만 위임 리스너를 붙입니다. */
+  function bindVoteDoneHost(host) {
+    if (!host || host.__ddayBound) return;
+    host.__ddayBound = true;
+    host.addEventListener('click', function (e) {
+      var el = e.target;
+      if (!el || !el.closest) return;
+      var btn = el.closest('.vote-dday-ck');
+      if (btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        voteToggleDone(btn.getAttribute('data-vote-done'));
+        return;
+      }
+      if (el.closest('.vote-dday-banner')) {
+        e.preventDefault();
+        var first = host.querySelector('.vote-item.is-dday');
+        if (first && first.scrollIntoView) {
+          try { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) { first.scrollIntoView(); }
+        }
+      }
+    });
+  }
+
   /* ---------- 🗳️ b.stage 예선 순위 (서버 /api/config → bstageVote) ----------
    *  b.stage+ 는 로그인 없이도 순위 JSON 을 주지만 앱이 매번 부르지 않도록,
    *  서버가 10분마다 확인해 Redis 에 담아 둔 값을 받아 그립니다.
@@ -2843,23 +2936,34 @@
     return T('vote.deadline', { md: md, time: t ? t[1] : '' });
   }
   function voteItemHTML(v, closed) {
-    var dd = closed ? T('vote.closed') : (T('vote.ongoing') + ' ' + ddayText(daysUntil(v.deadline)));
+    /* 오늘 마감이면 앰버 강조 + 카운트다운 + 배지 옆 '참여 완료' 체크, 완료하면 민트로 차분하게 */
+    var done = !closed && voteIsDone(v);
+    var dday = !closed && !done && voteIsDday(v);
+    var dd = closed ? T('vote.closed')
+      : (dday ? voteDdayBadge(v)
+        : (done ? T('vote.doneBadge') : (T('vote.ongoing') + ' ' + ddayText(daysUntil(v.deadline)))));
     var rule = [L(v.method), L(v.rule)].filter(function (s) { return !!s; }).join(' · ');
     var rank = (!closed && v.bstage) ? voteRankHTML() : '';
-    return '<li class="vote-item ' + (closed ? 'is-closed' : 'is-open') + (v.bstage ? ' is-bstage' : '') + '">' +
+    var badgeCls = 'vote-badge' + (closed ? ' is-closed' : '') + (dday ? ' is-dday' : '') + (done ? ' is-done' : '');
+    return '<li class="vote-item ' + (closed ? 'is-closed' : 'is-open') + (v.bstage ? ' is-bstage' : '') +
+        (dday ? ' is-dday' : '') + (done ? ' is-ddone' : '') + '">' +
       '<a class="vote-link" href="' + esc(v.url) + '" target="_blank" rel="noopener">' +
         '<span class="vote-top"><span class="vote-event">' + esc(L(v.event)) + '</span>' +
           (v.pinned && !closed ? '<span class="vp-new">' + esc(T('vote.new')) + '</span>' : '') +
-          '<span class="vote-badge' + (closed ? ' is-closed' : '') + '">' + esc(dd) + '</span></span>' +
+          '<span class="' + badgeCls + '">' + esc(dd) + '</span></span>' +
         '<span class="vote-name">' + esc(L(v.title)) + '</span>' +
         '<span class="vote-cand">' + (v.dk ? '<em class="vote-dk">DK</em>' : '') + esc(L(v.candidate)) +
           '<i class="vote-cand-note">' + esc(L(v.candidateNote)) + '</i></span>' +
         rank +
         (rule ? '<span class="vote-rule">' + esc(rule) + '</span>' : '') +
-        '<span class="vote-foot"><span class="vote-when">' + esc(v.bstage ? votePeriodText(v) : voteDeadlineText(v)) +
+        '<span class="vote-foot">' +
+          (dday ? voteLeftHTML(v) + '<span class="vote-dday-dot">·</span>' : '') +
+          '<span class="vote-when">' + esc(v.bstage ? votePeriodText(v) : voteDeadlineText(v)) +
           (rank ? ' <i>· ' + esc(voteUpdatedText()) + '</i>' : '') + '</span>' +
           '<span class="vote-go">' + esc(T(closed ? 'vote.closedCta' : 'vote.cta')) + '</span></span>' +
-      '</a></li>';
+      '</a>' +
+      ((dday || done) ? voteMarkHTML(v, done) : '') +
+    '</li>';
   }
   /* 🗳️ 투표 보기 한 곳에 진행 중·마감 투표를 그립니다. */
   function renderVotes() {
@@ -2868,7 +2972,20 @@
     var all = (typeof VOTES !== 'undefined' ? VOTES : []);
     var open = openVotes();
     var shut = all.filter(voteClosed).sort(function (a, b) { return Date.parse(b.deadline) - Date.parse(a.deadline); });
-    var html = '<div class="vote-sec">' +
+    /* 오늘 마감인데 아직 '참여 완료'로 표시하지 않은 투표가 있을 때만 한 줄 배너 */
+    var pending = open.filter(function (v) { return voteIsDday(v) && !voteIsDone(v); });
+    var banner = pending.length
+      ? '<button type="button" class="vote-dday-banner">' +
+          '<span class="vdb-ic" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" width="10" height="10" fill="none">' +
+            '<circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="2.3"/>' +
+            '<path d="M12 7.4V12l3.3 2.1" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>' +
+          '</span>' +
+          '<span class="vdb-txt">' + esc(T('vote.banner', { n: pending.length })) + '</span>' +
+          '<b class="vdb-go">' + esc(T('vote.bannerGo')) + '</b>' +
+        '</button>'
+      : '';
+    var html = banner + '<div class="vote-sec">' +
       '<div class="vote-head"><b>' + esc(T('vote.ongoing')) + '</b><em>' + open.length + '</em>' +
         (open.length ? '<span>' + esc(T('vote.ongoingSub')) + '</span>' : '') + '</div>' +
       (open.length ? '<ul class="vote-list">' + open.map(function (v) { return voteItemHTML(v, false); }).join('') + '</ul>'
@@ -2880,7 +2997,7 @@
         '<ul class="vote-list">' + shut.map(function (v) { return voteItemHTML(v, true); }).join('') + '</ul></div>';
     }
     html += '<p class="vote-note">' + esc(T('vote.note')) + '</p>';
-    hosts.forEach(function (host) { host.innerHTML = html; });
+    hosts.forEach(function (host) { host.innerHTML = html; bindVoteDoneHost(host); });
     ['#voteCountBadge', '#vsVoteCount'].forEach(function (sel) {
       var badge = $(sel);
       if (!badge) return;
@@ -2889,6 +3006,16 @@
       badge.setAttribute('aria-label', T('vote.hubAria', { n: open.length }));
     });
   }
+  /* D-DAY 카운트다운과 자정 넘김(진행 중 → 마감됨 · 참여 완료 초기화)을 1분마다 다시 그립니다.
+   * 투표 보기가 화면에 보이고, D-DAY 표시가 이미 있을 때만 돕니다(불필요한 재그리기 없음). */
+  setInterval(function () {
+    if (document.hidden) return;
+    var host = $('#votesHost');
+    if (!host || !host.offsetParent) return;
+    var shown = host.querySelector('.vote-dday-banner, .vote-item.is-dday, .vote-item.is-ddone, .vote-dday-left');
+    if (!shown && !openVotes().some(voteIsDday)) return;
+    renderVotes();
+  }, 60000);
 
   /* ---------- 📅 월간 캘린더 (일정&투표 탭) ----------
    *  기념일은 PLAYERS 의 birthday·debut 에서 그 해 기준으로 계산하고,
