@@ -1181,7 +1181,7 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.29.0', cfgPop2.json.version === '3.29.0', cfgPop2.json.version);
+  check('config version 3.30.0', cfgPop2.json.version === '3.30.0', cfgPop2.json.version);
 
 
   const setB = await call(config, {

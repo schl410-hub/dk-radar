@@ -26,7 +26,9 @@
   }
   function L(value) { return pickLang(value); }
 
-  var THEME_KEY = 'dk.signal.theme';
+  var THEME_KEY = 'dk.signal.theme';      /* v3.30.0 이전(dark|mint) — 2단으로 이어받을 때만 읽습니다 */
+  var BASE_KEY = 'dk.signal.base';        /* black | white */
+  var POINT_KEY = 'dk.signal.point';      /* signal | gongt | damwon | lime */
   var CHEER_KEY = 'dk.signal.cheer.';
   var MYPICK_KEY = 'dk.signal.mypick';
   var DEFAULT_PICK = 'doran';
@@ -50,7 +52,16 @@
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
 
-  var theme = store.get(THEME_KEY, 'dark') === 'mint' ? 'mint' : 'dark';
+  /* v3.30.0 2단 테마 — 베이스(블랙·화이트) × 포인트 4종.
+   * CSS 토큰(styles.css)과 캔버스 카드(app.js)가 같은 값을 쓰도록 여기에 한 번 적어 둡니다. */
+  var THEME_POINTS = {
+    signal: { key: 'theme.ptSignal', c1: '#88DBE1', c2: '#5CC4CC', ink: '#0E7883', ink2: '#0B6570' },
+    gongt: { key: 'theme.ptGongt', c1: '#43D1C3', c2: '#92E1E6', ink: '#0F766E', ink2: '#0C6660' },
+    damwon: { key: 'theme.ptDamwon', c1: '#0EC7B5', c2: '#06A294', ink: '#00685E', ink2: '#005A51' },
+    lime: { key: 'theme.ptLime', c1: '#E2EE83', c2: '#C6D65E', ink: '#5A6B0C', ink2: '#4C5B09' }
+  };
+  var themeBase = 'black';
+  var themePoint = 'signal';
   var swReg = null;
 
   /* 내 최애(MY PICK): 저장된 선수를 첫 화면 기본값으로 씁니다. 없거나 알 수 없는 값이면 도란. */
@@ -670,27 +681,95 @@
   }
 
   /* ---------- 테마 ---------- */
+  /* ---------- 테마 (2단: 베이스 × 포인트) ---------- */
+  /* 저장된 값을 읽어 옵니다. 예전 dk.signal.theme(dark|mint)은 black/white 로 이어받습니다. */
+  function loadTheme() {
+    var base = store.get(BASE_KEY, '');
+    var point = store.get(POINT_KEY, '');
+    if (base !== 'black' && base !== 'white') {
+      base = store.get(THEME_KEY, '') === 'mint' ? 'white' : 'black';
+      store.set(BASE_KEY, base);
+      if (!point) point = 'signal';
+      store.set(POINT_KEY, point);
+      store.del(THEME_KEY);
+    }
+    if (!THEME_POINTS[point]) {
+      point = 'signal';
+      store.set(POINT_KEY, point);
+    }
+    themeBase = base;
+    themePoint = point;
+  }
+
+  function themeLabel() {
+    return T(themeBase === 'white' ? 'theme.baseWhite' : 'theme.baseBlack') + ' + ' + T(THEME_POINTS[themePoint].key);
+  }
+
   function updateThemeUI() {
-    var mint = theme === 'mint';
-    document.documentElement.setAttribute('data-theme', theme);
+    var root = document.documentElement;
+    root.setAttribute('data-base', themeBase);
+    root.setAttribute('data-point', themePoint);
+
     var btn = $('#themeBtn');
     if (btn) {
-      btn.setAttribute('aria-pressed', String(mint));
-      btn.setAttribute('aria-label', mint ? T('theme.toDark') : T('theme.toMint'));
-      btn.setAttribute('title', T('theme.title'));
+      btn.setAttribute('aria-label', T('theme.open') + ' · ' + themeLabel());
+      btn.setAttribute('title', T('theme.open'));
     }
-    var txt = $('#themeTxt');
-    if (txt) txt.textContent = mint ? T('theme.mint') : T('theme.dark');
     var meta = $('#themeColor');
-    if (meta) meta.setAttribute('content', mint ? '#EFFDF8' : '#05090F');
+    if (meta) meta.setAttribute('content', themeBase === 'white' ? '#F7FAFB' : '#0B1117');
     var iosBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-    if (iosBar) iosBar.setAttribute('content', mint ? 'default' : 'black-translucent');
+    if (iosBar) iosBar.setAttribute('content', themeBase === 'white' ? 'default' : 'black-translucent');
+
+    var modal = $('#themeModal');
+    if (modal) {
+      [].slice.call(modal.querySelectorAll('[data-th-base]')).forEach(function (b) {
+        var on = b.getAttribute('data-th-base') === themeBase;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      [].slice.call(modal.querySelectorAll('[data-th-point]')).forEach(function (b) {
+        var on = b.getAttribute('data-th-point') === themePoint;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    var now = $('#thNowLabel');
+    if (now) now.textContent = themeLabel();
   }
-  function toggleTheme() {
-    theme = theme === 'dark' ? 'mint' : 'dark';
-    store.set(THEME_KEY, theme);
+
+  function setTheme(base, point) {
+    if (base === 'black' || base === 'white') {
+      themeBase = base;
+      store.set(BASE_KEY, base);
+    }
+    if (THEME_POINTS[point]) {
+      themePoint = point;
+      store.set(POINT_KEY, point);
+    }
     updateThemeUI();
   }
+
+  /* 헤더 팔레트 버튼 → 아래에서 올라오는 2단 테마 시트 */
+  function openThemeSheet() {
+    var host = $('#themeModal');
+    var btn = $('#themeBtn');
+    if (!host) return;
+    updateThemeUI();
+    host.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('is-sheet');
+    var sheet = host.querySelector('.th-sheet');
+    if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) { sheet.focus(); } }
+  }
+  function closeThemeSheet() {
+    var host = $('#themeModal');
+    var btn = $('#themeBtn');
+    if (!host || host.hidden) return;
+    host.hidden = true;
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); try { btn.focus({ preventScroll: true }); } catch (e) {} }
+    document.body.classList.remove('is-sheet');
+  }
+  function toggleTheme() { openThemeSheet(); }
 
   /* ---------- 알림 배너 ---------- */
   var banner = $('#pushBanner'), bannerTimer = null;
@@ -4180,7 +4259,7 @@
     var cx = heroX + heroW / 2;
     var sx = cx - totalW / 2;
     ctx.textAlign = 'left';
-    ctx.font = scFont(30, 900); ctx.fillStyle = '#88DBE1';
+    ctx.font = scFont(30, 900); ctx.fillStyle = scPoint().c1;
     ctx.fillText('DK', sx, heroB - 64);
     ctx.font = scFont(38, 900); ctx.fillStyle = '#FFF';
     ctx.fillText(name, sx + dkW + 14, heroB - 63);
@@ -5259,7 +5338,7 @@
         var bx = 510 + bi * (bw + bgap);
         var hgt = barHeight(m) * 4.6;
         var grd = ctx.createLinearGradient(bx, baseY - hgt, bx, baseY);
-        if (m.win) { grd.addColorStop(0, '#88DBE1'); grd.addColorStop(1, '#47AEB8'); }
+        if (m.win) { grd.addColorStop(0, scMint()); grd.addColorStop(1, scMint2()); }
         else { grd.addColorStop(0, '#FF8C97'); grd.addColorStop(1, '#C44756'); }
         ctx.fillStyle = grd;
         roundRect(ctx, bx, baseY - hgt, bw, hgt, 7); ctx.fill();
@@ -5598,10 +5677,10 @@
       lb.addColorStop(0, '#F6FFFC'); lb.addColorStop(.45, '#EAFAF4'); lb.addColorStop(1, '#DFF6EE');
       ctx.fillStyle = lb; ctx.fillRect(0, 0, W, H);
       var lg = ctx.createRadialGradient(980, 60, 20, 980, 60, 640);
-      lg.addColorStop(0, 'rgba(35,132,138,.16)'); lg.addColorStop(1, 'rgba(35,132,138,0)');
+      lg.addColorStop(0, 'rgba(' + scMintRGB() + ',.16)'); lg.addColorStop(1, 'rgba(' + scMintRGB() + ',0)');
       ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
       var lg2 = ctx.createRadialGradient(70, 1260, 20, 70, 1260, 520);
-      lg2.addColorStop(0, 'rgba(57,188,198,.14)'); lg2.addColorStop(1, 'rgba(57,188,198,0)');
+      lg2.addColorStop(0, 'rgba(' + scMint2RGB() + ',.14)'); lg2.addColorStop(1, 'rgba(' + scMint2RGB() + ',0)');
       ctx.fillStyle = lg2; ctx.fillRect(0, 0, W, H);
       return;
     }
@@ -5609,19 +5688,33 @@
     bg.addColorStop(0, '#04120F'); bg.addColorStop(.42, '#061A1A'); bg.addColorStop(1, '#03251F');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     var glow = ctx.createRadialGradient(960, 40, 20, 960, 40, 620);
-    glow.addColorStop(0, 'rgba(136,219,225,.20)'); glow.addColorStop(1, 'rgba(136,219,225,0)');
+    glow.addColorStop(0, 'rgba(' + scMintRGB() + ',.20)'); glow.addColorStop(1, 'rgba(' + scMintRGB() + ',0)');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
     var glow2 = ctx.createRadialGradient(80, 1240, 20, 80, 1240, 520);
-    glow2.addColorStop(0, 'rgba(0,196,154,.10)'); glow2.addColorStop(1, 'rgba(0,196,154,0)');
+    glow2.addColorStop(0, 'rgba(' + scMint2RGB() + ',.10)'); glow2.addColorStop(1, 'rgba(' + scMint2RGB() + ',0)');
     ctx.fillStyle = glow2; ctx.fillRect(0, 0, W, H);
   }
+
+  /* 선택한 테마 포인트(4종)를 캔버스 색으로 — CSS 토큰과 같은 값입니다. */
+  function hexRGB(h) {
+    var s = String(h || '').replace('#', '');
+    if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+    var n = parseInt(s, 16);
+    if (!isFinite(n)) return '136,219,225';
+    return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+  }
+  function scPoint() { return THEME_POINTS[themePoint] || THEME_POINTS.signal; }
+  function scMint() { return scTheme === 'light' ? scPoint().ink : scPoint().c1; }
+  function scMint2() { return scTheme === 'light' ? scPoint().ink2 : scPoint().c2; }
+  function scMintRGB() { return hexRGB(scMint()); }
+  function scMint2RGB() { return hexRGB(scMint2()); }
   /* 다크 / 라이트 카드 팔레트 — 캔버스는 CSS 변수를 못 쓰므로 여기서 직접 고릅니다. */
   function scColors() {
     if (scTheme === 'light') {
       return {
         ink: '#0E2C26', ink2: '#2F5750', muted: '#5F7D76', dim: '#7A968F',
-        mint: '#0F7C82', mint2: '#2FA8B0', red: '#C9485A', line: 'rgba(18,60,52,.12)',
-        mintRGB: '15,124,130', glowRGB: '57,188,198', redRGB: '201,72,90',
+        mint: scMint(), mint2: scMint2(), red: '#C9485A', line: 'rgba(18,60,52,.12)',
+        mintRGB: scMintRGB(), glowRGB: scMint2RGB(), redRGB: '201,72,90',
         panel: 'rgba(255,255,255,.72)', track: 'rgba(18,60,52,.12)',
         lineSoft: 'rgba(18,60,52,.12)', line2: 'rgba(18,60,52,.18)', dot: 'rgba(18,60,52,.30)',
         softPanel: 'rgba(255,255,255,.78)',
@@ -5632,8 +5725,8 @@
     }
     return {
       ink: '#EAF6F3', ink2: '#A9C3BD', muted: '#78938D', dim: '#5A736D',
-      mint: '#88DBE1', mint2: '#5CC4CC', red: '#FF6B7A', line: 'rgba(255,255,255,.09)',
-      mintRGB: '136,219,225', glowRGB: '0,196,154', redRGB: '255,107,122',
+      mint: scMint(), mint2: scMint2(), red: '#FF6B7A', line: 'rgba(255,255,255,.09)',
+      mintRGB: scMintRGB(), glowRGB: scMint2RGB(), redRGB: '255,107,122',
       panel: 'rgba(255,255,255,.035)', track: 'rgba(255,255,255,.06)',
       lineSoft: 'rgba(255,255,255,.08)', line2: 'rgba(255,255,255,.10)', dot: 'rgba(255,255,255,.18)',
       softPanel: 'rgba(13,22,33,.62)',
@@ -5867,7 +5960,7 @@
         var bx = 510 + bi * (bw + bgap);
         var hgt = barHeight(mg) * 4.6 * k;
         var grd = ctx.createLinearGradient(bx, baseY - hgt, bx, baseY);
-        if (mg.win) { grd.addColorStop(0, '#88DBE1'); grd.addColorStop(1, '#47AEB8'); }
+        if (mg.win) { grd.addColorStop(0, scMint()); grd.addColorStop(1, scMint2()); }
         else { grd.addColorStop(0, '#FF8C97'); grd.addColorStop(1, '#C44756'); }
         ctx.fillStyle = grd;
         roundRect(ctx, bx, baseY - hgt, bw, hgt, 7); ctx.fill();
@@ -6185,7 +6278,7 @@
       if (p.damageShare != null) {
         var wpx = Math.max(4, Math.min(sw, sw * (p.damageShare / 34)));
         var bg2 = ctx.createLinearGradient(sx, 0, sx + wpx, 0);
-        bg2.addColorStop(0, '#5CC4CC'); bg2.addColorStop(1, '#88DBE1');
+        bg2.addColorStop(0, scMint2()); bg2.addColorStop(1, scMint());
         ctx.fillStyle = bg2;
         roundRect(ctx, sx, y + 70, wpx, 7, 4); ctx.fill();
       }
@@ -6525,7 +6618,7 @@
           var bw = Math.max(3, Math.min(barW, barW * (Number(p.damageShare) / 34)));
           var bg2 = ctx.createLinearGradient(barX, 0, barX + bw, 0);
           if (isOppSide) { bg2.addColorStop(0, '#C99B4E'); bg2.addColorStop(1, '#F0C674'); }
-          else { bg2.addColorStop(0, '#5CC4CC'); bg2.addColorStop(1, '#88DBE1'); }
+          else { bg2.addColorStop(0, scMint2()); bg2.addColorStop(1, scMint()); }
           ctx.fillStyle = bg2;
           roundRect(ctx, barX, barY, bw, 5, 3); ctx.fill();
         }
@@ -9791,6 +9884,22 @@
   var themeBtn = $('#themeBtn');
   if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
 
+  /* 2단 테마 시트 — 고르는 즉시 적용(이 기기에만 저장), 닫기는 ✕ · 바깥 · Esc */
+  (function () {
+    var host = $('#themeModal');
+    if (!host) return;
+    var close = $('#themeClose');
+    if (close) close.addEventListener('click', closeThemeSheet);
+    var veil = $('#themeVeil');
+    if (veil) veil.addEventListener('click', closeThemeSheet);
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-th-base]');
+      if (b) { setTheme(b.getAttribute('data-th-base'), themePoint); return; }
+      var p = e.target.closest('[data-th-point]');
+      if (p) { setTheme(themeBase, p.getAttribute('data-th-point')); return; }
+    });
+  })();
+
   var cheerForm = $('#cheerForm');
   if (cheerForm) {
     cheerForm.addEventListener('submit', function (e) {
@@ -10145,6 +10254,8 @@
   /* 인게임 시트·설치 안내: Esc 로 닫기 */
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
+    var themeModal = $('#themeModal');
+    if (themeModal && !themeModal.hidden) { closeThemeSheet(); return; }
     var install = $('#installModal');
     if (install && !install.hidden) { closeInstall(); return; }
     var summary = $('#summaryModal');
@@ -10188,6 +10299,7 @@
   });
 
   /* ---------- 시작 ---------- */
+  loadTheme();
   window.I18N.setLang(window.I18N.lang, { silent: true });
   applyStatic();
   renderLangSwitch();

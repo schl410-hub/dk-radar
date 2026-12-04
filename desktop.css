@@ -49,8 +49,8 @@
   .head-actions { grid-column: 3; grid-row: 1; margin-left: 0; gap: 7px; flex-wrap: nowrap; }
   .lang-switch { padding: 3px; gap: 1px; }
   .lang-switch button, .lang-switch a { font-size: 10.5px; padding: 4px 7px; }
-  .theme-btn { height: 34px; padding: 0 13px 0 11px; font-size: 11.5px; gap: 6px; }
-  .theme-btn .ic { width: 15px; height: 15px; }
+  .theme-btn { width: 34px; height: 34px; padding: 0; }
+  .theme-btn .ic { flex: none; width: 16px; height: 16px; }
   .install-btn { height: 34px; padding: 0 15px 0 13px; font-size: 11.5px; }
   [hidden] { display: none !important; }
 
@@ -146,14 +146,14 @@
     justify-content: center;
     padding: 16px 18px;
     border-radius: 18px;
-    background: linear-gradient(160deg, rgba(136, 219, 225, .05) 0%, rgba(13, 22, 33, .55) 60%, rgba(9, 15, 23, .72) 100%);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--pt) 5%, transparent) 0%, rgba(13, 22, 33, .55) 60%, rgba(9, 15, 23, .72) 100%);
     border: 1px solid var(--card-border);
     box-shadow: var(--card-inset);
   }
   .dv-top .live-hero.is-off .lh-head { padding: 0 0 12px; }
   .dv-top .live-hero.is-off .lh-chips { margin-top: 12px; }
-  html[data-theme="mint"] .dv-top .live-hero.is-off {
-    background: linear-gradient(160deg, rgba(0, 196, 154, .07) 0%, rgba(255, 255, 255, .55) 60%, rgba(255, 255, 255, .40) 100%);
+  html[data-base="white"] .dv-top .live-hero.is-off {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--pt) 14%, transparent) 0%, rgba(255, 255, 255, .55) 60%, rgba(255, 255, 255, .40) 100%);
   }
   .dv-top .lh-card { flex: 1; display: flex; flex-direction: column; }
   .dv-top .lh-thumb { aspect-ratio: auto; flex: 1; min-height: 186px; }
@@ -401,11 +401,11 @@
   .si-panel {
     position: sticky; top: 14px;
     border-radius: 16px; border: 1px solid var(--accent-line);
-    background: linear-gradient(180deg, rgba(136, 219, 225, .06), rgba(136, 219, 225, .01) 44%), var(--card);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--pt) 6%, transparent), color-mix(in srgb, var(--pt) 1%, transparent) 44%), var(--card);
     box-shadow: var(--card-shadow), var(--card-inset);
     padding: 15px 17px 16px;
   }
-  html[data-theme="mint"] .si-panel { background: linear-gradient(180deg, rgba(35, 132, 138, .06), rgba(255, 255, 255, .6) 44%), var(--card); }
+  html[data-base="white"] .si-panel { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-fill) 6%, transparent), rgba(255, 255, 255, .6) 44%), var(--card); }
 
   .si-top { gap: 4px 10px; }
   .si-top-res { font-size: 10px; padding: 2px 8px; border-radius: 6px; }

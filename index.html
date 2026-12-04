@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-base="black" data-point="signal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>딮기 시그널 · DK SIGNAL</title>
-<meta name="description" content="도란과 디플러스 기아 5인의 공식 경기·솔로랭크를 한눈에 보는 딮기 시그널. 다크 네온 민트 / 소프트 민트 글래스 테마 지원.">
-<meta name="theme-color" id="themeColor" content="#05090F">
+<meta name="description" content="도란과 디플러스 기아 5인의 공식 경기·솔로랭크를 한눈에 보는 딮기 시그널. 블랙·화이트 베이스 × 포인트 4종(시그널 민트·공트·담원·디플러스 라임) 테마 지원.">
+<meta name="theme-color" id="themeColor" content="#0B1117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="딮기 시그널">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,11 +21,24 @@
 <link rel="stylesheet" href="./langmenu.css">
 <link rel="stylesheet" href="./home.css">
 <script>
-/* 저장된 테마·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
+/* 저장된 테마(베이스·포인트)·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
 (function () {
   try {
-    var t = localStorage.getItem('dk.signal.theme');
-    if (t === 'mint' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    /* v3.30.0 2단 테마 — 예전 dk.signal.theme(dark|mint)은 black/white 베이스로 이어받습니다. */
+    var b = localStorage.getItem('dk.signal.base');
+    var p = localStorage.getItem('dk.signal.point');
+    if (b !== 'black' && b !== 'white') {
+      b = localStorage.getItem('dk.signal.theme') === 'mint' ? 'white' : 'black';
+      localStorage.setItem('dk.signal.base', b);
+      localStorage.removeItem('dk.signal.theme');   /* 2단으로 이어받은 뒤 옛 값은 지웁니다 */
+    }
+    if (['signal', 'gongt', 'damwon', 'lime'].indexOf(p) < 0) p = 'signal';
+    document.documentElement.setAttribute('data-base', b);
+    document.documentElement.setAttribute('data-point', p);
+    var meta = document.getElementById('themeColor');
+    if (meta) meta.setAttribute('content', b === 'white' ? '#F7FAFB' : '#0B1117');
+    var iosBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (iosBar) iosBar.setAttribute('content', b === 'white' ? 'default' : 'black-translucent');
     var l = localStorage.getItem('dk.signal.lang');
     /* 저장된 언어 코드 → html lang (10개국어 · 대만 번체는 zh-TW) */
     var LANG_HTML = { ko: 'ko', en: 'en', ja: 'ja', zh: 'zh-CN', tw: 'zh-TW', vi: 'vi', es: 'es', pt: 'pt', th: 'th', id: 'id' };
@@ -68,10 +81,13 @@
           <em class="nf-badge" id="notifBadge" hidden></em>
         </button>
         <div class="langsel" id="langSwitch" role="group" data-i18n-attr="aria-label:lang.label" aria-label="언어"></div>
-        <button class="theme-btn" id="themeBtn" type="button" aria-pressed="false" aria-label="소프트 민트 테마로 전환" title="다크 / 소프트 테마 전환">
-          <svg class="ic ic-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.4 14.7A8.6 8.6 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-          <svg class="ic ic-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span id="themeTxt">다크</span>
+        <button class="theme-btn" id="themeBtn" type="button" aria-haspopup="dialog" aria-expanded="false"
+                data-i18n-attr="aria-label:theme.open" aria-label="테마 고르기" title="테마 고르기">
+          <svg class="ic ic-palette" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3.4a8.6 8.6 0 0 0 0 17.2c1.35 0 2.05-.86 2.05-1.9 0-1.25-1.1-1.5-1.1-2.45 0-.85.72-1.5 1.75-1.5h1.36A4.94 4.94 0 0 0 21 9.9c0-3.7-3.9-6.5-9-6.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="8" cy="10.7" r="1.35" fill="#88DBE1"/><circle cx="10.9" cy="7.6" r="1.35" fill="#43D1C3"/>
+            <circle cx="14.7" cy="8.5" r="1.35" fill="#E2EE83"/><circle cx="16.6" cy="13" r="1.35" fill="#0EC7B5"/>
+          </svg>
         </button>
         <button class="install-btn" id="installBtn" type="button" data-i18n-attr="aria-label:install.installAria" aria-label="앱 설치 안내 열기" title="앱 설치">
           <span class="ib-ico" aria-hidden="true">📲</span><span class="ib-txt only-m" data-i18n="install.btn">앱 설치</span><span class="ib-txt only-d" data-i18n="install.btnPc">PC 앱 설치</span>
@@ -974,6 +990,56 @@
       <button class="vp-done" id="supPopDone" type="button" data-i18n="votePop.closeBtn">닫기</button>
     </div>
     <p class="vp-note" data-i18n="sup.note">계좌·문의는 포스터와 원문 X 공지에서 확인해 주세요.</p>
+  </div>
+</div>
+
+<!-- 2단 테마: 01 베이스(블랙·화이트) + 02 포인트 4종 — 고르는 즉시 화면에 적용되고 이 기기에만 저장 -->
+<div class="lg-modal th-modal" id="themeModal" hidden>
+  <div class="lg-veil" id="themeVeil"></div>
+  <div class="lg-sheet th-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="thTitle">
+    <div class="th-grab" aria-hidden="true"></div>
+    <div class="th-top">
+      <b class="th-title" id="thTitle" data-i18n="theme.sheetTitle">테마</b>
+      <span class="th-sub" data-i18n="theme.sheetSub">베이스와 포인트를 골라 주세요</span>
+      <span class="th-cnt" data-i18n="theme.sheetBadge">2단</span>
+      <button class="lg-close" id="themeClose" type="button" data-i18n-attr="aria-label:votePop.close" aria-label="닫기">✕</button>
+    </div>
+    <div class="th-step"><i>01</i><b data-i18n="theme.stepBase">베이스</b><em data-i18n="theme.stepBaseHint">화면 바탕</em></div>
+    <div class="th-bases">
+      <button class="th-bs" type="button" data-th-base="black" aria-pressed="true">
+        <span class="th-prev b" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="dt"></i><i class="kb"></i><i class="btn"></i></span>
+        <span class="th-bs-row"><b data-i18n="theme.baseBlack">블랙</b><em data-i18n="theme.baseBlackHint">어두운 배경</em><span class="th-rad"></span></span>
+      </button>
+      <button class="th-bs" type="button" data-th-base="white" aria-pressed="false">
+        <span class="th-prev w" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="dt"></i><i class="kb"></i><i class="btn"></i></span>
+        <span class="th-bs-row"><b data-i18n="theme.baseWhite">화이트</b><em data-i18n="theme.baseWhiteHint">밝은 배경</em><span class="th-rad"></span></span>
+      </button>
+    </div>
+    <div class="th-step"><i>02</i><b data-i18n="theme.stepPoint">포인트</b><em data-i18n="theme.stepPointHint">버튼 · 배지 · 강조색</em></div>
+    <div class="th-pts">
+      <button class="th-pc" type="button" data-th-point="signal" aria-pressed="true">
+        <span class="th-sw" style="background:linear-gradient(140deg,#88DBE1,#5CC4CC)" aria-hidden="true"></span>
+        <span class="th-pc-tx"><b data-i18n="theme.ptSignal">시그널 민트</b><em>#88DBE1</em></span>
+        <span class="th-chk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.6 9.8 17.4 19 6.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <button class="th-pc" type="button" data-th-point="gongt" aria-pressed="false">
+        <span class="th-sw" style="background:linear-gradient(140deg,#43D1C3 0 52%,#92E1E6 52% 100%)" aria-hidden="true"></span>
+        <span class="th-pc-tx"><b data-i18n="theme.ptGongt">공트 민트</b><em>#43D1C3 · #92E1E6</em></span>
+        <span class="th-chk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.6 9.8 17.4 19 6.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <button class="th-pc" type="button" data-th-point="damwon" aria-pressed="false">
+        <span class="th-sw" style="background:linear-gradient(140deg,#0EC7B5,#06A294)" aria-hidden="true"></span>
+        <span class="th-pc-tx"><b data-i18n="theme.ptDamwon">담원 민트</b><em>#0EC7B5</em></span>
+        <span class="th-chk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.6 9.8 17.4 19 6.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <button class="th-pc" type="button" data-th-point="lime" aria-pressed="false">
+        <span class="th-sw" style="background:linear-gradient(140deg,#E2EE83,#C6D65E)" aria-hidden="true"></span>
+        <span class="th-pc-tx"><b data-i18n="theme.ptLime">디플러스 라임</b><em>#E2EE83</em></span>
+        <span class="th-chk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.6 9.8 17.4 19 6.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+    </div>
+    <div class="th-now"><span class="th-nd" aria-hidden="true"></span><span data-i18n="theme.now">지금 화면</span><em id="thNowLabel">블랙 + 시그널 민트</em></div>
+    <p class="th-note" data-i18n="theme.note">화이트는 밝은 색을 글자에 쓰지 않고 짙은 잉크로 보정해요 · 테마는 이 기기에만 저장</p>
   </div>
 </div>
 
