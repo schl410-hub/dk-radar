@@ -945,6 +945,22 @@ async function main() {
   check('alt solo push target smash', !!altPush && altPush.targets === 1, altPush && altPush.targets);
   check('alt solo push tag names account kind', !!altPush && /^solo-smash-alt-KR_S2$/.test(altPush.preview.tag), altPush && altPush.preview.tag);
 
+  /* --- 6-3-c. 경기 종료 푸시 제목의 챔피언명도 한국어 (v3.28.3) ---
+   * Riot Match-V5 의 championName 은 영문('Ambessa')입니다. 게임 시작 푸시는 championKo 를 거쳤지만
+   * 경기 종료 푸시는 row.champ 를 그대로 써서 '🏁 도란 · Ambessa 승리!' 가 나갔습니다. */
+  const champKoLib = require('../api/_lib/champ-ko');
+  check('champ-ko unit Ambessa by name', champKoLib.championKo(0, 'Ambessa') === '암베사', champKoLib.championKo(0, 'Ambessa'));
+  check('champ-ko unit Ambessa by id', champKoLib.championKo(799, '') === '암베사', champKoLib.championKo(799, ''));
+  check('champ-ko unit unmapped falls back to name', champKoLib.championKo(0, 'Newbie') === 'Newbie', champKoLib.championKo(0, 'Newbie'));
+  check('champ-ko unit korean name untouched', champKoLib.championKo(0, '빅토르') === '빅토르', champKoLib.championKo(0, '빅토르'));
+  riotState.matchIds['puuid:어리고싶다'].unshift({ id: 'KR_10', puuid: 'puuid:어리고싶다', champ: 'Ambessa', champId: 799, kills: 7, deaths: 1, assists: 4, win: true, agoMinutes: 1 });
+  const enSolo = await call(checkFn, { url: '/api/check?only=solo&token=smoke-secret' });
+  const enPush = (enSolo.json.solo.pushes || []).filter(function (p) { return p.player === 'doran'; })[0];
+  check('solo end push title champion in Korean', !!enPush && enPush.preview.title === '🏁 도란 · 암베사 승리! (7/1/4)',
+    enPush && enPush.preview.title);
+  check('solo end push title no english champion', !!enPush && !/Ambessa/.test(enPush.preview.title),
+    enPush && enPush.preview.title);
+
   /* ③ 부계정 인게임: 처음 본 게임은 기준선(알림 없음) → 같은 계정의 다음 게임부터 알림 */
   riotState.games['puuid:Smash'] = {
     gameId: 77001, gameStartTime: Date.now() - 5 * 60000, gameLength: 300, gameQueueConfigId: 420, gameMode: 'CLASSIC',
@@ -1165,7 +1181,7 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.28.2', cfgPop2.json.version === '3.28.2', cfgPop2.json.version);
+  check('config version 3.28.3', cfgPop2.json.version === '3.28.3', cfgPop2.json.version);
 
 
   const setB = await call(config, {

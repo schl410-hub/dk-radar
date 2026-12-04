@@ -250,13 +250,16 @@ async function checkSolo(state, subs, dry, accountPlan) {
         state.solo[player.riotId] = { latestId: ids[0], riotId: player.riotId, updatedAt: new Date().toISOString() };
         if (row) {
           /* v3.20.0: 제목에 결과·KDA, 본문에 포지션·경기 시간 · 챔피언 아이콘/스플래시.
-           * v3.27.0: 부계정이면 제목에 (부계정), 본문 끝에 계정명(Smash#KR2)을 붙입니다. */
+           * v3.27.0: 부계정이면 제목에 (부계정), 본문 끝에 계정명(Smash#KR2)을 붙입니다.
+           * v3.28.3: Riot Match-V5 의 championName 은 영문('Ambessa')이라 제목의 챔피언명을
+           *           게임 시작 푸시와 같은 championKo(아이디·이름) 로 한국어로 바꿉니다. */
           const ck = championKey(row.champId, row.champ);
+          const champKo = row.champ ? championKo(row.champId, row.champ) : '';
           const name = pushName(player);
           const bodyLine = [MODE_KO.solo, row.role, row.dur].filter(Boolean).join(' · ') +
             (player.role === 'alt' ? ' · ' + player.riotId : '');
           const payload = {
-            title: '🏁 ' + name + ' · ' + (row.champ || '솔로랭크') + (row.win ? ' 승리!' : ' 패배!') + ' (' + row.kda + ')',
+            title: '🏁 ' + name + ' · ' + (champKo || '솔로랭크') + (row.win ? ' 승리!' : ' 패배!') + ' (' + row.kda + ')',
             body: bodyLine,
             tag: 'solo-' + player.key + '-' + (player.role === 'alt' ? 'alt-' : '') + fresh[0],
             url: './?tab=solo&player=' + player.key,
