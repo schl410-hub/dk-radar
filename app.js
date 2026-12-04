@@ -2321,6 +2321,16 @@
     var key = e && NF_TMODE[e.mode];
     return key ? T(key) : '';
   }
+  /* v3.28.3 — 예전에 저장된 알림 제목에 영문 챔피언명이 그대로 남아 있으면 화면 언어의 이름으로 바꿔 그립니다.
+   * ('🏁 도란 · Ambessa 승리!' → 한국어 화면 '🏁 도란 · 암베사 승리!') */
+  function nfChampFixed(e) {
+    var title = nfPlain(e.title);
+    var champ = e && e.champ;
+    if (!title || !champ) return title;
+    var ko = champText(champ);
+    if (!ko || ko === champ) return title;
+    return title.split(champ).join(ko);
+  }
   function nfTitle(e) {
     var p = nfPlayerOf(e);
     var name = p ? pName(p) : '';
@@ -2335,7 +2345,8 @@
     if (e.kind === 'ingame' && name) return nfPlain(e.title) || name;
     if (e.kind === 'live' && name) return T('nf.liveTitle', { name: name });
     if (e.kind === 'notice' && name) return T('nf.noticeTitle', { name: name });
-    return nfPlain(e.title) || (name && e.champ ? T('nf.igTitleNoMode', { name: name, champ: champText(e.champ) }) : (nfPlain(e.title) || name));
+    var plain = nfChampFixed(e);
+    return plain || (name && e.champ ? T('nf.igTitleNoMode', { name: name, champ: champText(e.champ) }) : (plain || name));
   }
   function nfWhen(e) {
     var t = Date.parse(e.at);
