@@ -43,7 +43,7 @@ const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.28.3';
+const VERSION = '3.29.0';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';

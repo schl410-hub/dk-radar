@@ -309,6 +309,15 @@
 
 
 
+      <!-- v3.29.0 · 영상 탭 4개 전환줄: 생중계 · 공식 유튜브 · 아카이브 · 팬튜브 -->
+      <div class="view-switch vid-switch" id="videoViews" role="tablist" data-i18n-attr="aria-label:video.viewsAria" aria-label="영상 보기 선택">
+        <button class="vs-btn is-on" type="button" role="tab" aria-selected="true" data-video-view="live"><span data-i18n="video.viewLive">생중계</span></button>
+        <button class="vs-btn" type="button" role="tab" aria-selected="false" data-video-view="official"><span data-i18n="video.viewOfficial">공식 유튜브</span></button>
+        <button class="vs-btn" type="button" role="tab" aria-selected="false" data-video-view="archive"><span data-i18n="video.viewArchive">아카이브</span></button>
+        <button class="vs-btn" type="button" role="tab" aria-selected="false" data-video-view="fans"><span data-i18n="video.viewFan">팬튜브</span></button>
+      </div>
+
+      <div class="vid-pane" id="videoPaneLive">
       <div class="dv-top">
       <!-- ③ LIVE NOW · 선수 방송 (방송 중이면 16:9 히어로 카드, 전원 오프라인이면 컴팩트 바) -->
       <section class="live-hero" id="liveHero" aria-labelledby="liveHeroTitle">
@@ -336,6 +345,16 @@
       </section>
       </div>
 
+      <section class="card">
+        <div class="eyebrow">PLAYER STREAMS</div>
+        <h3 class="card-title" data-i18n="video.stationsTitle">선수별 개인 방송국</h3>
+        <p class="vc-sub" data-i18n="video.stationsSub">5인이 방송을 켜면 여기서 바로 볼 수 있어요.</p>
+        <ul class="station-list" id="videoStations"></ul>
+      </section>
+
+      </div>
+
+      <div class="vid-pane" id="videoPaneOfficial" hidden>
       <section class="pl-strip">
         <div class="pl-strip-head">
           <h3 class="pl-strip-title">
@@ -348,6 +367,43 @@
         <p class="sr-only" data-i18n="video.plSub">디플러스 기아 공식 채널의 재생목록이에요. 누르면 앱 안에서 바로 이어서 재생돼요.</p>
       </section>
 
+      <section class="card dy-card">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">DPLUS KIA · YOUTUBE</div>
+            <h3 class="card-title" data-i18n="video.dkTitle">디플러스 기아 공식 유튜브</h3>
+          </div>
+          <a class="ghost-btn" id="dkYtOpen" href="https://www.youtube.com/@DplusKia_LOL" target="_blank" rel="noopener" data-i18n="video.dkOpen">채널 열기 ↗</a>
+        </div>
+        <p class="vc-sub"><span data-i18n="video.dkSub">채널에 올라온 최신 영상을 그대로 모았어요.</span> <span class="vc-count" id="dkYtCount"></span></p>
+        <div class="dy-grid" id="dkYtGrid" aria-live="polite" data-i18n-attr="aria-label:video.dkGridAria"></div>
+        <p class="board-note" id="dkYtNote"></p>
+      </section>
+
+      <!-- 🎬 쇼튜브 · 선수 개인 유튜브 (api/dk-youtube 의 players) -->
+      <section class="card dy-card" id="showtubeCard">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">SHOWTUBE · PLAYER YOUTUBE</div>
+            <h3 class="card-title" data-i18n="showtube.tabTitle">쇼튜브 · 선수 개인 유튜브</h3>
+          </div>
+          <a class="ghost-btn" id="showtubeOpen" href="https://www.youtube.com/@showtube722" target="_blank" rel="noopener" data-i18n="showtube.open">채널 바로가기 ↗</a>
+        </div>
+        <p class="vc-sub"><span data-i18n="showtube.tabSub">쇼메이커의 개인 채널 최신 영상이에요.</span> <span class="vc-count" id="showtubeCount"></span></p>
+        <div id="showtubeWrap" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <div class="eyebrow">OFFICIAL VOD</div>
+        <h3 class="card-title" data-i18n="video.vodTitle">최근 공식 경기 다시보기</h3>
+        <p class="vc-sub" data-i18n="video.vodSub">경기별 풀영상과 하이라이트로 바로 이동해요.</p>
+        <ul class="path vod-path" id="videoVodList"></ul>
+        <p class="board-note" id="videoVodNote"></p>
+        <p class="watch-hint" id="videoVodHint" hidden></p>
+      </section>
+      </div>
+
+      <div class="vid-pane" id="videoPaneArchive" hidden>
       <section class="card video-card">
         <div class="arc-head">
           <div class="arc-title">
@@ -403,47 +459,28 @@
         <p class="watch-hint" id="videoArchiveHint"></p>
       </section>
 
-      <section class="card dy-card">
+      </div>
+
+      <div class="vid-pane" id="videoPaneFan" hidden>
+      <!-- 팬 추천 채널 DK Insight — 운영자 허락(2026-12-04) 조건: 채널명 'DK Insight' 정확 표기 · 원본 유튜브 링크 연결 -->
+      <section class="card fan-card" aria-labelledby="fanTitle">
         <div class="card-head">
           <div>
-            <div class="eyebrow">DPLUS KIA · YOUTUBE</div>
-            <h3 class="card-title" data-i18n="video.dkTitle">디플러스 기아 공식 유튜브</h3>
+            <div class="eyebrow">FAN TUBE · FAN CHANNEL</div>
+            <h3 class="card-title" id="fanTitle" data-i18n="video.fanTitle">팬튜브</h3>
           </div>
-          <a class="ghost-btn" id="dkYtOpen" href="https://www.youtube.com/@DplusKia_LOL" target="_blank" rel="noopener" data-i18n="video.dkOpen">채널 열기 ↗</a>
+          <span class="fan-badge" data-i18n="video.fanBadge">비공식 · 팬 추천 채널</span>
         </div>
-        <p class="vc-sub"><span data-i18n="video.dkSub">채널에 올라온 최신 영상을 그대로 모았어요.</span> <span class="vc-count" id="dkYtCount"></span></p>
-        <div class="dy-grid" id="dkYtGrid" aria-live="polite" data-i18n-attr="aria-label:video.dkGridAria"></div>
-        <p class="board-note" id="dkYtNote"></p>
-      </section>
-
-      <!-- 🎬 쇼튜브 · 선수 개인 유튜브 (api/dk-youtube 의 players) -->
-      <section class="card dy-card" id="showtubeCard">
-        <div class="card-head">
-          <div>
-            <div class="eyebrow">SHOWTUBE · PLAYER YOUTUBE</div>
-            <h3 class="card-title" data-i18n="showtube.tabTitle">쇼튜브 · 선수 개인 유튜브</h3>
-          </div>
-          <a class="ghost-btn" id="showtubeOpen" href="https://www.youtube.com/@showtube722" target="_blank" rel="noopener" data-i18n="showtube.open">채널 바로가기 ↗</a>
+        <p class="vc-sub" data-i18n="video.fanSub">팬이 추천한 딮기 유튜브예요. 영상은 YouTube로 바로 연결돼요.</p>
+        <div id="fanChannel"></div>
+        <div class="fan-picks-head">
+          <b data-i18n="video.fanPicks">추천 영상</b>
+          <span data-i18n="video.fanPickNote">누르면 YouTube에서 열려요</span>
         </div>
-        <p class="vc-sub"><span data-i18n="showtube.tabSub">쇼메이커의 개인 채널 최신 영상이에요.</span> <span class="vc-count" id="showtubeCount"></span></p>
-        <div id="showtubeWrap" aria-live="polite"></div>
+        <div class="fan-grid" id="fanGrid"></div>
+        <p class="fan-src" data-i18n="video.fanSource">출처: @DplusKia-Insight · 팬이 만든 비공식 채널로 디플러스 기아 구단과 무관합니다. 영상·링크는 내려받지 않고 원본 유튜브 링크로 연결해요.</p>
       </section>
-
-      <section class="card">
-        <div class="eyebrow">PLAYER STREAMS</div>
-        <h3 class="card-title" data-i18n="video.stationsTitle">선수별 개인 방송국</h3>
-        <p class="vc-sub" data-i18n="video.stationsSub">5인이 방송을 켜면 여기서 바로 볼 수 있어요.</p>
-        <ul class="station-list" id="videoStations"></ul>
-      </section>
-
-      <section class="card">
-        <div class="eyebrow">OFFICIAL VOD</div>
-        <h3 class="card-title" data-i18n="video.vodTitle">최근 공식 경기 다시보기</h3>
-        <p class="vc-sub" data-i18n="video.vodSub">경기별 풀영상과 하이라이트로 바로 이동해요.</p>
-        <ul class="path vod-path" id="videoVodList"></ul>
-        <p class="board-note" id="videoVodNote"></p>
-        <p class="watch-hint" id="videoVodHint" hidden></p>
-      </section>
+      </div>
       <footer class="foot"><p data-i18n="foot.video">공식 경기 영상은 LoL Esports 공개 일정과 LCK 유튜브에서 받아옵니다.</p></footer>
     </section>
 

@@ -4655,3 +4655,106 @@ html[data-theme="mint"] .hr-acct::before { background: #C47014; }
 html[data-theme="mint"] #soloLinks { border-top-color: rgba(18, 60, 52, .08); }
 #soloLinks .link-chip { font-size: 8px; padding: 4px 8px; }
 #soloLinks .link-chip .dot { width: 4.5px; height: 4.5px; }
+
+/* =========================================================================
+   영상 탭 4개 전환줄(생중계 · 공식 유튜브 · 아카이브 · 팬튜브) + 팬튜브 카드 (v3.29.0)
+   ========================================================================= */
+.vid-switch { margin-top: 10px; }
+.vid-switch .vs-btn { font-size: 10.5px; }
+html[lang="en"] .vid-switch .vs-btn,
+html[lang="pt"] .vid-switch .vs-btn,
+html[lang="id"] .vid-switch .vs-btn { font-size: 9.5px; letter-spacing: -.02em; }
+html[lang="ja"] .vid-switch .vs-btn,
+html[lang="zh-CN"] .vid-switch .vs-btn,
+html[lang="zh-TW"] .vid-switch .vs-btn,
+html[lang="th"] .vid-switch .vs-btn { font-size: 9.5px; }
+@media (max-width: 400px) {
+  .vid-switch .vs-btn { font-size: 9.5px; padding: 8px 2px; }
+  html[lang="en"] .vid-switch .vs-btn,
+  html[lang="pt"] .vid-switch .vs-btn,
+  html[lang="id"] .vid-switch .vs-btn { font-size: 8.5px; }
+  .vid-switch .vs-btn span { white-space: nowrap; }
+}
+
+.vid-pane { display: block; min-width: 0; }
+.vid-pane[hidden] { display: none; }
+
+/* ---------- 팬튜브 (팬 추천 채널 DK Insight · 원본 유튜브 링크 연결) ---------- */
+.fan-card { margin-top: 12px; }
+.fan-card .card-head { align-items: flex-start; }
+.fan-badge {
+  flex: none; display: inline-flex; align-items: center; margin-top: 2px;
+  padding: 4px 9px; border-radius: 999px;
+  border: 1px solid rgba(255, 184, 77, .34); background: rgba(255, 184, 77, .10);
+  color: #FFB84D; font-size: 8.5px; font-weight: 800; letter-spacing: .01em; white-space: nowrap;
+}
+html[data-theme="mint"] .fan-badge {
+  border-color: rgba(160, 105, 0, .30); background: rgba(255, 176, 0, .14); color: #8A5A00;
+}
+
+.fan-chan {
+  display: flex; align-items: center; gap: 11px;
+  margin-top: 11px; padding: 11px 12px; border-radius: 15px;
+  background: var(--chip-bg); border: 1px solid var(--line);
+  text-decoration: none; color: inherit;
+}
+.fan-chan:active { background: var(--chip-bg-2, var(--chip-bg)); }
+.fan-av {
+  position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center;
+  background: linear-gradient(150deg, #123F31 0%, #17321F 100%);
+  border: 1px solid rgba(255, 255, 255, .10);
+}
+.fan-av img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+.fan-av i { font-style: normal; font-size: 12px; font-weight: 900; color: #8CF0C0; letter-spacing: .02em; }
+.fan-id { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+.fan-id b { font-size: 14px; font-weight: 800; color: var(--ink); }
+.fan-handle { font-size: 8.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fan-tag { font-size: 8.5px; color: var(--muted-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fan-chan .fan-meta { font-size: 8px; color: var(--muted-2); }
+.fan-open {
+  flex: none; font-size: 8.5px; font-weight: 800; color: var(--accent);
+  border: 1px solid var(--accent-line); border-radius: 999px; padding: 6px 9px; white-space: nowrap;
+}
+
+.fan-picks-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 14px 2px 8px; }
+.fan-picks-head b { font-size: 11.5px; font-weight: 800; color: var(--ink); }
+.fan-picks-head span { font-size: 7.5px; color: var(--muted-2); }
+
+.fan-grid { display: grid; gap: 11px; }
+.fan-item { display: flex; flex-direction: column; gap: 7px; text-decoration: none; color: inherit; }
+.fan-thumb {
+  position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 13px; overflow: hidden;
+  background: #111a22; border: 1px solid var(--line);
+}
+.fan-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fan-play {
+  position: absolute; inset: 0; margin: auto; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; padding-left: 2px;
+  background: var(--accent); border: 1px solid rgba(255, 255, 255, .30);
+  color: var(--accent-ink); font-size: 13px; font-style: normal; line-height: 1;
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .55);
+}
+.fan-yt {
+  position: absolute; right: 7px; top: 7px; font-style: normal;
+  font-size: 7.5px; font-weight: 800; letter-spacing: .01em; color: #fff;
+  background: rgba(0, 0, 0, .62); border-radius: 6px; padding: 3px 6px;
+}
+.fan-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fan-tt {
+  font-size: 11.5px; font-weight: 800; color: var(--ink); line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.fan-item .fan-meta { font-size: 8.5px; color: var(--muted-2); }
+
+/* 모바일: 대표 영상 1편은 큼직하게, 나머지는 왼쪽 썸네일 + 두 줄 컴팩트 */
+.fan-item:not(.is-feat) { flex-direction: row; align-items: center; gap: 10px; }
+.fan-item:not(.is-feat) .fan-thumb { flex: none; width: 104px; border-radius: 10px; }
+.fan-item:not(.is-feat) .fan-play { width: 26px; height: 26px; font-size: 9px; }
+.fan-item:not(.is-feat) .fan-yt { display: none; }
+.fan-item:not(.is-feat) .fan-body { flex: 1 1 auto; }
+
+.fan-src {
+  margin: 14px 2px 0; padding-top: 11px; border-top: 1px dashed var(--line);
+  font-size: 7.5px; color: var(--muted-2); line-height: 1.55; word-break: keep-all;
+}

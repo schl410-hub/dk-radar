@@ -449,3 +449,42 @@
   .si-src { font-size: 8.5px; }
   .si-panel-empty { padding: 34px 12px; font-size: 11px; }
 }
+
+/* =========================================================================
+   영상 탭 4개 전환줄 + 생중계 2열 + 팬튜브 4열 (v3.29.0 · ≥1024px)
+   ========================================================================= */
+@media (min-width: 1024px) {
+  .vid-switch { margin: 12px 0 0; width: 470px; max-width: 100%; padding: 4px; }
+  .vid-switch .vs-btn { font-size: 11.5px; padding: 9px 6px; }
+
+  /* 생중계: 선수별 개인 방송국 5장을 2×2 + 딜라이트 가운데로 (한 화면에 들어오게) */
+  #videoPaneLive > .card { margin-top: 16px; padding: 15px 16px 16px; }
+  #videoPaneLive .station-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #videoPaneLive .station-list > .st-row {
+    flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 13px;
+  }
+  #videoPaneLive .station-list > .st-row:nth-child(5) {
+    grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px);
+  }
+  #videoPaneLive .st-links { flex: none; }
+  #videoPaneLive .st-handle { max-width: 190px; }
+
+  /* 팬튜브: 채널 한 줄 + 영상 4편을 한 줄로 */
+  #videoPaneFan .fan-card { margin: 16px 0 0; padding: 16px 18px 18px; }
+  .fan-chan { padding: 12px 14px; }
+  .fan-av { width: 52px; height: 52px; }
+  .fan-id b { font-size: 15.5px; }
+  .fan-handle { font-size: 9.5px; }
+  .fan-chan .fan-meta { font-size: 8.5px; }
+  .fan-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-top: 2px; }
+  .fan-item:not(.is-feat) { flex-direction: column; align-items: stretch; gap: 7px; }
+  .fan-item:not(.is-feat) .fan-thumb { width: auto; border-radius: 13px; }
+  .fan-item:not(.is-feat) .fan-play { width: 40px; height: 40px; font-size: 12px; }
+  .fan-item:not(.is-feat) .fan-yt { display: block; }
+  .fan-tt { font-size: 11.5px; }
+}

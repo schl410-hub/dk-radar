@@ -40,6 +40,7 @@
     videoChamp: 'all',
     videoQuery: '',
     videoSort: 'player',
+    videoView: 'live',
     checked: new Date(LAST_CHECKED)
   };
 
@@ -7548,7 +7549,85 @@
     }).join('');
   }
 
+  /* ---------- 영상 탭 4개 전환줄 (v3.29.0): 생중계 · 공식 유튜브 · 아카이브 · 팬튜브 ----------
+   * 예전에는 한 화면에 세로로 이어 붙였는데, 생중계/공식 유튜브/아카이브/팬튜브 네 덩어리로 나눠
+   * 누른 탭의 내용만 보여 줍니다. 고른 탭은 이 기기에 저장합니다. */
+  var VIDEO_VIEW_KEY = 'dk.signal.videoView';
+  var VIDEO_VIEWS = { live: 'videoPaneLive', official: 'videoPaneOfficial', archive: 'videoPaneArchive', fans: 'videoPaneFan' };
+  function videoViewName(v) { return VIDEO_VIEWS[v] ? v : 'live'; }
+  state.videoView = videoViewName(store.get(VIDEO_VIEW_KEY, 'live'));
+
+  function renderVideoView() {
+    var view = videoViewName(state.videoView);
+    $$('[data-video-view]').forEach(function (btn) {
+      var on = btn.getAttribute('data-video-view') === view;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    Object.keys(VIDEO_VIEWS).forEach(function (k) {
+      var pane = $('#' + VIDEO_VIEWS[k]);
+      if (pane) pane.hidden = k !== view;
+    });
+  }
+
+  function setVideoView(v) {
+    state.videoView = videoViewName(v);
+    store.set(VIDEO_VIEW_KEY, state.videoView);
+    renderVideoView();
+    if (state.videoView === 'fans') renderFanTube();
+    /* 긴 아카이브를 보다가 탭을 바꾸면 전환줄이 화면 밖에 있으니 다시 올려 줍니다 */
+    var sw = $('#videoViews');
+    if (sw) {
+      var top = sw.getBoundingClientRect().top;
+      if (top < -4) {
+        var y = Math.max(0, top + window.scrollY - 8);
+        try { window.scrollTo({ top: y, behavior: 'auto' }); } catch (e) { window.scrollTo(0, y); }
+      }
+    }
+  }
+
+  /* ---------- 팬튜브 · 팬 추천 채널 DK Insight ----------
+   * 운영자 허락 조건(2026-12-04): 채널명은 'DK Insight' 로만 표기, 영상은 내려받지 않고 원본 유튜브 링크로 연결.
+   * 그래서 인앱 재생·임베드 없이 카드 전체가 youtube.com/watch?v=… 새 창 링크입니다. */
+  function renderFanTube() {
+    var chan = $('#fanChannel');
+    var grid = $('#fanGrid');
+    if (!chan || !grid || typeof DK_INSIGHT === 'undefined') return;
+    var d = DK_INSIGHT;
+    var subs = d.subscribers >= 1000
+      ? (Math.round(d.subscribers / 100) / 10) + (lang() === 'ko' ? '천' : (lang() === 'ja' ? '千' : 'K'))
+      : String(d.subscribers);
+
+    chan.innerHTML = '<a class="fan-chan" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' +
+      '<span class="fan-av"><img src="' + esc(d.avatar) + '" alt="" width="52" height="52"' +
+        ' onerror="this.style.display=\'none\'"><i aria-hidden="true">DK</i></span>' +
+      '<span class="fan-id">' +
+        '<b>DK Insight</b>' +
+        '<span class="fan-handle">' + esc(d.handle) + '</span>' +
+        '<span class="fan-tag">' + esc(T('video.fanTagline')) + '</span>' +
+        '<span class="fan-meta">' + esc(T('video.fanStats', { subs: subs, n: d.videoCount })) + '</span>' +
+      '</span>' +
+      '<span class="fan-open">' + esc(T('video.fanOpen')) + '</span>' +
+    '</a>';
+
+    grid.innerHTML = d.picks.map(function (v) {
+      var url = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id);
+      return '<a class="fan-item' + (v.feat ? ' is-feat' : '') + '" href="' + url + '"' +
+          ' target="_blank" rel="noopener noreferrer"' +
+          ' aria-label="' + esc(v.title + ' · YouTube') + '">' +
+        '<span class="fan-thumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(v.id) + '/hqdefault.jpg"' +
+          ' alt="" width="480" height="360"><i class="fan-play" aria-hidden="true">▶</i>' +
+          '<em class="fan-yt">YouTube ↗</em></span>' +
+        '<span class="fan-body"><b class="fan-tt">' + esc(v.title) + '</b>' +
+          '<span class="fan-meta">' + esc(dkDate(v.published)) +
+            (v.views ? ' · ' + esc(T('video.dkViews', { n: compactViews(v.views) })) : '') + '</span></span>' +
+      '</a>';
+    }).join('');
+  }
+
   function renderVideoPanel() {
+    renderVideoView();
+    renderFanTube();
     var more = $('#videoMore');
     if (more) more.href = CHANNELS.dkYoutube;
     var search = $('#videoSearch');
@@ -9236,6 +9315,12 @@
     var anViewBtn = e.target.closest('[data-an-view]');
     if (anViewBtn) {
       setAnniView(anViewBtn.getAttribute('data-an-view'));
+      return;
+    }
+    /* 영상 탭: 생중계 | 공식 유튜브 | 아카이브 | 팬튜브 (v3.29.0) */
+    var vidViewBtn = e.target.closest('[data-video-view]');
+    if (vidViewBtn) {
+      setVideoView(vidViewBtn.getAttribute('data-video-view'));
       return;
     }
     /* 일정&투표: 리스트 | 캘린더 전환 · 필터 · 달 이동 · 날짜 선택 */

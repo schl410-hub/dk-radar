@@ -1487,3 +1487,25 @@ const SPELL_IMG = {
   'Barrier': 'SummonerBarrier', 'Exhaust': 'SummonerExhaust', 'Cleanse': 'SummonerBoost',
   'Mark': 'SummonerSnowball', 'Snowball': 'SummonerSnowball'
 };
+
+/* 팬 추천 유튜브 'DK Insight' — 2026-12-04 22:2x 직접 확인
+ *  - 채널: https://www.youtube.com/@DplusKia-Insight (채널 ID UCYbnoKfFiuOeKzWcbXorLfg) · 5.93K 구독자 · 영상 200개
+ *  - 영상: 채널 RSS(feeds/videos.xml)에서 받은 실제 제목·업로드일·조회수 (조회수는 확인 시점 값)
+ *  - 운영자 요청: 채널명은 'DK Insight' 로만 표기, 영상은 내려받지 않고 원본 유튜브 링크로 연결
+ */
+const DK_INSIGHT = {
+  name: 'DK Insight',
+  handle: '@DplusKia-Insight',
+  url: 'https://www.youtube.com/@DplusKia-Insight',
+  avatar: 'https://yt3.googleusercontent.com/_nKE0cn5IyVcUjAb_xjis-EdWhDbjdKvTJZEUNcTjs9Myn1mKHyMiIS8JQrI7NLj9VVkfH0AwQ=s88-c-k-c0x00ffffff-no-rj',
+  tagline: '디플러스 기아 분석 · 경기 리뷰',
+  subscribers: 5930,
+  videoCount: 200,
+  checkedAt: '2026-12-04T22:24:00+09:00',
+  picks: [
+    { id: 'D9cxNTuEXeE', title: '2027 Dplus Kia [ ] DKSSD', published: '2026-12-03T12:19:44+00:00', views: 111728, feat: true },
+    { id: 'x-Ryzju4xBY', title: 'Q&A 많은 참여 부탁드립니다.', published: '2026-12-03T21:23:55+00:00', views: 1215 },
+    { id: 'f60sQhdOIc0', title: 'Welcome to Dplus Kia, DELIGHT.', published: '2026-11-24T13:07:02+00:00', views: 49738 },
+    { id: '8hNA55fIXVE', title: 'Thank you, DK Lucid!', published: '2026-12-03T09:31:32+00:00', views: 4447 }
+  ]
+};
