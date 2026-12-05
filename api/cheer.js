@@ -1,9 +1,11 @@
-/* /api/cheer — 기록실 FAN CHEER (v3.32.0)
+/* /api/cheer — 기록실 FAN CHEER (v3.33.0)
  *
  *  GET (팬)
- *    ?player=doran&sort=new|hot&offset=0&limit=20
- *        → { ok, items:[{id,nick,text,ts,hearts,lang,bookType}], total, remaining, today, counts }
- *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 (앱 상단 💬 · 선수 칩)
+ *    ?player=doran&sort=new|hot&offset=0&limit=20&device=…
+ *        → { ok, items:[{id,nick,text,ts,hearts,lang,bookType}], total, remaining, today,
+ *            counts, react, question, anniv }
+ *    ?brief=1&player=doran&device=… → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
+ *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 · 1초 응원 합계 · 기념일 태그 상태
  *    ?tr=1&text=…&to=ko        → 번역문 (실패해도 앱은 원문만 보여 줍니다)
  *
  *  GET (관리자 · X-Admin-Pin)
@@ -13,6 +15,7 @@
  *
  *  POST (팬)
  *    { action:'post', player, nick, text, lang, device, bookConsent, bookType }
+ *    { action:'react', player, kind:'fight'|'miss'|'win'|'effort', device }   ← v3.33.0 ⚡ 1초 응원
  *    { action:'heart', player, id, device }
  *    { action:'report', player, id, reason, detail, device }
  *
@@ -20,7 +23,8 @@
  *    { action:'restore'|'delete', id }
  *
  * 검증은 api/_lib/cheer.js 한 곳에서 합니다 — 닉네임 10자·예약어, 본문 300자·링크/금칙어,
- * 1분 쿨다운(기기·IP), 신고 1인 1글 1회, 신고 3건 자동 임시 숨김.
+ * 1분 쿨다운(기기·IP), 신고 1인 1글 1회, 신고 3건 자동 임시 숨김, ⚡ 1초 응원 1일 1회/버튼,
+ * 기념일 태그 D-0 이후 차단(일반 응원으로 저장).
  * 개인정보: 기기 토큰·IP 는 해시만 저장하고 응답에 싣지 않습니다.
  */
 const { json, header, readBody } = require('./_lib/http');
@@ -51,6 +55,11 @@ function clientIp(req) {
 function deviceHash(req, body) {
   const token = String((body && (body.device || body.deviceId)) || header(req, 'x-device') || '').trim().slice(0, 80);
   return cheer.hash(token ? 'd:' + token : 'i:' + clientIp(req));
+}
+/* GET 은 본문이 없어 쿼리(device) 로 기기를 구분합니다 — ⚡ 1초 응원의 '내가 누른 버튼' 표시용. */
+function queryDeviceHash(req, q) {
+  const token = String((q && q.device) || header(req, 'x-device') || '').trim().slice(0, 80);
+  return token ? cheer.hash('d:' + token) : '';
 }
 function ipHash(req) { return cheer.hash('ip:' + clientIp(req)); }
 
@@ -106,6 +115,16 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    /* v3.33.0 ⚡ 1초 응원 — 글 없이 버튼만, 하루 1회/버튼(기기 기준 · IP 보조 제한) */
+    if (action === 'react') {
+      const out = await cheer.react({
+        player: body.player,
+        kind: body.kind,
+        deviceHash: deviceHash(req, body)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     if (action === 'report') {
       const out = await cheer.report({
         player: body.player,
@@ -149,11 +168,18 @@ module.exports = async function handler(req, res) {
     return json(res, 200, { ok: true, counts: counts }, cors);
   }
 
+  /* 홈 MY PICK 아래 컴팩트 응원 배너 — 최신 공개 응원 1건 + 오늘 글 응원 수 */
+  if (q.brief === '1' || q.brief === 'true') {
+    const out = await cheer.brief({ player: q.player, deviceHash: queryDeviceHash(req, q) });
+    return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+  }
+
   const out = await cheer.page({
     player: q.player,
     sort: q.sort,
     offset: q.offset,
-    limit: q.limit
+    limit: q.limit,
+    deviceHash: queryDeviceHash(req, q)
   });
   if (out.ok) out.counts = await cheer.counts();
   return json(res, out.ok ? 200 : (out.status || 400), out, cors);

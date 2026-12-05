@@ -326,8 +326,10 @@ h1, h2, h3, p { margin: 0; }
   border-bottom: 1px solid var(--line-soft);
 }
 
-.brand-row { display: flex; align-items: center; gap: 10px; }
-.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+/* 한 줄 고정 — 브랜드는 말줄임되고, 오른쪽 액션(벨·언어·테마·설치)은 줄어들거나
+ *  겹치지 않습니다. 좁은 화면에서 테마 버튼이 밖으로 밀려 잘리던 문제 방지 */
+.brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1 1 auto; }
 .logo { display: block; flex: 0 0 auto; line-height: 0; }
 .logo img {
   display: block;
@@ -340,11 +342,11 @@ h1, h2, h3, p { margin: 0; }
   display: flex; flex-direction: column; line-height: 1.1; min-width: 0;
   padding: 1px 0 1px 9px; border-left: 1px solid var(--line);
 }
-.brand-name { font-size: 13px; font-weight: 300; letter-spacing: .13em; color: var(--ink); }
+.brand-name { font-size: 13px; font-weight: 300; letter-spacing: .13em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand-name b { font-weight: 800; letter-spacing: .02em; color: var(--accent); }
-.brand-sub { font-size: 9.5px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
+.brand-sub { font-size: 9.5px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.head-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.head-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: nowrap; }
 .theme-btn {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: 30px; height: 30px; padding: 0;
@@ -5407,3 +5409,183 @@ html[data-base="white"] .ann.debut { color: #85621C; background: rgba(200, 150, 
   .mp-ct { font-size: 7.5px; }
   .book-types .bt { font-size: 8px; }
 }
+
+/* =====================================================================
+   v3.33.0 FAN CHEER 통합 — ⚡ 1초 응원 · 💬 오늘의 질문 · 홈 응원 배너 · 서포트 팝업 CTA
+   시안: downloads/dk-signal/mockup-cheer-final-v2-integrated.png (390 기준 · PC 는 같은 폭 안에서)
+   원칙: 1초 응원(⚡)은 글 응원(💬)과 숫자를 합치지 않고, 메시지북 동의는 모든 경로 기본 OFF.
+   ===================================================================== */
+
+/* ---------- 홈 MY PICK 아래 컴팩트 응원 배너 ---------- */
+.chb { margin-top: 8px; }
+.chb[hidden] { display: none; }
+.cb-btn {
+  display: block; width: 100%; padding: 10px 12px 11px; border-radius: 16px;
+  text-align: left; font-family: inherit; cursor: pointer;
+  background: linear-gradient(150deg, var(--accent-soft), transparent 72%), var(--chip-bg);
+  border: 1px solid var(--accent-line);
+}
+.cb-btn:active { filter: brightness(1.05); }
+.cb-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cb-k {
+  flex: none; display: inline-flex; align-items: center; gap: 4px;
+  font-size: 8px; font-weight: 900; letter-spacing: .06em; color: var(--accent);
+}
+.cb-ic {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 14px; height: 14px; border-radius: 5px;
+  color: var(--accent-on); background: linear-gradient(150deg, var(--accent-fill), var(--accent-fill-2));
+}
+.cb-ic svg { width: 9px; height: 9px; display: block; }
+.cb-n {
+  flex: 1 1 auto; min-width: 0; font-size: 9px; font-weight: 800; color: var(--ink-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cb-go {
+  flex: none; font-size: 9.5px; font-weight: 900; letter-spacing: -.02em;
+  color: var(--accent); background: var(--accent-soft);
+  border: 1px solid var(--accent-line); border-radius: 999px; padding: 5px 10px;
+}
+.cb-body { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
+.cb-who {
+  flex: none; max-width: 36%; font-size: 9.5px; font-weight: 800; color: var(--ink-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cb-tx {
+  flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 700; color: var(--ink);
+  letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cb-tx.is-empty { color: var(--muted-2); font-weight: 700; }
+.cb-fast { flex: none; font-size: 8.5px; font-weight: 700; color: var(--muted-2); }
+
+/* ---------- ⚡ 1초 응원 ---------- */
+.fc-rx {
+  margin-top: 9px; padding: 9px 10px 10px; border-radius: 14px;
+  background: var(--chip-bg); border: 1px solid var(--line-soft);
+}
+.rx-head { display: flex; align-items: center; gap: 6px; }
+.rx-t { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; }
+.rx-t b { font-size: 11px; font-weight: 800; color: var(--ink); letter-spacing: -.025em; }
+.rx-t em { font-style: normal; font-size: 8.5px; font-weight: 700; color: var(--muted-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rx-today {
+  flex: none; font-size: 8.5px; font-weight: 800; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  border-radius: 999px; padding: 3px 8px; font-variant-numeric: tabular-nums;
+}
+.rx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.rx-btn {
+  display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 9px;
+  border-radius: 11px; cursor: pointer; font-family: inherit;
+  background: var(--input-bg); border: 1px solid var(--line);
+}
+.rx-btn .rx-em { flex: none; font-size: 11px; line-height: 1; }
+.rx-btn .rx-lb {
+  flex: 1 1 auto; min-width: 0; text-align: left;
+  font-size: 9.5px; font-weight: 800; color: var(--ink-2); letter-spacing: -.02em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rx-btn .rx-n {
+  flex: none; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+  display: grid; place-items: center;
+  font-size: 8.5px; font-weight: 900; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  font-variant-numeric: tabular-nums;
+}
+.rx-btn.is-on {
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+  border-color: transparent;
+}
+.rx-btn.is-on .rx-lb { color: var(--accent-on); }
+.rx-btn.is-on .rx-n { color: var(--accent-on); background: rgba(0, 0, 0, .14); border-color: transparent; }
+html[data-base="white"] .rx-btn.is-on .rx-n { background: rgba(255, 255, 255, .55); }
+.rx-note { margin-top: 7px; font-size: 8.5px; font-weight: 700; line-height: 1.5; color: var(--muted-2); letter-spacing: -.01em; }
+.rx-note.is-done { color: var(--accent); }
+.rx-note.is-err { color: var(--lose); }
+.rxn-go {
+  font-family: inherit; font-size: 8.5px; font-weight: 900; color: var(--accent);
+  background: none; border: 0; padding: 0 1px; cursor: pointer; text-decoration: underline;
+}
+
+/* ---------- 💬 오늘의 질문 ---------- */
+.fc-q {
+  margin-top: 8px; padding: 9px 10px 10px; border-radius: 14px;
+  border: 1px solid var(--accent-line); border-left: 3px solid var(--accent);
+  background:
+    linear-gradient(140deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 72%),
+    var(--chip-bg);
+}
+.q-head { display: flex; align-items: center; gap: 6px; }
+.q-k { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 900; letter-spacing: .02em; color: var(--accent); }
+.q-k b { font-size: 9.5px; font-weight: 900; color: var(--accent); }
+.q-d { margin-left: auto; flex: none; font-size: 8.5px; font-weight: 700; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+.q-t { margin-top: 5px; font-size: 12.5px; font-weight: 800; line-height: 1.4; color: var(--ink); letter-spacing: -.025em; word-break: keep-all; }
+.q-hints { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.q-chip {
+  font-family: inherit; cursor: pointer; font-size: 9px; font-weight: 800; letter-spacing: -.01em;
+  color: var(--ink-2); background: var(--input-bg); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 9px; white-space: nowrap;
+}
+.q-chip:active { background: var(--accent-soft); border-color: var(--accent-line); }
+.q-note { margin-top: 7px; font-size: 8.5px; font-weight: 700; color: var(--muted-2); letter-spacing: -.01em; line-height: 1.5; }
+
+/* ---------- 익명 · 닉네임 한 줄 ---------- */
+.nick-line {
+  display: flex; align-items: center; gap: 5px; width: 100%;
+  margin-top: 8px; padding: 7px 2px 0;
+  background: none; border: 0; border-top: 1px dashed var(--line-soft);
+  font-family: inherit; text-align: left; cursor: pointer;
+}
+.nick-line .nick-ic { flex: none; width: 12px; height: 12px; color: var(--muted-2); }
+.nl-tx { font-size: 9.5px; font-weight: 800; color: var(--ink-2); letter-spacing: -.015em; max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nl-sep { font-size: 9px; color: var(--muted-2); }
+.nl-go { font-size: 9.5px; font-weight: 800; color: var(--accent); letter-spacing: -.015em; }
+.nick-wrap { margin-top: 6px; }
+.nick-wrap[hidden] { display: none; }
+
+/* 메시지북 한 줄 — 머리글 없이 토글 한 줄만 (켜면 유형 펼침) */
+.book-note > .book-cons:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.book-note .bc-tx span[aria-hidden="true"] { font-size: 10px; }
+
+/* 힌트로 문장을 채웠을 때 안내 */
+.fc-msg.is-hint {
+  padding: 6px 8px; border-radius: 9px; border: 1px dashed var(--accent-line); background: var(--accent-soft);
+}
+
+/* ---------- 서포트 팝업에서 들어왔을 때 안내 바 ---------- */
+.fc-notice {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin-top: 10px; padding: 8px 10px; border-radius: 11px;
+  background: var(--accent-soft); border: 1px dashed var(--accent-line);
+  font-size: 8.8px; font-weight: 700; line-height: 1.5; color: var(--ink-2); letter-spacing: -.01em;
+}
+.fc-notice[hidden] { display: none; }
+.fn-ic { flex: none; font-size: 11px; line-height: 1.3; }
+.fn-tx { flex: 1 1 auto; min-width: 0; word-break: keep-all; }
+.fn-x { flex: none; font-family: inherit; font-size: 10px; font-weight: 900; color: var(--muted-2); background: none; border: 0; padding: 0 2px; cursor: pointer; }
+
+/* ---------- 🎁 서포트 팝업 💌 앱에서 바로 응원 남기기 ---------- */
+.sup-cheer { margin-top: 6px; }
+.sup-cheer[hidden] { display: none; }
+.sup-cta.is-cheer { flex: 1 1 100%; width: 100%; min-height: 34px; font-size: 9.5px; border-radius: 11px; }
+.sup-cta.is-cheer .sc-go { margin-left: 2px; font-size: 11px; }
+.sup-cheer-note {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+  margin: 6px 1px 0; font-size: 8.8px; font-weight: 700; color: var(--muted-2);
+  line-height: 1.45; letter-spacing: -.01em; word-break: keep-all;
+}
+.sup-cheer-note .sc-tag { flex: none; }
+.sup-pop .sup-cta.is-cheer { min-height: 32px; font-size: 9.5px; }
+
+@media (min-width: 560px) {
+  .q-t { font-size: 14px; }
+  .rx-btn { height: 40px; }
+  .rx-btn .rx-lb { font-size: 10.5px; }
+  .cb-tx { font-size: 12px; }
+}
+
+/* [hidden] 은 클래스의 display 보다 약하므로, 숨긴 기념일 태그 칩은 확실히 접습니다 */
+.book-types .bt[hidden] { display: none; }
+
+/* 유형 칩이 1~2개만 열려 있을 때 한 칸이 화면을 다 차지하지 않게 (내용 폭 기준) */
+.book-types { flex-wrap: wrap; }
+.book-types .bt { flex: 0 1 auto; min-width: 72px; padding: 0 13px; }

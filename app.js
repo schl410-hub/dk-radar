@@ -1549,11 +1549,14 @@
   }
   function packHomeLanes(cols, list) {
     var pick = $('#pickBanner');
+    var chb = $('#cheerBn');
     var board = $('.hm-block-board');
     var install = $('#installCard');
     var ig = $('#igHomeCard');
-    [pick, install, board, ig].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
+    [pick, chb, install, board, ig].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
     if (pick) cols[0].appendChild(pick);
+    /* MY PICK 바로 아래 컴팩트 응원 배너 (v3.33.0) */
+    if (chb) cols[0].appendChild(chb);
     /* 인게임 중일 때만: 1열 MY PICK 바로 아래 */
     if (ig && !ig.hidden) cols[0].appendChild(ig);
     if (install) cols[0].appendChild(install);
@@ -1598,13 +1601,14 @@
     });
 
     if (!isWideHome()) {
-      /* 모바일 1열: MY PICK → (인게임 중이면 인게임 카드) → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
-      var pick = $('#pickBanner'), board = $('.hm-block-board'), install = $('#installCard'), igHome = $('#igHomeCard');
+      /* 모바일 1열: MY PICK → 응원 배너 → (인게임 중이면 인게임 카드) → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
+      var pick = $('#pickBanner'), chb = $('#cheerBn'), board = $('.hm-block-board'), install = $('#installCard'), igHome = $('#igHomeCard');
       if (pick) { pick.style.order = '1'; cols[0].appendChild(pick); }
-      if (igHome) { igHome.style.order = '2'; cols[0].appendChild(igHome); }
-      if (board) { board.style.order = '3'; cols[1].appendChild(board); }
-      if (install) { install.style.order = '4'; cols[0].appendChild(install); }
-      list.forEach(function (el, i) { el.style.order = String(i + 5); cols[2].appendChild(el); });
+      if (chb) { chb.style.order = '2'; cols[0].appendChild(chb); }
+      if (igHome) { igHome.style.order = '3'; cols[0].appendChild(igHome); }
+      if (board) { board.style.order = '4'; cols[1].appendChild(board); }
+      if (install) { install.style.order = '5'; cols[0].appendChild(install); }
+      list.forEach(function (el, i) { el.style.order = String(i + 6); cols[2].appendChild(el); });
       return;
     }
     packHomeLanes(cols, list);
@@ -7357,6 +7361,30 @@
     if (link) link.href = s.poster;
     if (img && img.getAttribute('src') !== s.poster) img.src = s.poster;
     if (img) img.alt = T('sup.posterAltN', { name: L(s.name) });
+
+    /* v3.33.0 💌 앱에서 바로 응원 남기기 — 메시지북 마감(D-0) 이후에는 버튼과 기념일 태그를 숨깁니다. */
+    var cheerBox = $('#supPopCheer');
+    if (cheerBox) {
+      var dd = daysUntil(s.messagebook.end);
+      var cheerOpen = dd != null && dd >= 0;
+      cheerBox.hidden = !cheerOpen;
+      if (cheerOpen) {
+        var btn = $('#supCheerBtn');
+        var p = player(s.player);
+        if (btn) {
+          btn.setAttribute('data-sup-id', s.id);
+          btn.setAttribute('data-sup-player', s.player);
+          btn.setAttribute('aria-label', T('sup.cheerAria', { name: p ? pName(p) : s.player }));
+        }
+        var note = $('#supCheerNote');
+        if (note) {
+          var tag = s.anniversary === 'debut'
+            ? '<span class="ann debut sc-tag">' + esc(T('fc.bookDebut')) + '</span>'
+            : '';
+          note.innerHTML = tag + '<span>' + esc(T('sup.cheerNote', { dday: ddayText(dd) })) + '</span>';
+        }
+      }
+    }
   }
   /* 홈 카드·캘린더에서 그 서포트를 누르면 그 서포트 단독 팝업이 바로 열립니다.
    * chain 이 true 인 건 앱 진입 안내라서, 닫을 때 다음 서포트로 이어집니다. */
@@ -8921,11 +8949,13 @@
     }
   }
 
-  /* ---------- 기록실 · 팬 응원 FAN CHEER (v3.32.0) ----------
-   * 서버 공용 게시판입니다. 글·공감·신고는 /api/cheer 로 나가고,
+  /* ---------- 기록실 · 팬 응원 FAN CHEER (v3.33.0) ----------
+   * 서버 공용 게시판입니다. 글·공감·신고·⚡ 1초 응원은 /api/cheer 로 나가고,
    * 화면은 기록실 안 [시즌 기록 | 팬 응원] 2단 탭으로 나뉩니다.
    * 시안 v3.5: 선수 칩·상단 카운터 = 💬, 개별 글 공감·인기순 = ♥,
-   *            메시지북 수록 동의는 기본 해제(opt-in) · 켰을 때만 유형 칩. */
+   *            메시지북 수록 동의는 기본 해제(opt-in) · 켰을 때만 유형 칩.
+   * v3.33.0: ⚡ 1초 응원(글 응원과 분리 집계) · 💬 오늘의 질문 + 힌트 칩 ·
+   *            홈 MY PICK 아래 컴팩트 배너 · 서포트 팝업 💌 CTA · 익명/닉네임 한 줄 */
   var FC = {
     view: 'season',            /* season | cheer */
     player: 'doran',
@@ -8942,7 +8972,14 @@
     book: { consent: false, type: 'general' },
     draft: { text: '', nick: '' },
     tr: {},                    /* id → { state: 'loading' | 'ok' | 'fail', text } */
-    report: { id: '', player: '', nick: '', text: '', reason: '', detail: '' }
+    report: { id: '', player: '', nick: '', text: '', reason: '', detail: '' },
+    /* v3.33.0 */
+    react: { today: 0, byKind: {}, mine: {} },   /* ⚡ 1초 응원 — 글 응원과 합산 금지 */
+    rx: '',                    /* '' | 'done' | 'already' | 'fail' | 'rate' */
+    q: { idx: 0, date: '' },   /* 💬 오늘의 질문 (서버가 고른 번호) */
+    nickOpen: false,           /* 익명/닉네임 한 줄 → 입력창 펼침 */
+    hint: '',                  /* 힌트 칩이 채운 문장(선수 변경·등록 시 비움) */
+    notice: null               /* 서포트 팝업에서 들어왔을 때 안내 바 { id, dday } */
   };
   var FC_HEART_KEY = 'dk.signal.cheer.heart';
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
@@ -8951,6 +8988,13 @@
   var FC_NICK_MAX = 10;
   var FC_LANG_LABEL = { ko: '한국어', en: 'EN', ja: '日本語', zh: '中文', tw: '繁中', vi: 'VI', es: 'ES', pt: 'PT', th: 'ไทย', id: 'ID' };
   var FC_BUBBLE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.6 4.4h14.8a1.6 1.6 0 0 1 1.6 1.6v8.4a1.6 1.6 0 0 1-1.6 1.6h-9.1l-4.1 3.6v-3.6H4.6A1.6 1.6 0 0 1 3 14.4V6a1.6 1.6 0 0 1 1.6-1.6Z"/></svg>';
+  /* v3.33.0 ⚡ 1초 응원 버튼 4종 — 서버 api/_lib/cheer.js REACT_KINDS 와 같은 순서·이름 */
+  var FC_RX = [
+    { k: 'fight', em: '🔥', key: 'fc.rxFight' },
+    { k: 'miss', em: '💙', key: 'fc.rxMiss' },
+    { k: 'win', em: '🏆', key: 'fc.rxWin' },
+    { k: 'effort', em: '💪', key: 'fc.rxEffort' }
+  ];
   var FC_HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.4 4.6 13a4.9 4.9 0 0 1 7-6.9l.4.4.4-.4a4.9 4.9 0 0 1 7 6.9Z"/></svg>';
   var FC_ANON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.6" r="3.1" stroke="currentColor" stroke-width="1.8"/><path d="M6.2 19c.7-3 3-4.6 5.8-4.6s5.1 1.6 5.8 4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
@@ -9001,6 +9045,10 @@
       body: JSON.stringify(Object.assign({ device: fcDevice() }, body))
     });
   }
+  /* GET 에도 기기를 붙입니다 — ⚡ 1초 응원의 '내가 오늘 누른 버튼' 표시용 */
+  function fcQuery(qs) {
+    return qs + (qs.indexOf('?') > -1 ? '&' : '?') + 'device=' + encodeURIComponent(fcDevice());
+  }
 
   /* ---------- 화면 전환 ---------- */
   function fcSetView(view) {
@@ -9046,7 +9094,7 @@
     FC.err = '';
     if (reset) FC.items = [];
     fcSyncForm();
-    fcFetch('?player=' + encodeURIComponent(FC.player) + '&sort=' + FC.sort + '&offset=' + offset + '&limit=' + FC_PAGE)
+    fcFetch(fcQuery('?player=' + encodeURIComponent(FC.player) + '&sort=' + FC.sort + '&offset=' + offset + '&limit=' + FC_PAGE))
       .then(function (d) {
         FC.loading = false;
         FC.loaded = true;
@@ -9055,6 +9103,9 @@
         FC.total = Number(d.total) || 0;
         FC.today = Number(d.today) || 0;
         FC.counts = d.counts || FC.counts;
+        /* v3.33.0 — ⚡ 1초 응원(분리 집계) · 💬 오늘의 질문 번호 */
+        fcTakeReact(d.react);
+        if (d.question && d.question.idx != null) FC.q = d.question;
         fcRenderAll();
       })
       .catch(function () {
@@ -9165,6 +9216,163 @@
     host.innerHTML = FC.items.map(fcItemHTML).join('');
   }
 
+  /* ---------- ⚡ 1초 응원 (v3.33.0) ----------
+   * 글 없이 숫자만 올리는 응원입니다. 글 응원(💬 칩·배너 오늘 N개)과 절대 합산하지 않고,
+   * 서버가 KST 0시 기준·기기 1일 1회/버튼으로 막습니다. 다시 누르면 '이미 응원했어요'만 안내(취소 없음). */
+  function fcTakeReact(r) {
+    if (!r) return;
+    FC.react = { today: Number(r.today) || 0, byKind: r.byKind || {}, mine: {} };
+    (r.mine || []).forEach(function (k) { FC.react.mine[k] = true; });
+  }
+
+  function fcRenderReact() {
+    var grid = $('#fcRxGrid');
+    if (grid) {
+      grid.innerHTML = FC_RX.map(function (b) {
+        var n = Number(FC.react.byKind && FC.react.byKind[b.k]) || 0;
+        var on = !!FC.react.mine[b.k];
+        var label = T(b.key);
+        return '<button class="rx-btn' + (on ? ' is-on' : '') + '" type="button" data-fc-react="' + b.k + '"' +
+          ' aria-pressed="' + on + '" aria-label="' + esc(T('fc.rxAria', { label: label, n: n })) + '">' +
+          '<span class="rx-em" aria-hidden="true">' + b.em + '</span>' +
+          '<span class="rx-lb">' + esc(label) + '</span>' +
+          '<span class="rx-n">' + fcNum(n) + '</span>' +
+        '</button>';
+      }).join('');
+    }
+    var today = $('#fcRxToday');
+    if (today) today.textContent = T('fc.rxToday', { n: fcNum(FC.react.today) });
+    var note = $('#fcRxNote');
+    if (note) {
+      note.classList.remove('is-err', 'is-done');
+      if (FC.rx === 'done') {
+        note.classList.add('is-done');
+        note.innerHTML = '<span class="rxn-ok">' + esc(T('fc.rxDone')) + '</span> ' +
+          '<button class="rxn-go" type="button" id="fcRxWrite">' + esc(T('fc.rxDoneGo')) + '</button>';
+      } else if (FC.rx === 'already') {
+        note.textContent = T('fc.rxAlready');
+      } else if (FC.rx === 'rate') {
+        note.classList.add('is-err');
+        note.textContent = T('fc.rxRate');
+      } else if (FC.rx === 'fail') {
+        note.classList.add('is-err');
+        note.textContent = T('fc.rxFail');
+      } else {
+        note.textContent = T('fc.rxNote');
+      }
+    }
+  }
+
+  function fcReact(kind) {
+    if (!canUseApi()) { FC.rx = 'fail'; fcRenderReact(); return; }
+    fcPost({ action: 'react', player: FC.player, kind: kind }).then(function (d) {
+      if (!d || !d.ok) {
+        FC.rx = d && d.error === 'rate' ? 'rate' : 'fail';
+        fcRenderReact();
+        return;
+      }
+      fcTakeReact(d.react);
+      FC.rx = d.already ? 'already' : 'done';
+      fcRenderReact();
+      /* '이미 응원했어요'는 잠깐만 보여 주고 기본 안내로 돌아갑니다 */
+      if (FC.rx === 'already') {
+        setTimeout(function () { if (FC.rx === 'already') { FC.rx = ''; fcRenderReact(); } }, 3200);
+      }
+    }).catch(function () { FC.rx = 'fail'; fcRenderReact(); });
+  }
+
+  /* ---------- 💬 오늘의 질문 (v3.33.0) ----------
+   * 서버가 KST 날짜로 7일 로테이션 번호를 고르고, 문구·힌트는 i18n 이 10개국어로 그립니다.
+   * 힌트 칩은 입력창에 첫 문장만 채웁니다 — 자동 등록 없음(직접 고쳐서 등록). */
+  function fcQNo() { return (Number(FC.q && FC.q.idx) || 0) + 1; }
+
+  function fcQDateText() {
+    var s = String((FC.q && FC.q.date) || '');
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    var date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date();
+    return window.I18N.shortDate(date) + ' (' + window.I18N.weekday(date) + ')';
+  }
+
+  function fcRenderQuestion() {
+    var name = fcPlayerName(FC.player);
+    var q = $('#fcQText');
+    if (q) q.textContent = 'Q. ' + T('fc.q' + fcQNo(), { name: name });
+    var d = $('#fcQDate');
+    if (d) d.textContent = fcQDateText();
+    var host = $('#fcQHints');
+    if (host) {
+      host.innerHTML = [1, 2, 3].map(function (i) {
+        var k = 'fc.q' + fcQNo() + 'h' + i;
+        return '<button class="q-chip" type="button" data-fc-hint="' + i + '">' + esc(T(k)) + '</button>';
+      }).join('');
+    }
+    var note = $('#fcQNote');
+    if (note) note.textContent = T('fc.qSub');
+  }
+
+  /* 힌트 칩 → 입력창에 첫 문장만 채우고 커서를 끝으로 (자동 등록 금지) */
+  function fcHint(i) {
+    var fill = T('fc.q' + fcQNo() + 'h' + i + 'f');
+    if (!fill) return;
+    var t = $('#fcText');
+    var cur = t ? t.value : FC.draft.text;
+    /* 이미 힌트로 채운 문장만 있으면 갈아끼우고, 직접 쓴 글이 있으면 뒤에 덧붙입니다. */
+    var next = (!cur || cur === FC.hint) ? fill : (cur.replace(/\s+$/, '') + ' ' + fill);
+    FC.draft.text = next;
+    FC.hint = next;
+    if (t) {
+      t.value = next;
+      fcCount();
+      fcAutoGrow(t);
+      try { t.focus(); t.setSelectionRange(next.length, next.length); } catch (e) {}
+    }
+    FC.msg = 'fc.qFilled';
+    FC.err = '';
+    fcSyncForm();
+  }
+
+  /* ---------- 익명 · 닉네임 한 줄 (v3.33.0) ---------- */
+  function fcRenderNick() {
+    var line = $('#fcNickLine');
+    var wrap = $('#fcNickWrap');
+    var tx = $('#fcNickLineTx');
+    var go = $('#fcNickLineGo');
+    var nick = String(FC.draft.nick || '').trim();
+    var open = FC.nickOpen || !!nick;
+    if (tx) tx.textContent = nick ? nick : T('fc.nickAnon');
+    if (go) go.textContent = nick ? T('fc.nickEdit') : T('fc.nickAdd');
+    if (line) line.setAttribute('aria-expanded', String(!!open));
+    if (wrap) wrap.hidden = !open;
+    var input = $('#fcNick');
+    if (input && input !== document.activeElement) input.value = FC.draft.nick || '';
+  }
+
+  /* ---------- 서포트 팝업에서 들어왔을 때 안내 바 ---------- */
+  function fcRenderNotice() {
+    var el = $('#fcNotice');
+    if (!el) return;
+    var n = FC.notice;
+    if (!n) { el.hidden = true; el.innerHTML = ''; return; }
+    var s = supportSrc(n.id);
+    el.hidden = false;
+    /* 서포트 이름(name)에는 '서포트'가 들어 있어 짧은 이름(short)으로 문장을 만듭니다. */
+    var supName = s ? (s.short ? L(s.short) : L(s.name)) : fcPlayerName(FC.player);
+    el.innerHTML = '<span class="fn-ic" aria-hidden="true">💌</span>' +
+      '<span class="fn-tx">' + esc(T('fc.noticeSup', {
+        name: supName,
+        dday: n.dday == null ? '' : ddayText(n.dday)
+      })).replace(/D-(\d)/g, 'D&#8209;$1') + '</span>' +
+      '<button class="fn-x" type="button" id="fcNoticeX" aria-label="' + esc(T('fc.noticeClose')) + '">✕</button>';
+  }
+
+  /* 기념일 태그(🎂·🏆) 열림 여부 — 서버 counts.anniv 와 같은 규칙(🎂 생일은 상시 · 🏆 데뷔 기념은 서포트 메시지북 마감 D-0 이후 숨김) */
+  function fcBookOpen(type) {
+    if (type === 'general') return true;
+    var a = FC.counts && FC.counts.anniv ? FC.counts.anniv[FC.player] : null;
+    if (!a || !a[type]) return true;   /* 상태를 아직 못 받았으면 숨기지 않습니다(서버가 한 번 더 막음) */
+    return !!a[type].open;
+  }
+
   function fcRenderBook() {
     var box = $('#fcBook');
     var cons = $('#fcConsent');
@@ -9173,11 +9381,16 @@
     if (box) box.classList.toggle('is-off', !FC.book.consent);
     if (types) {
       $$('#fcBookTypes .bt').forEach(function (b) {
-        var on = FC.book.consent && b.getAttribute('data-fc-book') === FC.book.type;
+        var t = b.getAttribute('data-fc-book');
+        var openTag = fcBookOpen(t);
+        b.hidden = !openTag;
+        var on = FC.book.consent && t === FC.book.type;
         b.classList.toggle('on', on);
         b.setAttribute('aria-checked', String(on));
       });
     }
+    /* 고른 유형이 마감됐으면 일반으로 되돌립니다 */
+    if (FC.book.type !== 'general' && !fcBookOpen(FC.book.type)) FC.book.type = 'general';
     var note = $('#fcBookNote');
     if (note) {
       var label = FC.book.type === 'birthday' ? T('fc.bookBirthday')
@@ -9207,6 +9420,7 @@
       msg.hidden = !(FC.msg || FC.err);
       msg.textContent = FC.msg ? T(FC.msg) : (FC.err ? T(FC.err) : '');
       msg.classList.toggle('is-err', !FC.msg && !!FC.err);
+      msg.classList.toggle('is-hint', FC.msg === 'fc.qFilled');
     }
     var sortBtns = $$('.sortset button');
     sortBtns.forEach(function (b) {
@@ -9214,6 +9428,11 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', String(on));
     });
+    /* v3.33.0 — ⚡ 1초 응원 · 💬 오늘의 질문 · 익명/닉네임 한 줄 · 안내 바 · 메시지북 */
+    fcRenderReact();
+    fcRenderQuestion();
+    fcRenderNick();
+    fcRenderNotice();
     fcRenderBook();
   }
 
@@ -9222,6 +9441,24 @@
     fcRenderMeta();
     fcRenderList();
     fcSyncForm();
+  }
+
+  /* 선수 칩을 바꾸면 ⚡ 1초 응원 수·힌트로 채운 문장·안내 바·기념일 태그·동의를 모두 초기화합니다. */
+  function fcResetForPlayer() {
+    FC.react = { today: 0, byKind: {}, mine: {} };
+    FC.rx = '';
+    FC.book.consent = false;
+    FC.book.type = 'general';
+    FC.notice = null;
+    FC.nickOpen = false;
+    FC.draft.nick = '';
+    FC.msg = '';
+    FC.err = '';
+    FC.hint = '';
+    var nk = $('#fcNick');
+    if (nk) nk.value = '';
+    var t = $('#fcText');
+    if (t) { FC.draft.text = ''; t.value = ''; fcCount(); fcAutoGrow(t); }
   }
 
   function fcRenderFanCheer() {
@@ -9285,17 +9522,22 @@
         return;
       }
       FC.draft.text = '';
+      FC.hint = '';
       if (textEl) textEl.value = '';
       fcCount();
       fcAutoGrow(textEl);
-      FC.msg = 'fc.sent';
+      /* 기념일 태그가 마감돼 일반으로 실렸으면 그 사실을 알려 줌(서버 bookAdjusted) */
+      FC.msg = d.bookAdjusted ? 'fc.bookClosed' : 'fc.sent';
       FC.err = '';
       FC.items.unshift(d.item);
       FC.total = Number(d.counts && d.counts.players ? d.counts.players[FC.player] : FC.total + 1) || FC.total + 1;
       FC.counts = d.counts || FC.counts;
       FC.today = Number(d.counts && d.counts.today) || FC.today;
+      if (d.bookAdjusted && FC.book.consent) { FC.book.consent = false; FC.book.type = 'general'; }
+      /* 홈 배너의 '오늘 N개'·미리보기도 새 글에 맞춰 다음에 그릴 때 다시 받습니다 */
+      CHB.data = null;
       fcRenderAll();
-      setTimeout(function () { if (FC.msg === 'fc.sent') { FC.msg = ''; fcSyncForm(); } }, 4000);
+      setTimeout(function () { if (FC.msg === 'fc.sent' || FC.msg === 'fc.bookClosed') { FC.msg = ''; fcSyncForm(); } }, 5000);
     }).catch(function () {
       FC.sending = false;
       FC.err = 'fc.errSend';
@@ -9424,6 +9666,7 @@
         FC.player = key;
         FC.loaded = false;
         FC.tr = {};
+        fcResetForPlayer();      /* v3.33.0 — ⚡수·힌트 채움·안내 바·기념일 태그·동의 초기화 */
         fcSetView('cheer');
         fcRenderPicks();
         fcSyncForm();
@@ -9431,6 +9674,32 @@
       }
       return;
     }
+
+    /* v3.33.0 ⚡ 1초 응원 · 💬 힌트 칩 · 안내 바 · 익명/닉네임 한 줄 */
+    var rx = e.target.closest('[data-fc-react]');
+    if (rx) { fcReact(rx.getAttribute('data-fc-react')); return; }
+
+    if (e.target.closest('#fcRxWrite')) {
+      var w = $('#fcText');
+      if (w) { try { w.focus(); w.setSelectionRange(w.value.length, w.value.length); } catch (err) {} }
+      return;
+    }
+
+    var hint = e.target.closest('[data-fc-hint]');
+    if (hint) { fcHint(Number(hint.getAttribute('data-fc-hint')) || 1); return; }
+
+    if (e.target.closest('#fcNoticeX')) { FC.notice = null; fcRenderNotice(); return; }
+
+    if (e.target.closest('#fcNickLine')) {
+      FC.nickOpen = !FC.nickOpen;
+      fcRenderNick();
+      if (FC.nickOpen) { var ni = $('#fcNick'); if (ni) { try { ni.focus(); } catch (err) {} } }
+      return;
+    }
+
+    /* 홈 MY PICK 아래 응원 배너 → 그 선수 FAN CHEER 로 바로 */
+    var chOpen = e.target.closest('[data-cheer-open]');
+    if (chOpen) { fcJump(chOpen.getAttribute('data-cheer-open')); return; }
 
     var sort = e.target.closest('[data-fc-sort]');
     if (sort) {
@@ -9491,8 +9760,11 @@
       FC.draft.text = e.target.value;
       fcCount();
       fcAutoGrow(e.target);
+      /* 힌트 안내는 문장을 지우면 함께 사라집니다 */
+      if (FC.msg === 'fc.qFilled' && !e.target.value.trim()) { FC.msg = ''; fcSyncForm(); }
     } else if (e.target.id === 'fcNick') {
       FC.draft.nick = e.target.value;
+      fcRenderNick();
     } else if (e.target.id === 'fcEtcText') {
       FC.report.detail = e.target.value;
       var cnt = $('#fcEtcCount');
@@ -9508,6 +9780,112 @@
       fcSend();
     }
   });
+
+  /* ---------- 진입 동선 (v3.33.0) ----------
+   *  홈 MY PICK 아래 응원 배너 · 서포트 팝업의 💌 CTA 가 모두 이리로 들어옵니다.
+   *  기록실 탭을 열고 그 선수의 FAN CHEER 로 바로 이동합니다. */
+  function fcJump(playerKey, opts) {
+    var o = opts || {};
+    var p = playerKey ? player(playerKey) : null;
+    if (p) {
+      if (p.key !== FC.player) {
+        FC.player = p.key;
+        FC.loaded = false;
+        FC.tr = {};
+        FC.items = [];
+        fcResetForPlayer();
+      }
+      /* 팝업에서 왔으면: 안내 바 · 메시지북 동의 OFF 로 새로 시작 */
+      if (o.notice !== undefined) FC.notice = o.notice;
+      FC.book.consent = false;
+      FC.book.type = 'general';
+    }
+    switchTab('records');
+    fcSetView('cheer');
+    fcRenderPicks();
+    fcSyncForm();
+    fcLoad(true);
+    if (o.scroll !== false) {
+      setTimeout(function () {
+        var host = $('#fcWrite');
+        if (host) { try { host.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
+      }, 280);
+    }
+  }
+
+  /* 🎁 서포트 팝업의 💌 앱에서 바로 응원 남기기 — 마감(D-0) 이후에는 열지 않습니다. */
+  function openCheerFromSupport() {
+    var s = supportSrc(supActiveId);
+    if (!s) return;
+    var dd = daysUntil(s.messagebook.end);
+    if (dd == null || dd < 0) return;
+    var id = s.id, pkey = s.player;
+    /* 응원하러 떠나는 길에 다음 서포트(2/2) 팝업을 바로 띄우지 않습니다 — 도착 화면을 가리지 않게. */
+    supChain = false;
+    closeSupportPop();
+    fcJump(pkey, { notice: { id: id, dday: dd }, scroll: true });
+  }
+
+  /* ---------- 홈 MY PICK 아래 컴팩트 응원 배너 (v3.33.0) ----------
+   * 최신 공개 응원 1줄(신고 임시 숨김·운영자 숨김·삭제 제외 — 서버가 고름) + 오늘 글 응원 수.
+   * 공개 글이 0건이면 '오똘 첫 응원의 주인공이 되어 보세요' + 바로 쓰기 › 로 바꿉니다.
+   * ※ 1초 응원(⚡) 숫자는 여기에 합산하지 않습니다. */
+  var CHB = { player: '', data: null, loading: false };
+
+  function chbHTML(p, d) {
+    var name = pName(p);
+    var today = d ? Number(d.today) || 0 : 0;
+    var latest = d && d.latest;
+    var body, cta, aria;
+    if (latest && latest.text) {
+      body = '<span class="cb-who">' + esc(latest.nick || T('fc.anon')) + '</span>' +
+        '<span class="cb-tx">' + esc(String(latest.text).replace(/\s+/g, ' ')) + '</span>';
+      cta = '<span class="cb-go">' + esc(T('fc.bnCta')) + '</span>';
+      aria = T('fc.bnAria', { name: name, text: (latest.nick ? latest.nick + ' ' : '') + latest.text });
+    } else if (d) {
+      body = '<span class="cb-tx is-empty">' + esc(T('fc.bnEmpty')) + '</span>' +
+        '<span class="cb-fast">' + esc(T('fc.bnFast')) + '</span>';
+      cta = '<span class="cb-go">' + esc(T('fc.bnEmptyCta')) + '</span>';
+      aria = T('fc.bnEmptyAria', { name: name });
+    } else {
+      body = '<span class="cb-tx is-empty">' + esc(T('fc.bnFast')) + '</span>';
+      cta = '<span class="cb-go">' + esc(T('fc.bnCta')) + '</span>';
+      aria = T('fc.bnEmptyAria', { name: name });
+    }
+    return '<button class="cb-btn" type="button" data-cheer-open="' + esc(p.key) + '" aria-label="' + esc(aria) + '">' +
+      '<span class="cb-top">' +
+        '<span class="cb-k"><i class="cb-ic" aria-hidden="true">' + FC_BUBBLE + '</i>' + esc(T('fc.bnLabel')) + '</span>' +
+        '<span class="cb-n">' + esc(T('fc.bnToday', { name: name, n: fcNum(today) })) + '</span>' +
+        cta +
+      '</span>' +
+      '<span class="cb-body">' + body + '</span>' +
+    '</button>';
+  }
+
+  function renderCheerBanner() {
+    var host = $('#cheerBn');
+    if (!host) return;
+    var p = player(myPick);
+    if (!p) { host.hidden = true; return; }
+    host.hidden = false;
+    var d = (CHB.player === p.key && CHB.data) ? CHB.data : null;
+    host.innerHTML = chbHTML(p, d);
+    if (!d && !CHB.loading && canUseApi()) {
+      CHB.loading = true;
+      CHB.player = p.key;
+      var want = p.key;
+      fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(want)))
+        .then(function (r) {
+          CHB.loading = false;
+          if (!r || !r.ok) return;
+          CHB.player = want;
+          CHB.data = r;
+          var now = player(myPick);
+          if (now && now.key === want) renderCheerBanner();
+        })
+        .catch(function () { CHB.loading = false; });
+    }
+  }
 
   /* ---------- 서버 실시간 연동 (공식 일정 · 솔로랭크 · 웹 푸시) ---------- */
   var LIVE = {
@@ -10074,6 +10452,7 @@
     renderOfficialView();
     renderRecords();
     fcRenderFanCheer();
+    renderCheerBanner();
     renderNotify();
     renderNotifBell();
   }
@@ -10309,6 +10688,8 @@
         popPing(supPid, 'click');
       }
     }
+    /* v3.33.0 💌 앱에서 바로 응원 남기기 — 기록실 팬 응원의 그 선수로 이동 */
+    if (e.target.closest('#supCheerBtn')) { openCheerFromSupport(); return; }
     var supOpen = e.target.closest('[data-sup-open]');
     if (supOpen) {
       /* 캘린더 날짜 상세에서 누른 경우엔 상세를 먼저 닫고 그 서포트 단독 팝업을 엽니다. */

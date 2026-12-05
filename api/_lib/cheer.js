@@ -1,4 +1,4 @@
-/* FAN CHEER 저장소·검증 (v3.32.0)
+/* FAN CHEER 저장소·검증 (v3.33.0)
  *
  * 선수별 한 줄 응원 게시판입니다. 앱(api/cheer.js)은 HTTP 만 담당하고,
  * 검증·저장·집계는 여기서 한 곳에 모읍니다.
@@ -15,6 +15,12 @@
  *   dk:cheer:reports         HASH  id → 신고 JSON (신고 사유·횟수·처리 상태·원문 스냅샷)
  *   dk:cheer:rq              ZSET  id → 마지막 신고 시각 · 검토함 정렬
  *   dk:cheer:tr:{해시}        GET   번역 캐시 (24시간)
+ *
+ *  v3.33.0 ⚡ 1초 응원(글 없이 숫자만 · 글 응원과 분리 집계)
+ *   dk:cheer:rx:{YYYY-MM-DD}          HASH  '{선수}:{버튼}' → 그날 누적 수 (TTL 3일)
+ *   dk:cheer:rxm:{YYYY-MM-DD}:{기기해시} HASH  '{선수}:{버튼}' → 1 (그 기기가 그날 누른 버튼 · HSETNX 로 원자적 중복 방지)
+ *   dk:cheer:rxip:{YYYY-MM-DD}:{시}   INCR  IP 보조 속도 제한 (한 시간 · TTL 2시간)
+ *   KST 0시가 지나면 새 날짜 키가 되어 자동으로 0부터 다시 셉니다.
  *
  * 개인정보: IP·기기 토큰은 원문을 저장하지 않고 SHA-256 해시만 씁니다. 글에는 닉네임(선택)과 본문만 남습니다.
  */
@@ -38,6 +44,30 @@ const HASH_SALT = String(process.env.CHEER_HASH_SALT || 'dk-cheer:v1');
 const REASONS = ['abuse', 'spam', 'inappropriate', 'other'];
 const BOOK_TYPES = ['general', 'birthday', 'debut'];
 
+/* ⚡ 1초 응원 버튼 4종 — 글 응원과 완전히 분리해 셉니다. */
+const REACT_KINDS = ['fight', 'miss', 'win', 'effort'];
+const REACT_IP_MAX = 60;          /* 같은 IP 에서 한 시간에 누를 수 있는 횟수(보조 속도 제한) */
+const REACT_TTL = 3 * 86400;      /* 날짜별 카운터·기기 기록 보관(오늘·어제 확인용) */
+
+/* 💬 오늘의 질문 — 날짜로 고르는 7일 로테이션. 문구는 앱 i18n(fc.q1~fc.q7)이 10개국어로 그립니다.
+ *   서버는 '몇 번째 질문인지'만 정해 주므로 앱 업데이트 없이 매일 0시에 바뀝니다. */
+const QUESTIONS = 7;
+const QUESTION_EPOCH = '2026-01-01';   /* index 0 의 기준일 (KST) */
+
+/* 기념일 태그(🎂 생일 · 🏆 데뷔 기념) — data.js players 의 생일·데뷔일과 같은 값입니다.
+ *  🎂 생일 태그는 전 선수 상시 허용(2026-12-06 수아 님 "생일은 상시로 열어두는게 낫지않을까!?"),
+ *  🏆 데뷔 기념 태그는 진행 중인 서포트 메시지북 마감(D-0)까지 열고 그 뒤에는 막습니다. */
+const ANNIV = {
+  doran: { birthday: '07-22', debut: '07-20' },
+  kanavi: { birthday: '11-02', debut: '06-09' },
+  showmaker: { birthday: '07-22', debut: '11-22' },
+  smash: { birthday: '07-20', debut: '01-24' },
+  delight: { birthday: '09-12', debut: '01-15' }
+};
+const ANNIV_WINDOW = 30;          /* 기념일 30일 전부터 D-0 까지 태그를 열어 둡니다. */
+/* 진행 중인 서포트의 메시지북 마감 = 그 데뷔 기념 태그의 마감(D-0). data.js SUPPORTS.messagebook.end 와 같은 값입니다. */
+const DEBUT_UNTIL = { showmaker: '2026-12-21', smash: '2026-12-31' };
+
 const KEYS = {
   rec: function (p) { return 'dk:cheer:h:' + p; },
   fresh: function (p) { return 'dk:cheer:z:' + p; },
@@ -47,7 +77,10 @@ const KEYS = {
   hearts: function (id) { return 'dk:cheer:hl:' + id; },
   reports: 'dk:cheer:reports',
   reportOrder: 'dk:cheer:rq',
-  tr: function (h) { return 'dk:cheer:tr:' + h; }
+  tr: function (h) { return 'dk:cheer:tr:' + h; },
+  react: function (date) { return 'dk:cheer:rx:' + date; },
+  reactMine: function (date, dev) { return 'dk:cheer:rxm:' + date + ':' + dev; },
+  reactIp: function (date, hour) { return 'dk:cheer:rxip:' + date + ':' + hour; }
 };
 
 /* ---------- 작은 도우미 ---------- */
@@ -66,6 +99,53 @@ function hash(s) {
 }
 
 function isPlayer(key) { return PLAYERS.indexOf(String(key || '')) > -1; }
+
+/* YYYY-MM-DD 두 날짜의 차이(일). to - from */
+function dayDiff(from, to) {
+  const a = Date.parse(String(from || '') + 'T00:00:00Z');
+  const b = Date.parse(String(to || '') + 'T00:00:00Z');
+  if (isNaN(a) || isNaN(b)) return null;
+  return Math.round((b - a) / 86400000);
+}
+
+/* 💬 오늘의 질문 번호(0~6) — KST 날짜로만 정해지므로 서버·기기 시계가 달라도 같은 질문이 나옵니다. */
+function questionOf(date) {
+  const day = String(date || kstDate());
+  const n = dayDiff(QUESTION_EPOCH, day);
+  const idx = n == null ? 0 : ((n % QUESTIONS) + QUESTIONS) % QUESTIONS;
+  return { idx: idx, date: day, key: 'fc.q' + (idx + 1) };
+}
+
+/* 기념일 태그 열림 여부
+ *  · 🎂 생일 — 전 선수 상시 열림(날짜와 무관). until·dday 는 다음 생일(표시용)이고 open 은 항상 true.
+ *  · 🏆 데뷔 기념 — 진행 중인 서포트의 메시지북 마감이 D-0 입니다(DEBUT_UNTIL). 그 뒤에는 다음 주기 30일 전까지 닫힙니다. */
+function annivInfo(player, type, today) {
+  const day = String(today || kstDate());
+  if (!ANNIV[player] || (type !== 'birthday' && type !== 'debut')) {
+    return { open: false, until: '', dday: null };
+  }
+  if (type === 'debut' && DEBUT_UNTIL[player]) {
+    const until = DEBUT_UNTIL[player];
+    const dday = dayDiff(day, until);
+    return { open: dday != null && dday >= 0, until: until, dday: dday };
+  }
+  const md = ANNIV[player][type];
+  const y = Number(day.slice(0, 4)) || new Date().getUTCFullYear();
+  let until = y + '-' + md;
+  let dday = dayDiff(day, until);
+  if (dday != null && dday < 0) { until = (y + 1) + '-' + md; dday = dayDiff(day, until); }
+  /* 🎂 생일은 상시 허용 — 생일이 한참 지나도 태그를 고를 수 있습니다. */
+  if (type === 'birthday') return { open: true, until: until, dday: dday };
+  return { open: dday != null && dday <= ANNIV_WINDOW, until: until, dday: dday };
+}
+
+/* 선수 한 명의 기념일 태그 상태 — 앱이 🎂 / 🏆 칩을 숨길지 판단합니다. */
+function annivAll(player, today) {
+  return {
+    birthday: annivInfo(player, 'birthday', today),
+    debut: annivInfo(player, 'debut', today)
+  };
+}
 
 function len(s) { return Array.from(String(s || '')).length; }
 
@@ -348,6 +428,14 @@ async function create(input) {
     const t = String(input.bookType || 'general');
     bookType = BOOK_TYPES.indexOf(t) > -1 ? t : 'general';
   }
+  /* v3.33.0 — 🏆 데뷔 기념 태그는 D-0 이 지나면 서버에서 막고(🎂 생일은 상시 허용),
+   *  동의는 그대로 살린 채 태그만 일반으로 낮춥니다(글은 정상 등록 · 앱은 bookAdjusted 로 안내). */
+  const todayKst = String(input.todayKst || kstDate());
+  let bookAdjusted = false;
+  if (bookType && bookType !== 'general' && !annivInfo(player, bookType, todayKst).open) {
+    bookType = 'general';
+    bookAdjusted = true;
+  }
 
   const deviceHash = input.deviceHash || hash('anon-device');
   const ipHash = input.ipHash || hash('anon-ip');
@@ -379,7 +467,7 @@ async function create(input) {
   await store.hincrby(KEYS.counts, player, 1);
   await store.hincrby(KEYS.today(kstDate(ts)), player, 1, 3 * 86400);
 
-  return { ok: true, item: publicItem(rec), counts: await counts() };
+  return { ok: true, item: publicItem(rec), bookAdjusted: bookAdjusted, counts: await counts() };
 }
 
 async function readRecord(player, id) {
@@ -429,7 +517,102 @@ async function page(input) {
     total: total,
     remaining: Math.max(0, total - offset - items.length),
     today: today[player] || 0,
-    items: items
+    items: items,
+    /* v3.33.0 — ⚡ 1초 응원(분리 집계) · 💬 오늘의 질문 · 기념일 태그 상태 */
+    react: await reactState(player, input.deviceHash),
+    question: questionOf(),
+    anniv: annivAll(player)
+  };
+}
+
+/* ---------- ⚡ 1초 응원 (v3.33.0) ----------
+ * 글을 남기지 않고 버튼만 누르는 응원입니다. 글 응원과 숫자를 절대 합치지 않습니다.
+ *  · 하루 1회/버튼 — 기기 해시 기준(HSETNX 원자적) · 같은 버튼을 다시 누르면 카운터가 오르지 않고 already=true
+ *  · IP 는 보조 속도 제한(한 시간 60회) — 여러 사람이 같은 IP 를 써도 한 사람이 도배하지 못하게
+ *  · KST 0시가 지나면 날짜 키가 바뀌어 자동으로 0부터 다시 셉니다 */
+async function reactState(player, deviceHash, date) {
+  const day = String(date || kstDate());
+  const out = { today: 0, byKind: {}, mine: [] };
+  REACT_KINDS.forEach(function (k) { out.byKind[k] = 0; });
+  try {
+    const all = await store.hgetall(KEYS.react(day));
+    REACT_KINDS.forEach(function (k) {
+      out.byKind[k] = Math.max(0, Number(all[player + ':' + k]) || 0);
+      out.today += out.byKind[k];
+    });
+  } catch (e) { /* 저장소를 못 읽으면 0 으로 */ }
+  if (deviceHash) {
+    try {
+      const mine = await store.hgetall(KEYS.reactMine(day, deviceHash));
+      REACT_KINDS.forEach(function (k) {
+        if (mine[player + ':' + k]) out.mine.push(k);
+      });
+    } catch (e) { /* 기기 기록을 못 읽으면 빈 목록 */ }
+  }
+  return out;
+}
+
+async function react(input) {
+  const player = String(input.player || '');
+  if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
+  const kind = String(input.kind || '');
+  if (REACT_KINDS.indexOf(kind) < 0) return { ok: false, error: 'kind', status: 400 };
+
+  const deviceHash = input.deviceHash || hash('anon-device');
+  const day = String(input.todayKst || kstDate());
+  const hour = String(new Date(Date.now() + 9 * 3600 * 1000).getUTCHours()).padStart(2, '0');
+
+  /* IP 보조 속도 제한 — 넘으면 숫자도 오르지 않고 잠시 뒤 다시 누르라고 안내합니다. */
+  let ipN = 0;
+  try { ipN = await store.incr(KEYS.reactIp(day, hour), 7200); } catch (e) { ipN = 0; }
+  if (ipN > REACT_IP_MAX) return { ok: false, error: 'rate', status: 429, retry: 600 };
+
+  /* 기기 기준 원자적 1회 — HSETNX 가 0 이면 이미 그 버튼을 누른 기기입니다. */
+  let won = false;
+  try { won = await store.hsetnx(KEYS.reactMine(day, deviceHash), player + ':' + kind, '1', REACT_TTL); } catch (e) { won = false; }
+  if (!won) {
+    const state = await reactState(player, deviceHash, day);
+    return { ok: true, already: true, player: player, kind: kind, react: state };
+  }
+
+  try { await store.hincrby(KEYS.react(day), player + ':' + kind, 1, REACT_TTL); } catch (e) { /* 카운터를 못 올려도 화면은 현재 값으로 */ }
+  const state = await reactState(player, deviceHash, day);
+  return { ok: true, already: false, player: player, kind: kind, react: state };
+}
+
+/* 홈 MY PICK 아래 컴팩트 응원 배너 — 최신 공개 응원 1건 + 오늘 글 응원 수(1초 응원은 따로) */
+async function brief(input) {
+  const player = String(input.player || '');
+  if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
+  let latest = null;
+  try {
+    const rows = await store.zrevrange(KEYS.fresh(player), 0, 9);
+    const ids = rows.map(function (r) { return r.member; });
+    if (ids.length) {
+      const raws = await store.hmget(KEYS.rec(player), ids);
+      for (let i = 0; i < raws.length; i++) {
+        if (!raws[i]) continue;
+        let rec = null;
+        try { rec = JSON.parse(raws[i]); } catch (e) { continue; }
+        /* 공개 글만 — 신고로 임시 숨김·운영자 숨김·삭제 글은 건너뜁니다(금칙어는 등록 단계에서 이미 걸러짐). */
+        if (!rec || rec.status !== 'active' || rec.player !== player) continue;
+        latest = { nick: rec.nick || null, text: rec.text, ts: rec.ts };
+        break;
+      }
+    }
+  } catch (e) { latest = null; }
+  let today = 0;
+  try {
+    const todayRaw = await store.hgetall(KEYS.today(kstDate()));
+    today = Math.max(0, Number(todayRaw[player]) || 0);
+  } catch (e) { today = 0; }
+  const anniv = annivAll(player);
+  return {
+    ok: true, player: player, today: today, latest: latest,
+    react: await reactState(player, input.deviceHash),
+    question: questionOf(),
+    anniv: anniv,
+    bookOpen: { birthday: anniv.birthday.open, debut: anniv.debut.open }
   };
 }
 
@@ -451,6 +634,25 @@ async function counts() {
     out.total += n;
     out.today += t;
   });
+  /* v3.33.0 — ⚡ 1초 응원은 글 응원과 따로 셉니다(합산 금지). 선수 칩은 💬 글 수 그대로입니다. */
+  out.react = { today: 0, byPlayer: {}, byKind: {} };
+  try {
+    const rx = await store.hgetall(KEYS.react(kstDate()));
+    PLAYERS.forEach(function (p) { out.react.byPlayer[p] = 0; });
+    Object.keys(rx || {}).forEach(function (f) {
+      const parts = f.split(':');
+      const p = parts[0], k = parts[1];
+      const v = Math.max(0, Number(rx[f]) || 0);
+      if (out.react.byPlayer[p] == null) return;
+      out.react.byPlayer[p] += v;
+      out.react.byKind[k] = (out.react.byKind[k] || 0) + v;
+      out.react.today += v;
+    });
+  } catch (e) { /* 1초 응원을 못 읽으면 0 */ }
+  /* 기념일 태그 열림 여부 — 앱이 🎂 / 🏆 칩을 숨기는 기준(서버 저장도 같은 규칙) */
+  out.anniv = {};
+  PLAYERS.forEach(function (p) { out.anniv[p] = annivAll(p); });
+  out.question = questionOf();
   return out;
 }
 
@@ -548,12 +750,14 @@ async function report(input) {
   doc.count = doc.reasons.length;
   doc.lastAt = nowISO();
 
-  /* 3건이 쌓이면 서버에서 자동 임시 숨김 — 화면에는 숫자를 노출하지 않습니다. */
+  /* 3건이 쌓이면 서버에서 자동 임시 숨김 — 화면에는 숫자를 노출하지 않습니다.
+   *  v3.33.0 — '오늘 N개'(홈 배너·상단)도 공개 글 기준이라 그날 버킷에서 함께 뺍니다. */
   if (doc.count >= REPORT_HIDE_AT && rec.status === 'active') {
     rec.status = 'hidden';
     rec.hiddenAt = nowISO();
     await store.hset(KEYS.rec(player), id, JSON.stringify(rec));
     await store.hincrby(KEYS.counts, player, -1);
+    await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
     doc.status = 'hidden';
     doc.hiddenAt = rec.hiddenAt;
   } else if (doc.status === 'pending' || doc.status === 'hidden') {
@@ -609,6 +813,7 @@ async function resolve(id, action) {
         rec.restoredAt = nowISO();
         await store.hset(KEYS.rec(player), rec.id, JSON.stringify(rec));
         await store.hincrby(KEYS.counts, player, 1);
+        await store.hincrby(KEYS.today(kstDate(rec.ts)), player, 1, 3 * 86400);
       }
       /* 신고 기록은 남기되(허위·중복 확인용) 처리 완료로 표시하고 대기 집계에서 뺍니다. */
       doc.status = 'restored';
@@ -624,7 +829,10 @@ async function resolve(id, action) {
 
   if (action === 'delete') {
     if (rec) {
-      if (rec.status === 'active') await store.hincrby(KEYS.counts, player, -1);
+      if (rec.status === 'active') {
+        await store.hincrby(KEYS.counts, player, -1);
+        await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
+      }
       await store.hdel(KEYS.rec(player), rec.id);
       await store.zrem(KEYS.fresh(player), rec.id);
       await store.zrem(KEYS.hot(player), rec.id);
@@ -753,9 +961,11 @@ async function translate(text, to, from) {
 }
 
 module.exports = {
-  PLAYERS, PLAYER_NAME, LANGS, BOOK_TYPES, REASONS,
+  PLAYERS, PLAYER_NAME, LANGS, BOOK_TYPES, REASONS, REACT_KINDS,
   NICK_MAX, TEXT_MAX, DETAIL_MAX, PAGE, PAGE_MAX, COOLDOWN_SEC, REPORT_HIDE_AT,
-  isPlayer, hash, kstDate, clean,
+  ANNIV_WINDOW, DEBUT_UNTIL, REACT_IP_MAX,
+  isPlayer, hash, kstDate, clean, dayDiff,
+  questionOf, annivInfo, annivAll, react, reactState, brief,
   checkNick, checkText, checkReason, normLang,
   create, page, counts, heart, report, reportList, resolve, bookList, translate,
   publicItem

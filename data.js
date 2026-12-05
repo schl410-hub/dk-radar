@@ -1403,6 +1403,8 @@ const SUPPORTS = [
   {
     id: 'showmaker-9th',
     player: 'showmaker',
+    /* v3.33.0 — 이 서포트가 어떤 기념일인지: 앱 응원 CTA 의 기념일 태그(🏆 데뷔 기념)와 서버 태그 마감에 씁니다. */
+    anniversary: 'debut',
     name: {
       ko: '쇼메이커 9주년 서포트', en: 'ShowMaker 9th anniversary support',
       ja: 'ShowMaker 9周年サポート', zh: 'ShowMaker 9周年应援', tw: 'ShowMaker 9週年應援', vi: 'Ủng hộ ShowMaker 9 năm',
@@ -1434,6 +1436,7 @@ const SUPPORTS = [
   {
     id: 'smash-2nd',
     player: 'smash',
+    anniversary: 'debut',
     name: {
       ko: '스매쉬 2주년 서포트', en: 'Smash 2nd debut anniversary support',
       ja: 'Smash デビュー2周年サポート', zh: 'Smash 出道2周年应援', tw: 'Smash 出道2週年應援', vi: 'Ủng hộ Smash 2 năm ra mắt',

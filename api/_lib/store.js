@@ -164,6 +164,24 @@ async function hget(key, field) {
   return hit.fields[field] == null ? null : String(hit.fields[field]);
 }
 
+/* 해시 필드가 없을 때만 쓰기(HSETNX) — 1일 1회 응원(⚡ 1초 응원)의 원자적 중복 방지에 씁니다.
+ *  Redis HSETNX 는 '새로 넣었으면 1, 이미 있었으면 0' 을 한 명령으로 돌려줘서
+ *  같은 기기가 같은 버튼을 두 번 눌러도 카운터가 두 번 오르지 않습니다. */
+async function hsetnx(key, field, value, ttlSec) {
+  if (backend() === 'redis') {
+    const n = await redisCmd(['HSETNX', key, String(field), String(value)]);
+    if (Number(n) === 1 && ttlSec) { try { await redisCmd(['EXPIRE', key, String(ttlSec)]); } catch (e) {} }
+    return Number(n) === 1;
+  }
+  const hit = memoryHash.get(key) || { fields: {}, exp: 0 };
+  if (hit.exp && hit.exp < Date.now()) { memoryHash.delete(key); return hsetnx(key, field, value, ttlSec); }
+  if (Object.prototype.hasOwnProperty.call(hit.fields, field)) return false;
+  hit.fields[field] = String(value);
+  if (!hit.exp && ttlSec) hit.exp = Date.now() + ttlSec * 1000;
+  memoryHash.set(key, hit);
+  return true;
+}
+
 /* 해시 필드 쓰기(HSET) — ttlSec 는 해시를 처음 만들 때만 겁니다. */
 async function hset(key, field, value, ttlSec) {
   if (backend() === 'redis') {
@@ -277,7 +295,7 @@ async function incr(key, ttlSec) {
 
 module.exports = {
   backend, durable, getJSON, getJSONMany, setJSON, del, incr, hincrby, hgetall,
-  cmd, hget, hset, hdel, hmget,
+  cmd, hget, hset, hsetnx, hdel, hmget,
   zadd, zincrby, zrem, zrevrange,
   setNX
 };

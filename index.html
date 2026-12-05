@@ -146,6 +146,10 @@
           <!-- 1) MY PICK · 최애 카드 (별 · 🔔 알림 · OP.GG · 방송국 바로가기) -->
           <section class="pick hm-pick" id="pickBanner" aria-live="polite"></section>
 
+          <!-- 1-1) v3.33.0 MY PICK 바로 아래 컴팩트 응원 배너 — 최신 공개 응원 1줄 + 응원 남기기 ›
+               공개 글이 0건이면 '오똘 첫 응원의 주인공이 되어 보세요' + 바로 쓰기 › 로 바뀝니다. -->
+          <section class="chb" id="cheerBn" aria-live="polite" hidden></section>
+
           <!-- 1-2) 인게임 중인 선수가 있을 때만 MY PICK 바로 아래에 나타나는 인게임 카드 (v3.20.0)
                경기가 끝나면 app.js 가 자동으로 숨깁니다. 접기/펼치기는 헤더를 누르면 됩니다. -->
           <section class="hm-block hc-card hm-ig" id="igHomeCard" aria-live="polite" hidden></section>
@@ -612,6 +616,9 @@
             <span class="fc-total" id="fcTotal" aria-hidden="true"></span>
           </div>
 
+          <!-- 서포트 팝업에서 들어온 경우 안내 바 (선수 자동 선택 · 메시지북 기본 OFF · 마감 D-N) -->
+          <p class="fc-notice" id="fcNotice" role="status" aria-live="polite" hidden></p>
+
           <div class="write" id="fcWrite">
             <div class="pick-head">
               <b data-i18n="fc.pickHead">누구에게 남길까요?</b>
@@ -620,6 +627,27 @@
 
             <div class="mem-pick" id="fcPick" role="radiogroup" data-i18n-attr="aria-label:fc.pickAria" aria-label="응원할 선수 선택"></div>
 
+            <!-- v3.33.0 ⚡ 1초 응원 — 글 없이 숫자만 · 글 응원(💬)과 분리 집계 · 버튼은 app.js 가 그림 -->
+            <div class="fc-rx" id="fcRx">
+              <div class="rx-head">
+                <span class="rx-t"><span class="rx-em" aria-hidden="true">⚡</span><b data-i18n="fc.rxTitle">1초 응원</b><em data-i18n="fc.rxSub">글 없이 눌러도 돼요</em></span>
+                <span class="rx-today" id="fcRxToday">오늘 0개</span>
+              </div>
+              <div class="rx-grid" id="fcRxGrid" role="group" data-i18n-attr="aria-label:fc.rxTitle" aria-label="1초 응원"></div>
+              <p class="rx-note" id="fcRxNote"></p>
+            </div>
+
+            <!-- v3.33.0 💬 오늘의 질문 — KST 0시에 7일 로테이션으로 바뀌고, 힌트 칩은 첫 문장만 채웁니다 -->
+            <div class="fc-q" id="fcQ">
+              <div class="q-head">
+                <span class="q-k"><span aria-hidden="true">💬</span><b data-i18n="fc.qTitle">오늘의 질문</b></span>
+                <span class="q-d" id="fcQDate"></span>
+              </div>
+              <p class="q-t" id="fcQText"></p>
+              <div class="q-hints" id="fcQHints" role="group" data-i18n-attr="aria-label:fc.qTitle"></div>
+              <p class="q-note" id="fcQNote"></p>
+            </div>
+
             <div class="compose">
               <div class="cmp-head">
                 <span class="cmp-av" id="fcCmpAv" aria-hidden="true">도</span>
@@ -627,32 +655,33 @@
                 <span class="cmp-cnt" id="fcCount">0 / 300</span>
               </div>
 
-              <label class="nick-field" for="fcNick">
-                <svg class="nick-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.6 19.6c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                <input id="fcNick" type="text" maxlength="10" autocomplete="off" data-i18n-attr="placeholder:fc.nickPh;aria-label:fc.nickAria" placeholder="닉네임 (선택 · 최대 10자 · 미입력 시 익명)" aria-label="닉네임">
-              </label>
-              <p class="nick-note" data-i18n="fc.nickNote">선수명·운영자·공식 예약어는 닉네임으로 쓸 수 없어요</p>
-
               <div class="cheer-form">
                 <textarea id="fcText" class="fc-input" rows="1" maxlength="300" data-i18n-attr="placeholder:fc.textPh;aria-label:fc.textAria" placeholder="오늘의 응원 한마디를 남겨보세요 (300자까지)" aria-label="응원 내용"></textarea>
                 <button class="cheer-send" id="fcSend" type="button" data-i18n-attr="aria-label:fc.send" aria-label="응원 남기기">
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 12 20 4.6 15.1 20l-3.4-6.1L4.6 12Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
                 </button>
               </div>
+
+              <!-- v3.33.0 익명으로 남기기 · 닉네임 넣기 › 한 줄 — 누를 때만 입력창이 열립니다 -->
+              <button class="nick-line" id="fcNickLine" type="button" aria-expanded="false" data-i18n-attr="aria-label:fc.nickLineAria">
+                <svg class="nick-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.6 19.6c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <span class="nl-tx" id="fcNickLineTx">익명으로 남기기</span><span class="nl-sep" aria-hidden="true">·</span><b class="nl-go" id="fcNickLineGo">닉네임 넣기 ›</b>
+              </button>
+              <div class="nick-wrap" id="fcNickWrap" hidden>
+                <label class="nick-field" for="fcNick">
+                  <svg class="nick-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.6 19.6c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  <input id="fcNick" type="text" maxlength="10" autocomplete="off" data-i18n-attr="placeholder:fc.nickPh;aria-label:fc.nickAria" placeholder="닉네임 (선택 · 최대 10자 · 미입력 시 익명)" aria-label="닉네임">
+                </label>
+                <p class="nick-note" data-i18n="fc.nickNote">선수명·운영자·공식 예약어는 닉네임으로 쓸 수 없어요</p>
+              </div>
               <p class="fc-msg" id="fcMsg" role="status" aria-live="polite" hidden></p>
             </div>
 
+            <!-- v3.33.0 📖 메시지북 수록 동의 — 모든 경로 기본 OFF · 직접 켰을 때만 유형 펼침 -->
             <div class="book-note is-off" id="fcBook">
-              <div class="bn-head">
-                <span class="bn-ic" aria-hidden="true">📖</span>
-                <span class="bn-tx">
-                  <b data-i18n="fc.bookTitle">남긴 응원은 추후 팬 메시지북에 실릴 수 있어요</b>
-                  <span data-i18n="fc.bookSub">숨김 처리된 글은 제외돼요 · 동의는 선택이에요</span>
-                </span>
-              </div>
               <button class="book-cons" id="fcConsent" type="button" role="checkbox" aria-checked="false">
                 <span class="ck" aria-hidden="true">✓</span>
-                <span class="bc-tx"><span data-i18n="fc.bookCons">추후 팬 메시지북에 함께 실릴게요</span> <em data-i18n="fc.bookConsHint">(선택 · 미동의해도 응원 등록 가능)</em></span>
+                <span class="bc-tx"><span aria-hidden="true">📖</span> <span data-i18n="fc.bookLine">메시지북에 함께 싣기 (선택)</span></span>
               </button>
               <div class="book-types" id="fcBookTypes" role="radiogroup" data-i18n-attr="aria-label:fc.bookTypeAria" aria-label="메시지북 유형">
                 <button class="bt" type="button" role="radio" aria-checked="false" data-fc-book="general" data-i18n="fc.bookGeneral">일반 · 시즌</button>
@@ -1085,6 +1114,13 @@
         <b class="sup-name" data-i18n="sup.name">모금 · 메시지북 모집</b>
         <ul class="sup-lines" id="supPopLines"></ul>
         <div id="supPopInfo"></div>
+        <!-- v3.33.0 💌 앱에서 바로 응원 남기기 — 선수 자동 선택 · 메시지북 기본 OFF · 마감 D-0 이후 숨김 -->
+        <div class="sup-cheer" id="supPopCheer">
+          <button class="sup-cta is-cheer" id="supCheerBtn" type="button" data-sup-kind="cheer">
+            <span aria-hidden="true">💌</span><span data-i18n="sup.cheer">앱에서 바로 응원 남기기</span><span class="sc-go" aria-hidden="true">›</span>
+          </button>
+          <p class="sup-cheer-note" id="supCheerNote"></p>
+        </div>
         <a class="vp-go" id="supPopGo" href="https://x.com/O722O119/status/2126914903198072863" target="_blank" rel="noopener"><span data-i18n="sup.cta">원문 공지 보러가기</span> ↗</a>
       </div>
     </div>

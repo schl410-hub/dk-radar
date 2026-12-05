@@ -82,6 +82,17 @@ function kvCmd(args) {
     return flat;
   }
   /* v3.32.0 FAN CHEER — HSET · HGET · HDEL · HMGET · ZADD · ZINCRBY · ZREM · ZREVRANGE */
+  /* v3.33.0 ⚡ 1초 응원 — HSETNX(하루 1회/버튼 원자적 중복 방지) */
+  if (op === 'HSETNX') {
+    const cur = kv.get(key);
+    if (cur && cur.exp && cur.exp < Date.now()) kv.delete(key);
+    const now = kv.get(key);
+    const obj = now ? JSON.parse(now.value || '{}') : {};
+    if (Object.prototype.hasOwnProperty.call(obj, args[2])) return 0;
+    obj[args[2]] = String(args[3]);
+    kv.set(key, { value: JSON.stringify(obj), exp: now ? now.exp : 0 });
+    return 1;
+  }
   if (op === 'HSET') {
     const cur = kv.get(key);
     if (cur && cur.exp && cur.exp < Date.now()) kv.delete(key);
@@ -1278,7 +1289,7 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.32.0', cfgPop2.json.version === '3.32.0', cfgPop2.json.version);
+  check('config version 3.33.0', cfgPop2.json.version === '3.33.0', cfgPop2.json.version);
 
 
   const setB = await call(config, {
@@ -1537,13 +1548,19 @@ async function main() {
   const cCd = await fcPost({ action: 'post', player: 'doran', nick: '팬', text: '연속 두 번째', device: 'dev-a' }, { 'x-forwarded-for': '10.0.0.11' });
   check('cheer 1-minute cooldown', cCd.status === 429 && cCd.json.error === 'cooldown', cCd.status + ' ' + (cCd.json && cCd.json.error));
 
+  /* v3.33.0 — 🎂 생일 태그는 전 선수 상시 허용(2026-12-06 수아 님). 도란 생일(7.22)이 한참 지나도 그대로 저장됩니다. */
   const c2 = await fcPost({ action: 'post', player: 'doran', nick: '티밀리', text: '생일 축하해요! 🎂 300자까지 넉넉히 쓸 수 있네요.', lang: 'ko', device: 'dev-b', bookConsent: true, bookType: 'birthday' }, { 'x-forwarded-for': nextIp() });
-  check('cheer post with message-book consent', c2.status === 200 && c2.json.item.bookType === 'birthday', c2.status + ' ' + JSON.stringify(c2.json && c2.json.item));
+  check('cheer birthday tag always allowed', c2.status === 200 && c2.json.item.bookType === 'birthday' && c2.json.bookAdjusted === false, c2.status + ' ' + JSON.stringify(c2.json && c2.json.item));
   const idB = c2.json.item && c2.json.item.id;
 
-  const c3 = await fcPost({ action: 'post', player: 'doran', nick: '', text: '데뷔 기념 축하해요 🏆', device: 'dev-c', bookConsent: true, bookType: 'debut' }, { 'x-forwarded-for': nextIp() });
-  check('cheer debut book type', c3.status === 200 && c3.json.item.bookType === 'debut', c3.status);
-  const idC = c3.json.item && c3.json.item.id;
+  /* 🏆 데뷔 기념 태그는 진행 중인 서포트 메시지북 마감(12.21)까지 열려 있습니다 — 쇼메이커로 확인 */
+  const c3 = await fcPost({ action: 'post', player: 'showmaker', nick: '', text: '데뷔 기념 축하해요 🏆', device: 'dev-c', bookConsent: true, bookType: 'debut' }, { 'x-forwarded-for': nextIp() });
+  check('cheer debut book type inside window', c3.status === 200 && c3.json.item.bookType === 'debut', c3.status + ' ' + JSON.stringify(c3.json && c3.json.item));
+  const idS = c3.json.item && c3.json.item.id;
+
+  const c3d = await fcPost({ action: 'post', player: 'doran', nick: '도토리단', text: '데뷔 기념일 축하해요! 🏆', device: 'dev-c2', bookConsent: false }, { 'x-forwarded-for': nextIp() });
+  check('cheer post without consent has no badge', c3d.status === 200 && c3d.json.item.bookType === null, c3d.status);
+  const idC = c3d.json.item && c3d.json.item.id;
 
   const listNew = await fcGet('?player=doran&sort=new&offset=0&limit=20');
   check('cheer list newest first', listNew.status === 200 && listNew.json.items.length === 3 && listNew.json.items[0].id === idC && listNew.json.items[2].id === idA,
@@ -1553,7 +1570,7 @@ async function main() {
   check('cheer list general has no badge', listNew.json.items[2].bookType === null, JSON.stringify(listNew.json.items[2].bookType));
 
   const counts = await fcGet('?counts=1');
-  check('cheer counts endpoint', counts.json.ok && counts.json.counts.players.doran === 3 && counts.json.counts.total === 3, JSON.stringify(counts.json && counts.json.counts));
+  check('cheer counts endpoint', counts.json.ok && counts.json.counts.players.doran === 3 && counts.json.counts.players.showmaker === 1 && counts.json.counts.total === 4, JSON.stringify(counts.json && counts.json.counts));
 
   const h1 = await fcPost({ action: 'heart', player: 'doran', id: idA, device: 'dev-a' });
   check('cheer heart on', h1.json.ok && h1.json.on === true && h1.json.hearts === 1, JSON.stringify(h1.json));
@@ -1590,10 +1607,10 @@ async function main() {
     JSON.stringify(adminRepPending.json.reports && adminRepPending.json.reports[0]));
 
   const bookAll = await fcGet('?admin=book&player=all&type=all', { 'x-admin-pin': PIN2 });
-  check('cheer book export only consent + active', bookAll.json.total === 2 && bookAll.json.items.every(function (i) { return i.bookType === 'birthday' || i.bookType === 'debut'; }),
+  check('cheer book export only consent + active', bookAll.json.total === 2 && bookAll.json.items.every(function (i) { return i.bookType === 'general' || i.bookType === 'birthday' || i.bookType === 'debut'; }),
     JSON.stringify(bookAll.json.items));
-  const bookBday = await fcGet('?admin=book&player=doran&type=birthday', { 'x-admin-pin': PIN2 });
-  check('cheer book filter by type', bookBday.json.total === 1 && bookBday.json.items[0].id === idB, JSON.stringify(bookBday.json.items));
+  const bookDebut = await fcGet('?admin=book&player=showmaker&type=debut', { 'x-admin-pin': PIN2 });
+  check('cheer book filter by type', bookDebut.json.total === 1 && bookDebut.json.items[0].id === idS, JSON.stringify(bookDebut.json.items));
   const bookKanavi = await fcGet('?admin=book&player=kanavi&type=all', { 'x-admin-pin': PIN2 });
   check('cheer book filter by player', bookKanavi.json.total === 0, bookKanavi.json.total);
 
@@ -1676,6 +1693,77 @@ async function main() {
   check('cheer nick blocks 뒷난', nickErrOf('뒷난') === 'nick_word', nickErrOf('뒷난'));
   check('cheer nick blocks 딜도', nickErrOf('딜도') === 'nick_word', nickErrOf('딜도'));
   check('cheer nick allows 롤덕수', nickErrOf('롤덕수') === 'ok', nickErrOf('롤덕수'));
+
+  /* --- 9c. v3.33.0 ⚡ 1초 응원 · 💬 오늘의 질문 · 기념일 태그 D-0 차단 · 홈 배너 brief --- */
+  const before = (await fcGet('?counts=1')).json.counts;
+  const rxPost = function (body) { return fcPost(body, { 'x-forwarded-for': nextIp() }); };
+  const rx1 = await rxPost({ action: 'react', player: 'doran', kind: 'fight', device: 'rx-dev-1' });
+  check('react first press counts 1', rx1.status === 200 && rx1.json.ok && rx1.json.already === false && rx1.json.react.today === 1 && rx1.json.react.byKind.fight === 1, JSON.stringify(rx1.json));
+  const rx2 = await rxPost({ action: 'react', player: 'doran', kind: 'fight', device: 'rx-dev-1' });
+  check('react same button again → already, count stays', rx2.json.ok && rx2.json.already === true && rx2.json.react.today === 1, JSON.stringify(rx2.json));
+  const rx3 = await rxPost({ action: 'react', player: 'doran', kind: 'win', device: 'rx-dev-1' });
+  check('react other button same device counts', rx3.json.ok && rx3.json.already === false && rx3.json.react.today === 2 && rx3.json.react.byKind.win === 1, JSON.stringify(rx3.json));
+  const rx4 = await rxPost({ action: 'react', player: 'doran', kind: 'fight', device: 'rx-dev-2' });
+  check('react other device can press same button', rx4.json.ok && rx4.json.already === false && rx4.json.react.today === 3, JSON.stringify(rx4.json));
+  check('react mine lists only this device buttons', JSON.stringify(rx4.json.react.mine) === JSON.stringify(['fight']), JSON.stringify(rx4.json.react.mine));
+  const rxBad = await rxPost({ action: 'react', player: 'doran', kind: 'clap', device: 'rx-dev-1' });
+  check('react rejects unknown kind', rxBad.status === 400 && rxBad.json.error === 'kind', rxBad.status + ' ' + (rxBad.json && rxBad.json.error));
+  const rxNoPlayer = await rxPost({ action: 'react', player: 'bogus', kind: 'fight', device: 'rx-dev-1' });
+  check('react rejects unknown player', rxNoPlayer.status === 400 && rxNoPlayer.json.error === 'player', rxNoPlayer.status);
+  const after = (await fcGet('?counts=1')).json.counts;
+  check('react counted apart from text cheers', after.react.today === 3 && after.react.byPlayer.doran === 3 && after.todayByPlayer.doran === before.todayByPlayer.doran && after.players.doran === before.players.doran,
+    JSON.stringify({ react: after.react, today: after.todayByPlayer.doran, posted: after.players.doran }));
+  const pgx = await fcGet('?player=doran&device=rx-dev-1');
+  check('cheer page carries react · question · anniv', pgx.json.react && pgx.json.react.today === 3 && pgx.json.react.mine.indexOf('win') > -1 && pgx.json.question && pgx.json.question.idx >= 0 && pgx.json.anniv && !!pgx.json.anniv.debut,
+    JSON.stringify({ react: pgx.json.react, q: pgx.json.question }));
+
+  /* KST 0시 기준 — 같은 날은 한 번, 날짜가 바뀌면 다시 0부터 */
+  const kstA = await cheerLib.react({ player: 'kanavi', kind: 'effort', deviceHash: 'kst-dev', todayKst: '2026-12-05' });
+  const kstA2 = await cheerLib.react({ player: 'kanavi', kind: 'effort', deviceHash: 'kst-dev', todayKst: '2026-12-05' });
+  const kstB = await cheerLib.react({ player: 'kanavi', kind: 'effort', deviceHash: 'kst-dev', todayKst: '2026-12-06' });
+  check('react 1/day/button inside same KST date', kstA.already === false && kstA2.already === true, JSON.stringify({ a: kstA.already, a2: kstA2.already }));
+  check('react counts again from 0 on next KST date', kstB.already === false && kstB.react.today === 1, JSON.stringify(kstB.react));
+
+  /* 💬 오늘의 질문 — KST 날짜로 7일 로테이션 */
+  const q1 = cheerLib.questionOf('2026-12-05');
+  const q2 = cheerLib.questionOf('2026-12-06');
+  const q8 = cheerLib.questionOf('2026-12-12');
+  check('question rotates every KST day', q2.idx === (q1.idx + 1) % 7 && q1.key === 'fc.q' + (q1.idx + 1), JSON.stringify([q1, q2]));
+  check('question cycle is 7 days', q8.idx === q1.idx, JSON.stringify([q1, q8]));
+
+  /* 🎂·🏆 기념일 태그 — 🎂 생일은 상시 허용, 🏆 데뷔 기념은 서포트 메시지북 마감(D-0) 이후 서버에서 차단 */
+  check('anniv debut open until support deadline (showmaker)',
+    cheerLib.annivInfo('showmaker', 'debut', '2026-12-21').open === true && cheerLib.annivInfo('showmaker', 'debut', '2026-12-22').open === false,
+    JSON.stringify(cheerLib.annivInfo('showmaker', 'debut', '2026-12-22')));
+  check('anniv birthday open anytime (before · on · after D-0 · all players)',
+    cheerLib.annivInfo('doran', 'birthday', '2026-12-05').open === true &&
+    cheerLib.annivInfo('doran', 'birthday', '2027-07-22').open === true &&
+    cheerLib.annivInfo('doran', 'birthday', '2027-07-23').open === true &&
+    cheerLib.annivInfo('smash', 'birthday', '2028-01-01').open === true,
+    JSON.stringify([cheerLib.annivInfo('doran', 'birthday', '2027-07-23'), cheerLib.annivInfo('smash', 'birthday', '2028-01-01')]));
+  const adj = await cheerLib.create({ player: 'doran', text: '생일 축하해요 도란!', bookConsent: true, bookType: 'birthday', deviceHash: 'adj-dev', ipHash: 'adj-ip', todayKst: '2026-12-05' });
+  check('anniv birthday tag keeps birthday cheer anytime', adj.ok && adj.item.bookType === 'birthday' && adj.bookAdjusted === false, JSON.stringify({ ok: adj.ok, bookType: adj.item && adj.item.bookType, adj: adj.bookAdjusted }));
+  const keep = await cheerLib.create({ player: 'showmaker', text: '데뷔 9주년 축하해요!', bookConsent: true, bookType: 'debut', deviceHash: 'adj-dev2', ipHash: 'adj-ip2', todayKst: '2026-12-05' });
+  check('anniv tag inside window keeps debut', keep.ok && keep.item.bookType === 'debut' && keep.bookAdjusted === false, JSON.stringify({ bookType: keep.item && keep.item.bookType, adj: keep.bookAdjusted }));
+
+  /* 홈 배너 brief — 최신 공개 글 1건(신고로 임시 숨김된 글은 제외) */
+  const hidePost = await fcPost({ action: 'post', player: 'doran', nick: '배너테스트', text: '배너에 뜨면 안 되는 글입니다', device: 'hide-dev-1' }, { 'x-forwarded-for': nextIp() });
+  const hideId = hidePost.json.item.id;
+  for (let i = 0; i < 3; i++) {
+    await fcPost({ action: 'report', player: 'doran', id: hideId, reason: 'spam', device: 'hide-rep-' + i }, { 'x-forwarded-for': nextIp() });
+  }
+  const br = await fcGet('?brief=1&player=doran');
+  check('brief returns latest public cheer', br.json.ok && br.json.latest && typeof br.json.latest.text === 'string' && br.json.latest.text.length > 0, JSON.stringify(br.json.latest));
+  check('brief skips hidden cheer', br.json.latest && br.json.latest.text.indexOf('배너에 뜨면') < 0, JSON.stringify(br.json.latest));
+  check('brief carries react · question · bookOpen', br.json.react && typeof br.json.today === 'number' && br.json.question && br.json.bookOpen && br.json.bookOpen.birthday === true, JSON.stringify({ q: br.json.question, bo: br.json.bookOpen }));
+
+  /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
+  let rateHit = null;
+  for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {
+    const r = await cheerLib.react({ player: 'delight', kind: 'miss', deviceHash: 'rate-dev-' + i });
+    if (r.error === 'rate') { rateHit = r; break; }
+  }
+  check('react IP speed limit kicks in', !!rateHit && rateHit.status === 429 && rateHit.retry > 0, JSON.stringify(rateHit));
 
   redis.srv.close();
   riotSrv.srv.close();
