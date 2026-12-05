@@ -8,6 +8,7 @@
  */
 const http = require('http');
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
@@ -387,6 +388,55 @@ if (process.env.DK_ALT_FAKE === '1') {
       Promise.resolve(realPop(req, res)).catch(function () { if (!res.headersSent) res.writeHead(500); res.end('{}'); });
     });
     req.resume();
+  };
+}
+
+/* DK_SEED=1 — 로컬 E2E 용 날짜 지정 시드. 실제 서버에는 없는 테스트 도구입니다.
+ *  POST /__seed  { items:[{ player, nick, text, date, chip, consent, bookType }] }
+ *  운영 데이터에 쓰지 않도록 반드시 DK_SEED=1 로만 열립니다(메모리 저장소). */
+if (process.env.DK_SEED === '1') {
+  const store = require('../api/_lib/store');
+  const cheer = require('../api/_lib/cheer');
+  const qlib = require('../api/_lib/questions');
+  HANDLERS['/__seed'] = function (req, res) {
+    let raw = '';
+    req.on('data', function (c) { raw += c; });
+    req.on('end', async function () {
+      let body = {};
+      try { body = JSON.parse(raw || '{}'); } catch (e) { body = {}; }
+      const out = [];
+      const items = Array.isArray(body.items) ? body.items : [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        const player = String(it.player || 'doran');
+        if (!cheer.isPlayer(player)) continue;
+        const day = String(it.date || cheer.kstDate());
+        const ts = Date.parse(day + 'T' + String(it.time || '12:00:00') + '+09:00');
+        const q = qlib.questionOf(day);
+        const chip = Number(it.chip) || 0;
+        const rec = {
+          id: it.id || (crypto.randomBytes(8).toString('hex')),
+          player: player, nick: String(it.nick || ''), text: String(it.text || ''),
+          lang: 'ko', ts: ts, hearts: 0, status: 'active',
+          bookConsent: !!it.consent, bookType: it.consent ? (it.bookType || 'general') : null,
+          consentAt: it.consent ? new Date(ts).toISOString() : null,
+          dev: 'seed-' + player + '-' + (it.dev || i)
+        };
+        if (chip) rec.q = { date: day, no: q.no, chip: chip };
+        await store.hset('dk:cheer:h:' + player, rec.id, JSON.stringify(rec));
+        await store.zadd('dk:cheer:z:' + player, ts, rec.id);
+        await store.zadd('dk:cheer:hot:' + player, 0, rec.id);
+        await store.hincrby('dk:cheer:counts', player, 1);
+        await store.hincrby('dk:cheer:t:' + cheer.kstDate(ts), player, 1, 3 * 86400);
+        if (chip) {
+          await store.hincrby('dk:cheer:qh:' + day, player + ':' + chip, 1);
+          await store.hset('dk:cheer:qsnap:' + day, player, JSON.stringify({ no: q.no, key: q.key, ko: qlib.koOf(q.no, cheer.PLAYER_NAME[player], day), at: new Date().toISOString() }));
+        }
+        out.push(rec.id);
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, ids: out }));
+    });
   };
 }
 

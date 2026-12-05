@@ -5589,3 +5589,89 @@ html[data-base="white"] .rx-btn.is-on .rx-n { background: rgba(255, 255, 255, .5
 /* 유형 칩이 1~2개만 열려 있을 때 한 칸이 화면을 다 차지하지 않게 (내용 폭 기준) */
 .book-types { flex-wrap: wrap; }
 .book-types .bt { flex: 0 1 auto; min-width: 72px; padding: 0 13px; }
+
+/* =====================================================================
+   v3.34.0 — 홈 FAN CHEER 배너 질문 줄 · 기록실 오늘의 질문 50문항·칸 수(흐린 0)·✏️ 기타
+   시안: downloads/dk-signal/mockup-home-question-banner.png · mockup-cheer-question-45-v2.png
+   ===================================================================== */
+.cb-card {
+  display: block; width: 100%; padding: 10px 12px 11px; border-radius: 16px;
+  background: linear-gradient(150deg, var(--accent-soft), transparent 72%), var(--chip-bg);
+  border: 1px solid var(--accent-line);
+}
+.cb-q { border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
+.cb-qmain {
+  display:block; width:100%; padding:0; border:0; background:none; text-align:left;
+  font-family:inherit; cursor:pointer;
+}
+.cb-qmain:active { filter: brightness(1.06); }
+.cb-qhead { display:flex; align-items:center; gap:5px; min-width:0; }
+.cb-qk { flex:none; display:inline-flex; align-items:center; gap:3px; font-size:8px; font-weight:900; letter-spacing:.05em; color:var(--accent); }
+.cb-qno {
+  flex:none; font-size:8px; font-weight:900; color:var(--ink-2);
+  background:var(--input-bg); border:1px solid var(--line-soft); border-radius:999px; padding:2px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.cb-qgo { flex:none; margin-left:auto; font-size:8.5px; font-weight:900; color:var(--accent); letter-spacing:-.02em; }
+.cb-qt {
+  display:block; margin-top:5px; font-size:12.5px; font-weight:800; color:var(--ink);
+  letter-spacing:-.03em; line-height:1.35; word-break:keep-all;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.cb-qchips { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+.cb-chip {
+  max-width:100%; padding:5px 8px; border-radius:9px; cursor:pointer;
+  font-family:inherit; font-size:8.5px; font-weight:800; color:var(--accent);
+  background:var(--accent-soft); border:1px solid var(--accent-line);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.cb-chip:active { filter:brightness(1.08); }
+.cb-card .cb-top { margin-top:7px; }
+.cb-write {
+  flex:none; padding:4px 8px; border-radius:999px; cursor:pointer; font-family:inherit;
+  font-size:8.5px; font-weight:900; letter-spacing:-.02em;
+  color:var(--accent-on); background:linear-gradient(150deg,var(--accent-fill),var(--accent-fill-2));
+  border:1px solid transparent; white-space:nowrap;
+}
+.cb-write:active { filter:brightness(1.06); }
+.cb-card .cb-body {
+  display:flex; width:100%; padding:0; border:0; background:none; text-align:left;
+  font-family:inherit; cursor:pointer;
+}
+.cb-book {
+  margin-top:6px; font-size:8px; font-weight:700; line-height:1.45; color:var(--muted-2);
+  letter-spacing:-.01em; word-break:keep-all;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+
+.q-no {
+  flex:none; margin-left:1px; font-size:8px; font-weight:900; color:var(--ink-2);
+  background:var(--input-bg); border:1px solid var(--line-soft); border-radius:999px; padding:2px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.q-d { margin-left:auto; }
+/* 칩을 세로 한 줄씩 — 라벨 왼쪽 · 그날 그 칸 수 오른쪽 */
+.fc-q .q-hints { display:flex; flex-direction:column; gap:5px; }
+.fc-q .q-chip, .fc-q .q-etc {
+  display:flex; align-items:center; gap:8px; width:100%; min-height:31px; padding:6px 9px;
+  border-radius:10px; cursor:pointer; font-family:inherit; text-align:left;
+  font-size:9.5px; font-weight:800; letter-spacing:-.02em;
+  background:var(--accent-soft); border:1px solid var(--accent-line); color:var(--accent);
+}
+.fc-q .q-chip .q-cl, .fc-q .q-etc .q-cl { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fc-q .q-n {
+  flex:none; font-size:9.5px; font-weight:900; color:var(--ink-2); font-variant-numeric:tabular-nums;
+}
+.fc-q .q-n.is-zero { color:var(--muted-2); opacity:.55; font-weight:800; }
+.fc-q .q-etc { background:transparent; border:1px dashed var(--line); color:var(--ink-2); }
+.fc-q .q-chip.is-on, .fc-q .q-etc.is-on {
+  border-color:var(--accent); background:var(--accent-soft);
+  box-shadow:0 0 0 1px var(--accent-line) inset;
+}
+.fc-q .q-chip.is-on .q-cl, .fc-q .q-etc.is-on .q-cl { color:var(--accent); }
+.q-note.is-zero { color:var(--accent); opacity:.85; }
+.book-encourage {
+  margin-top:7px; padding:8px 9px; border-radius:10px;
+  font-size:8.5px; font-weight:700; line-height:1.55; letter-spacing:-.01em; color:var(--ink-2);
+  background:var(--accent-soft); border:1px dashed var(--accent-line); word-break:keep-all;
+}

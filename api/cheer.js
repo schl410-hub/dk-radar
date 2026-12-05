@@ -11,10 +11,12 @@
  *  GET (관리자 · X-Admin-Pin)
  *    ?admin=reports&status=all|pending|hidden|done   → 신고 검토함 + 상태별 건수
  *    ?admin=book&player=all|doran…&type=all|general|birthday|debut → 메시지북 내보내기 데이터
+ *    ?admin=daily&from=YYYY-MM-DD&to=YYYY-MM-DD&player=all|doran…&days=14
+ *                              → v3.34.0 하루하루 질문·응원 기록(칸 비율·1초 응원·공개 글)
  *    ?admin=stats              → 글 수 · 오늘 · 신고 대기 건수 (탭 배지)
  *
  *  POST (팬)
- *    { action:'post', player, nick, text, lang, device, bookConsent, bookType }
+ *    { action:'post', player, nick, text, lang, device, bookConsent, bookType, chip:1|2|3|4 }
  *    { action:'react', player, kind:'fight'|'miss'|'win'|'effort', device }   ← v3.33.0 ⚡ 1초 응원
  *    { action:'heart', player, id, device }
  *    { action:'report', player, id, reason, detail, device }
@@ -104,6 +106,7 @@ module.exports = async function handler(req, res) {
         lang: body.lang,
         bookConsent: body.bookConsent,
         bookType: body.bookType,
+        chip: body.chip,
         deviceHash: deviceHash(req, body),
         ipHash: ipHash(req)
       });
@@ -154,6 +157,10 @@ module.exports = async function handler(req, res) {
     }
     if (q.admin === 'book') {
       const out = await cheer.bookList({ player: q.player, type: q.type });
+      return json(res, 200, out, cors);
+    }
+    if (q.admin === 'daily') {
+      const out = await cheer.daily({ from: q.from, to: q.to, player: q.player, days: q.days });
       return json(res, 200, out, cors);
     }
     if (q.admin === 'stats') {

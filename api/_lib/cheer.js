@@ -16,8 +16,13 @@
  *   dk:cheer:rq              ZSET  id → 마지막 신고 시각 · 검토함 정렬
  *   dk:cheer:tr:{해시}        GET   번역 캐시 (24시간)
  *
+ *  v3.34.0 💬 오늘의 질문 50문항 — 날짜별 칩 집계·질문 스냅샷
+ *   dk:cheer:qh:{YYYY-MM-DD}         HASH  '{선수}:{칸(1~4)}' → 그날 그 칸으로 등록된 공개 글 수 (TTL 없음)
+ *   dk:cheer:qsnap:{YYYY-MM-DD}      HASH  '{선수}' → { no, key, ko, at } 그날 질문 문구 스냅샷 (TTL 없음)
+ *   칸 4 = ✏️ 기타(직접 쓰기). 실제 등록 성공 때만 +1, 신고 3건·운영자 숨김·삭제 때 −1(복구 +1).
+ *
  *  v3.33.0 ⚡ 1초 응원(글 없이 숫자만 · 글 응원과 분리 집계)
- *   dk:cheer:rx:{YYYY-MM-DD}          HASH  '{선수}:{버튼}' → 그날 누적 수 (TTL 3일)
+ *   dk:cheer:rx:{YYYY-MM-DD}          HASH  '{선수}:{버튼}' → 그날 누적 수 (v3.34.0 — TTL 없이 영구 보관)
  *   dk:cheer:rxm:{YYYY-MM-DD}:{기기해시} HASH  '{선수}:{버튼}' → 1 (그 기기가 그날 누른 버튼 · HSETNX 로 원자적 중복 방지)
  *   dk:cheer:rxip:{YYYY-MM-DD}:{시}   INCR  IP 보조 속도 제한 (한 시간 · TTL 2시간)
  *   KST 0시가 지나면 새 날짜 키가 되어 자동으로 0부터 다시 셉니다.
@@ -26,6 +31,7 @@
  */
 const crypto = require('crypto');
 const store = require('./store');
+const questions = require('./questions');
 
 const PLAYERS = ['doran', 'kanavi', 'showmaker', 'smash', 'delight'];
 const PLAYER_NAME = { doran: '도란', kanavi: '카나비', showmaker: '쇼메이커', smash: '스매쉬', delight: '딜라이트' };
@@ -49,10 +55,9 @@ const REACT_KINDS = ['fight', 'miss', 'win', 'effort'];
 const REACT_IP_MAX = 60;          /* 같은 IP 에서 한 시간에 누를 수 있는 횟수(보조 속도 제한) */
 const REACT_TTL = 3 * 86400;      /* 날짜별 카운터·기기 기록 보관(오늘·어제 확인용) */
 
-/* 💬 오늘의 질문 — 날짜로 고르는 7일 로테이션. 문구는 앱 i18n(fc.q1~fc.q7)이 10개국어로 그립니다.
- *   서버는 '몇 번째 질문인지'만 정해 주므로 앱 업데이트 없이 매일 0시에 바뀝니다. */
-const QUESTIONS = 7;
-const QUESTION_EPOCH = '2026-01-01';   /* index 0 의 기준일 (KST) */
+/* 💬 오늘의 질문 — v3.34.0 50문항 풀(공통 32 + 시즌/비시즌 9)을 날짜로 돌립니다.
+ *   서버는 '몇 번째 질문인지'만 정해 주므로 앱 업데이트 없이 매일 0시에 바뀝니다.
+ *   풀·기준일·{year} 치환은 api/_lib/questions.js 한 곳에 있습니다. */
 
 /* 기념일 태그(🎂 생일 · 🏆 데뷔 기념) — data.js players 의 생일·데뷔일과 같은 값입니다.
  *  🎂 생일 태그는 전 선수 상시 허용(2026-12-06 수아 님 "생일은 상시로 열어두는게 낫지않을까!?"),
@@ -78,6 +83,8 @@ const KEYS = {
   reports: 'dk:cheer:reports',
   reportOrder: 'dk:cheer:rq',
   tr: function (h) { return 'dk:cheer:tr:' + h; },
+  qday: function (date) { return 'dk:cheer:qh:' + date; },
+  qsnap: function (date) { return 'dk:cheer:qsnap:' + date; },
   react: function (date) { return 'dk:cheer:rx:' + date; },
   reactMine: function (date, dev) { return 'dk:cheer:rxm:' + date + ':' + dev; },
   reactIp: function (date, hour) { return 'dk:cheer:rxip:' + date + ':' + hour; }
@@ -108,12 +115,43 @@ function dayDiff(from, to) {
   return Math.round((b - a) / 86400000);
 }
 
-/* 💬 오늘의 질문 번호(0~6) — KST 날짜로만 정해지므로 서버·기기 시계가 달라도 같은 질문이 나옵니다. */
+/* 💬 오늘의 질문 — KST 날짜로만 정해지므로 서버·기기 시계가 달라도 같은 질문이 나옵니다. */
 function questionOf(date) {
   const day = String(date || kstDate());
-  const n = dayDiff(QUESTION_EPOCH, day);
-  const idx = n == null ? 0 : ((n % QUESTIONS) + QUESTIONS) % QUESTIONS;
-  return { idx: idx, date: day, key: 'fc.q' + (idx + 1) };
+  return questions.questionOf(day);
+}
+
+/* 그날 그 선수의 칸별(1~4) 응원 수 — 글 응원과 1초 응원은 합치지 않습니다. */
+async function chipCounts(player, date) {
+  const out = [0, 0, 0, 0];
+  try {
+    const all = await store.hgetall(KEYS.qday(date));
+    for (let i = 1; i <= 4; i++) out[i - 1] = Math.max(0, Number(all[player + ':' + i]) || 0);
+  } catch (e) { /* 저장소를 못 읽으면 0 */ }
+  return out;
+}
+
+async function questionState(player, date) {
+  const q = questionOf(date);
+  const counts = await chipCounts(player, q.date);
+  return Object.assign({}, q, { counts: counts, sum: counts.reduce(function (a, b) { return a + b; }, 0) });
+}
+
+/* 칸 집계 +1/−1 — 실제 등록·숨김·복구·삭제 때만 부릅니다. */
+async function bumpChip(rec, delta) {
+  if (!rec || !rec.q || !rec.q.chip || !rec.q.date) return;
+  try {
+    await store.hincrby(KEYS.qday(rec.q.date), rec.player + ':' + rec.q.chip, delta);
+  } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+}
+
+/* 그날 질문 문구 스냅샷 — 나중에 문구가 바뀌어도 관리자 기록은 그날 문구를 보여 줍니다. */
+async function saveQuestionSnap(player, q, date) {
+  try {
+    await store.hset(KEYS.qsnap(date), player, JSON.stringify({
+      no: q.no, key: q.key, ko: questions.koOf(q.no, PLAYER_NAME[player] || player, date), at: nowISO()
+    }));
+  } catch (e) { /* 스냅샷을 못 남겨도 등록은 그대로 */ }
 }
 
 /* 기념일 태그 열림 여부
@@ -431,6 +469,12 @@ async function create(input) {
   /* v3.33.0 — 🏆 데뷔 기념 태그는 D-0 이 지나면 서버에서 막고(🎂 생일은 상시 허용),
    *  동의는 그대로 살린 채 태그만 일반으로 낮춥니다(글은 정상 등록 · 앱은 bookAdjusted 로 안내). */
   const todayKst = String(input.todayKst || kstDate());
+  /* v3.34.0 — 오늘의 질문 칸(1·2·3·4). 없으면 어느 칸에도 세지 않습니다. */
+  const qToday = questionOf(todayKst);
+  const chipIn = Number(input.chip);
+  const qNoIn = Number(input.qNo);
+  /* 기기 시계가 자정을 넘겨 어제 질문 칩이 남아 있으면 오늘 칸에 세지 않습니다(앱이 보낸 qNo 대조). */
+  const chip = (chipIn >= 1 && chipIn <= 4 && (!qNoIn || qNoIn === qToday.no)) ? chipIn : 0;
   let bookAdjusted = false;
   if (bookType && bookType !== 'general' && !annivInfo(player, bookType, todayKst).open) {
     bookType = 'general';
@@ -458,16 +502,30 @@ async function create(input) {
     status: 'active',
     bookConsent: !!consent,
     bookType: bookType,
-    consentAt: consent ? nowISO() : null
+    consentAt: consent ? nowISO() : null,
+    /* v3.34.0 — 칸 집계·메시지북 '함께한 팬' 계산용(기기 원문이 아니라 해시) */
+    dev: deviceHash
   };
+  if (chip) {
+    rec.q = { date: todayKst, no: qToday.no, chip: chip };
+  }
 
   await store.hset(KEYS.rec(player), rec.id, JSON.stringify(rec));
   await store.zadd(KEYS.fresh(player), ts, rec.id);
   await store.zadd(KEYS.hot(player), 0, rec.id);
   await store.hincrby(KEYS.counts, player, 1);
   await store.hincrby(KEYS.today(kstDate(ts)), player, 1, 3 * 86400);
+  if (rec.q) {
+    await bumpChip(rec, 1);
+    await saveQuestionSnap(player, qToday, todayKst);
+    rec.q.snap = questions.koOf(qToday.no, PLAYER_NAME[player] || player, todayKst);
+    await store.hset(KEYS.rec(player), rec.id, JSON.stringify(rec));
+  }
 
-  return { ok: true, item: publicItem(rec), bookAdjusted: bookAdjusted, counts: await counts() };
+  return {
+    ok: true, item: publicItem(rec), bookAdjusted: bookAdjusted, counts: await counts(),
+    qchips: await chipCounts(player, todayKst)
+  };
 }
 
 async function readRecord(player, id) {
@@ -520,7 +578,7 @@ async function page(input) {
     items: items,
     /* v3.33.0 — ⚡ 1초 응원(분리 집계) · 💬 오늘의 질문 · 기념일 태그 상태 */
     react: await reactState(player, input.deviceHash),
-    question: questionOf(),
+    question: await questionState(player),
     anniv: annivAll(player)
   };
 }
@@ -575,7 +633,8 @@ async function react(input) {
     return { ok: true, already: true, player: player, kind: kind, react: state };
   }
 
-  try { await store.hincrby(KEYS.react(day), player + ':' + kind, 1, REACT_TTL); } catch (e) { /* 카운터를 못 올려도 화면은 현재 값으로 */ }
+  /* v3.34.0 — 일별 1초 응원 키는 TTL 없이 영구 보관합니다(글 응원과 분리 유지). */
+  try { await store.hincrby(KEYS.react(day), player + ':' + kind, 1); } catch (e) { /* 카운터를 못 올려도 화면은 현재 값으로 */ }
   const state = await reactState(player, deviceHash, day);
   return { ok: true, already: false, player: player, kind: kind, react: state };
 }
@@ -610,7 +669,7 @@ async function brief(input) {
   return {
     ok: true, player: player, today: today, latest: latest,
     react: await reactState(player, input.deviceHash),
-    question: questionOf(),
+    question: await questionState(player),
     anniv: anniv,
     bookOpen: { birthday: anniv.birthday.open, debut: anniv.debut.open }
   };
@@ -758,6 +817,7 @@ async function report(input) {
     await store.hset(KEYS.rec(player), id, JSON.stringify(rec));
     await store.hincrby(KEYS.counts, player, -1);
     await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
+    await bumpChip(rec, -1);
     doc.status = 'hidden';
     doc.hiddenAt = rec.hiddenAt;
   } else if (doc.status === 'pending' || doc.status === 'hidden') {
@@ -814,6 +874,7 @@ async function resolve(id, action) {
         await store.hset(KEYS.rec(player), rec.id, JSON.stringify(rec));
         await store.hincrby(KEYS.counts, player, 1);
         await store.hincrby(KEYS.today(kstDate(rec.ts)), player, 1, 3 * 86400);
+        await bumpChip(rec, 1);
       }
       /* 신고 기록은 남기되(허위·중복 확인용) 처리 완료로 표시하고 대기 집계에서 뺍니다. */
       doc.status = 'restored';
@@ -832,6 +893,7 @@ async function resolve(id, action) {
       if (rec.status === 'active') {
         await store.hincrby(KEYS.counts, player, -1);
         await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
+        await bumpChip(rec, -1);
       }
       await store.hdel(KEYS.rec(player), rec.id);
       await store.zrem(KEYS.fresh(player), rec.id);
@@ -874,12 +936,112 @@ async function bookList(input) {
         ts: rec.ts,
         lang: rec.lang || 'ko',
         bookType: rec.bookType,
-        consentAt: rec.consentAt || null
+        consentAt: rec.consentAt || null,
+        dev: rec.dev || null,
+        q: rec.q || null
       });
     });
   }
   out.sort(function (a, b) { return b.ts - a.ts; });
   return { ok: true, player: only, type: type, total: out.length, items: out };
+}
+
+/* ---------- 관리자 · 하루하루 질문·응원 기록 (v3.34.0) ----------
+ *
+ *  GET /api/cheer?admin=daily&from=YYYY-MM-DD&to=YYYY-MM-DD&player=all|doran…&days=14
+ *
+ *  하루 단위로: 그날 질문(문구 스냅샷) · 선수별 칸(1~4) 수 · ⚡ 1초 응원 · 공개 글 목록(동의 여부 포함).
+ *  메시지북 표지·내지·CSV 는 관리자가 이 응답으로 만듭니다(숫자는 전부 실제 저장소 값).
+ *  글 목록은 선수별 최신 1000건에서 날짜로 걸러냅니다 — 14일 내지는 충분합니다.
+ */
+function shiftDate(day, n) {
+  const t = Date.parse(String(day) + 'T00:00:00Z');
+  if (isNaN(t)) return '';
+  return new Date(t + n * 86400000).toISOString().slice(0, 10);
+}
+
+function isDay(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
+
+async function daily(input) {
+  const today = kstDate();
+  const to = isDay(input && input.to) ? String(input.to) : today;
+  const span = Math.max(1, Math.min(60, Number(input && input.days) || 14));
+  const from = isDay(input && input.from) ? String(input.from) : shiftDate(to, -(span - 1));
+  const only = String((input && input.player) || 'all');
+  const players = isPlayer(only) ? [only] : PLAYERS.slice();
+
+  /* 선수별 글을 한 번씩만 읽고 날짜로 묶습니다. */
+  const byDate = {};
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    const rows = await store.zrevrange(KEYS.fresh(p), 0, 999);
+    const ids = rows.map(function (r) { return r.member; });
+    if (!ids.length) continue;
+    const raws = await store.hmget(KEYS.rec(p), ids);
+    raws.forEach(function (raw) {
+      if (!raw) return;
+      let rec = null;
+      try { rec = JSON.parse(raw); } catch (e) { return; }
+      if (!rec || rec.status !== 'active') return;
+      const day = kstDate(rec.ts);
+      if (day < from || day > to) return;
+      if (!byDate[day]) byDate[day] = [];
+      byDate[day].push({
+        id: rec.id, player: p, nick: rec.nick || null, text: rec.text, ts: rec.ts,
+        lang: rec.lang || 'ko', bookConsent: rec.bookConsent === true,
+        bookType: rec.bookConsent ? rec.bookType : null, dev: rec.dev || null
+      });
+    });
+  }
+
+  const days = [];
+  for (let day = from; day <= to; day = shiftDate(day, 1)) {
+    const q = questionOf(day);
+    let snaps = {};
+    let qh = {};
+    let rx = {};
+    try { snaps = await store.hgetall(KEYS.qsnap(day)); } catch (e) { snaps = {}; }
+    try { qh = await store.hgetall(KEYS.qday(day)); } catch (e) { qh = {}; }
+    try { rx = await store.hgetall(KEYS.react(day)); } catch (e) { rx = {}; }
+
+    const row = {
+      date: day,
+      q: {
+        no: q.no, key: q.key, tag: q.tag, total: q.total,
+        ko: questions.koOf(q.no, isPlayer(only) ? PLAYER_NAME[only] : '선수들', day),
+        hints: questions.hintsOf(q.no).map(function (h) { return { label: h.label }; })
+      },
+      players: {},
+      totals: { chips: [0, 0, 0, 0], sum: 0, react: 0, written: 0, consent: 0 }
+    };
+
+    const list = byDate[day] || [];
+    players.forEach(function (p) {
+      let snap = null;
+      try { snap = snaps[p] ? JSON.parse(snaps[p]) : null; } catch (e) { snap = null; }
+      const chips = [0, 0, 0, 0];
+      for (let c = 1; c <= 4; c++) chips[c - 1] = Math.max(0, Number(qh[p + ':' + c]) || 0);
+      let react = 0;
+      REACT_KINDS.forEach(function (k) { react += Math.max(0, Number(rx[p + ':' + k]) || 0); });
+      const cheers = list.filter(function (x) { return x.player === p; })
+        .sort(function (a, b) { return b.ts - a.ts; });
+      const consent = cheers.filter(function (x) { return x.bookConsent; }).length;
+      row.players[p] = {
+        chips: chips, sum: chips.reduce(function (a, b) { return a + b; }, 0),
+        react: react, written: cheers.length, consent: consent,
+        qKo: snap && snap.ko ? snap.ko : questions.koOf(q.no, PLAYER_NAME[p] || p, day),
+        cheers: cheers
+      };
+      for (let c = 0; c < 4; c++) row.totals.chips[c] += chips[c];
+      row.totals.sum += row.players[p].sum;
+      row.totals.react += react;
+      row.totals.written += cheers.length;
+      row.totals.consent += consent;
+    });
+    days.push(row);
+  }
+
+  return { ok: true, from: from, to: to, player: only, days: days };
 }
 
 /* ---------- 번역 ---------- */
@@ -965,8 +1127,8 @@ module.exports = {
   NICK_MAX, TEXT_MAX, DETAIL_MAX, PAGE, PAGE_MAX, COOLDOWN_SEC, REPORT_HIDE_AT,
   ANNIV_WINDOW, DEBUT_UNTIL, REACT_IP_MAX,
   isPlayer, hash, kstDate, clean, dayDiff,
-  questionOf, annivInfo, annivAll, react, reactState, brief,
+  questionOf, chipCounts, questionState, annivInfo, annivAll, react, reactState, brief,
   checkNick, checkText, checkReason, normLang,
-  create, page, counts, heart, report, reportList, resolve, bookList, translate,
+  create, page, counts, heart, report, reportList, resolve, bookList, daily, translate,
   publicItem
 };

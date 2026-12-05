@@ -8976,7 +8976,9 @@
     /* v3.33.0 */
     react: { today: 0, byKind: {}, mine: {} },   /* ⚡ 1초 응원 — 글 응원과 합산 금지 */
     rx: '',                    /* '' | 'done' | 'already' | 'fail' | 'rate' */
-    q: { idx: 0, date: '' },   /* 💬 오늘의 질문 (서버가 고른 번호) */
+    q: { idx: 0, no: 0, date: '', total: 50, counts: [0, 0, 0, 0] },   /* 💬 오늘의 질문 (서버가 고른 번호 · 칸별 수) */
+    chip: 0,                   /* v3.34.0 고른 칸 1·2·3·4(기타) — 등록 성공 때만 집계 */
+    pendingChip: 0,            /* 홈 배너 칩에서 넘어올 때 불러온 뒤 적용 */
     nickOpen: false,           /* 익명/닉네임 한 줄 → 입력창 펼침 */
     hint: '',                  /* 힌트 칩이 채운 문장(선수 변경·등록 시 비움) */
     notice: null               /* 서포트 팝업에서 들어왔을 때 안내 바 { id, dday } */
@@ -9105,8 +9107,18 @@
         FC.counts = d.counts || FC.counts;
         /* v3.33.0 — ⚡ 1초 응원(분리 집계) · 💬 오늘의 질문 번호 */
         fcTakeReact(d.react);
-        if (d.question && d.question.idx != null) FC.q = d.question;
+        if (d.question && d.question.no != null) FC.q = d.question;
         fcRenderAll();
+        /* 홈 배너 칩에서 넘어왔으면: 불러온 질문으로 그 칸을 켜고 첫 문장을 채웁니다. */
+        if (FC.pendingChip) {
+          var pc = FC.pendingChip;
+          FC.pendingChip = 0;
+          fcHint(pc, { focus: false });
+          setTimeout(function () {
+            var w = $('#fcWrite');
+            if (w) { try { w.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
+          }, 200);
+        }
       })
       .catch(function () {
         FC.loading = false;
@@ -9281,10 +9293,25 @@
     }).catch(function () { FC.rx = 'fail'; fcRenderReact(); });
   }
 
-  /* ---------- 💬 오늘의 질문 (v3.33.0) ----------
-   * 서버가 KST 날짜로 7일 로테이션 번호를 고르고, 문구·힌트는 i18n 이 10개국어로 그립니다.
-   * 힌트 칩은 입력창에 첫 문장만 채웁니다 — 자동 등록 없음(직접 고쳐서 등록). */
-  function fcQNo() { return (Number(FC.q && FC.q.idx) || 0) + 1; }
+  /* ---------- 💬 오늘의 질문 (v3.34.0 · 50문항) ----------
+   * 서버가 KST 날짜로 50문항 풀(공통 32 + 시즌/비시즌 9)을 돌리고, 문구·칩은 i18n 이 10개국어로 그립니다.
+   * 칩은 입력창에 첫 문장만 채웁니다 — 자동 등록 없음(직접 고쳐서 등록).
+   * 칸(1·2·3·4) 집계는 실제 등록 성공 때만 서버에서 +1 됩니다. */
+  function fcQNo() { return Number(FC.q && FC.q.no) || 1; }
+  function fcQTotal() { return Number(FC.q && FC.q.total) || 50; }
+  function fcQTokens() {
+    var y = 0;
+    var s = String((FC.q && FC.q.date) || '');
+    var m = /^(\d{4})-/.exec(s);
+    y = m ? Number(m[1]) : new Date().getFullYear();
+    return { name: fcPlayerName(FC.player), year: y, nextYear: y + 1 };
+  }
+  function fcQChipLabel(i) { return T('fc.q' + fcQNo() + 'h' + i, fcQTokens()); }
+  function fcQCounts() {
+    var c = (FC.q && FC.q.counts) || [];
+    return [0, 1, 2, 3].map(function (k) { return Math.max(0, Number(c[k]) || 0); });
+  }
+  function fcQSum() { return fcQCounts().reduce(function (a, b) { return a + b; }, 0); }
 
   function fcQDateText() {
     var s = String((FC.q && FC.q.date) || '');
@@ -9294,25 +9321,52 @@
   }
 
   function fcRenderQuestion() {
-    var name = fcPlayerName(FC.player);
     var q = $('#fcQText');
-    if (q) q.textContent = 'Q. ' + T('fc.q' + fcQNo(), { name: name });
+    if (q) q.textContent = 'Q. ' + T('fc.q' + fcQNo(), fcQTokens());
+    var no = $('#fcQNo');
+    if (no) no.textContent = T('fc.qCount', { n: fcQNo(), total: fcQTotal() });
     var d = $('#fcQDate');
     if (d) d.textContent = fcQDateText();
+    var counts = fcQCounts();
     var host = $('#fcQHints');
     if (host) {
-      host.innerHTML = [1, 2, 3].map(function (i) {
-        var k = 'fc.q' + fcQNo() + 'h' + i;
-        return '<button class="q-chip" type="button" data-fc-hint="' + i + '">' + esc(T(k)) + '</button>';
-      }).join('');
+      var chips = [1, 2, 3].map(function (i) {
+        var n = counts[i - 1];
+        var label = fcQChipLabel(i);
+        return '<button class="q-chip' + (FC.chip === i ? ' is-on' : '') + '" type="button" data-fc-hint="' + i + '"' +
+          ' aria-pressed="' + (FC.chip === i) + '" aria-label="' + esc(T('fc.qChipAria', { label: label, n: n })) + '">' +
+          '<span class="q-cl">' + esc(label) + '</span>' +
+          '<span class="q-n' + (n === 0 ? ' is-zero' : '') + '">' + n + '</span>' +
+        '</button>';
+      });
+      chips.push('<button class="q-etc' + (FC.chip === 4 ? ' is-on' : '') + '" type="button" data-fc-hint="4"' +
+        ' aria-pressed="' + (FC.chip === 4) + '" aria-label="' + esc(T('fc.qEtcAria', { n: counts[3] })) + '">' +
+        '<span class="q-cl">' + esc(T('fc.qOther')) + '</span>' +
+        '<span class="q-n' + (counts[3] === 0 ? ' is-zero' : '') + '">' + counts[3] + '</span>' +
+      '</button>');
+      host.innerHTML = chips.join('');
     }
     var note = $('#fcQNote');
-    if (note) note.textContent = T('fc.qSub');
+    if (note) {
+      note.textContent = fcQSum() === 0 ? T('fc.qZeroNote') : T('fc.qSub');
+      note.classList.toggle('is-zero', fcQSum() === 0);
+    }
   }
 
-  /* 힌트 칩 → 입력창에 첫 문장만 채우고 커서를 끝으로 (자동 등록 금지) */
-  function fcHint(i) {
-    var fill = T('fc.q' + fcQNo() + 'h' + i + 'f');
+  /* 힌트 칩 → 입력창에 첫 문장만 채우고 커서를 끝으로 (자동 등록 금지)
+   * ✏️ 기타(4)는 첫 문장을 채우지 않고 입력창에 포커스만 — 직접 쓰는 칸입니다. */
+  function fcHint(i, opts) {
+    var o = opts || {};
+    FC.chip = (i >= 1 && i <= 4) ? i : 0;
+    if (FC.chip === 4) {
+      var box = $('#fcText');
+      FC.msg = 'fc.qOtherNote';
+      FC.err = '';
+      if (box) { try { box.focus(); box.setSelectionRange(box.value.length, box.value.length); } catch (e) {} }
+      fcSyncForm();
+      return;
+    }
+    var fill = T('fc.q' + fcQNo() + 'h' + i + 'f', fcQTokens());
     if (!fill) return;
     var t = $('#fcText');
     var cur = t ? t.value : FC.draft.text;
@@ -9324,7 +9378,7 @@
       t.value = next;
       fcCount();
       fcAutoGrow(t);
-      try { t.focus(); t.setSelectionRange(next.length, next.length); } catch (e) {}
+      if (o.focus !== false) { try { t.focus(); t.setSelectionRange(next.length, next.length); } catch (e) {} }
     }
     FC.msg = 'fc.qFilled';
     FC.err = '';
@@ -9455,6 +9509,8 @@
     FC.msg = '';
     FC.err = '';
     FC.hint = '';
+    FC.chip = 0;
+    FC.q.counts = [0, 0, 0, 0];
     var nk = $('#fcNick');
     if (nk) nk.value = '';
     var t = $('#fcText');
@@ -9499,6 +9555,7 @@
 
     FC.sending = true;
     fcSyncForm();
+    var usedChip = FC.chip || 0;
     fcPost({
       action: 'post',
       player: FC.player,
@@ -9506,7 +9563,9 @@
       text: text,
       lang: lang(),
       bookConsent: FC.book.consent === true,
-      bookType: FC.book.consent ? FC.book.type : null
+      bookType: FC.book.consent ? FC.book.type : null,
+      chip: usedChip,
+      qNo: fcQNo()
     }).then(function (d) {
       FC.sending = false;
       if (!d || !d.ok) {
@@ -9523,7 +9582,11 @@
       }
       FC.draft.text = '';
       FC.hint = '';
+      FC.chip = 0;
+      if (d.qchips && d.qchips.length === 4) FC.q.counts = d.qchips.map(function (n) { return Number(n) || 0; });
+      else if (usedChip) FC.q.counts[usedChip - 1] = (Number(FC.q.counts[usedChip - 1]) || 0) + 1;
       if (textEl) textEl.value = '';
+      fcRenderQuestion();
       fcCount();
       fcAutoGrow(textEl);
       /* 기념일 태그가 마감돼 일반으로 실렸으면 그 사실을 알려 줌(서버 bookAdjusted) */
@@ -9688,6 +9751,13 @@
     var hint = e.target.closest('[data-fc-hint]');
     if (hint) { fcHint(Number(hint.getAttribute('data-fc-hint')) || 1); return; }
 
+    /* 홈 배너의 질문 칩 → 그 선수·그 칸으로 바로 이동 */
+    var bq = e.target.closest('[data-cheer-qchip]');
+    if (bq) {
+      fcJump(bq.getAttribute('data-cheer-player'), { chip: Number(bq.getAttribute('data-cheer-qchip')) || 0 });
+      return;
+    }
+
     if (e.target.closest('#fcNoticeX')) { FC.notice = null; fcRenderNotice(); return; }
 
     if (e.target.closest('#fcNickLine')) {
@@ -9786,6 +9856,7 @@
    *  기록실 탭을 열고 그 선수의 FAN CHEER 로 바로 이동합니다. */
   function fcJump(playerKey, opts) {
     var o = opts || {};
+    FC.pendingChip = (o.chip >= 1 && o.chip <= 4) ? o.chip : 0;
     var p = playerKey ? player(playerKey) : null;
     if (p) {
       if (p.key !== FC.player) {
@@ -9832,34 +9903,61 @@
    * ※ 1초 응원(⚡) 숫자는 여기에 합산하지 않습니다. */
   var CHB = { player: '', data: null, loading: false };
 
+  /* v3.34.0 홈 FAN CHEER 배너 — (위) 오늘의 질문 Qn/50 + 칩 3개 미리보기 + 답변하러 가기
+   * (아래) 최신 공개 응원 1줄(0건이면 첫 응원 유도) + 📖 메시지북 참여 안내 1줄.
+   * 칩은 ✏️ 기타를 빼고 3개만 — 누르면 기록실 그 칸이 켜지고 첫 문장이 채워진 채 이동합니다. */
   function chbHTML(p, d) {
     var name = pName(p);
     var today = d ? Number(d.today) || 0 : 0;
     var latest = d && d.latest;
-    var body, cta, aria;
+    var q = d && d.question && d.question.no ? d.question : null;
+    var qy = (q && /^(\d{4})-/.exec(String(q.date || ''))) ? Number(String(q.date).slice(0, 4)) : new Date().getFullYear();
+    var tokens = { name: name, year: qy, nextYear: qy + 1 };
+    var qHTML = '';
+    if (q) {
+      var qText = T('fc.q' + q.no, tokens);
+      var qCounts = q.counts || [0, 0, 0, 0];
+      var chips = [1, 2, 3].map(function (i) {
+        var label = T('fc.q' + q.no + 'h' + i, tokens);
+        return '<button class="cb-chip" type="button" data-cheer-qchip="' + i + '" data-cheer-player="' + esc(p.key) + '"' +
+          ' aria-label="' + esc(T('fc.qChipAria', { label: label, n: Number(qCounts[i - 1]) || 0 })) + '">' +
+          esc(label) + '</button>';
+      }).join('');
+      qHTML = '<div class="cb-q">' +
+        '<button class="cb-qmain" type="button" data-cheer-open="' + esc(p.key) + '" aria-label="' + esc(qText) + '">' +
+          '<span class="cb-qhead"><span class="cb-qk"><span aria-hidden="true">💬</span> ' + esc(T('fc.bnQ')) + '</span>' +
+            '<span class="cb-qno">' + esc(T('fc.bnQNo', { n: q.no, total: q.total || 50 })) + '</span>' +
+            '<span class="cb-qgo">' + esc(T('fc.bnQGo')) + '</span></span>' +
+          '<span class="cb-qt">' + esc(qText) + '</span>' +
+        '</button>' +
+        '<div class="cb-qchips" role="group">' + chips + '</div>' +
+      '</div>';
+    }
+
+    var body, aria;
     if (latest && latest.text) {
       body = '<span class="cb-who">' + esc(latest.nick || T('fc.anon')) + '</span>' +
         '<span class="cb-tx">' + esc(String(latest.text).replace(/\s+/g, ' ')) + '</span>';
-      cta = '<span class="cb-go">' + esc(T('fc.bnCta')) + '</span>';
       aria = T('fc.bnAria', { name: name, text: (latest.nick ? latest.nick + ' ' : '') + latest.text });
     } else if (d) {
       body = '<span class="cb-tx is-empty">' + esc(T('fc.bnEmpty')) + '</span>' +
         '<span class="cb-fast">' + esc(T('fc.bnFast')) + '</span>';
-      cta = '<span class="cb-go">' + esc(T('fc.bnEmptyCta')) + '</span>';
       aria = T('fc.bnEmptyAria', { name: name });
     } else {
       body = '<span class="cb-tx is-empty">' + esc(T('fc.bnFast')) + '</span>';
-      cta = '<span class="cb-go">' + esc(T('fc.bnCta')) + '</span>';
       aria = T('fc.bnEmptyAria', { name: name });
     }
-    return '<button class="cb-btn" type="button" data-cheer-open="' + esc(p.key) + '" aria-label="' + esc(aria) + '">' +
-      '<span class="cb-top">' +
+
+    return '<div class="cb-card">' + qHTML +
+      '<div class="cb-top">' +
         '<span class="cb-k"><i class="cb-ic" aria-hidden="true">' + FC_BUBBLE + '</i>' + esc(T('fc.bnLabel')) + '</span>' +
         '<span class="cb-n">' + esc(T('fc.bnToday', { name: name, n: fcNum(today) })) + '</span>' +
-        cta +
-      '</span>' +
-      '<span class="cb-body">' + body + '</span>' +
-    '</button>';
+        '<button class="cb-write" type="button" data-cheer-open="' + esc(p.key) + '" aria-label="' + esc(aria) + '">' +
+          esc(T('fc.bnWrite')) + '</button>' +
+      '</div>' +
+      '<button class="cb-body" type="button" data-cheer-open="' + esc(p.key) + '" aria-label="' + esc(aria) + '">' + body + '</button>' +
+      '<p class="cb-book">' + esc(T('fc.bnBook')) + '</p>' +
+    '</div>';
   }
 
   function renderCheerBanner() {

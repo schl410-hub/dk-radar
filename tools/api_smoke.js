@@ -1289,7 +1289,7 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.33.0', cfgPop2.json.version === '3.33.0', cfgPop2.json.version);
+  check('config version 3.34.0', cfgPop2.json.version === '3.34.0', cfgPop2.json.version);
 
 
   const setB = await call(config, {
@@ -1714,7 +1714,7 @@ async function main() {
   check('react counted apart from text cheers', after.react.today === 3 && after.react.byPlayer.doran === 3 && after.todayByPlayer.doran === before.todayByPlayer.doran && after.players.doran === before.players.doran,
     JSON.stringify({ react: after.react, today: after.todayByPlayer.doran, posted: after.players.doran }));
   const pgx = await fcGet('?player=doran&device=rx-dev-1');
-  check('cheer page carries react · question · anniv', pgx.json.react && pgx.json.react.today === 3 && pgx.json.react.mine.indexOf('win') > -1 && pgx.json.question && pgx.json.question.idx >= 0 && pgx.json.anniv && !!pgx.json.anniv.debut,
+  check('cheer page carries react · question · anniv', pgx.json.react && pgx.json.react.today === 3 && pgx.json.react.mine.indexOf('win') > -1 && pgx.json.question && pgx.json.question.idx >= 0 && pgx.json.question.no >= 1 && pgx.json.question.total === 50 && Array.isArray(pgx.json.question.counts) && pgx.json.anniv && !!pgx.json.anniv.debut,
     JSON.stringify({ react: pgx.json.react, q: pgx.json.question }));
 
   /* KST 0시 기준 — 같은 날은 한 번, 날짜가 바뀌면 다시 0부터 */
@@ -1724,12 +1724,49 @@ async function main() {
   check('react 1/day/button inside same KST date', kstA.already === false && kstA2.already === true, JSON.stringify({ a: kstA.already, a2: kstA2.already }));
   check('react counts again from 0 on next KST date', kstB.already === false && kstB.react.today === 1, JSON.stringify(kstB.react));
 
-  /* 💬 오늘의 질문 — KST 날짜로 7일 로테이션 */
+  /* 💬 오늘의 질문 — v3.34.0 50문항 풀(공통 32 + 시즌/비시즌 9) · 오늘(12-06)은 Q4 유지 */
+  const QL = require(path.join(root, 'api/_lib/questions'));
   const q1 = cheerLib.questionOf('2026-12-05');
   const q2 = cheerLib.questionOf('2026-12-06');
-  const q8 = cheerLib.questionOf('2026-12-12');
-  check('question rotates every KST day', q2.idx === (q1.idx + 1) % 7 && q1.key === 'fc.q' + (q1.idx + 1), JSON.stringify([q1, q2]));
-  check('question cycle is 7 days', q8.idx === q1.idx, JSON.stringify([q1, q8]));
+  const qCycle = cheerLib.questionOf('2026-10-26');   /* 비시즌 풀 41일 전 — 12-06 과 같은 자리 */
+  const poolOff = QL.pools('2026-12-06');
+  const poolIn = QL.pools('2026-06-01');
+  check('question rotates every KST day (50 pool)', q2.idx === q1.idx + 1 && q1.no === 3 && q2.no === 4 && q1.key === 'fc.q' + q1.no, JSON.stringify([q1, q2]));
+  check('question pool 41 days (off-season) · no repeat', poolOff.length === 41 && qCycle.no === q2.no && qCycle.idx === q2.idx, JSON.stringify({ off: poolOff.length, in: poolIn.length, qCycle: qCycle }));
+  check('question bank 50 · tags A32 S9 O9 · both pools 41', QL.BANK.length === 50 &&
+    QL.BANK.filter(function (q) { return q.tag === 'A'; }).length === 32 &&
+    QL.BANK.filter(function (q) { return q.tag === 'S'; }).length === 9 &&
+    QL.BANK.filter(function (q) { return q.tag === 'O'; }).length === 9 && poolIn.length === 41,
+    JSON.stringify({ bank: QL.BANK.length }));
+  check('question today is Q4 on 2026-12-06 and 50 is not a multiple of 7', q2.no === 4 && 50 % 7 !== 0, q2.no);
+  check('question tokens — {year} {nextYear} substituted', QL.koOf(7, '도란', '2026-12-06') === '도란에게 2026 시즌 마지막 인사를 남긴다면?' &&
+    QL.koOf(19, '도란', '2026-12-06').indexOf('2027') > -1, QL.koOf(19, '도란', '2026-12-06'));
+  check('question Q46 has 3 nickname chips + free etc', QL.entryOf(46).hints.length === 3 && QL.entryOf(46).hints[0].label.indexOf('별명') > -1, JSON.stringify(QL.entryOf(46).hints));
+
+  /* 칸 집계 — 실제 등록 성공 때만 +1, 신고 3건 임시 숨김 −1, 복구 +1 */
+  const qP1 = await cheerLib.create({ player: 'delight', text: '칸 집계 1번 테스트', chip: 1, deviceHash: 'chip-dev-1', ipHash: 'chip-ip-1', todayKst: '2026-12-06' });
+  const qP2 = await cheerLib.create({ player: 'delight', text: '칸 집계 3번 테스트', chip: 3, deviceHash: 'chip-dev-2', ipHash: 'chip-ip-2', todayKst: '2026-12-06' });
+  const qP3 = await cheerLib.create({ player: 'delight', text: '칸 없이 쓴 글', deviceHash: 'chip-dev-3', ipHash: 'chip-ip-3', todayKst: '2026-12-06' });
+  check('chip counts record only on successful post with chip', qP1.ok && qP2.ok && qP3.ok && JSON.stringify(qP2.qchips) === '[1,0,1,0]', JSON.stringify(qP2.qchips));
+  const qSnap = await cheerLib.daily({ from: '2026-12-06', to: '2026-12-06', player: 'delight' });
+  const qDay = qSnap.days[0];
+  check('daily record has question snapshot · chips · react · cheers', qDay && qDay.q.no === 4 && qDay.q.ko.indexOf('딜라이트') > -1 && JSON.stringify(qDay.players.delight.chips) === '[1,0,1,0]' && qDay.players.delight.written === 3 && qDay.players.delight.cheers.length === 3,
+    JSON.stringify(qDay && { q: qDay.q, p: { chips: qDay.players.delight.chips, written: qDay.players.delight.written } }));
+  const hideChipId = qP1.item.id;
+  for (let i = 0; i < 3; i++) {
+    await cheerLib.report({ player: 'delight', id: hideChipId, reason: 'spam', deviceHash: 'chip-rep-' + i, ipHash: 'chip-repip-' + i });
+  }
+  const qHidden = await cheerLib.chipCounts('delight', '2026-12-06');
+  check('chip count −1 when report hides', JSON.stringify(qHidden) === '[0,0,1,0]', JSON.stringify(qHidden));
+  await cheerLib.resolve(hideChipId, 'restore');
+  const qRestored = await cheerLib.chipCounts('delight', '2026-12-06');
+  check('chip count +1 when admin restores', JSON.stringify(qRestored) === '[1,0,1,0]', JSON.stringify(qRestored));
+  const PIN = '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45';
+  const dailyNoPin = await fcGet('?admin=daily&from=2026-12-06&to=2026-12-06&player=delight');
+  check('admin daily endpoint needs PIN', dailyNoPin.status === 401, dailyNoPin.status);
+  const dailyJson = await fcGet('?admin=daily&from=2026-12-06&to=2026-12-06&player=delight', { 'x-admin-pin': PIN });
+  check('admin daily endpoint returns a day', dailyJson.status === 200 && dailyJson.json.ok && dailyJson.json.days.length === 1 && dailyJson.json.days[0].players.delight.written === 3,
+    JSON.stringify(dailyJson.json.days && dailyJson.json.days[0] && dailyJson.json.days[0].players.delight));
 
   /* 🎂·🏆 기념일 태그 — 🎂 생일은 상시 허용, 🏆 데뷔 기념은 서포트 메시지북 마감(D-0) 이후 서버에서 차단 */
   check('anniv debut open until support deadline (showmaker)',
