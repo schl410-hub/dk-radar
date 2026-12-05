@@ -39,6 +39,23 @@
       "schedule": "0 22 * * *"
     }
   ],
+  "redirects": [
+    {
+      "source": "/preview/dk-radar-preview.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/preview",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/preview/(.*)",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/api/(.*)",

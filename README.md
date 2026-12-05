@@ -4,7 +4,6 @@
 
 - 라이브: https://dk-signal.vercel.app (Vercel · `/api/*` 서버 함수 포함)
 - 저장소: https://github.com/schl410-hub/dk-radar
-- 단일 파일 미리보기: `preview/dk-radar-preview.html`
 - 테마: **2단** — 01 베이스 **블랙**(`#0B1117`) / **화이트**(`#F7FAFB`) × 02 포인트 **시그널 민트**(`#88DBE1`) · **공트**(`#43D1C3`·`#92E1E6`) · **담원**(`#0EC7B5`) · **디플러스 라임**(`#E2EE83`)
 
 ## 지금 동작하는 것
@@ -443,7 +442,6 @@ tools/verify_api.py   자동 갱신·실시간 반영·오프라인 검증 + 스
 tools/make_snapshot.js data.js → api/_lib/snapshot.js
 tools/make_vapid.js   VAPID 키 생성
 tools/make_dk_youtube_snapshot.js  /api/dk-youtube 폴백 스냅샷 생성
-tools/make_preview.py 단일 파일 프리뷰 빌드
 tools/make_icons.py   아이콘 생성
 (관리자 앱 자산·검증 도구는 분리된 `dk-signal-admin` 저장소의 tools/ 로 옮겼습니다)
 tools/make_font.py    Pretendard 서브셋 생성
