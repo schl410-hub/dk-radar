@@ -14,6 +14,7 @@
  *         - subAudit      : 만료(410) 정리 이력 최근 3건 (dk:sub-audit)
  *         - schedule      : 예약 발송 목록 (dk:push-schedule · 아직 보내지 않은 문구)
  *         - popStats      : 진입 팝업 노출/클릭/숨김 집계 (dk:pop:{KST 날짜} · 오늘/어제 · 언어별 byLang·untracked · langTrackingSince · api/_lib/pop.js)
+ *                           + v3.32.0 폼별 클릭 byKind(입금폼·메시지북·원문 X)와 최근 7일 week(팝업별·합계)
  *         - check.lastRun : 마지막 점검 상세(발송·정리 건수, 선수별 수집 상태)
  *         · 응답의 admin:true/false 로 어느 쪽인지 알 수 있습니다.
  *
@@ -43,7 +44,7 @@ const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.31.0';
+const VERSION = '3.32.0';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';

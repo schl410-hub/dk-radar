@@ -1,7 +1,11 @@
 /* POST /api/pop — 진입 팝업(서포트·투표) 노출/클릭/숨김 집계 (v3.27.0 · 언어별 v3.28.2)
  *
- *   body: { popId: 'showmaker-9th' | 'smash-2nd' | 'vote', event: 'open' | 'click' | 'hide',
+ *   body: { popId: 'showmaker-9th' | 'smash-2nd' | 'vote',
+ *           event: 'open' | 'click' | 'hide' | 'deposit' | 'msgbook' | 'source',
  *           lang: 'ko' | 'en' | 'ja' | 'zh' | 'tw' | 'vi' | 'es' | 'pt' | 'th' | 'id' }
+ *
+ *   v3.32.0 — 서포트 폼 버튼(입금폼 deposit · 메시지북 폼 msgbook · 원문 X source)을 종류별로도 셉니다.
+ *   앱은 버튼을 누를 때 종류 이벤트 + 기존 click 을 함께 보내, 총 클릭(click) 숫자는 그대로 이어집니다.
  *
  *   lang 은 없거나 10개국어 밖이면 'unknown' 으로 정규화합니다(api/_lib/pop.js normLang).
  *

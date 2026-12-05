@@ -28,6 +28,9 @@
     },
     "api/config.js": {
       "maxDuration": 60
+    },
+    "api/cheer.js": {
+      "maxDuration": 20
     }
   },
   "crons": [

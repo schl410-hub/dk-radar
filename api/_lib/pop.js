@@ -30,6 +30,9 @@ const POPS = {
   'vote': { badge: '투표', label: '진행 중 투표 팝업' }
 };
 const EVENTS = ['open', 'click', 'hide'];
+/* v3.32.0 — 서포트 폼별 클릭(입금폼 · 메시지북 폼 · 원문 X). 총계 click 과 함께 2번 쌓입니다. */
+const KIND_EVENTS = ['deposit', 'msgbook', 'source'];
+const ALL_EVENTS = EVENTS.concat(KIND_EVENTS);
 
 /* 앱의 10개국어 코드 — 이 밖의 값은 'unknown' 으로 모읍니다. */
 const LANG_CODES = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
@@ -49,7 +52,7 @@ function keyFor(date) {
 }
 
 function isPop(id) { return !!POPS[id]; }
-function isEvent(ev) { return EVENTS.indexOf(ev) > -1; }
+function isEvent(ev) { return ALL_EVENTS.indexOf(ev) > -1; }
 
 /* 10개국어 코드만 그대로, 나머지(누락·대소문자 밖·지원 외 언어)는 'unknown' */
 function normLang(lang) {
@@ -73,6 +76,7 @@ async function note(popId, event, lang) {
 }
 
 function zeroCounts() { return { open: 0, click: 0, hide: 0 }; }
+function zeroKinds() { return { deposit: 0, msgbook: 0, source: 0 }; }
 
 /* 해시 필드 → { id, ev, lang } — 구 포맷 `{id}:{ev}` 은 lang 이 null */
 function parseField(field) {
@@ -88,6 +92,7 @@ function parseField(field) {
  *  - untracked : 구 포맷(기록 시작 전) + unknown(지원 외 언어·언어 설정 없음) */
 function sumFor(hash, id) {
   const total = zeroCounts();
+  const kinds = zeroKinds();
   const byLang = {};
   const untracked = zeroCounts();
   Object.keys(hash || {}).forEach(function (field) {
@@ -96,6 +101,8 @@ function sumFor(hash, id) {
     const raw = Number(hash[field]);
     if (!Number.isFinite(raw) || raw <= 0) return;
     const n = Math.round(raw);
+    /* 폼별 이벤트는 kinds 에만 — today.click 은 예전처럼 '모든 클릭 합' 하나로 유지합니다. */
+    if (KIND_EVENTS.indexOf(f.ev) > -1) { kinds[f.ev] += n; return; }
     total[f.ev] += n;
     if (f.lang && LANG_CODES.indexOf(f.lang) > -1) {
       if (!byLang[f.lang]) byLang[f.lang] = zeroCounts();
@@ -105,7 +112,7 @@ function sumFor(hash, id) {
       untracked[f.ev] += n;
     }
   });
-  return { total: total, byLang: byLang, untracked: untracked };
+  return { total: total, kinds: kinds, byLang: byLang, untracked: untracked };
 }
 
 /* 해시 하나 → 팝업별 오늘/어제 숫자
@@ -113,14 +120,15 @@ function sumFor(hash, id) {
 function readItems(todayHash, yesterdayHash, hasYesterday) {
   return Object.keys(POPS).map(function (id) {
     const t = sumFor(todayHash, id);
-    let yesterday = null;
-    if (hasYesterday) yesterday = sumFor(yesterdayHash, id).total;
+    const y = hasYesterday ? sumFor(yesterdayHash, id) : null;
     return {
       id: id,
       badge: POPS[id].badge,
       label: POPS[id].label,
       today: t.total,
-      yesterday: yesterday,
+      yesterday: y ? y.total : null,
+      byKind: t.kinds,
+      yesterdayByKind: y ? y.kinds : null,
       byLang: t.byLang,
       untracked: t.untracked
     };
@@ -133,26 +141,67 @@ function readItems(todayHash, yesterdayHash, hasYesterday) {
 async function stats() {
   const date = kstDate(0);
   const yesterdayDate = kstDate(1);
-  let todayHash = {};
-  let yesterdayHash = {};
-  let hasYesterday = false;
+  const days = [];
+  for (let i = 0; i < 7; i++) days.push(kstDate(i));
+  let hashes = days.map(function () { return {}; });
   try {
-    const rows = await Promise.all([store.hgetall(keyFor(date)), store.hgetall(keyFor(yesterdayDate))]);
-    todayHash = rows[0] || {};
-    yesterdayHash = rows[1] || {};
-    hasYesterday = Object.keys(yesterdayHash).length > 0;
+    hashes = await Promise.all(days.map(function (d) { return store.hgetall(keyFor(d)); }));
+    hashes = hashes.map(function (h) { return h || {}; });
   } catch (e) {
     /* 저장소가 없으면 0으로 — 관리자 화면이 깨지지 않게 */
   }
+  const todayHash = hashes[0];
+  const yesterdayHash = hashes[1];
+  const hasYesterday = Object.keys(yesterdayHash).length > 0;
+
+  /* 최근 7일 — 팝업별 노출·클릭·숨김 + 폼별 클릭 합계. 없는 날은 건너뜁니다. */
+  const weekItems = {};
+  Object.keys(POPS).forEach(function (id) {
+    const sum = { open: 0, click: 0, hide: 0, byKind: zeroKinds() };
+    hashes.forEach(function (h) {
+      const s = sumFor(h, id);
+      sum.open += s.total.open;
+      sum.click += s.total.click;
+      sum.hide += s.total.hide;
+      sum.byKind.deposit += s.kinds.deposit;
+      sum.byKind.msgbook += s.kinds.msgbook;
+      sum.byKind.source += s.kinds.source;
+    });
+    weekItems[id] = sum;
+  });
+  const weekTotals = { open: 0, click: 0, hide: 0, byKind: zeroKinds() };
+  Object.keys(weekItems).forEach(function (id) {
+    const w = weekItems[id];
+    weekTotals.open += w.open;
+    weekTotals.click += w.click;
+    weekTotals.hide += w.hide;
+    weekTotals.byKind.deposit += w.byKind.deposit;
+    weekTotals.byKind.msgbook += w.byKind.msgbook;
+    weekTotals.byKind.source += w.byKind.source;
+  });
+  /* 실제로 숫자가 있는 가장 오래된 날 — '집계 시작일' 안내용 (없으면 null) */
+  let since = null;
+  for (let i = days.length - 1; i >= 0; i--) {
+    if (Object.keys(hashes[i]).length) { since = days[i]; break; }
+  }
+
   return {
     date: date,
     yesterdayDate: yesterdayDate,
     langTrackingSince: LANG_TRACKING_SINCE,
-    items: readItems(todayHash, yesterdayHash, hasYesterday)
+    items: readItems(todayHash, yesterdayHash, hasYesterday),
+    week: {
+      from: days[6],
+      to: date,
+      days: 7,
+      since: since,
+      items: weekItems,
+      totals: weekTotals
+    }
   };
 }
 
 module.exports = {
-  KEY_PREFIX, TTL, POPS, EVENTS, LANG_CODES, LANG_UNKNOWN, LANG_TRACKING_SINCE,
+  KEY_PREFIX, TTL, POPS, EVENTS, KIND_EVENTS, ALL_EVENTS, LANG_CODES, LANG_UNKNOWN, LANG_TRACKING_SINCE,
   kstDate, keyFor, isPop, isEvent, normLang, note, stats, readItems
 };

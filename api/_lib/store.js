@@ -14,7 +14,8 @@ const KV_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
 const KV_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
 
 const memory = new Map();
-const memoryHash = new Map();   /* 해시(HINCRBY · HGETALL) — 메모리 백엔드용 */
+const memoryHash = new Map();   /* 해시(HINCRBY · HGETALL · HSET …) — 메모리 백엔드용 */
+const memoryZ = new Map();      /* 정렬 집합(ZADD · ZREVRANGE) — 메모리 백엔드용 */
 
 function backend() {
   return (KV_URL && KV_TOKEN) ? 'redis' : 'memory';
@@ -145,6 +146,124 @@ async function hgetall(key) {
   return out;
 }
 
+/* 범용 명령 — 위 도우미로 덮지 않는 Redis 명령(HSET · ZADD · SET NX …)을 한 곳에서 보냅니다.
+ * 메모리 백엔드에서는 아래 z* · h* 도우미가 직접 처리합니다. */
+async function cmd(args, timeout) {
+  return redisCmd(args, timeout);
+}
+
+/* 해시 단일 필드 읽기(HGET) */
+async function hget(key, field) {
+  if (backend() === 'redis') {
+    const raw = await redisCmd(['HGET', key, field]);
+    return raw == null ? null : String(raw);
+  }
+  const hit = memoryHash.get(key);
+  if (!hit) return null;
+  if (hit.exp && hit.exp < Date.now()) { memoryHash.delete(key); return null; }
+  return hit.fields[field] == null ? null : String(hit.fields[field]);
+}
+
+/* 해시 필드 쓰기(HSET) — ttlSec 는 해시를 처음 만들 때만 겁니다. */
+async function hset(key, field, value, ttlSec) {
+  if (backend() === 'redis') {
+    const n = await redisCmd(['HSET', key, field, String(value)]);
+    if (ttlSec) { try { await redisCmd(['EXPIRE', key, String(ttlSec)]); } catch (e) {} }
+    return Number(n) || 0;
+  }
+  const hit = memoryHash.get(key) || { fields: {}, exp: 0 };
+  if (hit.exp && hit.exp < Date.now()) hit.fields = {};
+  const fresh = !Object.keys(hit.fields).length;
+  hit.fields[field] = String(value);
+  if ((fresh || !hit.exp) && ttlSec) hit.exp = Date.now() + ttlSec * 1000;
+  memoryHash.set(key, hit);
+  return 1;
+}
+
+/* 해시 필드 삭제(HDEL) */
+async function hdel(key, field) {
+  if (backend() === 'redis') return Number(await redisCmd(['HDEL', key, field])) || 0;
+  const hit = memoryHash.get(key);
+  if (!hit) return 0;
+  const had = Object.prototype.hasOwnProperty.call(hit.fields, field) ? 1 : 0;
+  delete hit.fields[field];
+  return had;
+}
+
+/* 해시 여러 필드 읽기(HMGET) — 필드 순서 그대로, 없는 값은 null */
+async function hmget(key, fields) {
+  const list = Array.isArray(fields) ? fields : [];
+  if (!list.length) return [];
+  if (backend() === 'redis') {
+    const raw = await redisCmd(['HMGET', key].concat(list));
+    return Array.isArray(raw) ? raw.map(function (v) { return v == null ? null : String(v); }) : list.map(function () { return null; });
+  }
+  const hit = memoryHash.get(key);
+  if (!hit) return list.map(function () { return null; });
+  if (hit.exp && hit.exp < Date.now()) { memoryHash.delete(key); return list.map(function () { return null; }); }
+  return list.map(function (f) { return hit.fields[f] == null ? null : String(hit.fields[f]); });
+}
+
+/* 정렬 집합(ZADD) */
+async function zadd(key, score, member) {
+  if (backend() === 'redis') return Number(await redisCmd(['ZADD', key, String(score), String(member)])) || 0;
+  const z = memoryZ.get(key) || new Map();
+  const had = z.has(String(member)) ? 0 : 1;
+  z.set(String(member), Number(score) || 0);
+  memoryZ.set(key, z);
+  return had;
+}
+
+async function zincrby(key, by, member) {
+  if (backend() === 'redis') return Number(await redisCmd(['ZINCRBY', key, String(by), String(member)])) || 0;
+  const z = memoryZ.get(key) || new Map();
+  const v = (z.get(String(member)) || 0) + (Number(by) || 0);
+  z.set(String(member), v);
+  memoryZ.set(key, z);
+  return v;
+}
+
+async function zrem(key, member) {
+  if (backend() === 'redis') return Number(await redisCmd(['ZREM', key, String(member)])) || 0;
+  const z = memoryZ.get(key);
+  if (!z) return 0;
+  const had = z.delete(String(member)) ? 1 : 0;
+  return had;
+}
+
+/* ZREVRANGE key start stop [WITHSCORES] → [{ member, score }] (점수 큰 순) */
+async function zrevrange(key, start, stop, withScores) {
+  if (backend() === 'redis') {
+    const args = ['ZREVRANGE', key, String(start), String(stop)];
+    if (withScores) args.push('WITHSCORES');
+    const raw = await redisCmd(args);
+    const arr = Array.isArray(raw) ? raw : [];
+    if (!withScores) return arr.map(function (m) { return { member: String(m), score: 0 }; });
+    const out = [];
+    for (let i = 0; i + 1 < arr.length; i += 2) out.push({ member: String(arr[i]), score: Number(arr[i + 1]) || 0 });
+    return out;
+  }
+  const z = memoryZ.get(key) || new Map();
+  const rows = Array.from(z.entries())
+    .map(function (e) { return { member: e[0], score: e[1] }; })
+    .sort(function (a, b) { return b.score - a.score || (a.member < b.member ? -1 : a.member > b.member ? 1 : 0); });
+  const from = start < 0 ? Math.max(0, rows.length + start) : start;
+  const to = stop < 0 ? rows.length + stop : stop;
+  return rows.slice(from, to + 1);
+}
+
+/* SET NX EX — 쿨다운 잠금(이미 있으면 false) */
+async function setNX(key, value, ttlSec) {
+  if (backend() === 'redis') {
+    const raw = await redisCmd(['SET', key, String(value), 'EX', String(ttlSec || 60), 'NX']);
+    return raw === 'OK';
+  }
+  const hit = memGet(key);
+  if (hit != null) return false;
+  memSet(key, value, ttlSec || 60);
+  return true;
+}
+
 async function incr(key, ttlSec) {
   if (backend() === 'redis') {
     const n = await redisCmd(['INCR', key]);
@@ -156,4 +275,9 @@ async function incr(key, ttlSec) {
   return n;
 }
 
-module.exports = { backend, durable, getJSON, getJSONMany, setJSON, del, incr, hincrby, hgetall };
+module.exports = {
+  backend, durable, getJSON, getJSONMany, setJSON, del, incr, hincrby, hgetall,
+  cmd, hget, hset, hdel, hmget,
+  zadd, zincrby, zrem, zrevrange,
+  setNX
+};

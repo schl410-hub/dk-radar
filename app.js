@@ -1179,12 +1179,15 @@
   function supFormsHTML(s) {
     var f = (s && s.forms) || {};
     var btns = '';
+    var sid = esc(s.id);
     if (f.deposit) {
-      btns += '<a class="sup-cta" href="' + esc(f.deposit) + '" target="_blank" rel="noopener">' +
+      btns += '<a class="sup-cta" href="' + esc(f.deposit) + '" target="_blank" rel="noopener"' +
+        ' data-sup-id="' + sid + '" data-sup-kind="deposit">' +
         '<span aria-hidden="true">📝</span>' + esc(T('sup.depositForm')) + ' ↗</a>';
     }
     if (f.messagebook) {
-      btns += '<a class="sup-cta is-msg" href="' + esc(f.messagebook) + '" target="_blank" rel="noopener">' +
+      btns += '<a class="sup-cta is-msg" href="' + esc(f.messagebook) + '" target="_blank" rel="noopener"' +
+        ' data-sup-id="' + sid + '" data-sup-kind="msgbook">' +
         '<span aria-hidden="true">💌</span>' + esc(T('sup.messagebookForm')) + ' ↗</a>';
     }
     if (!btns) return '';
@@ -3529,7 +3532,8 @@
               '</div>' +
               supInfoHTML(supEv.id) +
               '<div class="sup-foot"><span class="sup-host">' + esc(T('sup.host', { host: supEv.host })) + '</span>' +
-                '<a class="sup-go" href="' + esc(supEv.url) + '" target="_blank" rel="noopener">' + esc(T('sup.ctaX')) + ' ↗</a></div>' +
+                '<a class="sup-go" href="' + esc(supEv.url) + '" target="_blank" rel="noopener"' +
+                  ' data-sup-id="' + esc(supEv.id) + '" data-sup-kind="source">' + esc(T('sup.ctaX')) + ' ↗</a></div>' +
             '</li>'
           : '<li class="cal-day-item">' +
               '<span class="cal-tag is-support">' + esc(T('sup.tag')) + '</span>' +
@@ -8917,6 +8921,594 @@
     }
   }
 
+  /* ---------- 기록실 · 팬 응원 FAN CHEER (v3.32.0) ----------
+   * 서버 공용 게시판입니다. 글·공감·신고는 /api/cheer 로 나가고,
+   * 화면은 기록실 안 [시즌 기록 | 팬 응원] 2단 탭으로 나뉩니다.
+   * 시안 v3.5: 선수 칩·상단 카운터 = 💬, 개별 글 공감·인기순 = ♥,
+   *            메시지북 수록 동의는 기본 해제(opt-in) · 켰을 때만 유형 칩. */
+  var FC = {
+    view: 'season',            /* season | cheer */
+    player: 'doran',
+    sort: 'new',
+    items: [],
+    total: 0,
+    today: 0,
+    counts: null,
+    loaded: false,
+    loading: false,
+    sending: false,
+    err: '',
+    msg: '',
+    book: { consent: false, type: 'general' },
+    draft: { text: '', nick: '' },
+    tr: {},                    /* id → { state: 'loading' | 'ok' | 'fail', text } */
+    report: { id: '', player: '', nick: '', text: '', reason: '', detail: '' }
+  };
+  var FC_HEART_KEY = 'dk.signal.cheer.heart';
+  var FC_REPORT_KEY = 'dk.signal.cheer.report';
+  var FC_PAGE = 20;
+  var FC_TEXT_MAX = 300;
+  var FC_NICK_MAX = 10;
+  var FC_LANG_LABEL = { ko: '한국어', en: 'EN', ja: '日本語', zh: '中文', tw: '繁中', vi: 'VI', es: 'ES', pt: 'PT', th: 'ไทย', id: 'ID' };
+  var FC_BUBBLE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.6 4.4h14.8a1.6 1.6 0 0 1 1.6 1.6v8.4a1.6 1.6 0 0 1-1.6 1.6h-9.1l-4.1 3.6v-3.6H4.6A1.6 1.6 0 0 1 3 14.4V6a1.6 1.6 0 0 1 1.6-1.6Z"/></svg>';
+  var FC_HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.4 4.6 13a4.9 4.9 0 0 1 7-6.9l.4.4.4-.4a4.9 4.9 0 0 1 7 6.9Z"/></svg>';
+  var FC_ANON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.6" r="3.1" stroke="currentColor" stroke-width="1.8"/><path d="M6.2 19c.7-3 3-4.6 5.8-4.6s5.1 1.6 5.8 4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  function fcDevice() {
+    var d = store.get('dk.signal.device', '');
+    if (!d || d.length < 8) {
+      d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+      store.set('dk.signal.device', d);
+    }
+    return d;
+  }
+  function fcMap(key) {
+    try { return JSON.parse(store.get(key, '{}')) || {}; } catch (e) { return {}; }
+  }
+  function fcMark(key, id) {
+    var m = fcMap(key);
+    m[id] = 1;
+    store.set(key, JSON.stringify(m));
+  }
+  function fcHearted(id) { return !!fcMap(FC_HEART_KEY)[id]; }
+  function fcReported(id) { return !!fcMap(FC_REPORT_KEY)[id]; }
+  function fcPlayerName(key) {
+    var p = PLAYERS.filter(function (x) { return x.key === key; })[0];
+    return p ? pName(p) : key;
+  }
+  function fcPlayerAv(key) {
+    var p = PLAYERS.filter(function (x) { return x.key === key; })[0];
+    return p ? pAvatar(p) : '?';
+  }
+  function fcLangLabel(code) { return FC_LANG_LABEL[code] || String(code || '').toUpperCase(); }
+  function fcNum(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function fcText(text) { return esc(text).replace(/\n/g, '<br>'); }
+
+  /* 서버 응답 — 실패해도 화면은 살아 있게(오류 문구만) */
+  function fcFetch(path, opts) {
+    if (!canUseApi()) return Promise.reject(new Error('offline'));
+    return fetch('./api/cheer' + path, Object.assign({ cache: 'no-store' }, opts || {}))
+      .then(function (r) { return r.json().catch(function () { return null; }); })
+      .then(function (d) {
+        if (!d) throw new Error('bad');
+        return d;
+      });
+  }
+  function fcPost(body) {
+    return fcFetch('', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ device: fcDevice() }, body))
+    });
+  }
+
+  /* ---------- 화면 전환 ---------- */
+  function fcSetView(view) {
+    FC.view = view === 'cheer' ? 'cheer' : 'season';
+    var season = $('#recSeason');
+    var cheer = $('#recCheer');
+    if (season) season.hidden = FC.view !== 'season';
+    if (cheer) cheer.hidden = FC.view !== 'cheer';
+    $$('#recTabs .rt').forEach(function (b) {
+      var on = b.getAttribute('data-rec-view') === FC.view;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    if (FC.view === 'cheer') {
+      if (!FC.loaded) fcLoad(true);
+      else fcRenderMeta();
+    }
+  }
+
+  function fcErrText(code) {
+    var map = {
+      nick_length: 'fc.errNickLength', nick_blank: 'fc.errNickBlank',
+      nick_reserved: 'fc.errNickReserved', nick_word: 'fc.errNickWord',
+      empty: 'fc.errEmpty', length: 'fc.errLength', link: 'fc.errLink',
+      word: 'fc.errWord', spam: 'fc.errSpam', player: 'fc.errSend',
+      cooldown: 'fc.errCooldown'
+    };
+    return T(map[code] || 'fc.errSend');
+  }
+
+  /* ---------- 불러오기 ---------- */
+  function fcLoad(reset) {
+    if (FC.loading) return;
+    if (!canUseApi()) {
+      FC.loaded = true;
+      FC.err = 'fc.errLoad';
+      fcRenderMeta();
+      fcRenderList();
+      return;
+    }
+    var offset = reset ? 0 : FC.items.length;
+    FC.loading = true;
+    FC.err = '';
+    if (reset) FC.items = [];
+    fcSyncForm();
+    fcFetch('?player=' + encodeURIComponent(FC.player) + '&sort=' + FC.sort + '&offset=' + offset + '&limit=' + FC_PAGE)
+      .then(function (d) {
+        FC.loading = false;
+        FC.loaded = true;
+        if (!d.ok) { FC.err = 'fc.errLoad'; return; }
+        FC.items = reset ? d.items : FC.items.concat(d.items || []);
+        FC.total = Number(d.total) || 0;
+        FC.today = Number(d.today) || 0;
+        FC.counts = d.counts || FC.counts;
+        fcRenderAll();
+      })
+      .catch(function () {
+        FC.loading = false;
+        FC.loaded = true;
+        FC.err = 'fc.errLoad';
+        fcRenderAll();
+      });
+  }
+
+  /* ---------- 그리기 ---------- */
+  function fcRenderPicks() {
+    var host = $('#fcPick');
+    if (!host) return;
+    host.innerHTML = PLAYERS.map(function (p, i) {
+      var on = p.key === FC.player;
+      var n = FC.counts && FC.counts.players ? (FC.counts.players[p.key] || 0) : 0;
+      var fav = p.key === (store.get(MYPICK_KEY, DEFAULT_PICK) || DEFAULT_PICK);
+      return '<button class="mp' + (on ? ' on' : '') + '" type="button" role="radio" aria-checked="' + on + '"' +
+        ' data-fc-player="' + p.key + '" aria-label="' + esc(pName(p) + ' · ' + T('fc.pickOne', { n: fcNum(n) })) + '">' +
+        '<span class="mp-av" aria-hidden="true">' + esc(pAvatar(p)) + '<i class="mp-check">✓</i></span>' +
+        '<span class="mp-nm">' + (fav ? '<i class="mp-fav" aria-hidden="true">★</i>' : '') + esc(pName(p)) + '</span>' +
+        '<span class="mp-ct">' + FC_BUBBLE + fcNum(n) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function fcRenderMeta() {
+    var meta = $('#fcMeta');
+    if (meta) {
+      meta.innerHTML = T('fc.meta', { n: '<b>' + fcNum(FC.today) + '</b>' });
+      /* {n} 자리에 <b> 를 넣었으므로 태그가 살아 있도록 textContent 대신 innerHTML — 값은 숫자뿐입니다. */
+    }
+    var total = $('#fcTotal');
+    if (total) {
+      total.innerHTML = FC_BUBBLE + fcNum(FC.counts ? FC.counts.total : 0);
+      total.title = T('fc.totalAria', { n: fcNum(FC.counts ? FC.counts.total : 0) });
+    }
+    var where = $('#fcWhere');
+    if (where) {
+      where.innerHTML = T('fc.where', { name: esc(fcPlayerName(FC.player)) })
+        .replace('{n}', '<b>' + fcNum(FC.total) + '</b>');
+    }
+    var more = $('#fcMore');
+    var rest = Math.max(0, FC.total - FC.items.length);
+    if (more) {
+      more.hidden = rest <= 0;
+      more.innerHTML = '<span>' + T('fc.more', { name: esc(fcPlayerName(FC.player)) }).replace('{n}', '<span class="fc-num">' + fcNum(rest) + '</span>') + '</span>' +
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    var empty = $('#fcEmpty');
+    if (empty) {
+      empty.hidden = !(FC.loaded && !FC.items.length);
+      empty.textContent = FC.err ? T(FC.err) : T('fc.empty', { name: fcPlayerName(FC.player) });
+    }
+  }
+
+  function fcItemHTML(it) {
+    var nick = it.nick ? it.nick : '';
+    var av = nick ? '<span class="cb" aria-hidden="true">' + esc(Array.from(nick)[0] || '?') + '</span>'
+      : '<span class="cb anon" aria-hidden="true">' + FC_ANON + '</span>';
+    var who = nick
+      ? '<b>' + esc(nick) + '</b>'
+      : '<b class="anon-nm">' + esc(T('fc.anon')) + '</b>';
+    var ann = '';
+    if (it.bookType === 'birthday') ann = '<span class="ann bday">' + esc(T('fc.bookBirthday')) + '</span>';
+    else if (it.bookType === 'debut') ann = '<span class="ann debut">' + esc(T('fc.bookDebut')) + '</span>';
+    var lng = it.lang && it.lang !== lang() ? '<span class="lng">' + esc(fcLangLabel(it.lang)) + '</span>' : '';
+
+    var hearts = Number(it.hearts) || 0;
+    var on = fcHearted(it.id);
+    var tr = FC.tr[it.id];
+    var trBtn = '';
+    if (it.lang && it.lang !== lang()) {
+      var open = tr && tr.state === 'ok';
+      trBtn = '<button class="act tr-btn' + (open ? ' is-open' : '') + '" type="button" data-fc-tr="' + it.id + '"' +
+        (tr && tr.state === 'loading' ? ' disabled' : '') + '>' +
+        (open ? '🌐 ' + esc(T('fc.trHide')) : (tr && tr.state === 'loading' ? '🌐 ' + esc(T('fc.trLoading')) : '🌐 ' + esc(T('fc.trShow')))) +
+        '</button>';
+    }
+    var trBox = '';
+    if (tr && tr.state === 'ok') {
+      trBox = '<div class="tr-box"><span class="tr-k">🌐 ' + esc(T('fc.trLabel', { lang: fcLangLabel(lang()) })) + '</span>' +
+        '<p class="tr-t">' + fcText(tr.text) + '</p></div>';
+    } else if (tr && tr.state === 'fail') {
+      trBox = '<p class="fc-msg is-err">' + esc(T('fc.trFail')) + '</p>';
+    }
+
+    return '<li class="ci" data-fc-id="' + esc(it.id) + '">' +
+      '<div class="ci-top">' + av +
+        '<div class="ci-body">' +
+          '<div class="ci-who">' + who + ann + lng + '<span class="cd">' + esc(relTime(it.ts)) + '</span></div>' +
+          '<p class="ct' + (lng ? ' orig' : '') + '">' + fcText(it.text) + '</p>' + trBox +
+        '</div>' +
+      '</div>' +
+      '<div class="ci-acts">' +
+        '<button class="act heart' + (on ? '' : ' is-off') + '" type="button" data-fc-heart="' + it.id + '"' +
+          ' aria-pressed="' + on + '" aria-label="' + esc(T('fc.heartAria', { n: hearts })) + '">' + FC_HEART + hearts + '</button>' +
+        trBtn +
+        '<button class="act rep" type="button" data-fc-report="' + it.id + '">🚩 ' + esc(T('fc.report')) + '</button>' +
+      '</div>' +
+    '</li>';
+  }
+
+  function fcRenderList() {
+    var host = $('#fcList');
+    if (!host) return;
+    host.innerHTML = FC.items.map(fcItemHTML).join('');
+  }
+
+  function fcRenderBook() {
+    var box = $('#fcBook');
+    var cons = $('#fcConsent');
+    var types = $('#fcBookTypes');
+    if (cons) cons.setAttribute('aria-checked', String(FC.book.consent));
+    if (box) box.classList.toggle('is-off', !FC.book.consent);
+    if (types) {
+      $$('#fcBookTypes .bt').forEach(function (b) {
+        var on = FC.book.consent && b.getAttribute('data-fc-book') === FC.book.type;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', String(on));
+      });
+    }
+    var note = $('#fcBookNote');
+    if (note) {
+      var label = FC.book.type === 'birthday' ? T('fc.bookBirthday')
+        : FC.book.type === 'debut' ? T('fc.bookDebut') : T('fc.bookGeneral');
+      note.innerHTML = T('fc.bookNote', { type: '<b>' + esc(label) + '</b>' });
+    }
+  }
+
+  function fcSyncForm() {
+    var p = FC.player;
+    var av = $('#fcCmpAv');
+    if (av) av.textContent = fcPlayerAv(p);
+    var tx = $('#fcCmpTx');
+    if (tx) tx.innerHTML = T('fc.toName', { name: '<b>' + esc(fcPlayerName(p)) + '</b>' });
+    var text = $('#fcText');
+    var nick = $('#fcNick');
+    if (nick && nick !== document.activeElement) nick.value = FC.draft.nick;
+    if (text) {
+      if (text !== document.activeElement) text.value = FC.draft.text;
+      fcCount();
+      fcAutoGrow(text);
+    }
+    var send = $('#fcSend');
+    if (send) send.disabled = FC.sending;
+    var msg = $('#fcMsg');
+    if (msg) {
+      msg.hidden = !(FC.msg || FC.err);
+      msg.textContent = FC.msg ? T(FC.msg) : (FC.err ? T(FC.err) : '');
+      msg.classList.toggle('is-err', !FC.msg && !!FC.err);
+    }
+    var sortBtns = $$('.sortset button');
+    sortBtns.forEach(function (b) {
+      var on = b.getAttribute('data-fc-sort') === FC.sort;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    fcRenderBook();
+  }
+
+  function fcRenderAll() {
+    fcRenderPicks();
+    fcRenderMeta();
+    fcRenderList();
+    fcSyncForm();
+  }
+
+  function fcRenderFanCheer() {
+    if (!$('#recCheer')) return;
+    /* 시즌 기록 화면에서는 목록을 그리지 않고, 팬 응원으로 들어올 때만 불러옵니다. */
+    fcSyncForm();
+    if (FC.view !== 'cheer') return;
+    fcRenderPicks();
+    fcRenderMeta();
+    fcRenderList();
+  }
+
+  function fcCount() {
+    var text = $('#fcText');
+    var el = $('#fcCount');
+    if (!text || !el) return;
+    var n = Array.from(text.value || '').length;
+    el.textContent = n + ' / ' + FC_TEXT_MAX;
+    el.classList.toggle('is-max', n >= FC_TEXT_MAX);
+  }
+  function fcAutoGrow(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(132, Math.max(38, el.scrollHeight)) + 'px';
+  }
+
+  /* ---------- 글쓰기 · 공감 ---------- */
+  function fcSend() {
+    if (FC.sending) return;
+    var textEl = $('#fcText');
+    var nickEl = $('#fcNick');
+    var text = (textEl ? textEl.value : '').trim();
+    var nick = (nickEl ? nickEl.value : '').trim();
+    FC.msg = ''; FC.err = '';
+    if (!text) { FC.err = 'fc.errEmpty'; fcSyncForm(); if (textEl) textEl.focus(); return; }
+    if (Array.from(text).length > FC_TEXT_MAX) { FC.err = 'fc.errLength'; fcSyncForm(); return; }
+    if (Array.from(nick).length > FC_NICK_MAX) { FC.err = 'fc.errNickLength'; fcSyncForm(); return; }
+
+    FC.sending = true;
+    fcSyncForm();
+    fcPost({
+      action: 'post',
+      player: FC.player,
+      nick: nick,
+      text: text,
+      lang: lang(),
+      bookConsent: FC.book.consent === true,
+      bookType: FC.book.consent ? FC.book.type : null
+    }).then(function (d) {
+      FC.sending = false;
+      if (!d || !d.ok) {
+        FC.msg = '';
+        fcSyncForm();
+        /* 서버가 준 사유(쿨다운·링크·금칙어·닉네임·길이)를 그대로 안내합니다. */
+        var m = $('#fcMsg');
+        if (m) {
+          m.hidden = false;
+          m.textContent = d && d.error ? fcErrText(d.error) : T('fc.errSend');
+          m.classList.add('is-err');
+        }
+        return;
+      }
+      FC.draft.text = '';
+      if (textEl) textEl.value = '';
+      fcCount();
+      fcAutoGrow(textEl);
+      FC.msg = 'fc.sent';
+      FC.err = '';
+      FC.items.unshift(d.item);
+      FC.total = Number(d.counts && d.counts.players ? d.counts.players[FC.player] : FC.total + 1) || FC.total + 1;
+      FC.counts = d.counts || FC.counts;
+      FC.today = Number(d.counts && d.counts.today) || FC.today;
+      fcRenderAll();
+      setTimeout(function () { if (FC.msg === 'fc.sent') { FC.msg = ''; fcSyncForm(); } }, 4000);
+    }).catch(function () {
+      FC.sending = false;
+      FC.err = 'fc.errSend';
+      fcSyncForm();
+    });
+  }
+
+  function fcHeart(id, btn) {
+    var it = FC.items.filter(function (x) { return x.id === id; })[0];
+    if (!it || !btn) return;
+    btn.disabled = true;
+    fcPost({ action: 'heart', player: FC.player, id: id }).then(function (d) {
+      btn.disabled = false;
+      if (!d || !d.ok) return;
+      it.hearts = d.hearts;
+      if (d.on) fcMark(FC_HEART_KEY, id);
+      else {
+        var m = fcMap(FC_HEART_KEY);
+        delete m[id];
+        store.set(FC_HEART_KEY, JSON.stringify(m));
+      }
+      btn.innerHTML = FC_HEART + it.hearts;
+      btn.classList.toggle('is-off', !d.on);
+      btn.setAttribute('aria-pressed', String(!!d.on));
+    }).catch(function () { btn.disabled = false; });
+  }
+
+  /* ---------- 번역 (원문은 항상 함께) ---------- */
+  function fcTranslate(id) {
+    var it = FC.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    var cur = FC.tr[id];
+    if (cur && cur.state === 'ok') { delete FC.tr[id]; fcRenderList(); return; }
+    FC.tr[id] = { state: 'loading', text: '' };
+    fcRenderList();
+    fcFetch('?tr=1&to=' + encodeURIComponent(lang()) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(it.text))
+      .then(function (d) {
+        FC.tr[id] = d && d.ok ? { state: 'ok', text: d.text } : { state: 'fail', text: '' };
+        fcRenderList();
+      })
+      .catch(function () {
+        FC.tr[id] = { state: 'fail', text: '' };
+        fcRenderList();
+      });
+  }
+
+  /* ---------- 신고 팝업 ---------- */
+  function fcOpenReport(id) {
+    var it = FC.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    FC.report = { id: id, player: FC.player, nick: it.nick || '', text: it.text, reason: '', detail: '' };
+    var host = $('#fcReport');
+    var target = $('#fcReportTarget');
+    if (target) {
+      target.innerHTML = '<b>' + esc(fcPlayerName(FC.player)) + '</b>' +
+        '<span class="qt">' + esc((it.nick ? it.nick + ' · ' : T('fc.anon') + ' · ') + it.text.replace(/\s+/g, ' ').slice(0, 46)) + '</span>';
+    }
+    var etc = $('#fcEtc');
+    var etcText = $('#fcEtcText');
+    if (etc) etc.hidden = true;
+    if (etcText) etcText.value = '';
+    var cnt = $('#fcEtcCount');
+    if (cnt) cnt.textContent = '0 / 100';
+    var msg = $('#fcReportMsg');
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    $$('#fcReasons .reason').forEach(function (r) {
+      r.classList.remove('on');
+      r.setAttribute('aria-checked', 'false');
+    });
+    fcReportBtn();
+    if (host) { host.classList.add('is-open'); host.setAttribute('aria-hidden', 'false'); }
+    document.body.classList.add('fc-report-open');
+  }
+  function fcCloseReport() {
+    var host = $('#fcReport');
+    if (host) { host.classList.remove('is-open'); host.setAttribute('aria-hidden', 'true'); }
+    document.body.classList.remove('fc-report-open');
+  }
+  function fcReportBtn() {
+    var btn = $('#fcReportSend');
+    if (!btn) return;
+    var ok = !!FC.report.reason && (FC.report.reason !== 'other' || !!FC.report.detail.trim());
+    btn.disabled = !ok;
+  }
+  function fcSendReport() {
+    var btn = $('#fcReportSend');
+    if (!btn || btn.disabled) return;
+    var rep = FC.report;
+    btn.disabled = true;
+    fcPost({ action: 'report', player: rep.player, id: rep.id, reason: rep.reason, detail: rep.detail })
+      .then(function (d) {
+        var msg = $('#fcReportMsg');
+        if (d && d.ok) {
+          if (!d.duplicate) fcMark(FC_REPORT_KEY, rep.id);
+          fcCloseReport();
+          FC.msg = d.duplicate ? 'fc.reportDup' : 'fc.reportDone';
+          FC.err = '';
+          fcSyncForm();
+          setTimeout(function () { if (FC.msg) { FC.msg = ''; fcSyncForm(); } }, 4000);
+          return;
+        }
+        btn.disabled = false;
+        fcReportBtn();
+        if (msg) {
+          msg.hidden = false;
+          msg.textContent = T(d && d.duplicate ? 'fc.reportDup' : 'fc.reportFail');
+        }
+      })
+      .catch(function () {
+        btn.disabled = false;
+        fcReportBtn();
+        var msg = $('#fcReportMsg');
+        if (msg) { msg.hidden = false; msg.textContent = T('fc.reportFail'); }
+      });
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('click', function (e) {
+    var v = e.target.closest('[data-rec-view]');
+    if (v) { fcSetView(v.getAttribute('data-rec-view')); return; }
+
+    var pick = e.target.closest('[data-fc-player]');
+    if (pick) {
+      var key = pick.getAttribute('data-fc-player');
+      if (key && key !== FC.player) {
+        FC.player = key;
+        FC.loaded = false;
+        FC.tr = {};
+        fcSetView('cheer');
+        fcRenderPicks();
+        fcSyncForm();
+        fcLoad(true);
+      }
+      return;
+    }
+
+    var sort = e.target.closest('[data-fc-sort]');
+    if (sort) {
+      var s = sort.getAttribute('data-fc-sort');
+      if (s !== FC.sort) { FC.sort = s; FC.loaded = false; fcSyncForm(); fcLoad(true); }
+      return;
+    }
+
+    var heart = e.target.closest('[data-fc-heart]');
+    if (heart) { fcHeart(heart.getAttribute('data-fc-heart'), heart); return; }
+
+    var tr = e.target.closest('[data-fc-tr]');
+    if (tr) { fcTranslate(tr.getAttribute('data-fc-tr')); return; }
+
+    var rep = e.target.closest('[data-fc-report]');
+    if (rep) { fcOpenReport(rep.getAttribute('data-fc-report')); return; }
+
+    var book = e.target.closest('[data-fc-book]');
+    if (book) {
+      FC.book.type = book.getAttribute('data-fc-book');
+      fcRenderBook();
+      return;
+    }
+    if (e.target.closest('#fcConsent')) {
+      FC.book.consent = !FC.book.consent;
+      if (!FC.book.consent) FC.book.type = 'general';   /* 체크를 끄면 고른 유형 값 초기화 */
+      fcRenderBook();
+      return;
+    }
+    if (e.target.closest('#fcSend')) { fcSend(); return; }
+    if (e.target.closest('#fcMore')) { fcLoad(false); return; }
+
+    var reason = e.target.closest('[data-fc-reason]');
+    if (reason) {
+      FC.report.reason = reason.getAttribute('data-fc-reason');
+      $$('#fcReasons .reason').forEach(function (r) {
+        var on = r === reason;
+        r.classList.toggle('on', on);
+        r.setAttribute('aria-checked', String(on));
+      });
+      var etc = $('#fcEtc');
+      if (etc) etc.hidden = FC.report.reason !== 'other';
+      if (FC.report.reason === 'other') {
+        var t = $('#fcEtcText');
+        if (t) t.focus();
+      } else {
+        FC.report.detail = '';
+      }
+      fcReportBtn();
+      return;
+    }
+    if (e.target.closest('#fcReportSend')) { fcSendReport(); return; }
+    if (e.target.closest('[data-fc-close]')) { fcCloseReport(); return; }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'fcText') {
+      FC.draft.text = e.target.value;
+      fcCount();
+      fcAutoGrow(e.target);
+    } else if (e.target.id === 'fcNick') {
+      FC.draft.nick = e.target.value;
+    } else if (e.target.id === 'fcEtcText') {
+      FC.report.detail = e.target.value;
+      var cnt = $('#fcEtcCount');
+      if (cnt) cnt.textContent = Array.from(e.target.value || '').length + ' / 100';
+      fcReportBtn();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('#fcReport') && $('#fcReport').classList.contains('is-open')) { fcCloseReport(); return; }
+    if (e.target && e.target.id === 'fcText' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      fcSend();
+    }
+  });
+
   /* ---------- 서버 실시간 연동 (공식 일정 · 솔로랭크 · 웹 푸시) ---------- */
   var LIVE = {
     config: null,
@@ -9481,6 +10073,7 @@
     renderOfficial();
     renderOfficialView();
     renderRecords();
+    fcRenderFanCheer();
     renderNotify();
     renderNotifBell();
   }
@@ -9701,7 +10294,21 @@
       closeSupportPop(); return;
     }
     if (e.target.closest('#supPopHide')) { hideSupportPopToday(); return; }
-    if (e.target.closest('#supPopGo')) popPing(supActiveId, 'click');
+    if (e.target.closest('#supPopGo')) {
+      popPing(supActiveId, 'source');
+      popPing(supActiveId, 'click');
+    }
+    /* v3.32.0 — 서포트 폼 버튼(입금폼·메시지북·원문 X)을 종류별로 따로 셉니다.
+     * 기존 click 합계도 함께 보내 관리자 '팝업 · 서포트 클릭 현황' 숫자가 이어집니다. */
+    var supCta = e.target.closest('.sup-cta[data-sup-kind], .sup-go[data-sup-kind]');
+    if (supCta) {
+      var supKind = supCta.getAttribute('data-sup-kind');
+      var supPid = supCta.getAttribute('data-sup-id') || supActiveId;
+      if (supPid && supKind) {
+        popPing(supPid, supKind);
+        popPing(supPid, 'click');
+      }
+    }
     var supOpen = e.target.closest('[data-sup-open]');
     if (supOpen) {
       /* 캘린더 날짜 상세에서 누른 경우엔 상세를 먼저 닫고 그 서포트 단독 팝업을 엽니다. */
@@ -9992,8 +10599,7 @@
   }
 
   function switchTab(name, opts) {
-    state.tab = name;
-    $$('.tab').forEach(function (t) {
+    state.tab = name;    $$('.tab').forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
       t.classList.toggle('is-active', on);
       t.setAttribute('aria-selected', String(on));
@@ -10004,6 +10610,7 @@
       p.hidden = !on;
     });
     /* keepScroll: 홈 카드에서 경기로그의 인게임 섹션으로 바로 내려갈 때는 맨 위로 올리지 않습니다. */
+    if (name === 'records' && FC.view === 'cheer' && !FC.loaded) fcLoad(true);
     if (opts && opts.keepScroll) return;
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
   }

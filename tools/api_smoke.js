@@ -25,6 +25,7 @@ function check(name, ok, detail) {
 
 /* ---------------- 가짜 Redis (Upstash REST) ---------------- */
 const kv = new Map();
+const zsets = new Map();
 function kvCmd(args) {
   const op = String(args[0] || '').toUpperCase();
   const key = args[1];
@@ -37,6 +38,9 @@ function kvCmd(args) {
   if (op === 'SET') {
     const exIdx = args.indexOf('EX');
     const exp = exIdx > -1 ? Date.now() + Number(args[exIdx + 1]) * 1000 : 0;
+    const nx = args.indexOf('NX') > -1;
+    const cur = kv.get(key);
+    if (nx && cur && (!cur.exp || cur.exp > Date.now())) return null;
     kv.set(key, { value: String(args[2]), exp: exp });
     return 'OK';
   }
@@ -76,6 +80,74 @@ function kvCmd(args) {
     const flat = [];
     Object.keys(obj).forEach(function (k) { flat.push(k, String(obj[k])); });
     return flat;
+  }
+  /* v3.32.0 FAN CHEER — HSET · HGET · HDEL · HMGET · ZADD · ZINCRBY · ZREM · ZREVRANGE */
+  if (op === 'HSET') {
+    const cur = kv.get(key);
+    if (cur && cur.exp && cur.exp < Date.now()) kv.delete(key);
+    const now = kv.get(key);
+    const obj = now ? JSON.parse(now.value || '{}') : {};
+    obj[args[2]] = String(args[3]);
+    kv.set(key, { value: JSON.stringify(obj), exp: now ? now.exp : 0 });
+    return 1;
+  }
+  if (op === 'HGET') {
+    const hit = kv.get(key);
+    if (!hit || (hit.exp && hit.exp < Date.now())) return null;
+    let obj = {};
+    try { obj = JSON.parse(hit.value || '{}'); } catch (e) { obj = {}; }
+    return obj[args[2]] == null ? null : String(obj[args[2]]);
+  }
+  if (op === 'HDEL') {
+    const hit = kv.get(key);
+    if (!hit) return 0;
+    let obj = {};
+    try { obj = JSON.parse(hit.value || '{}'); } catch (e) { obj = {}; }
+    const had = Object.prototype.hasOwnProperty.call(obj, args[2]) ? 1 : 0;
+    delete obj[args[2]];
+    kv.set(key, { value: JSON.stringify(obj), exp: hit.exp });
+    return had;
+  }
+  if (op === 'HMGET') {
+    const hit = kv.get(key);
+    let obj = {};
+    if (hit && !(hit.exp && hit.exp < Date.now())) {
+      try { obj = JSON.parse(hit.value || '{}'); } catch (e) { obj = {}; }
+    }
+    return args.slice(2).map(function (f) { return obj[f] == null ? null : String(obj[f]); });
+  }
+  if (op === 'ZADD') {
+    const z = zsets.get(key) || new Map();
+    z.set(String(args[3]), Number(args[2]) || 0);
+    zsets.set(key, z);
+    return 1;
+  }
+  if (op === 'ZINCRBY') {
+    const z = zsets.get(key) || new Map();
+    const v = (z.get(String(args[3])) || 0) + (Number(args[2]) || 0);
+    z.set(String(args[3]), v);
+    zsets.set(key, z);
+    return v;
+  }
+  if (op === 'ZREM') {
+    const z = zsets.get(key);
+    return z && z.delete(String(args[2])) ? 1 : 0;
+  }
+  if (op === 'ZREVRANGE') {
+    const z = zsets.get(key) || new Map();
+    const rows = Array.from(z.entries())
+      .map(function (e) { return { member: e[0], score: e[1] }; })
+      .sort(function (a, b) { return b.score - a.score || (a.member < b.member ? -1 : a.member > b.member ? 1 : 0); });
+    const from = Math.max(0, Number(args[2]));
+    let to = Number(args[3]);
+    if (to < 0) to = rows.length + to;
+    const page = rows.slice(from, to + 1);
+    if (String(args[4] || '').toUpperCase() === 'WITHSCORES') {
+      const flat = [];
+      page.forEach(function (r) { flat.push(r.member, String(r.score)); });
+      return flat;
+    }
+    return page.map(function (r) { return r.member; });
   }
   return null;
 }
@@ -1172,6 +1244,31 @@ async function main() {
   check('config public hides popStats', !('popStats' in cfg.json), Object.keys(cfg.json || {}).join(','));
   check('config public hides pop language fields', !/"byLang"|"untracked"|langTrackingSince/.test(cfg.raw || ''), (cfg.raw || '').slice(0, 200));
 
+  /* --- 7-0-c-3. 서포트 폼별 클릭 비중 (v3.32.0) ---
+   * 앱은 폼 버튼을 누르면 종류(deposit·msgbook·source) + 기존 click 을 함께 보냅니다. */
+  const kindOpen = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'showmaker-9th', event: 'open', lang: 'ko' } });
+  check('pop POST open lang ko', kindOpen.status === 200 && kindOpen.json.lang === 'ko', JSON.stringify(kindOpen.json));
+  for (const ev of ['deposit', 'msgbook', 'source']) {
+    const r = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'showmaker-9th', event: ev, lang: 'ko' } });
+    check('pop accepts form event ' + ev, r.status === 200 && r.json.ok === true, r.status + ' ' + (r.json && r.json.error));
+  }
+  const kindClick = await call(popFn, { method: 'POST', url: '/api/pop', body: { popId: 'showmaker-9th', event: 'click', lang: 'ko' } });
+  check('pop click stays separate from form kinds', kindClick.status === 200 && kindClick.json.count === 1, JSON.stringify(kindClick.json));
+
+  const cfgKind = await call(config, { url: '/api/config', headers: { 'x-admin-pin': PIN_HASH } });
+  const psK = cfgKind.json.popStats;
+  const smK = psK.items.filter(function (i) { return i.id === 'showmaker-9th'; })[0];
+  check('popStats byKind today', JSON.stringify(smK.byKind) === JSON.stringify({ deposit: 1, msgbook: 1, source: 1 }),
+    JSON.stringify(smK.byKind));
+  check('popStats click total unchanged by kinds', smK.today.open === 3 && smK.today.click === 1, JSON.stringify(smK.today));
+  check('popStats week totals', !!psK.week && psK.week.days === 7 && psK.week.totals.byKind.deposit === 1 &&
+    psK.week.items['showmaker-9th'].open === 3 && psK.week.items['showmaker-9th'].click === 1,
+    JSON.stringify(psK.week && { t: psK.week.totals, sm: psK.week.items['showmaker-9th'] }));
+  check('popStats week since = 실데이터 있는 날', !!psK.week && psK.week.since === psK.date, psK.week && psK.week.since);
+  const synK = popLibT.readItems({ 'showmaker-9th:deposit:ko': '2', 'showmaker-9th:click:ko': '2', 'showmaker-9th:open': '9' }, {}, false)[0];
+  check('readItems byKind separated from click', synK.byKind.deposit === 2 && synK.today.click === 2 && synK.today.open === 9 &&
+    synK.byLang.ko.click === 2, JSON.stringify({ k: synK.byKind, t: synK.today, l: synK.byLang }));
+
   /* 어제 키가 있으면 yesterday 는 0으로 채운 숫자가 됩니다(없음과 구분) */
   const popLib = require('../api/_lib/pop');
   await require('../api/_lib/store').hincrby(popLib.keyFor(popLib.kstDate(1)), 'vote:hide', 3, popLib.TTL);
@@ -1181,7 +1278,7 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.31.0', cfgPop2.json.version === '3.31.0', cfgPop2.json.version);
+  check('config version 3.32.0', cfgPop2.json.version === '3.32.0', cfgPop2.json.version);
 
 
   const setB = await call(config, {
@@ -1406,6 +1503,179 @@ async function main() {
   const drNt = (showNotice.json.notices.pushes || []).filter(function (p) { return p.player === 'doran'; })[0];
   check('notice push skips player not in prefs.show', !!smNt && smNt.targets === 1, smNt && smNt.targets);
   check('notice push reaches both devices for shown player', !!drNt && drNt.targets === 2, drNt && drNt.targets);
+
+
+  /* --- 9. 기록실 FAN CHEER (v3.32.0 · /api/cheer) --- */
+  const cheerFn = require('../api/cheer');
+  const PIN2 = PIN_HASH;
+  const fcPost = function (body, headers) {
+    return call(cheerFn, { method: 'POST', url: '/api/cheer', headers: headers || {}, body: body });
+  };
+  const fcGet = function (url, headers) {
+    return call(cheerFn, { url: '/api/cheer' + url, headers: headers || {} });
+  };
+  let ipN = 10;
+  const nextIp = function () { ipN++; return '10.0.0.' + ipN; };
+
+  const c1 = await fcPost({ action: 'post', player: 'doran', nick: '', text: '오늘도 탑에서 화이팅!', lang: 'ko', device: 'dev-a', bookConsent: false }, { 'x-forwarded-for': nextIp() });
+  check('cheer post ok', c1.status === 200 && c1.json.ok && c1.json.item && c1.json.item.nick === null, c1.status + ' ' + JSON.stringify(c1.json && c1.json.error));
+  check('cheer post counts', !!c1.json.counts && c1.json.counts.players.doran === 1 && c1.json.counts.today === 1, JSON.stringify(c1.json && c1.json.counts));
+  const idA = c1.json.item && c1.json.item.id;
+
+  const cNick = await fcPost({ action: 'post', player: 'doran', nick: '운영자', text: '안녕', device: 'dev-x' }, { 'x-forwarded-for': nextIp() });
+  check('cheer rejects reserved nickname', cNick.status === 400 && cNick.json.error === 'nick_reserved', cNick.json && cNick.json.error);
+
+  const cEmoji = await fcPost({ action: 'post', player: 'doran', nick: '🎂🎂', text: '안녕', device: 'dev-y' }, { 'x-forwarded-for': nextIp() });
+  check('cheer rejects emoji-only nickname', cEmoji.status === 400 && cEmoji.json.error === 'nick_blank', cEmoji.json && cEmoji.json.error);
+
+  const cLong = await fcPost({ action: 'post', player: 'doran', nick: '팬', text: '가'.repeat(301), device: 'dev-z' }, { 'x-forwarded-for': nextIp() });
+  check('cheer rejects over 300 chars', cLong.status === 400 && cLong.json.error === 'length', cLong.json && cLong.json.error);
+
+  const cLink = await fcPost({ action: 'post', player: 'doran', nick: '팬', text: '여기로 오세요 https://t.me/abc', device: 'dev-l' }, { 'x-forwarded-for': nextIp() });
+  check('cheer blocks links', cLink.status === 400 && cLink.json.error === 'link', cLink.json && cLink.json.error);
+
+  const cCd = await fcPost({ action: 'post', player: 'doran', nick: '팬', text: '연속 두 번째', device: 'dev-a' }, { 'x-forwarded-for': '10.0.0.11' });
+  check('cheer 1-minute cooldown', cCd.status === 429 && cCd.json.error === 'cooldown', cCd.status + ' ' + (cCd.json && cCd.json.error));
+
+  const c2 = await fcPost({ action: 'post', player: 'doran', nick: '티밀리', text: '생일 축하해요! 🎂 300자까지 넉넉히 쓸 수 있네요.', lang: 'ko', device: 'dev-b', bookConsent: true, bookType: 'birthday' }, { 'x-forwarded-for': nextIp() });
+  check('cheer post with message-book consent', c2.status === 200 && c2.json.item.bookType === 'birthday', c2.status + ' ' + JSON.stringify(c2.json && c2.json.item));
+  const idB = c2.json.item && c2.json.item.id;
+
+  const c3 = await fcPost({ action: 'post', player: 'doran', nick: '', text: '데뷔 기념 축하해요 🏆', device: 'dev-c', bookConsent: true, bookType: 'debut' }, { 'x-forwarded-for': nextIp() });
+  check('cheer debut book type', c3.status === 200 && c3.json.item.bookType === 'debut', c3.status);
+  const idC = c3.json.item && c3.json.item.id;
+
+  const listNew = await fcGet('?player=doran&sort=new&offset=0&limit=20');
+  check('cheer list newest first', listNew.status === 200 && listNew.json.items.length === 3 && listNew.json.items[0].id === idC && listNew.json.items[2].id === idA,
+    listNew.json && listNew.json.items.map(function (i) { return i.id; }).join(','));
+  check('cheer list total', listNew.json.total === 3 && listNew.json.remaining === 0, JSON.stringify({ total: listNew.json.total, remaining: listNew.json.remaining }));
+  check('cheer list hides nickname field for anonymous', listNew.json.items[2].nick === null, JSON.stringify(listNew.json.items[2]));
+  check('cheer list general has no badge', listNew.json.items[2].bookType === null, JSON.stringify(listNew.json.items[2].bookType));
+
+  const counts = await fcGet('?counts=1');
+  check('cheer counts endpoint', counts.json.ok && counts.json.counts.players.doran === 3 && counts.json.counts.total === 3, JSON.stringify(counts.json && counts.json.counts));
+
+  const h1 = await fcPost({ action: 'heart', player: 'doran', id: idA, device: 'dev-a' });
+  check('cheer heart on', h1.json.ok && h1.json.on === true && h1.json.hearts === 1, JSON.stringify(h1.json));
+  const h2 = await fcPost({ action: 'heart', player: 'doran', id: idA, device: 'dev-a' });
+  check('cheer heart toggles off', h2.json.ok && h2.json.on === false && h2.json.hearts === 0, JSON.stringify(h2.json));
+  const h3 = await fcPost({ action: 'heart', player: 'doran', id: idA, device: 'dev-h' });
+  check('cheer heart other device', h3.json.ok && h3.json.hearts === 1, JSON.stringify(h3.json));
+
+  const hot = await fcGet('?player=doran&sort=hot&offset=0&limit=2');
+  check('cheer popular sort respects hearts', hot.json.ok && hot.json.items[0].id === idA, hot.json && hot.json.items.map(function (i) { return i.id; }).join(','));
+
+  const rNoDetail = await fcPost({ action: 'report', player: 'doran', id: idA, reason: 'other', detail: '', device: 'dev-r0' });
+  check('cheer report other needs detail', rNoDetail.status === 400 && rNoDetail.json.error === 'detail', rNoDetail.status);
+  const r1 = await fcPost({ action: 'report', player: 'doran', id: idA, reason: 'spam', device: 'dev-r1' }, { 'x-forwarded-for': nextIp() });
+  check('cheer report accepted', r1.json.ok && r1.json.count === 1 && r1.json.hidden === false, JSON.stringify(r1.json));
+  const rDup = await fcPost({ action: 'report', player: 'doran', id: idA, reason: 'spam', device: 'dev-r1' }, { 'x-forwarded-for': nextIp() });
+  check('cheer report duplicate blocked per device', rDup.json.ok && rDup.json.duplicate === true && rDup.json.count === 1, JSON.stringify(rDup.json));
+  await fcPost({ action: 'report', player: 'doran', id: idA, reason: 'abuse', device: 'dev-r2' }, { 'x-forwarded-for': nextIp() });
+  const r3 = await fcPost({ action: 'report', player: 'doran', id: idA, reason: 'inappropriate', device: 'dev-r3' }, { 'x-forwarded-for': nextIp() });
+  check('cheer 3 reports auto-hide', r3.json.ok && r3.json.count === 3 && r3.json.hidden === true, JSON.stringify(r3.json));
+
+  const listHidden = await fcGet('?player=doran&sort=new&offset=0&limit=20');
+  check('cheer hidden post leaves public list', listHidden.json.ok && listHidden.json.total === 2 && listHidden.json.items.every(function (i) { return i.id !== idA; }),
+    listHidden.json && (listHidden.json.total + ' / ' + listHidden.json.items.map(function (i) { return i.id; }).join(',')));
+  check('cheer public payload hides status/reports', listHidden.json.items.every(function (i) { return !('status' in i) && !('reports' in i) && !('device' in i); }), null);
+
+  const adminNo = await fcGet('?admin=reports&status=all');
+  check('cheer admin requires pin', adminNo.status === 401 && adminNo.json.error === 'pin_required', adminNo.status);
+  const adminRep = await fcGet('?admin=reports&status=all', { 'x-admin-pin': PIN2 });
+  check('cheer report queue counts', adminRep.json.ok && adminRep.json.counts.hidden === 1 && adminRep.json.counts.pending === 0,
+    JSON.stringify(adminRep.json && adminRep.json.counts));
+  const adminRepPending = await fcGet('?admin=reports&status=hidden', { 'x-admin-pin': PIN2 });
+  check('cheer report queue filter hidden', adminRepPending.json.reports.length === 1 && adminRepPending.json.reports[0].id === idA && adminRepPending.json.reports[0].count === 3,
+    JSON.stringify(adminRepPending.json.reports && adminRepPending.json.reports[0]));
+
+  const bookAll = await fcGet('?admin=book&player=all&type=all', { 'x-admin-pin': PIN2 });
+  check('cheer book export only consent + active', bookAll.json.total === 2 && bookAll.json.items.every(function (i) { return i.bookType === 'birthday' || i.bookType === 'debut'; }),
+    JSON.stringify(bookAll.json.items));
+  const bookBday = await fcGet('?admin=book&player=doran&type=birthday', { 'x-admin-pin': PIN2 });
+  check('cheer book filter by type', bookBday.json.total === 1 && bookBday.json.items[0].id === idB, JSON.stringify(bookBday.json.items));
+  const bookKanavi = await fcGet('?admin=book&player=kanavi&type=all', { 'x-admin-pin': PIN2 });
+  check('cheer book filter by player', bookKanavi.json.total === 0, bookKanavi.json.total);
+
+  const restore = await call(cheerFn, { method: 'POST', url: '/api/cheer', headers: { 'x-admin-pin': PIN2 }, body: { action: 'restore', id: idA } });
+  check('cheer admin restore', restore.status === 200 && restore.json.status === 'restored', JSON.stringify(restore.json));
+  const listRestored = await fcGet('?player=doran&sort=new&offset=0&limit=20');
+  check('cheer restore brings post back', listRestored.json.total === 3 && listRestored.json.items.some(function (i) { return i.id === idA; }), listRestored.json.total);
+
+  const del = await call(cheerFn, { method: 'POST', url: '/api/cheer', headers: { 'x-admin-pin': PIN2 }, body: { action: 'delete', id: idA } });
+  check('cheer admin delete', del.status === 200 && del.json.status === 'deleted', JSON.stringify(del.json));
+  const listAfterDel = await fcGet('?player=doran&sort=new&offset=0&limit=20');
+  check('cheer delete removes from list', listAfterDel.json.total === 2 && !listAfterDel.json.items.some(function (i) { return i.id === idA; }), listAfterDel.json.total);
+  const adminDone = await fcGet('?admin=reports&status=done', { 'x-admin-pin': PIN2 });
+  check('cheer report queue done filter', adminDone.json.counts.done === 1 && adminDone.json.reports[0].status === 'deleted', JSON.stringify(adminDone.json.counts));
+
+  const badOrigin = await fcPost({ action: 'post', player: 'doran', text: '안녕' }, { origin: 'https://evil.example', 'x-forwarded-for': nextIp() });
+  check('cheer rejects foreign origin', badOrigin.status === 403 && badOrigin.json.error === 'forbidden_origin', badOrigin.status);
+  const pre = await call(cheerFn, { method: 'OPTIONS', url: '/api/cheer', headers: { origin: 'https://dk-signal-admin.vercel.app' } });
+  check('cheer cors preflight for admin origin', pre.status === 204 && pre.headers['access-control-allow-origin'] === 'https://dk-signal-admin.vercel.app',
+    pre.status + ' ' + JSON.stringify(pre.headers));
+
+  const savedFetchCheer = global.fetch;
+  global.fetch = async function () { throw new Error('offline'); };
+  const trFail = await fcGet('?tr=1&text=' + encodeURIComponent('ドラン、誕生日おめでとう') + '&to=ko&from=ja');
+  global.fetch = savedFetchCheer;
+  check('cheer translate fails gracefully', trFail.status === 502 && trFail.json.ok === false, trFail.status + ' ' + JSON.stringify(trFail.json));
+
+  const blank = await fcPost({ action: 'post', player: 'doran', text: '   ', device: 'dev-blank' }, { 'x-forwarded-for': nextIp() });
+  check('cheer rejects empty text', blank.status === 400 && blank.json.error === 'empty', blank.status + ' ' + (blank.json && blank.json.error));
+  const badPlayer = await fcGet('?player=bogus');
+  check('cheer rejects unknown player', badPlayer.status === 400 && badPlayer.json.error === 'player', badPlayer.status);
+
+  /* --- 9b. FAN CHEER 금칙어 4단계 — 예약어 완전 일치 · exact/normalized/regex · allow --- */
+  const cheerLib = require('../api/_lib/cheer');
+  const nickErrOf = function (n) { const r = cheerLib.checkNick(n); return r.ok ? 'ok' : r.error; };
+  const textErrOf = function (t) { const r = cheerLib.checkText(t); return r.ok ? 'ok' : r.error; };
+
+  /* 닉네임: 팬 닉네임은 통과 · 이름 단독 사칭과 운영자 사칭은 차단 */
+  const nickAllowed = ['도란팬', '딮기사랑', '쇼메응원'];
+  const nickAllowedMiss = nickAllowed.filter(function (n) { return nickErrOf(n) !== 'ok'; });
+  check('cheer nick allows fan nicknames (도란팬·딮기사랑·쇼메응원)', nickAllowedMiss.length === 0, nickAllowedMiss.join(' | '));
+  check('cheer nick blocks bare player name 도란', nickErrOf('도란') === 'nick_reserved', nickErrOf('도란'));
+  check('cheer nick blocks 운영자', nickErrOf('운영자') === 'nick_reserved', nickErrOf('운영자'));
+  check('cheer nick blocks 도란운영자', nickErrOf('도란운영자') === 'nick_reserved', nickErrOf('도란운영자'));
+  check('cheer nick blocks bare team name DK', nickErrOf('DK') === 'nick_reserved', nickErrOf('DK'));
+
+  /* 정상 문장은 통과 (allow) — 오탐 방지 */
+  const allowTexts = [
+    '오피셜 떴다', '시발점', '불이 꺼져 있다', '돼지햄스터 쇼메 파이팅', '환중하겠네',
+    '죽어도 응원한다', 'grape', '돌란', '다란', '바이러스 조심하세요', '도로 공사',
+    /* '준식'은 흔한 실명 — 단독으로는 막지 않습니다(선수명과 붙은 합성형만 차단) */
+    '준식아 오늘도 화이팅', '최준식 선수 응원합니다', '히토리보다 도란이 보고 싶은 밤',
+    /* 2026-12-05 3차 — 오탐 방지 확인분
+     *   롤덕수 = 젠지 서포터 듀로(주민규)의 별명(한덕수 닮은꼴). 도란·DK 멸칭이 아니라 통과해야 합니다.
+     *   핫딜도·스릴러 = '딜도'·'릴러'가 들어가지만 일상어. 뒷담 = 뒷난과 다른 정상 단어. */
+    '롤덕수', '오늘 핫딜도 떴대', '스릴러 영화 보고 왔어요', '뒷담은 안 돼요', '카정충은 솔랭 얘기'
+  ];
+  const allowMiss = allowTexts.filter(function (t) { return textErrOf(t) !== 'ok'; });
+  check('cheer text allows normal cheering (allow list)', allowMiss.length === 0, allowMiss.join(' | '));
+
+  /* 욕설·멸칭·우회 표기·감염병 빗대기는 차단 */
+  const blockTexts = [
+    '느그진혁', '뚱러', '탑신병자', '담민이', '씨1발', '도란 병신', '야동형', '느금마',
+    '도로나바이러스', '도로나 바이러스', '도로나', '도볼라', '도란 바이러스', '보고싶다 다란아',
+    '쌀먹 딮기', '디플러스 유치원', '병.신',
+    /* 2026-12-05 추가 — 아노히토다(도란 부진 밈) · 롤준식 · 준식 합성형 */
+    '아노히토다', '아노 히토다', '아노.히토다', '롤준식', '롤 준식', '롤준석',
+    '도준식', '카준식', '쇼준식', '도란 준식', '최현준 준식',
+    /* 2026-12-05 3차 — 쇼메이커 뒷난 · 도란+딜라이트 딜도 · 피파로 따라와 */
+    '뒷난', '쇼메이커 뒷난', '베릴 뒷난', '뒷 난', '딜도', '딜도듀오', '딜도 듀오',
+    '딜도 조합', '맥카스딜도쇼', '피파로 따라와', '피파로따라와'
+  ];
+  const blockMiss = blockTexts.filter(function (t) { return textErrOf(t) !== 'word'; });
+  check('cheer text blocks insults, DK slurs and 도로나 expressions', blockMiss.length === 0, blockMiss.join(' | '));
+
+  /* 2026-12-05 — 아노히토다·롤준식·준식 합성형은 닉네임에서도 차단 */
+  check('cheer nick blocks 아노히토다', nickErrOf('아노히토다') === 'nick_word', nickErrOf('아노히토다'));
+  check('cheer nick blocks 롤준식', nickErrOf('롤준식') === 'nick_word', nickErrOf('롤준식'));
+  /* 2026-12-05 3차 — 뒷난·딜도는 닉네임에서도 차단, '롤덕수'·'뒷담' 닉네임은 허용 */
+  check('cheer nick blocks 뒷난', nickErrOf('뒷난') === 'nick_word', nickErrOf('뒷난'));
+  check('cheer nick blocks 딜도', nickErrOf('딜도') === 'nick_word', nickErrOf('딜도'));
+  check('cheer nick allows 롤덕수', nickErrOf('롤덕수') === 'ok', nickErrOf('롤덕수'));
 
   redis.srv.close();
   riotSrv.srv.close();
