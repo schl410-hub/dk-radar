@@ -1,9 +1,9 @@
 /* /api/cheer — 기록실 FAN CHEER (v3.33.0)
  *
  *  GET (팬)
- *    ?player=doran&sort=new|hot&offset=0&limit=20&device=…
- *        → { ok, items:[{id,nick,text,ts,hearts,lang,bookType}], total, remaining, today,
- *            counts, react, question, anniv }
+ *    ?player=doran&sort=new|hot&kind=all|song&offset=0&limit=20&device=…
+ *        → { ok, items:[{id,nick,text,ts,hearts,lang,bookType,kind,song,dupSong}], total, songTotal, remaining, today,
+ *            counts{ total, song, players, songByPlayer … }, react, question, anniv }
  *    ?brief=1&player=doran&device=…&lang=en → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
  *        v3.36.0 — latest.tr · latest.lang (앱 언어와 다를 때만 tr)
  *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 · 1초 응원 합계 · 기념일 태그 상태
@@ -15,11 +15,12 @@
  *    ?admin=daily&from=YYYY-MM-DD&to=YYYY-MM-DD&player=all|doran…&days=14
  *                              → v3.34.0 하루하루 질문·응원 기록(칸 비율·1초 응원·공개 글)
  *    ?admin=qmap&days=60       → 관리자 v2.9 질문 50개 반응 지도(질문별 응답+⚡ 합)
+ *    ?admin=songs&days=30      → v2.11 인기 추천곡 TOP(같은 곡 묶음 · 24시간 중복 제외)
  *    ?admin=stats              → 글 수 · 오늘 · 신고 대기 건수 (탭 배지)
  *
  *  POST (팬)
- *    { action:'post', player, nick, text, lang, device, chip:1|2|3|4, qNo, idem }  ← v3.35.0 idem 멱등키 · X-App-Version 으로 noticeVersion
- *    { action:'vote', player, chip:1|2|3, qNo, dateKey, idem, device }            ← v3.35.0 질문 칩 원탭(0 → 1)
+ *    { action:'post', player, nick, text, lang, kind:'cheer'|'song', device, chip:1|2|3|4, qNo, idem }
+ *    { action:'vote', ... }
  *    { action:'react', player, kind:'fight'|'miss'|'win'|'effort', device }   ← v3.33.0 ⚡ 1초 응원
  *    { action:'heart', player, id, device }
  *    { action:'report', player, id, reason, detail, device }
@@ -126,6 +127,8 @@ module.exports = async function handler(req, res) {
         player: body.player,
         nick: body.nick,
         text: body.text,
+        /* v3.41.0 — 응원(cheer) / 🎵 노래 추천(song) · 없으면 서버가 'cheer' 로 읽습니다(구버전 호환) */
+        kind: body.kind,
         lang: body.lang,
         bookConsent: body.bookConsent,
         bookType: body.bookType,
@@ -218,6 +221,10 @@ module.exports = async function handler(req, res) {
       const out = await cheer.qmap({ days: q.days });
       return json(res, 200, out, cors);
     }
+    if (q.admin === 'songs') {
+      const out = await cheer.songTop({ days: q.days });
+      return json(res, 200, out, cors);
+    }
     if (q.admin === 'stats') {
       const [counts, reports] = await Promise.all([cheer.counts(), cheer.reportList('all')]);
       return json(res, 200, { ok: true, counts: counts, reports: reports.counts }, cors);
@@ -239,6 +246,7 @@ module.exports = async function handler(req, res) {
   const out = await cheer.page({
     player: q.player,
     sort: q.sort,
+    kind: q.kind,
     offset: q.offset,
     limit: q.limit,
     deviceHash: queryDeviceHash(req, q)

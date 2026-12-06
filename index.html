@@ -632,6 +632,14 @@
 
             <div class="mem-pick" id="fcPick" role="radiogroup" data-i18n-attr="aria-label:fc.pickAria" aria-label="응원할 선수 선택"></div>
 
+            <!-- v3.41.0 💬 응원 / 🎵 노래 추천 모드 — 노래 모드에서 ⚡ 1초 응원·💬 오늘의 질문은 숨김 -->
+            <div class="songmode" id="fcMode" role="tablist" data-i18n-attr="aria-label:fc.modeAria" aria-label="응원 종류">
+              <button class="sm is-on" type="button" role="tab" aria-selected="true" data-fc-kind="cheer"><span class="em" aria-hidden="true">💬</span><span data-i18n="fc.modeCheer">응원</span></button>
+              <button class="sm is-song" type="button" role="tab" aria-selected="false" data-fc-kind="song"><span class="em" aria-hidden="true">🎵</span><span data-i18n="fc.modeSong">노래 추천</span></button>
+              <span class="sm-hint" id="fcModeHint" hidden></span>
+            </div>
+            <p class="mode-note" id="fcModeNote" hidden><span class="mn-ic" aria-hidden="true">🎵</span><span data-i18n="fc.modeNote">노래 추천에선 ⚡ 1초 응원·💬 오늘의 질문이 숨겨져요 · 모드를 바꿔도 쓰던 글은 지우지 않아요</span></p>
+
             <!-- v3.33.0 ⚡ 1초 응원 — 글 없이 숫자만 · 글 응원(💬)과 분리 집계 · 버튼은 app.js 가 그림 -->
             <div class="fc-rx" id="fcRx">
               <div class="rx-head">
@@ -668,6 +676,9 @@
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 12 20 4.6 15.1 20l-3.4-6.1L4.6 12Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
                 </button>
               </div>
+
+              <!-- v3.41.0 60자를 넘으면 붉게 안내하고 전송을 잠급니다(모드를 바꿔도 쓰던 글은 그대로) -->
+              <p class="ovr" id="fcOvr" role="alert" hidden><span class="ovr-ic" aria-hidden="true">✂️</span><span id="fcOvrTx"></span></p>
 
               <!-- v3.33.0 익명으로 남기기 · 닉네임 넣기 › 한 줄 — 누를 때만 입력창이 열립니다 -->
               <button class="nick-line" id="fcNickLine" type="button" aria-expanded="false" data-i18n-attr="aria-label:fc.nickLineAria">
@@ -709,10 +720,17 @@
             </span>
           </div>
 
+          <!-- v3.41.0 서버 기준 종류 필터 — 삭제·숨김·신고 제외한 공개 글 수 -->
+          <div class="fc-filter" id="fcFilter" role="tablist" data-i18n-attr="aria-label:fc.fAria" aria-label="응원 종류 필터">
+            <button class="ff is-on" type="button" role="tab" aria-selected="true" data-fc-filter="all"><span data-i18n="fc.fAll">전체</span> <b id="fcFAll">0</b></button>
+            <button class="ff ff-song" type="button" role="tab" aria-selected="false" data-fc-filter="song"><span class="em" aria-hidden="true">🎵</span><span data-i18n="fc.fSong">노래 추천만</span> <b id="fcFSong">0</b></button>
+            <span class="filter-cap" data-i18n="fc.fCap">서버 기준 · 삭제·숨김·신고 제외</span>
+          </div>
+
           <ul class="cheer-list v3" id="fcList"></ul>
           <p class="fc-empty" id="fcEmpty" hidden></p>
           <button class="more-btn" id="fcMore" type="button" hidden></button>
-          <p class="note" data-i18n="fc.note">해외 팬 글은 🌐 버튼을 눌렀을 때만 번역해요 · 원문은 항상 함께 보여요</p>
+          <p class="note" data-i18n="fc.note">해외 팬 글은 원문 아래에 번역이 기본으로 펼쳐져요 · 🌐 번역 접기로 접고, 원문과 가수·곡명은 그대로 둬요</p>
           </div>
         </section>
         <footer class="foot"><p data-i18n="fc.foot">응원은 모두가 함께 보는 공용 게시판이에요 · 신고가 쌓이면 운영자가 확인 후 처리해요</p></footer>
@@ -1244,6 +1262,12 @@
       <button class="fcs-x" type="button" id="fcSheetX" data-i18n-attr="aria-label:fc.sheetClose" aria-label="닫기">✕</button>
     </div>
     <div class="fcs-scroll" id="fcSheetScroll">
+      <!-- v3.41.0 💬 응원 / 🎵 노래 추천 모드 · 노래 모드에선 오늘의 질문 숨김 -->
+      <div class="songmode" id="fcsMode" role="tablist" data-i18n-attr="aria-label:fc.modeAria" aria-label="응원 종류">
+        <button class="sm is-on" type="button" role="tab" aria-selected="true" data-sh-kind="cheer"><span class="em" aria-hidden="true">💬</span><span data-i18n="fc.modeCheer">응원</span></button>
+        <button class="sm is-song" type="button" role="tab" aria-selected="false" data-sh-kind="song"><span class="em" aria-hidden="true">🎵</span><span data-i18n="fc.modeSong">노래 추천</span></button>
+        <span class="sm-hint" id="fcsModeHint" hidden></span>
+      </div>
       <div class="fcs-q" id="fcsQ">
         <span class="fcs-qk"><span aria-hidden="true">💬</span> <span data-i18n="fc.sheetQ">오늘의 질문</span></span>
         <p class="fcs-qt" id="fcsQText"></p>
@@ -1256,8 +1280,25 @@
         <span class="fcs-to" id="fcsTo"></span>
         <span class="fcs-cnt" id="fcsCount">0 / 300</span>
       </div>
+      <p class="ovr" id="fcsOvr" role="alert" hidden><span class="ovr-ic" aria-hidden="true">✂️</span><span id="fcsOvrTx"></span></p>
       <p class="fcs-msg" id="fcsMsg" role="status" aria-live="polite" hidden></p>
+
+      <!-- v3.41.0 닉네임 한 줄(누를 때만 입력창) — 기록실과 같은 값을 씁니다 -->
+      <button class="nick-line" id="fcsNickLine" type="button" aria-expanded="false" data-i18n-attr="aria-label:fc.nickLineAria">
+        <svg class="nick-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.6 19.6c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span class="nl-tx" id="fcsNickTx">익명으로 남기기</span><span class="nl-sep" aria-hidden="true">·</span><b class="nl-go" id="fcsNickGo">닉네임 넣기 ›</b>
+      </button>
+      <div class="nick-wrap" id="fcsNickWrap" hidden>
+        <label class="nick-field" for="fcsNick">
+          <svg class="nick-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.6 19.6c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input id="fcsNick" type="text" maxlength="10" autocomplete="off" data-i18n-attr="placeholder:fc.nickPh;aria-label:fc.nickAria" placeholder="닉네임 (선택 · 최대 10자 · 미입력 시 익명)" aria-label="닉네임">
+        </label>
+        <p class="nick-note" data-i18n="fc.nickNote">선수명·운영자·공식 예약어는 닉네임으로 쓸 수 없어요</p>
+      </div>
+
+      <!-- v3.41.0 메시지북 안내 2문단 — 많은 참여 + 이미 전달된 분량 안내 -->
       <p class="fcs-note" data-i18n="fc.bookNotice">💌 많은 참여 부탁드려요! 남겨 주신 공개 응원은 예쁘게 정리해 선수분들이나 팬 메시지북(인쇄·온라인 공개·총대 전달)에 활용될 수 있어요.</p>
+      <p class="fcs-fine" data-i18n="fc.bookFine">이미 전달된 분량은 되돌리기 어려울 수 있어요 · 내 글 카드의 버튼으로 메시지북에서 빼거나 삭제할 수 있어요 · 토큰을 잃어버렸다면 관리자에게 제외를 요청해 주세요</p>
     </div>
     <div class="fcs-foot">
       <div class="fcs-dirty" id="fcsDirty" hidden>

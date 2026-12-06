@@ -2383,6 +2383,95 @@ async function main() {
   const toForm = await fcGet('?brief=1&player=doran&to=' + br.json.latest.lang);
   check('brief accepts to= as request language', toForm.json.ok && toForm.json.latest && toForm.json.latest.tr === undefined, JSON.stringify(toForm.json.latest));
 
+  /* --- 9d. v3.41.0 🎵 노래 추천 (kind · 60자 · 느슨한 곡 파싱 · 24시간 중복 · 서버 카운트·필터 · 관리자 TOP) --- */
+  /* 곡 파싱 — '가수 - 곡명 · 이유' 를 느슨하게 나눕니다(원문은 그대로 저장). */
+  const ps1 = cheerLib.parseSong('NMIXX - Blue Valentine · 도란 잭스 하이라이트에 이 곡 깔면 미쳤어요');
+  check('song parses artist · title · reason', !!ps1 && ps1.artist === 'NMIXX' && ps1.title === 'Blue Valentine' && ps1.reason.indexOf('잭스') > -1, JSON.stringify(ps1));
+  const ps2 = cheerLib.parseSong('米津玄師 - 檸檬');
+  check('song parses Japanese artist without reason', !!ps2 && ps2.artist === '米津玄師' && ps2.title === '檸檬' && ps2.reason === '', JSON.stringify(ps2));
+  check('song parse fails softly without artist-title', cheerLib.parseSong('그냥 좋은 곡 추천해요') === null && cheerLib.parseSong('') === null, 'null');
+  check('song key normalizes case · spaces · punctuation',
+    cheerLib.normSongKey('NMIXX', 'Blue Valentine') === cheerLib.normSongKey('nmixx', 'blue-valentine') &&
+    cheerLib.normSongKey('NMIXX', 'Blue Valentine') === cheerLib.normSongKey(' NMIXX ', ' BLUE  VALENTINE. '),
+    cheerLib.normSongKey('NMIXX', 'Blue Valentine'));
+
+  /* 종류 허용 목록 — 없거나 모르는 값은 'cheer'(구버전 호환) */
+  const kindDefault = await cheerLib.create({ player: 'smash', text: '종류 없이 쓴 글', deviceHash: 'kd-dev-1', ipHash: 'kd-ip-1', todayKst: DK_TODAY });
+  check('kind defaults to cheer for old clients', kindDefault.ok && kindDefault.item.kind === 'cheer' && kindDefault.item.song === null, JSON.stringify({ kind: kindDefault.item && kindDefault.item.kind }));
+  const kindBad = await cheerLib.create({ player: 'smash', kind: 'playlist', text: '이상한 종류', deviceHash: 'kd-dev-2', ipHash: 'kd-ip-2', todayKst: DK_TODAY });
+  check('unknown kind falls back to cheer', kindBad.ok && kindBad.item.kind === 'cheer', JSON.stringify({ kind: kindBad.item && kindBad.item.kind }));
+
+  /* 60자 상한 — song 만 60, cheer 는 그대로 300 */
+  const songLong = await cheerLib.create({ player: 'smash', kind: 'song', text: 'NMIXX - Blue Valentine · ' + '가'.repeat(50), deviceHash: 'kd-dev-3', ipHash: 'kd-ip-3', todayKst: DK_TODAY });
+  check('song rejects over 60 chars with max', songLong.ok === false && songLong.error === 'length' && songLong.max === 60, JSON.stringify(songLong));
+  const cheerLong = await cheerLib.create({ player: 'smash', text: '가'.repeat(120), deviceHash: 'kd-dev-4', ipHash: 'kd-ip-4', todayKst: DK_TODAY });
+  check('cheer still allows 120 chars', cheerLong.ok === true, JSON.stringify({ ok: cheerLong.ok, err: cheerLong.error }));
+  const song60 = ('NMIXX - Blue Valentine · ' + '가'.repeat(40)).slice(0, 60);
+  const songOne = await cheerLib.create({ player: 'smash', kind: 'song', nick: '노래추천팬', text: song60, lang: 'ko', deviceHash: 'kd-dev-5', ipHash: 'kd-ip-5', todayKst: DK_TODAY });
+  check('song accepts exactly 60 chars one line', songOne.ok && songOne.item.kind === 'song' && Array.from(songOne.item.text).length === 60, JSON.stringify({ ok: songOne.ok, n: songOne.item && Array.from(songOne.item.text).length }));
+  check('song post stores parsed song + no duplicate flag', songOne.item.song && songOne.item.song.artist === 'NMIXX' && songOne.item.song.title === 'Blue Valentine' && songOne.item.dupSong === false, JSON.stringify(songOne.item.song));
+  const songId = songOne.item.id;
+  const songNoParse = await cheerLib.create({ player: 'smash', kind: 'song', text: '새소년 난춘 추천해요', deviceHash: 'kd-dev-6', ipHash: 'kd-ip-6', todayKst: DK_TODAY });
+  check('song without artist-title still posts with song null', songNoParse.ok && songNoParse.item.kind === 'song' && songNoParse.item.song === null && songNoParse.item.dupSong === false, JSON.stringify(songNoParse.item));
+
+  /* 24시간 같은 곡 — 카운트에서만 빠지고 목록에는 남습니다(등록 차단 아님). */
+  const countsBeforeDup = (await fcGet('?counts=1')).json.counts;
+  const songDup = await cheerLib.create({ player: 'smash', kind: 'song', nick: '다른팬', text: 'nmixx - blue  valentine · 방금 그 곡 또!', lang: 'ko', deviceHash: 'kd-dev-7', ipHash: 'kd-ip-7', todayKst: DK_TODAY });
+  check('same song within 24h flagged dupSong', songDup.ok && songDup.item.dupSong === true && songDup.dupSong === true, JSON.stringify({ dup: songDup.dupSong, item: songDup.item && songDup.item.dupSong }));
+  const countsAfterDup = (await fcGet('?counts=1')).json.counts;
+  check('dup song does not raise song count but raises total',
+    countsAfterDup.song === countsBeforeDup.song && countsAfterDup.players.smash === countsBeforeDup.players.smash + 1,
+    JSON.stringify({ songBefore: countsBeforeDup.song, songAfter: countsAfterDup.song, totalBefore: countsBeforeDup.players.smash, totalAfter: countsAfterDup.players.smash }));
+
+  /* 서버 카운트·필터 — kind=song 목록의 total 은 counts.songByPlayer 와 같습니다. */
+  const songPage = await fcGet('?player=smash&kind=song&sort=new&offset=0&limit=20');
+  check('GET kind=song returns only songs', songPage.json.ok && songPage.json.items.length >= 3 && songPage.json.items.every(function (i) { return i.kind === 'song'; }), JSON.stringify(songPage.json.items && songPage.json.items.map(function (i) { return i.kind; })));
+  check('GET kind=song total matches server song count', songPage.json.total === countsAfterDup.songByPlayer.smash && songPage.json.songTotal === countsAfterDup.songByPlayer.smash && songPage.json.counts.song === countsAfterDup.song,
+    JSON.stringify({ total: songPage.json.total, songTotal: songPage.json.songTotal, server: countsAfterDup.songByPlayer.smash }));
+  check('song filter returns dup post too (visible, just not counted)', songPage.json.items.some(function (i) { return i.id === songDup.item.id && i.dupSong === true; }), songPage.json.total);
+  const allPage = await fcGet('?player=smash&kind=all&offset=0&limit=20');
+  check('GET kind=all still mixes both kinds', allPage.json.items.some(function (i) { return i.kind === 'song'; }) && allPage.json.items.some(function (i) { return i.kind === 'cheer'; }) && allPage.json.total === countsAfterDup.players.smash,
+    JSON.stringify({ total: allPage.json.total, kinds: allPage.json.items.map(function (i) { return i.kind; }) }));
+
+  /* 숨김·복구·삭제 때 노래 카운트도 함께 −1/+1 */
+  for (let i = 0; i < 3; i++) {
+    await cheerLib.report({ player: 'smash', id: songId, reason: 'spam', deviceHash: 'kd-rep-' + i, ipHash: 'kd-repip-' + i });
+  }
+  const songHidden = (await fcGet('?counts=1')).json.counts;
+  check('hidden song leaves song count', songHidden.songByPlayer.smash === countsAfterDup.songByPlayer.smash - 1, JSON.stringify({ before: countsAfterDup.songByPlayer.smash, after: songHidden.songByPlayer.smash }));
+  await cheerLib.resolve(songId, 'restore');
+  const songRestored = (await fcGet('?counts=1')).json.counts;
+  check('restored song returns to song count', songRestored.songByPlayer.smash === countsAfterDup.songByPlayer.smash, JSON.stringify(songRestored.songByPlayer));
+  const songDel = await cheerLib.create({ player: 'delight', kind: 'song', text: '잔나비 - 주저하는 연인들을 위해 · 딜라이트 템포에 딱', deviceHash: 'kd-dev-8', ipHash: 'kd-ip-8', todayKst: DK_TODAY });
+  const beforeSongDel = (await fcGet('?counts=1')).json.counts.songByPlayer.delight;
+  /* 신고 1건만으로는 아직 공개 — 관리자 '삭제' 때 노래 카운트도 같이 빠집니다. */
+  await cheerLib.report({ player: 'delight', id: songDel.item.id, reason: 'spam', deviceHash: 'kd-rep-d1', ipHash: 'kd-repip-d1' });
+  const midSongDel = (await fcGet('?counts=1')).json.counts.songByPlayer.delight;
+  await cheerLib.resolve(songDel.item.id, 'delete');
+  const afterSongDel = (await fcGet('?counts=1')).json.counts.songByPlayer.delight;
+  check('deleted song leaves song count', songDel.ok && midSongDel === beforeSongDel && afterSongDel === beforeSongDel - 1, JSON.stringify({ before: beforeSongDel, mid: midSongDel, after: afterSongDel }));
+
+  /* 관리자 — 인기 추천곡 TOP(같은 곡 묶음 · 24시간 중복 제외) */
+  const topNoPin = await fcGet('?admin=songs&days=30');
+  check('admin songs endpoint needs PIN', topNoPin.status === 401, topNoPin.status);
+  const top = await fcGet('?admin=songs&days=30', { 'x-admin-pin': PIN });
+  const blue = (top.json.items || []).filter(function (x) { return x.artist === 'NMIXX' && x.title === 'Blue Valentine'; })[0];
+  check('admin song TOP groups same song and skips dup', top.json.ok && !!blue && blue.count === 1 && blue.dup === 1 && blue.players.indexOf('smash') > -1,
+    JSON.stringify({ blue: blue, items: (top.json.items || []).length }));
+
+  /* 메시지북 · 날짜별 기록도 종류·곡·원문·중복 키를 그대로 실음 */
+  const bookSong = await fcGet('?admin=book&player=smash&type=all&all=1', { 'x-admin-pin': PIN });
+  const bookSongItem = (bookSong.json.items || []).filter(function (x) { return x.id === songDup.item.id; })[0];
+  check('book export carries kind · song · songKey · dupSong', !!bookSongItem && bookSongItem.kind === 'song' && bookSongItem.song && bookSongItem.song.title.toLowerCase() === 'blue valentine' && bookSongItem.songKey === cheerLib.normSongKey('NMIXX', 'Blue Valentine') && bookSongItem.dupSong === true && bookSongItem.text === songDup.item.text,
+    JSON.stringify(bookSongItem));
+  const daySong = await fcGet('?admin=daily&from=' + DK_TODAY + '&to=' + DK_TODAY + '&player=smash', { 'x-admin-pin': PIN });
+  const daySmash = daySong.json.days && daySong.json.days[0] && daySong.json.days[0].players.smash;
+  check('daily record carries kind · song and song total', !!daySmash && daySmash.cheers.some(function (c) { return c.kind === 'song' && c.song && c.song.artist === 'NMIXX'; }) && daySmash.songs >= 2 && daySong.json.days[0].totals.songs >= 2,
+    JSON.stringify({ songs: daySmash && daySmash.songs, total: daySong.json.days[0].totals.songs }));
+  const repSong = await fcGet('?admin=reports&status=all', { 'x-admin-pin': PIN });
+  const repSongItem = (repSong.json.reports || []).filter(function (r) { return r.id === songId; })[0];
+  check('report review carries kind · song snapshot', !!repSongItem && repSongItem.kind === 'song' && repSongItem.song && repSongItem.song.title === 'Blue Valentine', JSON.stringify(repSongItem));
+
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;
   for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {

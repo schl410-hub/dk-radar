@@ -5961,3 +5961,101 @@ body.fcs-open { overflow: hidden; }
   color:var(--accent); background:var(--accent-soft); border:1px solid var(--accent-line);
 }
 .cb-tl .tl-s { margin-right:5px; font-size:8px; font-weight:700; color:var(--muted-2); }
+
+/* =====================================================================
+   v3.41.0 🎵 노래 추천 태그 · 번역 자동 펼침 · 서버 기준 필터
+   시안: downloads/dk-signal/mockup-song-cheer-tag-v2.png (2차 시안 승인)
+   ===================================================================== */
+
+/* ---------- 작성: 💬 응원 / 🎵 노래 추천 모드 칩 ---------- */
+.songmode { display: flex; align-items: center; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
+.sm {
+  display: inline-flex; align-items: center; gap: 4px; height: 29px; padding: 0 12px;
+  border-radius: 999px; font-family: inherit; cursor: pointer;
+  font-size: 10.5px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap;
+  color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line);
+}
+.sm .em { font-size: 11px; line-height: 1; }
+.sm.is-on {
+  color: var(--accent-on); border-color: transparent;
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+  box-shadow: 0 6px 14px -11px var(--accent);
+}
+.sm.is-on.is-song { color: #2A1B06; background: linear-gradient(140deg, #FFC97A, #FFB45C); }
+html[data-base="white"] .sm.is-on.is-song { color: #3A2606; }
+.sm-hint { margin-left: auto; font-size: 9px; font-weight: 800; color: #FFCE8F; letter-spacing: -.01em; white-space: nowrap; }
+.sm-hint b { font-weight: 900; }
+.mode-note {
+  display: flex; align-items: flex-start; gap: 5px; margin-top: 7px;
+  padding: 7px 9px; border-radius: 10px;
+  background: rgba(255, 180, 92, .07); border: 1px dashed rgba(255, 180, 92, .28);
+  font-size: 9px; font-weight: 700; line-height: 1.5; color: var(--muted); letter-spacing: -.01em;
+  word-break: keep-all;
+}
+.mode-note .mn-ic { flex: none; font-size: 10px; line-height: 1.45; }
+.mode-note b { color: #FFCE8F; font-weight: 800; }
+.mode-note[hidden] { display: none; }
+
+/* 90% 앰버 · 초과 붉게 */
+.cmp-cnt.is-hot, .fcs-cnt.is-hot { color: #FFCE8F; }
+.cmp-cnt.is-over, .fcs-cnt.is-over { color: var(--lose); }
+.ovr {
+  display: flex; align-items: flex-start; gap: 5px; margin-top: 7px;
+  padding: 7px 9px; border-radius: 10px;
+  background: color-mix(in srgb, var(--lose) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lose) 28%, transparent);
+  font-size: 9px; font-weight: 700; line-height: 1.5; color: var(--ink-2); letter-spacing: -.01em;
+}
+.ovr .ovr-ic { flex: none; font-size: 10px; line-height: 1.45; }
+.ovr b { color: var(--lose); font-weight: 900; }
+.ovr[hidden] { display: none; }
+
+/* ---------- 목록: 종류 필터 + 서버 기준 표기 ---------- */
+.fc-filter { display: flex; align-items: center; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+.ff {
+  display: inline-flex; align-items: center; gap: 4px; height: 27px; padding: 0 10px;
+  border-radius: 999px; font-family: inherit; cursor: pointer;
+  font-size: 9.5px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap;
+  color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line-soft);
+  font-variant-numeric: tabular-nums;
+}
+.ff b { font-weight: 800; }
+.ff .em { font-size: 9.5px; line-height: 1; }
+.ff.is-on {
+  color: var(--accent-on); border-color: transparent;
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+}
+.ff.is-on.ff-song { color: #2A1B06; background: linear-gradient(140deg, #FFC97A, #FFB45C); }
+html[data-base="white"] .ff.is-on.ff-song { color: #3A2606; }
+.filter-cap { margin-left: auto; font-size: 7.5px; font-weight: 700; color: var(--muted-2); letter-spacing: -.01em; }
+.filter-cap b { color: var(--ink-2); font-weight: 800; }
+
+/* ---------- 카드: 🎵 노래 추천 앰버 배지 · 중복 곡 ---------- */
+.ann.song { color: #FFCE8F; background: rgba(255, 180, 92, .1); border: 1px solid rgba(255, 180, 92, .26); }
+.ann.song .em { font-size: 7.5px; line-height: 1; margin-right: 1px; }
+html[data-base="white"] .ann.song { color: #8A5A12; background: rgba(214, 140, 30, .1); border-color: rgba(214, 140, 30, .3); }
+.ann.dup { color: var(--muted-2); background: var(--chip-bg); border: 1px dashed var(--line); }
+
+/* ---------- 번역 자동 펼침 — 원문 아래 기본 표시 · 가수·곡명은 원문 그대로 ---------- */
+.tr-box.is-auto { background: var(--accent-soft); }
+.tr-t .tr-keep {
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  font-weight: 800;
+}
+.tr-t .tr-tag {
+  display: inline-block; margin-left: 3px; padding: 0 4px; border-radius: 4px;
+  font-size: 6.5px; font-weight: 900; line-height: 1.6; letter-spacing: .02em; vertical-align: 1px;
+  color: var(--accent); background: var(--chip-bg); border: 1px solid var(--accent-line);
+}
+.act.tr-btn.is-auto { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+
+/* ---------- 홈 시트: 모드 · 닉네임 · 메시지북 2문단 ---------- */
+.fcs-scroll .songmode { margin-top: 0; margin-bottom: 8px; }
+.fcs-scroll .nick-line { margin-top: 9px; }
+.fcs-fine {
+  margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--accent-line);
+  font-size: 8px; font-weight: 700; line-height: 1.55; color: var(--muted); letter-spacing: -.01em;
+  word-break: keep-all;
+}
+.fcs-fine[hidden] { display: none; }
+.cb-song { flex: none; margin-right: 2px; font-size: 9px; line-height: 1; }

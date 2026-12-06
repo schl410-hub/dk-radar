@@ -33,6 +33,14 @@
  *   rec.editHash = SHA-256(editToken) — 작성자 본인만 메시지북 제외/글 삭제(PATCH/DELETE)
  *   rec.bookExclude(작성자 제외) · rec.opExclude(운영자 제외) · rec.status('hidden' 신고 숨김, 'deleted' 삭제)
  *
+ *  v3.41.0 🎵 노래 추천(kind='song') — 같은 게시판에 종류만 다르게 쌓습니다.
+ *   rec.kind   'cheer'|'song' (없는 옛 글은 'cheer' 로 읽습니다 · 구버전 호환)
+ *   rec.song   { artist, title, reason } — '가수 - 곡명 · 이유' 를 느슨하게 파싱(실패하면 null)
+ *   rec.songKey 정규화한 곡 키(normSongKey) — 같은 곡 묶음·24시간 중복 판정
+ *   rec.dupSong true 면 24시간 안에 같은 곡이 이미 추천된 글 — 목록에는 보이지만 카운트·인기 곡에서 뺍니다.
+ *   dk:cheer:songc          HASH  player → 공개 노래 추천 수(중복 곡 제외) · 삭제·숨김 때 −1
+ *   dk:cheer:songt:{player} HASH  normSongKey → 마지막 추천 시각(ms) · TTL 2일(마지막 글 기준)
+ *
  *  v3.33.0 ⚡ 1초 응원(글 없이 숫자만 · 글 응원과 분리 집계)
  *   dk:cheer:rx:{YYYY-MM-DD}          HASH  '{선수}:{버튼}' → 그날 누적 수 (v3.34.0 — TTL 없이 영구 보관)
  *   dk:cheer:rxm:{YYYY-MM-DD}:{기기해시} HASH  '{선수}:{버튼}' → 1 (그 기기가 그날 누른 버튼 · HSETNX 로 원자적 중복 방지)
@@ -51,6 +59,10 @@ const LANGS = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
 
 const NICK_MAX = 10;
 const TEXT_MAX = 300;
+/* v3.41.0 🎵 노래 추천 — 한 줄 60자(코드포인트 기준) · 같은 곡 24시간 중복은 카운트에서만 제외 */
+const SONG_MAX = 60;
+const SONG_DUP_WINDOW = 24 * 3600 * 1000;
+const KINDS = ['cheer', 'song'];
 const DETAIL_MAX = 100;
 const PAGE = 20;
 const PAGE_MAX = 30;
@@ -95,6 +107,8 @@ const KEYS = {
   fresh: function (p) { return 'dk:cheer:z:' + p; },
   hot: function (p) { return 'dk:cheer:hot:' + p; },
   counts: 'dk:cheer:counts',
+  songCounts: 'dk:cheer:songc',
+  songSeen: function (p) { return 'dk:cheer:songt:' + p; },
   today: function (date) { return 'dk:cheer:t:' + date; },
   hearts: function (id) { return 'dk:cheer:hl:' + id; },
   reports: 'dk:cheer:reports',
@@ -127,6 +141,71 @@ function hash(s) {
 }
 
 function isPlayer(key) { return PLAYERS.indexOf(String(key || '')) > -1; }
+
+/* ---------- v3.41.0 🎵 노래 추천 ---------- */
+
+/* 종류 — 허용 목록 밖(없음·옛 앱)은 'cheer' 로 읽습니다. */
+function normKind(v) {
+  const k = String(v || '').toLowerCase();
+  return KINDS.indexOf(k) > -1 ? k : 'cheer';
+}
+
+/* '가수 - 곡명 · 추천 이유' 를 느슨하게 나눕니다.
+ *  · 구분은 가운뎃점(·・•‧∙) 또는 ' | ' — 앞이 곡, 뒤가 이유
+ *  · 곡은 '가수 - 곡명'(하이픈·엔대시·엠대시) — 한쪽이 비면 파싱 실패(null)
+ *  · 저장은 원문(text) 그대로 두고, 화면·내보내기는 이 조각을 함께 씁니다. */
+function parseSong(text) {
+  let s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  let head = s, reason = '';
+  const di = s.search(/[·・•‧∙]/);
+  if (di > -1) {
+    head = s.slice(0, di).trim();
+    reason = s.slice(di + 1).replace(/^\s+|\s+$/g, '');
+  } else {
+    const bar = s.indexOf(' | ');
+    if (bar > -1) { head = s.slice(0, bar).trim(); reason = s.slice(bar + 3).trim(); }
+  }
+  const m = /^(.{1,40}?)\s*[-–—]\s*(.{1,50})$/.exec(head);
+  if (!m) return null;
+  const artist = m[1].trim();
+  const title = m[2].trim();
+  if (!artist || !title) return null;
+  return { artist: artist, title: title, reason: reason };
+}
+
+/* 같은 곡 묶음 키 — 공백·문장부호·기호를 지우고 소문자로(전각/반각 통일). */
+function normSongKey(artist, title) {
+  let s = String(artist || '') + String(title || '');
+  try { s = s.normalize('NFKC'); } catch (e) { /* NFKC 없는 환경은 그대로 */ }
+  return s.toLowerCase().replace(/[\s\u2000-\u206F\uFE00-\uFE0F\p{P}\p{S}]/gu, '').slice(0, 120);
+}
+
+/* 24시간 안에 같은 선수에게 같은 곡이 이미 추천됐는지 */
+async function songDuplicate(player, key, ts) {
+  if (!key) return false;
+  try {
+    const prev = await store.hget(KEYS.songSeen(player), key);
+    const at = Number(prev) || 0;
+    return !!(at && Number(ts) - at < SONG_DUP_WINDOW && Number(ts) >= at);
+  } catch (e) { return false; }
+}
+
+/* 추천 시각 기록 — 중복이 아닌 글만 갱신해 24시간 창이 첫 추천에 고정되게 합니다. TTL 2일. */
+async function markSong(player, key, ts) {
+  if (!key) return;
+  try { await store.hset(KEYS.songSeen(player), key, String(ts), 2 * 86400); } catch (e) { /* 기록을 못 남겨도 글은 등록됨 */ }
+}
+
+/* 노래 추천 카운트(중복 곡 제외) 증감 — 삭제·숨김·복구 때 글 카운트와 함께 움직입니다. */
+function countedSong(rec) {
+  return !!rec && normKind(rec.kind) === 'song' && rec.dupSong !== true && rec.status === 'active';
+}
+
+async function bumpSongCount(rec, delta) {
+  if (!rec || normKind(rec.kind) !== 'song' || rec.dupSong === true) return;
+  try { await store.hincrby(KEYS.songCounts, rec.player, delta); } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+}
 
 /* YYYY-MM-DD 두 날짜의 차이(일). to - from */
 function dayDiff(from, to) {
@@ -486,14 +565,17 @@ function checkNick(raw) {
   return { ok: true, nick: s };
 }
 
-/* 본문: 1~300자 · 줄바꿈 유지(3줄 이상 연속은 2줄로) · 링크/금칙어/같은 글자 도배 차단 */
-function checkText(raw) {
-  const s = clean(raw)
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+/* 본문: 1~300자 · 줄바꿈 유지(3줄 이상 연속은 2줄로) · 링크/금칙어/같은 글자 도배 차단
+ *  v3.41.0 — kind='song' 은 한 줄 60자(줄바꿈은 공백으로) */
+function checkText(raw, kind) {
+  const k = normKind(kind);
+  let s = clean(raw);
+  if (k === 'song') s = s.replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ');
+  else s = s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  s = s.trim();
+  const max = k === 'song' ? SONG_MAX : TEXT_MAX;
   if (!s) return { ok: false, error: 'empty' };
-  if (len(s) > TEXT_MAX) return { ok: false, error: 'length' };
+  if (len(s) > max) return { ok: false, error: 'length', max: max };
   for (let i = 0; i < LINK_PATTERNS.length; i++) {
     if (LINK_PATTERNS[i].test(s)) return { ok: false, error: 'link' };
   }
@@ -518,6 +600,7 @@ function checkReason(reason, detail) {
 /* ---------- 글 ---------- */
 
 function publicItem(rec) {
+  const kind = normKind(rec.kind);
   return {
     id: rec.id,
     nick: rec.nick || null,
@@ -526,7 +609,13 @@ function publicItem(rec) {
     hearts: Number(rec.hearts) || 0,
     lang: rec.lang || 'ko',
     /* 일반 응원은 배지 없음 — 메시지북에 동의하고 유형을 고른 글만 태그 */
-    bookType: rec.bookConsent && BOOK_TYPES.indexOf(rec.bookType) > -1 ? rec.bookType : null
+    bookType: rec.bookConsent && BOOK_TYPES.indexOf(rec.bookType) > -1 ? rec.bookType : null,
+    /* v3.41.0 🎵 노래 추천 — 종류·파싱한 곡(원문 보존)·24시간 중복 여부 */
+    kind: kind,
+    song: kind === 'song' && rec.song ? {
+      artist: String(rec.song.artist || ''), title: String(rec.song.title || ''), reason: String(rec.song.reason || '')
+    } : null,
+    dupSong: !!(kind === 'song' && rec.dupSong === true)
   };
 }
 
@@ -534,10 +623,12 @@ async function create(input) {
   const player = String(input.player || '');
   if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
 
+  const kind = normKind(input.kind);
+
   const nick = checkNick(input.nick);
   if (!nick.ok) return { ok: false, error: nick.error, status: 400 };
-  const body = checkText(input.text);
-  if (!body.ok) return { ok: false, error: body.error, status: 400 };
+  const body = checkText(input.text, kind);
+  if (!body.ok) return { ok: false, error: body.error, status: 400, max: body.max };
 
   const deviceHash = input.deviceHash || hash('anon-device');
   const ipHash = input.ipHash || hash('anon-ip');
@@ -593,9 +684,23 @@ async function create(input) {
    *  본문 토큰은 한 번만 보여 주고 서버에는 SHA-256 해시만 남깁니다(사후 철회용). */
   const editToken = crypto.randomBytes(18).toString('base64url');
   const nv = noticeVersionOf(input.appVersion);
+  /* v3.41.0 — 노래 추천은 '가수 - 곡명 · 이유' 를 느슨하게 파싱해 저장하고,
+   *  같은 선수에게 24시간 안에 같은 곡이 이미 있으면 dupSong(카운트 제외 · 배지 표시) 로 남깁니다. */
+  let song = null, songKey = '', dupSong = false;
+  if (kind === 'song') {
+    song = parseSong(body.text);
+    if (song) {
+      songKey = normSongKey(song.artist, song.title);
+      dupSong = await songDuplicate(player, songKey, ts);
+    }
+  }
   const rec = {
     id: crypto.randomBytes(8).toString('hex'),
     player: player,
+    kind: kind,
+    song: song,
+    songKey: songKey,
+    dupSong: dupSong,
     nick: nick.nick,
     text: body.text,
     lang: normLang(input.lang),
@@ -625,6 +730,8 @@ async function create(input) {
   await store.zadd(KEYS.hot(player), 0, rec.id);
   await store.hincrby(KEYS.counts, player, 1);
   await store.hincrby(KEYS.today(kstDate(ts)), player, 1, 3 * 86400);
+  if (kind === 'song' && !dupSong) await store.hincrby(KEYS.songCounts, player, 1);
+  if (kind === 'song' && songKey && !dupSong) await markSong(player, songKey, ts);
   let absorbed = false;
   if (rec.q) {
     await bumpChip(rec, 1);
@@ -645,6 +752,7 @@ async function create(input) {
 
   const out = {
     ok: true, item: publicItem(rec), bookAdjusted: bookAdjusted, counted: !absorbed,
+    kind: kind, dupSong: dupSong,
     editToken: editToken, noticeVersion: nv,
     counts: await counts(),
     qchips: await chipCounts(player, todayKst),
@@ -665,11 +773,16 @@ async function page(input) {
   const player = String(input.player || '');
   if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
   const sort = input.sort === 'hot' ? 'hot' : 'new';
+  /* v3.41.0 — kind=song 이면 🎵 노래 추천만(서버가 걸러 셀 수 있는 만큼) · offset/limit 은 걸러낸 목록 기준 */
+  const kindFilter = input.kind === 'song' ? 'song' : 'all';
   const offset = Math.max(0, Math.min(5000, Number(input.offset) || 0));
   const limit = Math.max(1, Math.min(PAGE_MAX, Number(input.limit) || PAGE));
 
   const key = sort === 'hot' ? KEYS.hot(player) : KEYS.fresh(player);
-  const rows = await store.zrevrange(key, 0, Math.min(offset + limit * 2, 399));
+  /* 노래만 보기(kind=song)는 글 사이에 몰려 있어도 놓치지 않게 넓게(최대 400) 훔고,
+   * 전체 보기는 offset+limit*3 만큼만 읽습니다. */
+  const scanEnd = kindFilter === 'song' ? 399 : Math.min(offset + limit * 3, 399);
+  const rows = await store.zrevrange(key, 0, scanEnd);
   const ids = rows.map(function (r) { return r.member; });
   const raws = await store.hmget(KEYS.rec(player), ids);
 
@@ -681,13 +794,17 @@ async function page(input) {
     let rec = null;
     try { rec = JSON.parse(raw); } catch (e) { continue; }
     if (!rec || rec.status !== 'active' || rec.player !== player) continue;
+    if (kindFilter === 'song' && normKind(rec.kind) !== 'song') continue;
     if (skipped < offset) { skipped++; continue; }
     items.push(publicItem(rec));
     if (items.length >= limit) break;
   }
 
   const all = await store.hgetall(KEYS.counts);
-  const total = Math.max(0, Number(all[player]) || 0);
+  let songAll = {};
+  try { songAll = await store.hgetall(KEYS.songCounts); } catch (e) { songAll = {}; }
+  const songTotal = Math.max(0, Number(songAll[player]) || 0);
+  const total = kindFilter === 'song' ? songTotal : Math.max(0, Number(all[player]) || 0);
   const todayRaw = await store.hgetall(KEYS.today(kstDate()));
   const today = {};
   PLAYERS.forEach(function (p) { today[p] = Math.max(0, Number(todayRaw[p]) || 0); });
@@ -696,9 +813,11 @@ async function page(input) {
     ok: true,
     player: player,
     sort: sort,
+    kind: kindFilter,
     offset: offset,
     limit: limit,
     total: total,
+    songTotal: songTotal,
     remaining: Math.max(0, total - offset - items.length),
     today: today[player] || 0,
     items: items,
@@ -833,6 +952,7 @@ async function authorUpdate(input) {
     await store.hincrby(KEYS.counts, player, -1);
     await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
     await bumpChip(rec, -1);
+    await bumpSongCount(rec, -1);
     return { ok: true, id: id, status: 'deleted' };
   }
   return { ok: false, error: 'action', status: 400 };
@@ -882,7 +1002,7 @@ async function brief(input) {
         try { rec = JSON.parse(raws[i]); } catch (e) { continue; }
         /* 공개 글만 — 신고로 임시 숨김·운영자 숨김·삭제 글은 건너뜁니다(금칙어는 등록 단계에서 이미 걸러짐). */
         if (!rec || rec.status !== 'active' || rec.player !== player) continue;
-        latest = { nick: rec.nick || null, text: rec.text, ts: rec.ts, lang: rec.lang || 'ko' };
+        latest = { nick: rec.nick || null, text: rec.text, ts: rec.ts, lang: rec.lang || 'ko', kind: normKind(rec.kind) };
         break;
       }
     }
@@ -926,14 +1046,20 @@ async function counts() {
     all = res[0] || {};
     todayRaw = res[1] || {};
   } catch (e) { all = {}; todayRaw = {}; }
-  const out = { players: {}, total: 0, today: 0, todayByPlayer: {} };
+  /* v3.41.0 — 🎵 노래 추천은 글 응원(total)과 함께 서버가 따로 셉니다(같은 곡 24시간 중복 제외 · 삭제·숨김 제외). */
+  let songRaw = {};
+  try { songRaw = await store.hgetall(KEYS.songCounts); } catch (e) { songRaw = {}; }
+  const out = { players: {}, total: 0, today: 0, todayByPlayer: {}, song: 0, songByPlayer: {} };
   PLAYERS.forEach(function (p) {
     const n = Math.max(0, Number(all[p]) || 0);
     const t = Math.max(0, Number(todayRaw[p]) || 0);
+    const s = Math.max(0, Number(songRaw[p]) || 0);
     out.players[p] = n;
     out.todayByPlayer[p] = t;
+    out.songByPlayer[p] = s;
     out.total += n;
     out.today += t;
+    out.song += s;
   });
   /* v3.33.0 — ⚡ 1초 응원은 글 응원과 따로 셉니다(합산 금지). 선수 칩은 💬 글 수 그대로입니다. */
   out.react = { today: 0, byPlayer: {}, byKind: {} };
@@ -991,6 +1117,8 @@ function reportView(doc) {
     ts: (doc.snapshot && doc.snapshot.ts) || doc.firstAt || 0,
     lang: (doc.snapshot && doc.snapshot.lang) || 'ko',
     bookType: (doc.snapshot && doc.snapshot.bookType) || null,
+    kind: doc.snapshot && doc.snapshot.kind === 'song' ? 'song' : 'cheer',
+    song: (doc.snapshot && doc.snapshot.song) || null,
     count: Number(doc.count) || 0,
     reasons: doc.reasons || [],
     status: doc.status,
@@ -1032,7 +1160,10 @@ async function report(input) {
         ts: rec.ts,
         lang: rec.lang,
         bookType: rec.bookConsent ? rec.bookType : null,
-        bookConsent: !!rec.bookConsent
+        bookConsent: !!rec.bookConsent,
+        /* v3.41.0 — 신고 검토함도 종류·곡을 그대로 보여 줍니다 */
+        kind: normKind(rec.kind),
+        song: rec.song || null
       },
       reasons: [],
       devices: [],
@@ -1060,6 +1191,7 @@ async function report(input) {
     await store.hincrby(KEYS.counts, player, -1);
     await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
     await bumpChip(rec, -1);
+    await bumpSongCount(rec, -1);
     doc.status = 'hidden';
     doc.hiddenAt = rec.hiddenAt;
   } else if (doc.status === 'pending' || doc.status === 'hidden') {
@@ -1123,6 +1255,7 @@ async function resolve(id, action) {
         await store.hincrby(KEYS.counts, player, 1);
         await store.hincrby(KEYS.today(kstDate(rec.ts)), player, 1, 3 * 86400);
         await bumpChip(rec, 1);
+        await bumpSongCount(rec, 1);
       }
       /* 신고 기록은 남기되(허위·중복 확인용) 처리 완료로 표시하고 대기 집계에서 뺍니다. */
       doc.status = 'restored';
@@ -1142,6 +1275,7 @@ async function resolve(id, action) {
         await store.hincrby(KEYS.counts, player, -1);
         await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
         await bumpChip(rec, -1);
+        await bumpSongCount(rec, -1);
       }
       await store.hdel(KEYS.rec(player), rec.id);
       await store.zrem(KEYS.fresh(player), rec.id);
@@ -1188,6 +1322,11 @@ async function bookList(input) {
         text: rec.text,
         ts: rec.ts,
         lang: rec.lang || 'ko',
+        /* v3.41.0 — 메시지북 내보내기: 종류 · 곡(가수·곡명·이유) · 원문 · 중복 그룹 키 */
+        kind: normKind(rec.kind),
+        song: rec.song || null,
+        songKey: rec.songKey || '',
+        dupSong: rec.dupSong === true,
         bookType: rec.bookType || null,
         consentAt: rec.consentAt || null,
         dev: rec.dev || null,
@@ -1265,6 +1404,7 @@ async function daily(input) {
         id: rec.id, player: p, nick: rec.nick || null, text: rec.text, ts: rec.ts,
         lang: rec.lang || 'ko', bookConsent: rec.bookConsent === true,
         bookType: rec.bookConsent ? rec.bookType : null, dev: rec.dev || null,
+        kind: normKind(rec.kind), song: rec.song || null, songKey: rec.songKey || '', dupSong: rec.dupSong === true,
         noticeVersion: rec.noticeVersion || 'pre-v3.35',
         bookExclude: rec.bookExclude === true, opExclude: rec.opExclude === true,
         status: rec.status
@@ -1292,7 +1432,7 @@ async function daily(input) {
         hints: questions.hintsOf(q.no).map(function (h) { return { label: h.label }; })
       },
       players: {},
-      totals: { chips: [0, 0, 0, 0], sum: 0, react: 0, written: 0, consent: 0 }
+      totals: { chips: [0, 0, 0, 0], sum: 0, react: 0, written: 0, consent: 0, songs: 0 }
     };
 
     const list = byDate[day] || [];
@@ -1314,6 +1454,7 @@ async function daily(input) {
         chips: chips, sum: chips.reduce(function (a, b) { return a + b; }, 0),
         voteChips: voteChips, voteSum: voteChips.reduce(function (a, b) { return a + b; }, 0),
         react: react, written: cheers.length, consent: consent,
+        songs: cheers.filter(function (x) { return x.kind === 'song' && x.dupSong !== true; }).length,
         qKo: snap && snap.ko ? snap.ko : questions.koOf(q.no, PLAYER_NAME[p] || p, day),
         cheers: cheers
       };
@@ -1321,6 +1462,7 @@ async function daily(input) {
       row.totals.sum += row.players[p].sum;
       row.totals.react += react;
       row.totals.written += cheers.length;
+      row.totals.songs += row.players[p].songs;
       row.totals.consent += consent;
     });
     days.push(row);
@@ -1361,6 +1503,61 @@ async function qmap(input) {
     });
   }
   return { ok: true, from: from, to: to, days: span, items: items };
+}
+
+/* 관리자 v2.11 — 인기 추천곡 TOP.
+ * 최근 N일(기본 30일) 공개된 🎵 노래 추천을 같은 곡(normSongKey)으로 묶어 셉니다.
+ *  · 같은 곡 24시간 중복(dupSong)은 세지 않습니다 — 도배로 1위가 되지 않게
+ *  · 가수·곡명은 가장 최근 글의 원문 그대로(번역하지 않음) */
+async function songTop(input) {
+  const span = Math.max(1, Math.min(90, Number(input && input.days) || 30));
+  const to = Date.now();
+  const from = to - span * 86400000;
+  const groups = {};
+  for (let i = 0; i < PLAYERS.length; i++) {
+    const p = PLAYERS[i];
+    const rows = await store.zrevrange(KEYS.fresh(p), 0, 999);
+    const ids = rows.map(function (r) { return r.member; });
+    if (!ids.length) continue;
+    const raws = await store.hmget(KEYS.rec(p), ids);
+    raws.forEach(function (raw) {
+      if (!raw) return;
+      let rec = null;
+      try { rec = JSON.parse(raw); } catch (e) { return; }
+      if (!rec || rec.status !== 'active' || normKind(rec.kind) !== 'song') return;
+      if (Number(rec.ts) < from) return;
+      const key = rec.songKey || ('t:' + hash(lowSongText(rec.text)));
+      const g = groups[key] || (groups[key] = {
+        key: key,
+        artist: rec.song ? String(rec.song.artist || '') : '',
+        title: rec.song ? String(rec.song.title || '') : String(rec.text || '').slice(0, 40),
+        count: 0, dup: 0, players: {}, lastTs: 0
+      });
+      if (rec.dupSong === true) g.dup++;
+      else {
+        /* 가수·곡명은 세는 첫 글(대표 표기)의 원문을 그대로 — 뒤에 소문자로 다시 쓴 글이 와도 흔들리지 않게 */
+        if (g.count === 0 && rec.song) { g.artist = String(rec.song.artist || ''); g.title = String(rec.song.title || ''); }
+        g.count++;
+        g.players[p] = (g.players[p] || 0) + 1;
+      }
+      if (Number(rec.ts) > g.lastTs) g.lastTs = Number(rec.ts);
+    });
+  }
+  const items = Object.keys(groups).map(function (k) { return groups[k]; })
+    .sort(function (a, b) { return b.count - a.count || b.lastTs - a.lastTs; })
+    .map(function (g, i) {
+      return {
+        rank: i + 1, key: g.key, artist: g.artist, title: g.title,
+        count: g.count, dup: g.dup,
+        players: PLAYERS.filter(function (p) { return g.players[p]; }),
+        byPlayer: g.players, lastTs: g.lastTs
+      };
+    });
+  return { ok: true, days: span, from: kstDate(from), to: kstDate(to), items: items };
+}
+
+function lowSongText(t) {
+  try { return String(t || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ''); } catch (e) { return String(t || '').toLowerCase().replace(/\s+/g, ''); }
 }
 
 /* ---------- 번역 ---------- */
@@ -1450,7 +1647,8 @@ module.exports = {
   questionOf, chipCounts, chipsMine, questionState, annivInfo, annivAll, react, reactState, brief,
   noticeVersionOf, noticeOk, bookEligible,
   checkNick, checkText, checkReason, normLang,
-  create, page, counts, heart, report, reportList, resolve, bookList, daily, qmap, translate,
+  create, page, counts, heart, report, reportList, resolve, bookList, daily, qmap, songTop, translate,
   vote, authorUpdate, opExclude,
+  normKind, parseSong, normSongKey, SONG_MAX, KINDS,
   publicItem
 };
