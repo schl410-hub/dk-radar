@@ -1289,8 +1289,71 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.37.0', cfgPop2.json.version === '3.37.0', cfgPop2.json.version);
+  check('config version 3.38.0', cfgPop2.json.version === '3.38.0', cfgPop2.json.version);
 
+
+  /* --- 7-0-c-4. 30초 팬 설문 (/api/pop kind:survey · v3.38.0)
+   *  새 API 파일 없이 pop.js 를 확장 — 익명 해시(HSETNX)로 1기기 1회, 응답 1건 = 해시 필드 1개. */
+  const svTok = 'smoke-survey-token-0001';
+  const svOpen = await call(popFn, { method: 'POST', url: '/api/pop',
+    body: { kind: 'survey', event: 'open', token: svTok, lang: 'ko' } });
+  check('survey open 200 fresh', svOpen.status === 200 && svOpen.json.ok === true && svOpen.json.fresh === true,
+    svOpen.status + ' ' + JSON.stringify(svOpen.json));
+  const svOpen2 = await call(popFn, { method: 'POST', url: '/api/pop',
+    body: { kind: 'survey', event: 'open', token: svTok, lang: 'ko' } });
+  check('survey open same device not counted twice', svOpen2.status === 200 && svOpen2.json.fresh === false, JSON.stringify(svOpen2.json));
+  const svDone = await call(popFn, { method: 'POST', url: '/api/pop',
+    body: { kind: 'survey', event: 'done', token: svTok, lang: 'ko',
+      answers: { q1: ['notif', 'cal', 'bogus'], q2: 'report', q3: 'good', tr: 'ok', text: '  스모크 의견  ' } } });
+  check('survey done 200', svDone.status === 200 && svDone.json.ok === true && svDone.json.duplicate === false,
+    svDone.status + ' ' + JSON.stringify(svDone.json));
+  const svDup = await call(popFn, { method: 'POST', url: '/api/pop',
+    body: { kind: 'survey', event: 'done', token: svTok, lang: 'en', answers: { q2: 'card', q3: 'off' } } });
+  check('survey duplicate flagged', svDup.status === 200 && svDup.json.duplicate === true, JSON.stringify(svDup.json));
+  const svBadTok = await call(popFn, { method: 'POST', url: '/api/pop',
+    body: { kind: 'survey', event: 'done', token: 'x', answers: { q2: 'report', q3: 'good' } } });
+  check('survey rejects short token', svBadTok.status === 400 && svBadTok.json.error === 'bad_token', svBadTok.status);
+  const svMissing = await call(popFn, { method: 'POST', url: '/api/pop',
+    body: { kind: 'survey', event: 'done', token: 'smoke-survey-missing-01', answers: { q1: ['video'] } } });
+  check('survey needs q2·q3', svMissing.status === 400 && svMissing.json.error === 'answer_required' &&
+    String(svMissing.json.fields) === 'q2,q3', svMissing.status + ' ' + JSON.stringify(svMissing.json));
+  const svBadEv = await call(popFn, { method: 'POST', url: '/api/pop',
+    body: { kind: 'survey', event: 'pay', token: 'smoke-survey-missing-01' } });
+  check('survey rejects unknown event', svBadEv.status === 400 && svBadEv.json.error === 'unknown_event', svBadEv.status);
+  /* 두 번째 기기 — 언어·번역·기타 의견 */
+  await call(popFn, { method: 'POST', url: '/api/pop',
+    body: { kind: 'survey', event: 'done', token: 'smoke-survey-token-0002', lang: 'ja',
+      answers: { q1: ['video'], q2: 'other', q2text: '관전 모드', q3: 'toomany', tr: 'awkward',
+        text: 'x'.repeat(140) } } });
+  const cfgSv = await call(config, { url: '/api/config', headers: { 'x-admin-pin': PIN_HASH } });
+  const sv = cfgSv.json.surveyStats;
+  check('config surveyStats phase/window', !!sv && sv.phase === 'open' && sv.window.start.indexOf('2026-12-06') === 0 &&
+    sv.window.end.indexOf('2026-12-20') === 0, sv && JSON.stringify({ phase: sv.phase, w: sv.window }));
+  check('surveyStats opened/done counts', !!sv && sv.opened === 2 && sv.done === 2 && sv.doneRate === 100,
+    sv && JSON.stringify({ o: sv.opened, d: sv.done, r: sv.doneRate }));
+  check('surveyStats q1 tally (bogus dropped)', !!sv && sv.q1.filter(function (r) { return r.id === 'notif'; })[0].n === 1 &&
+    sv.q1.reduce(function (n, r) { return n + r.n; }, 0) === 3, sv && JSON.stringify(sv.q1));
+  check('surveyStats q3 off-excluded ratio', !!sv && sv.q3Active === 2 && sv.q3.filter(function (r) { return r.id === 'toomany'; })[0].pctActive === 50,
+    sv && JSON.stringify({ active: sv.q3Active, q3: sv.q3 }));
+  check('surveyStats tr by language', !!sv && sv.tr.total === 2 && sv.tr.byLang.some(function (r) { return r.lang === 'ja' && r.awkward === 1; }),
+    sv && JSON.stringify(sv.tr));
+  check('surveyStats text cut to 100', !!sv && sv.texts.filter(function (t) { return t.lang === 'ja'; })[0].text.length === 100,
+    sv && sv.texts.map(function (t) { return t.text.length; }).join(','));
+  const svTextId = sv.texts[0].id;
+  const svHide = await call(config, { method: 'POST', url: '/api/config', headers: { 'x-admin-pin': PIN_HASH },
+    body: { action: 'surveyHide', id: svTextId } });
+  check('surveyHide with pin', svHide.status === 200 && svHide.json.ok === true && svHide.json.hidden === true,
+    svHide.status + ' ' + JSON.stringify(svHide.json));
+  const cfgSv2 = await call(config, { url: '/api/config', headers: { 'x-admin-pin': PIN_HASH } });
+  check('hidden text leaves list but done count stays', cfgSv2.json.surveyStats.texts.length === sv.texts.length - 1 &&
+    cfgSv2.json.surveyStats.textHidden === 1 && cfgSv2.json.surveyStats.done === 2,
+    JSON.stringify({ t: cfgSv2.json.surveyStats.texts.length, h: cfgSv2.json.surveyStats.textHidden, d: cfgSv2.json.surveyStats.done }));
+  const svHideNoPin = await call(config, { method: 'POST', url: '/api/config', body: { action: 'surveyHide', id: svTextId } });
+  check('surveyHide needs pin', svHideNoPin.status === 401, svHideNoPin.status);
+  const svRestore = await call(config, { method: 'POST', url: '/api/config', headers: { 'x-admin-pin': PIN_HASH },
+    body: { action: 'surveyHide', id: svTextId, hidden: false } });
+  check('surveyHide is reversible', svRestore.status === 200 && svRestore.json.hidden === false, JSON.stringify(svRestore.json));
+  check('public config hides surveyStats', !('surveyStats' in cfg.json), Object.keys(cfg.json || {}).join(','));
 
   const setB = await call(config, {
     method: 'POST', url: '/api/config', headers: { 'x-admin-pin': PIN_HASH },

@@ -40,12 +40,13 @@ const schedule = require('./_lib/schedule');
 const notiflog = require('./_lib/notiflog');
 const adminlog = require('./_lib/adminlog');
 const pop = require('./_lib/pop');
+const survey = require('./_lib/survey');
 const accountsLib = require('./_lib/accounts');
 const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.37.0';
+const VERSION = '3.38.0';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote';
@@ -391,6 +392,9 @@ module.exports = async function handler(req, res) {
     /* v3.27.0 팝업 집계 — 서포트·투표 팝업의 오늘/어제 노출(open)·클릭(click)·숨김(hide).
      * 어제 기록이 없으면 yesterday 는 null 입니다(0으로 채우지 않음). 공개 응답에는 없습니다. */
     try { out.popStats = await pop.stats(); } catch (e) { out.popStats = null; }
+    /* v3.38.0 30초 팬 설문 — 열림/완료·완료율·Q1~Q3 막대·번역 체감·자유 의견·언어 분포.
+     * PIN 이 확인된 응답에만 붙습니다(공개 응답에는 없음). */
+    try { out.surveyStats = await survey.aggregate(); } catch (e) { out.surveyStats = null; }
   }
 
   return json(res, 200, out, originAllowed ? cors : {});
@@ -480,6 +484,25 @@ async function handlePost(req, res, cors, originAllowed) {
       detail: String(body.detail || '').slice(0, 240), tags: body.tags
     });
     return send(200, { ok: true, action: 'log', item: row });
+  }
+
+  if (action === 'surveyHide') {
+    /* 30초 설문 Q4 자유 의견 숨김/복구 — 되돌릴 수 있습니다. */
+    const out = await survey.hide(body.id, body.hidden !== false);
+    if (!out.ok) {
+      const msg = out.error === 'not_found' ? '그 의견을 찾지 못했어요.'
+        : out.error === 'ambiguous_id' ? '같은 ID 의견이 둘 이상이에요. 새로고침 뒤 다시 시도해 주세요.'
+        : out.error === 'bad_id' ? '의견 ID 를 확인해 주세요.'
+        : '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+      return send(out.error === 'store_error' ? 503 : 404, { ok: false, error: out.error, message: msg });
+    }
+    try {
+      await adminlog.add({
+        kind: 'setting', title: '설문 의견 ' + (out.hidden ? '숨김' : '복구'),
+        detail: '의견 ' + out.id, tags: [out.hidden ? '숨김' : '복구']
+      });
+    } catch (e) {}
+    return send(200, { ok: true, action: 'surveyHide', id: out.id, hidden: out.hidden });
   }
 
   if (action === 'runCheck') {

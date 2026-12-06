@@ -7238,6 +7238,309 @@
     } catch (e) { /* 집계 실패는 조용히 넘어갑니다 */ }
   }
 
+
+  /* =========================================================================
+     v3.38.0 · 30초 팬 설문 — 홈 상단 배너 1곳 + 바텀시트 4문항
+     · 기간 2026-12-06 00:00 ~ 2026-12-20 23:59:59 KST (최종 판정은 서버)
+     · 배너: 날짜 줄 아래 · MY PICK 위. 참여 완료 → 이 기기에서 영구 소멸,
+             '오늘 그만 보기' → 그날만 숨김(날짜가 바뀌면 다시 보임)
+     · 익명: 이 브라우저가 만든 무작위 토큰만 보내고 서버는 SHA-256 해시로만 저장합니다.
+     ========================================================================= */
+  var SV_KEY_DONE = 'dk.signal.survey.done';
+  var SV_KEY_HIDE = 'dk.signal.survey.hide';
+  var SV_KEY_ID = 'dk.signal.survey.id';
+  var SV_START = Date.parse('2026-12-06T00:00:00+09:00');
+  var SV_END = Date.parse('2026-12-21T00:00:00+09:00');   /* 12-20 23:59:59 KST 까지 */
+  var SV_Q1 = ['notif', 'cal', 'qcheer', 'vote', 'records', 'video', 'theme'];
+  var SV_Q2 = ['report', 'card', 'notifdetail'];
+  var SV_Q3 = ['good', 'toomany', 'more', 'onlysome', 'off'];
+  var SV_TR = ['ok', 'awkward', 'na'];
+  var SV_EM = {
+    notif: '🔔', cal: '🗓️', qcheer: '💌', vote: '🗳️', records: '🏆', video: '▶️', theme: '🎨',
+    report: '📊', card: '🃏', notifdetail: '⚙️', other: '✏️'
+  };
+  var SV_KEY_ICON = '<svg viewBox="0 0 24 24" fill="none"><rect x="4.9" y="4.3" width="14.2" height="16" rx="3.3" stroke="currentColor" stroke-width="1.85"/><path d="M9.1 4.3v-.7A1.3 1.3 0 0 1 10.4 2.3h3.2a1.3 1.3 0 0 1 1.3 1.3v.7" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M9 10.5h6M9 13.9h6M9 17.3h3.7" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/></svg>';
+
+  var sv = {
+    q1: [], q2: '', q2text: '', q3: '', tr: '', text: '',
+    order: [], sending: false, opened: false, noteSent: false
+  };
+
+  /* KST 오늘 날짜 문자열 */
+  function svToday() {
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+  function svPhase() {
+    var t = Date.now();
+    if (t < SV_START) return 'upcoming';
+    if (t >= SV_END) return 'closed';
+    return 'open';
+  }
+  function svDone() { return store.get(SV_KEY_DONE, '') === '1'; }
+  function svHiddenToday() { return store.get(SV_KEY_HIDE, '') === svToday(); }
+  function svAllowed() { return svPhase() === 'open' && !svDone() && !svHiddenToday(); }
+
+  /* 이 브라우저의 익명 토큰 — 다른 기기와 겹치지 않을 만큼만 무작위(개인정보 아님) */
+  function svToken() {
+    var t = store.get(SV_KEY_ID, '');
+    if (/^[A-Za-z0-9_-]{16,64}$/.test(t)) return t;
+    var buf = '';
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var arr = new Uint8Array(16);
+        window.crypto.getRandomValues(arr);
+        for (var i = 0; i < arr.length; i++) buf += ('0' + arr[i].toString(16)).slice(-2);
+      }
+    } catch (e) {}
+    if (!buf) buf = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 32);
+    store.set(SV_KEY_ID, buf);
+    return buf;
+  }
+
+  /* ---------- ① 배너 ---------- */
+  function renderSurveyBanner() {
+    var host = $('#surveyBn');
+    if (!host) return;
+    if (!svAllowed()) { host.hidden = true; host.innerHTML = ''; return; }
+    host.innerHTML =
+      '<div class="sv-bn-top">' +
+        '<span class="sv-bn-ic" aria-hidden="true">' + SV_KEY_ICON + '</span>' +
+        '<span class="sv-bn-t">' +
+          '<b>' + esc(T('sv.bnTitle')) + '</b>' +
+          '<span class="sv-bn-sub">' + esc(T('sv.bnSub')) + ' <em>' + esc(T('sv.bnAnon')) + '</em></span>' +
+        '</span>' +
+        '<span class="sv-bn-k">' + esc(T('sv.bnBadge')) + '</span>' +
+      '</div>' +
+      '<div class="sv-bn-bot">' +
+        '<button class="sv-bn-go" id="svBnGo" type="button">' + esc(T('sv.bnGo')) + ' <span class="ar" aria-hidden="true">›</span></button>' +
+        '<button class="sv-bn-hide" id="svBnHide" type="button">' + esc(T('sv.bnHide')) + '</button>' +
+      '</div>';
+    host.hidden = false;
+  }
+  function dismissSurveyToday() {
+    store.set(SV_KEY_HIDE, svToday());
+    renderSurveyBanner();
+  }
+
+  /* 2번 문항 1~3 은 열 때마다 순서가 달라지고, '기타'는 언제나 맨 끝 */
+  function svShuffleQ2() {
+    var list = SV_Q2.slice();
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    return list.concat(['other']);
+  }
+
+  function svQ1HTML() {
+    return SV_Q1.map(function (id) {
+      return '<button class="sv-opt' + (id === 'theme' ? ' wide' : '') + '" type="button" data-sv-q1="' + id + '" aria-pressed="false">' +
+        '<span aria-hidden="true">' + SV_EM[id] + '</span><span class="sv-t">' + esc(T('sv.o1.' + id)) + '</span>' +
+        '<i class="sv-ck" aria-hidden="true">✓</i></button>';
+    }).join('');
+  }
+  function svQ2HTML() {
+    return sv.order.map(function (id) {
+      if (id === 'other') {
+        return '<button class="sv-row is-dash" type="button" data-sv-q2="other" aria-pressed="false">' +
+          '<span class="sv-ric" aria-hidden="true">' + SV_EM.other + '</span>' +
+          '<span class="sv-row-t">' + esc(T('sv.o2.other')) + '</span><span class="sv-rad" aria-hidden="true"></span></button>';
+      }
+      return '<button class="sv-row" type="button" data-sv-q2="' + id + '" aria-pressed="false">' +
+        '<span class="sv-ric" aria-hidden="true">' + SV_EM[id] + '</span>' +
+        '<span class="sv-row-t">' + esc(T('sv.o2.' + id)) +
+          (id === 'notifdetail' ? ' <s>' + esc(T('sv.o2.notifdetailHint')) + '</s>' : '') +
+        '</span><span class="sv-rad" aria-hidden="true"></span></button>';
+    }).join('');
+  }
+  function svQ3HTML() {
+    return SV_Q3.map(function (id) {
+      return '<button class="sv-row" type="button" data-sv-q3="' + id + '" aria-pressed="false">' +
+        '<span class="sv-row-t">' + esc(T('sv.o3.' + id)) + '</span><span class="sv-rad" aria-hidden="true"></span></button>';
+    }).join('');
+  }
+  function svTrHTML() {
+    return SV_TR.map(function (id) {
+      var key = id === 'ok' ? 'sv.trOk' : id === 'awkward' ? 'sv.trAwk' : 'sv.trNa';
+      return '<button class="sv-pill" type="button" data-sv-tr="' + id + '" aria-pressed="false">' +
+        '<i class="sv-pdot" aria-hidden="true"></i>' + esc(T(key)) + '</button>';
+    }).join('');
+  }
+
+  function svSheetHTML() {
+    return '<div class="lg-veil" id="svVeil"></div>' +
+      '<div class="lg-sheet sv-sheet" role="dialog" aria-modal="true" aria-labelledby="svTitle" tabindex="-1">' +
+        '<div class="sv-handle" aria-hidden="true"></div>' +
+        '<div class="lg-head">' +
+          '<div class="vp-head-txt">' +
+            '<span class="vp-kicker"><span class="sv-em">📋</span> ' + esc(T('sv.kicker')) + '</span>' +
+            '<b class="sv-title" id="svTitle">' + esc(T('sv.title')) + '</b>' +
+          '</div>' +
+          '<button class="lg-close" id="svClose" type="button" aria-label="' + esc(T('sv.close')) + '">✕</button>' +
+        '</div>' +
+        '<p class="sv-sub">' + esc(T('sv.sub')) + '</p>' +
+
+        '<div class="sv-q">' +
+          '<div class="sv-qh"><i>1</i><b>' + esc(T('sv.q1')) + '</b><em>' + esc(T('sv.q1tag')) + '</em></div>' +
+          '<div class="sv-grid">' + svQ1HTML() + '</div>' +
+        '</div>' +
+
+        '<div class="sv-q">' +
+          '<div class="sv-qh"><i>2</i><b>' + esc(T('sv.q2')) + '</b><em>' + esc(T('sv.q2tag')) + '</em></div>' +
+          '<div class="sv-rows">' + svQ2HTML() + '</div>' +
+          '<div class="sv-other" id="svOtherWrap" hidden>' +
+            '<input id="svOther" type="text" maxlength="60" autocomplete="off" placeholder="' + esc(T('sv.otherPh')) + '">' +
+          '</div>' +
+          '<p class="sv-hint">' + esc(T('sv.q2hint')) + '</p>' +
+        '</div>' +
+
+        '<div class="sv-q">' +
+          '<div class="sv-qh"><i>3</i><b>' + esc(T('sv.q3')) + '</b><em>' + esc(T('sv.q3tag')) + '</em></div>' +
+          '<div class="sv-q3rows">' + svQ3HTML() + '</div>' +
+        '</div>' +
+
+        '<div class="sv-q">' +
+          '<div class="sv-qh"><i>4</i><b>' + esc(T('sv.q4')) + '</b><em class="opt">' + esc(T('sv.q4tag')) + '</em></div>' +
+          '<div class="sv-ta">' +
+            '<textarea id="svText" maxlength="100" aria-label="' + esc(T('sv.q4')) + '" placeholder="' + esc(T('sv.ph')) + '"></textarea>' +
+            '<span class="cnt" id="svCnt">0 / 100</span>' +
+          '</div>' +
+          '<div class="sv-tr">' +
+            '<div class="sv-tr-h"><span aria-hidden="true">🌐</span><b>' + esc(T('sv.trTitle')) + '</b><em>' + esc(T('sv.trOpt')) + '</em></div>' +
+            '<div class="sv-pills">' + svTrHTML() + '</div>' +
+            '<p class="sv-trh">' + esc(T('sv.trHint')) + '</p>' +
+          '</div>' +
+          '<p class="sv-priv"><span aria-hidden="true">🔒</span><span><b>' + esc(T('sv.priv')) + '</b></span></p>' +
+        '</div>' +
+
+        '<div class="sv-foot">' +
+          '<button class="sv-submit" id="svSubmit" type="button">' + esc(T('sv.submit')) + '</button>' +
+          '<p class="sv-note">' + esc(T('sv.note')) + '</p>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function openSurvey() {
+    if (svPhase() !== 'open') { renderSurveyBanner(); return; }
+    var modal = $('#svSheet');
+    if (!modal) return;
+    sv.q1 = []; sv.q2 = ''; sv.q2text = ''; sv.q3 = ''; sv.tr = ''; sv.text = '';
+    sv.sending = false;
+    sv.order = svShuffleQ2();
+    modal.innerHTML = svSheetHTML();
+    modal.hidden = false;
+    sv.opened = true;
+    document.body.classList.add('is-sheet');
+
+    var ta = $('#svText');
+    if (ta) {
+      ta.addEventListener('input', function () {
+        sv.text = String(ta.value || '').slice(0, 100);
+        var cnt = $('#svCnt');
+        if (cnt) cnt.textContent = sv.text.length + ' / 100';
+      });
+    }
+    var oi = $('#svOther');
+    if (oi) {
+      oi.addEventListener('input', function () {
+        sv.q2text = String(oi.value || '').slice(0, 60);
+      });
+    }
+    var sheet = modal.querySelector('.lg-sheet');
+    if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
+
+    /* '열림' 집계 — 한 번 연 뒤에는 같은 화면에서 다시 보내지 않습니다 */
+    if (!sv.noteSent) { sv.noteSent = true; svNote('open'); }
+  }
+
+  function closeSurvey() {
+    var modal = $('#svSheet');
+    if (modal) { modal.hidden = true; modal.innerHTML = ''; }
+    sv.opened = false;
+    document.body.classList.remove('is-sheet');
+  }
+
+  function svMark(el, on) {
+    if (!el) return;
+    if (on) el.classList.add('is-on'); else el.classList.remove('is-on');
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function svToggleQ1(id) {
+    var i = sv.q1.indexOf(id);
+    if (i > -1) sv.q1.splice(i, 1); else sv.q1.push(id);
+    var btn = $('#svSheet [data-sv-q1="' + id + '"]');
+    svMark(btn, sv.q1.indexOf(id) > -1);
+  }
+  function svSetQ2(id) {
+    sv.q2 = id;
+    $$('#svSheet [data-sv-q2]').forEach(function (b) {
+      svMark(b, b.getAttribute('data-sv-q2') === id);
+    });
+    var wrap = $('#svOtherWrap');
+    if (wrap) wrap.hidden = id !== 'other';
+    if (id === 'other') { var oi = $('#svOther'); if (oi) { try { oi.focus(); } catch (e) {} } }
+  }
+  function svSetQ3(id) {
+    sv.q3 = id;
+    $$('#svSheet [data-sv-q3]').forEach(function (b) {
+      svMark(b, b.getAttribute('data-sv-q3') === id);
+    });
+  }
+  function svSetTr(id) {
+    sv.tr = (sv.tr === id) ? '' : id;   /* 한 번 더 누르면 해제 (선택 문항) */
+    $$('#svSheet [data-sv-tr]').forEach(function (b) {
+      svMark(b, b.getAttribute('data-sv-tr') === sv.tr);
+    });
+  }
+
+  /* 열림/제출을 서버에 알립니다 — 열림은 응답을 기다리지 않고, 제출은 성공을 확인한 뒤에만 완료 처리 */
+  function svNote(event) {
+    var body = { kind: 'survey', event: event, token: svToken(), lang: lang() };
+    if (event === 'done') {
+      body.answers = { q1: sv.q1, q2: sv.q2, q2text: sv.q2text, q3: sv.q3, tr: sv.tr, text: sv.text };
+    }
+    return fetch('./api/pop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      keepalive: event === 'open'
+    });
+  }
+
+  function svFinish(msgKey) {
+    sv.sending = false;
+    store.set(SV_KEY_DONE, '1');
+    closeSurvey();
+    renderSurveyBanner();
+    toast(T(msgKey));
+  }
+
+  function svSubmit() {
+    if (sv.sending) return;
+    if (!sv.q2 || !sv.q3) { toast(T('sv.need')); return; }
+    var btn = $('#svSubmit');
+    sv.sending = true;
+    if (btn) { btn.disabled = true; btn.textContent = T('sv.sending'); }
+    svNote('done')
+      .then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (json) { return { res: res, json: json }; });
+      })
+      .then(function (out) {
+        var j = out.json;
+        if (out.res.ok && j && j.ok) { svFinish(j.duplicate ? 'sv.already' : 'sv.done'); return; }
+        if (out.res.status === 403 && j && j.error === 'closed') { svFinish('sv.closed'); return; }
+        throw new Error((j && j.error) || ('http_' + out.res.status));
+      })
+      .catch(function () {
+        sv.sending = false;
+        var b = $('#svSubmit');
+        if (b) { b.disabled = false; b.textContent = T('sv.submit'); }
+        toast(T('sv.fail'));
+      });
+  }
+
   /* ---------- 진행 중인 투표 팝업 ---------- */
   var VOTE_POP_KEY = 'dk.signal.votePop.hide';
 
@@ -9003,7 +9306,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.37.0';
+  var FC_APP_VERSION = '3.38.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_NICK_MAX = 10;
@@ -10986,10 +11289,25 @@
     renderCheerBanner();
     renderNotify();
     renderNotifBell();
+    renderSurveyBanner();
   }
 
   /* ---------- 이벤트 ---------- */
   document.addEventListener('click', function (e) {
+    /* v3.38.0 30초 팬 설문 — 배너(진입) · 시트(문항) · 제출 */
+    if (e.target.closest('#svBnGo')) { openSurvey(); return; }
+    if (e.target.closest('#svBnHide')) { dismissSurveyToday(); return; }
+    if (e.target.closest('#svClose, #svVeil')) { closeSurvey(); return; }
+    var svQ1Btn = e.target.closest('[data-sv-q1]');
+    if (svQ1Btn) { svToggleQ1(svQ1Btn.getAttribute('data-sv-q1')); return; }
+    var svQ2Btn = e.target.closest('[data-sv-q2]');
+    if (svQ2Btn) { svSetQ2(svQ2Btn.getAttribute('data-sv-q2')); return; }
+    var svQ3Btn = e.target.closest('[data-sv-q3]');
+    if (svQ3Btn) { svSetQ3(svQ3Btn.getAttribute('data-sv-q3')); return; }
+    var svTrBtn = e.target.closest('[data-sv-tr]');
+    if (svTrBtn) { svSetTr(svTrBtn.getAttribute('data-sv-tr')); return; }
+    if (e.target.closest('#svSubmit')) { svSubmit(); return; }
+
     /* 인게임 배지·칩을 누르면 양 팀 챔피언 시트를 엽니다 (타일 선택보다 먼저) */
     var liveHit = e.target.closest('[data-live]');
     if (liveHit) {
@@ -11900,6 +12218,8 @@
   /* 인게임 시트·설치 안내: Esc 로 닫기 */
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
+    var svSheet = $('#svSheet');
+    if (svSheet && !svSheet.hidden) { closeSurvey(); return; }
     var themeModal = $('#themeModal');
     if (themeModal && !themeModal.hidden) { closeThemeSheet(); return; }
     var install = $('#installModal');

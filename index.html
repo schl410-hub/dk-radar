@@ -141,6 +141,10 @@
         </button>
       </div>
 
+      <!-- v3.38.0 30초 팬 설문 — 날짜 줄 아래 · MY PICK 위 (홈 상단 한 곳에서만 진입 · app.js renderSurveyBanner)
+           참여 완료하면 이 기기에서 영구히 사라지고, '오늘 그만 보기'는 날짜가 바뀌면 다시 보입니다. -->
+      <section class="sv-bn" id="surveyBn" aria-live="polite" hidden></section>
+
       <div class="hm" id="homeGrid">
         <div class="hm-col" data-col="a">
           <!-- 1) MY PICK · 최애 카드 (별 · 🔔 알림 · OP.GG · 방송국 바로가기) -->
@@ -1125,6 +1129,9 @@
     <p class="vp-note" data-i18n="sup.note">계좌·문의는 포스터와 원문 X 공지에서 확인해 주세요.</p>
   </div>
 </div>
+
+<!-- v3.38.0 30초 팬 설문 — 내용은 app.js openSurvey() 가 열 때마다 10개국어로 다시 그립니다(2번 문항 순서도 매번 달라짐) -->
+<div class="lg-modal sv-modal" id="svSheet" hidden></div>
 
 <!-- 2단 테마: 01 베이스(블랙·완전 블랙·화이트) + 02 포인트 4종 — 고르는 즉시 화면에 적용되고 이 기기에만 저장 -->
 <div class="lg-modal th-modal" id="themeModal" hidden>
