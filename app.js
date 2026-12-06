@@ -9500,7 +9500,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.41.0';
+  var FC_APP_VERSION = '3.41.1';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -9550,6 +9550,15 @@
   function fcLen(s) { return Array.from(String(s == null ? '' : s)).length; }
   function fcNum(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function fcText(text) { return esc(text).replace(/\n/g, '<br>'); }
+  /* v3.41.1 🎧 노래 추천 질문 — 접속자 로컬 시각(아침·낮·저녁·새벽)에 맞는 한 줄 */
+  function fcSongAsk(nameHTML) { return T(window.I18N.songAskKey(), { name: nameHTML }); }
+  /* 라벨 자리를 노래 모드용(여러 줄)으로 바꾸고, 응원 모드면 원래 '남기기' 라벨로 돌립니다. */
+  function fcSetToLabel(tx, on, nameHTML) {
+    if (!tx) return;
+    tx.classList.toggle('is-song', !!on);
+    if (tx.parentNode && tx.parentNode.classList) tx.parentNode.classList.toggle('is-song', !!on);
+    tx.innerHTML = on ? fcSongAsk(nameHTML) : T('fc.toName', { name: nameHTML });
+  }
 
   /* 서버 응답 — 실패해도 화면은 살아 있게(오류 문구만) */
   function fcFetch(path, opts) {
@@ -10080,7 +10089,7 @@
     var av = $('#fcCmpAv');
     if (av) av.textContent = fcPlayerAv(p);
     var tx = $('#fcCmpTx');
-    if (tx) tx.innerHTML = T('fc.toName', { name: '<b>' + esc(fcPlayerName(p)) + '</b>' });
+    if (tx) fcSetToLabel(tx, FC.kind === 'song', '<b>' + esc(fcPlayerName(p)) + '</b>');
     var text = $('#fcText');
     var nick = $('#fcNick');
     if (nick && nick !== document.activeElement) nick.value = FC.draft.nick;
@@ -10858,7 +10867,10 @@
     var title = $('#fcsTitle');
     if (title) title.textContent = T(SH.kind === 'song' ? 'fc.songSheetTitle' : 'fc.sheetTitle');
     var to = $('#fcsTo');
-    if (to && p) to.innerHTML = T('fc.toName', { name: '<b>' + esc(pName(p)) + '</b>' });
+    if (to) {
+      if (p) fcSetToLabel(to, SH.kind === 'song', '<b>' + esc(pName(p)) + '</b>');
+      else { to.innerHTML = ''; to.classList.remove('is-song'); }
+    }
     /* v3.41.0 모드 칩 · 노래 모드에서는 오늘의 질문(#fcsQ) 숨김 */
     $$('#fcsMode [data-sh-kind]').forEach(function (b) {
       var on = b.getAttribute('data-sh-kind') === SH.kind;

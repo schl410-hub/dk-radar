@@ -17447,7 +17447,88 @@
     Object.keys(V341[code]).forEach(function (k) { DICT[code][k] = V341[code][k]; });
   });
 
-  /* 표시용 날짜·시간 */
+  /* ================= v3.41.1 🎧 시간대별 4구간 노래 추천 질문 (10개국어) =================
+   *  접속자 브라우저의 로컬 시각(new Date().getHours())으로 아침 · 낮 · 저녁 · 새벽을 나눕니다.
+   *  {name} 자리에 선수 이름이 들어가므로, 조사·어순이 이름에 따라 흔들리지 않게
+   *  언어마다 문장 전체를 써 두고 이름만 치환합니다.
+   *  구간: 06~11 아침 · 12~17 낮 · 18~23 저녁 · 00~05 새벽 */
+  var V3411 = {
+    ko: {
+      'fc.songAskDawn': '🌌 잠 못 드는 새벽, {name}에게 들려주고 싶은 노래는?',
+      'fc.songAskMorning': '🌅 좋은 아침! 오늘 하루를 시작하는 {name}에게 들었으면 하는 노래는?',
+      'fc.songAskDay': '☀️ 오늘 {name}하고 같이 듣고 싶은 노래는?',
+      'fc.songAskEvening': '🌇 오늘 하루를 마무리하는 {name}에게 들려주고 싶은 노래는?'
+    },
+    en: {
+      'fc.songAskDawn': '🌌 A sleepless night — what song would you play for {name}?',
+      'fc.songAskMorning': '🌅 Good morning! What song would you like {name} to start the day with?',
+      'fc.songAskDay': '☀️ What song do you want to listen to with {name} today?',
+      'fc.songAskEvening': '🌇 What song would you play for {name} to wrap up the day?'
+    },
+    ja: {
+      'fc.songAskDawn': '🌌 眠れない夜、{name}に聴かせたい曲は？',
+      'fc.songAskMorning': '🌅 おはよう！今日、{name}が一日を始めるときに聴いてほしい曲は？',
+      'fc.songAskDay': '☀️ 今日 {name}と一緒に聴きたい曲は？',
+      'fc.songAskEvening': '🌇 一日を締めくくる {name}に聴かせたい曲は？'
+    },
+    zh: {
+      'fc.songAskDawn': '🌌 睡不着的深夜，想放给{name}听的歌是？',
+      'fc.songAskMorning': '🌅 早上好！今天想让{name}在开始新的一天时听的歌是？',
+      'fc.songAskDay': '☀️ 今天想和{name}一起听的歌是？',
+      'fc.songAskEvening': '🌇 想为结束这一天的{name}播放的歌是？'
+    },
+    tw: {
+      'fc.songAskDawn': '🌌 睡不著的深夜，想放給{name}聽的歌是？',
+      'fc.songAskMorning': '🌅 早安！今天想讓{name}在開始新的一天時聽的歌是？',
+      'fc.songAskDay': '☀️ 今天想和{name}一起聽的歌是？',
+      'fc.songAskEvening': '🌇 想為結束這一天的{name}播放的歌是？'
+    },
+    vi: {
+      'fc.songAskDawn': '🌌 Đêm không ngủ được, bạn muốn {name} nghe bài hát nào?',
+      'fc.songAskMorning': '🌅 Chào buổi sáng! Bạn muốn {name} nghe bài hát nào khi bắt đầu ngày mới?',
+      'fc.songAskDay': '☀️ Hôm nay bạn muốn nghe bài hát nào cùng {name}?',
+      'fc.songAskEvening': '🌇 Bạn muốn dành cho {name} bài hát nào để khép lại ngày hôm nay?'
+    },
+    es: {
+      'fc.songAskDawn': '🌌 Una noche sin dormir: ¿qué canción le pondrías a {name}?',
+      'fc.songAskMorning': '🌅 ¡Buenos días! ¿Qué canción te gustaría que {name} escuchara al empezar el día?',
+      'fc.songAskDay': '☀️ ¿Qué canción te gustaría escuchar hoy con {name}?',
+      'fc.songAskEvening': '🌇 ¿Qué canción le pondrías a {name} para cerrar el día?'
+    },
+    pt: {
+      'fc.songAskDawn': '🌌 Noite sem sono: que música você tocaria para {name}?',
+      'fc.songAskMorning': '🌅 Bom dia! Que música você gostaria que {name} ouvisse ao começar o dia?',
+      'fc.songAskDay': '☀️ Que música você quer ouvir hoje com {name}?',
+      'fc.songAskEvening': '🌇 Que música você tocaria para {name} fechar o dia?'
+    },
+    th: {
+      'fc.songAskDawn': '🌌 คืนที่หลับไม่ลง อยากให้ {name} ฟังเพลงอะไร?',
+      'fc.songAskMorning': '🌅 อรุณสวัสดิ์! วันนี้อยากให้ {name} ฟังเพลงอะไรตอนเริ่มวันใหม่?',
+      'fc.songAskDay': '☀️ วันนี้อยากฟังเพลงอะไรด้วยกันกับ {name}?',
+      'fc.songAskEvening': '🌇 อยากให้ {name} ฟังเพลงอะไรปิดท้ายวันนี้?'
+    },
+    id: {
+      'fc.songAskDawn': '🌌 Malam tak bisa tidur, lagu apa yang ingin kamu putar untuk {name}?',
+      'fc.songAskMorning': '🌅 Selamat pagi! Lagu apa yang ingin kamu perdengarkan untuk {name} di awal hari?',
+      'fc.songAskDay': '☀️ Lagu apa yang ingin kamu dengarkan bersama {name} hari ini?',
+      'fc.songAskEvening': '🌇 Lagu apa yang ingin kamu putar untuk {name} menutup hari ini?'
+    }
+  };
+  Object.keys(V3411).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3411[code]).forEach(function (k) { DICT[code][k] = V3411[code][k]; });
+  });
+
+  /* 접속자의 로컬 시각(0~23) → 노래 추천 질문 키 — 06~11 아침 · 12~17 낮 · 18~23 저녁 · 00~05 새벽 */
+  function songAskKey(hour) {
+    var h = hour == null ? null : Number(hour);
+    if (h == null || !isFinite(h)) h = new Date().getHours();
+    h = ((Math.floor(h) % 24) + 24) % 24;
+    if (h >= 6 && h <= 11) return 'fc.songAskMorning';
+    if (h >= 12 && h <= 17) return 'fc.songAskDay';
+    if (h >= 18 && h <= 23) return 'fc.songAskEvening';
+    return 'fc.songAskDawn';
+  }
 
   /* 표시용 날짜·시간 */
   var MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -17666,6 +17747,8 @@
     t: t,
     /* 검증용: 한 언어에 들어 있는 문구 키 목록 (10개국어 키가 모두 같은지 확인) */
     keys: function (code) { return Object.keys(DICT[code || lang] || {}).sort(); },
+    /* v3.41.1 노래 추천 — 로컬 시각(0~23)을 4구간 질문 키로 (넣지 않으면 지금 시각) */
+    songAskKey: songAskKey,
     setLang: setLang,
     onChange: onChange,
     detect: detect,

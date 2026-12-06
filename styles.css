@@ -5301,6 +5301,15 @@ html[data-base="white"] .rec-tabs .rt.is-active { color: var(--ink); }
 }
 .cmp-tx { flex: 1 1 auto; min-width: 0; font-size: 9px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmp-tx b { font-size: 10px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+/* v3.41.1 🎧 노래 추천 질문 — 아침·낮·저녁·새벽 한 줄이 길어 잘리지 않도록 여러 줄로 */
+.cmp-head.is-song { align-items: flex-start; }
+.cmp-tx.is-song {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  font-size: 9.5px; line-height: 1.45; color: var(--ink-2);
+  letter-spacing: -.01em; word-break: keep-all;
+}
+.cmp-tx.is-song b { font-size: 10px; }
+.cmp-head.is-song .cmp-cnt { margin-top: 1px; }
 .cmp-cnt { flex: none; font-size: 8.5px; font-weight: 800; color: var(--muted-2); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .cmp-cnt.is-max { color: var(--lose); }
 
@@ -5890,6 +5899,9 @@ html[data-base="amoled"] { --fcs-bg: #000000; }
 .fcs-meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .fcs-to { flex: 1 1 auto; min-width: 0; font-size: 9px; font-weight: 700; color: var(--muted); }
 .fcs-to b { color: var(--accent); font-weight: 900; }
+/* v3.41.1 🎧 노래 추천 질문 라벨 — 시트에서도 두 줄까지 자연스럽게 */
+.fcs-meta.is-song { align-items: flex-start; }
+.fcs-to.is-song { font-size: 9.5px; line-height: 1.5; color: var(--ink-2); word-break: keep-all; }
 .fcs-cnt { flex: none; font-size: 9px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fcs-msg { margin-top: 7px; font-size: 9.5px; font-weight: 800; line-height: 1.5; color: var(--accent); letter-spacing: -.01em; }
 .fcs-msg.is-err { color: var(--lose); }

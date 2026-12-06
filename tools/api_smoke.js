@@ -2472,6 +2472,65 @@ async function main() {
   const repSongItem = (repSong.json.reports || []).filter(function (r) { return r.id === songId; })[0];
   check('report review carries kind · song snapshot', !!repSongItem && repSongItem.kind === 'song' && repSongItem.song && repSongItem.song.title === 'Blue Valentine', JSON.stringify(repSongItem));
 
+  /* --- 9e. v3.41.1 🎧 시간대별 4구간 노래 추천 질문 (10개국어 키 일치 + 구간 함수) --- */
+  const i18nBox = {
+    window: {},
+    navigator: { language: 'ko-KR', languages: ['ko-KR'] },
+    /* setLang 이 document.documentElement.lang · title 을 건드립니다 — 읽기 검증용 껍데기 */
+    document: { documentElement: { setAttribute: function () {} }, title: '', querySelector: function () { return null; } },
+    console
+  };
+  vm.createContext(i18nBox);
+  vm.runInContext(fs.readFileSync(path.join(root, 'i18n.js'), 'utf8'), i18nBox, { filename: 'i18n.js' });
+  const I18N = i18nBox.window.I18N;
+  const LANGS_ASK = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+  const ASK_KEYS = ['fc.songAskDawn', 'fc.songAskMorning', 'fc.songAskDay', 'fc.songAskEvening'];
+
+  const askKeyLists = LANGS_ASK.map(function (c) { return I18N.keys(c); });
+  check('i18n key lists are identical in 10 languages',
+    askKeyLists.every(function (list) { return list.join(',') === askKeyLists[0].join(','); }),
+    LANGS_ASK.map(function (c, i) { return c + ':' + askKeyLists[i].length; }).join(' '));
+  check('i18n song ask keys in all 10 languages',
+    askKeyLists.every(function (list) { return ASK_KEYS.every(function (k) { return list.indexOf(k) > -1; }); }),
+    ASK_KEYS.join(','));
+
+  const askText = {};
+  LANGS_ASK.forEach(function (c) {
+    I18N.setLang(c, { silent: true });
+    askText[c] = ASK_KEYS.map(function (k) { return I18N.t(k, { name: 'Doran' }); });
+  });
+  I18N.setLang('ko', { silent: true });
+  const askAll = LANGS_ASK.reduce(function (a, c) { return a.concat(askText[c]); }, []);
+  check('every song ask sentence renders the player name',
+    askAll.every(function (s) { return s.indexOf('Doran') > -1 && s.indexOf('{name}') < 0 && s.indexOf('fc.songAsk') < 0; }),
+    JSON.stringify(askAll.filter(function (s) { return s.indexOf('Doran') < 0; })));
+  check('song ask sentences are localized (no Korean fallback)',
+    LANGS_ASK.filter(function (c) { return c !== 'ko'; }).every(function (c) {
+      return askText[c].every(function (s, i) { return s !== askText.ko[i]; });
+    }),
+    JSON.stringify(LANGS_ASK.filter(function (c) { return c !== 'ko' && askText[c].some(function (s, i) { return s === askText.ko[i]; }); })));
+  check('four slots are four different sentences in every language',
+    LANGS_ASK.every(function (c) { return new Set(askText[c]).size === 4; }),
+    JSON.stringify(askText.ko));
+  check('each slot carries its own emoji (🌅 ☀️ 🌇 🌌)',
+    LANGS_ASK.every(function (c) { return askText[c][1].indexOf('🌅') === 0 && askText[c][2].indexOf('☀️') === 0 && askText[c][3].indexOf('🌇') === 0 && askText[c][0].indexOf('🌌') === 0; }),
+    JSON.stringify(askText.en));
+
+  /* 구간 판정 — 06~11 아침 · 12~17 낮 · 18~23 저녁 · 00~05 새벽 (경계값 포함) */
+  const slotOf = function (h) { return I18N.songAskKey(h); };
+  const slotWant = {
+    0: 'fc.songAskDawn', 5: 'fc.songAskDawn', 6: 'fc.songAskMorning', 9: 'fc.songAskMorning',
+    11: 'fc.songAskMorning', 12: 'fc.songAskDay', 14: 'fc.songAskDay', 17: 'fc.songAskDay',
+    18: 'fc.songAskEvening', 20: 'fc.songAskEvening', 23: 'fc.songAskEvening'
+  };
+  const slotBad = Object.keys(slotWant).filter(function (h) { return slotOf(Number(h)) !== slotWant[h]; });
+  check('songAskKey maps 00–23 into 4 slots (05/06 · 11/12 · 17/18 · 23/00 edges)', slotBad.length === 0,
+    slotBad.map(function (h) { return h + '→' + slotOf(Number(h)); }).join(' '));
+  check('songAskKey wraps out-of-range hours', slotOf(24) === 'fc.songAskDawn' && slotOf(-1) === 'fc.songAskEvening' && slotOf(30) === 'fc.songAskMorning',
+    [24, -1, 30].map(function (h) { return h + '→' + slotOf(h); }).join(' '));
+  check('songAskKey falls back to the local hour when no argument', slotOf() === slotOf(new Date().getHours()),
+    slotOf() + ' / now ' + new Date().getHours());
+
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;
   for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {
