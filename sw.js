@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v62';
+const CACHE = 'dk-signal-v63';
 const ASSETS = [
   './',
   './index.html',
@@ -100,14 +100,32 @@ self.addEventListener('fetch', (event) => {
 });
 
 /* ---------- 웹 푸시 ---------- */
-/* 서버가 보내는 payload: {title, body, tag, url, kind, player}
+/* 서버가 보내는 payload: {title, body, tag, url, kind, player, lang}
+ *  v3.39.0 — 문구·lang 을 서버가 구독자 언어로 만들어 보냅니다. 여기서는 payload.lang 을 그대로 쓰고,
+ *  제목·본문이 비었을 때의 폴백 문구와 '일정 보기' 버튼 이름만 그 언어로 준비합니다.
  * iOS 16.4+ 홈 화면 앱도 같은 showNotification 경로를 씁니다 — 제목이 비었거나 그리기가 실패하면
  * 알림이 그냥 사라지고(반복되면 구독이 해지될 수 있어) 최소 옵션으로 한 번 더 시도합니다. */
+const PUSH_LANG = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+const PUSH_TEXT = {
+  ko: { title: '딮기 시그널', body: '새 소식이 있어요.', action: '일정 보기' },
+  en: { title: 'DK SIGNAL', body: 'There is new news.', action: 'View schedule' },
+  ja: { title: 'DK SIGNAL', body: '新しいお知らせがあります。', action: '日程を見る' },
+  zh: { title: 'DK SIGNAL', body: '有新的消息。', action: '查看赛程' },
+  tw: { title: 'DK SIGNAL', body: '有新的消息。', action: '查看賽程' },
+  vi: { title: 'DK SIGNAL', body: 'Có tin mới.', action: 'Xem lịch' },
+  es: { title: 'DK SIGNAL', body: 'Hay novedades.', action: 'Ver calendario' },
+  pt: { title: 'DK SIGNAL', body: 'Há novidades.', action: 'Ver calendário' },
+  th: { title: 'DK SIGNAL', body: 'มีข่าวใหม่', action: 'ดูตารางแข่ง' },
+  id: { title: 'DK SIGNAL', body: 'Ada kabar baru.', action: 'Lihat jadwal' }
+};
+
 self.addEventListener('push', (event) => {
-  let payload = { title: '딮기 시그널', body: '새 소식이 있어요.' };
-  try { if (event.data) payload = Object.assign(payload, event.data.json()); } catch (e) {}
-  const title = String(payload.title || '딮기 시그널');
-  const body = String(payload.body || '새 소식이 있어요.');
+  let payload = {};
+  try { if (event.data) payload = event.data.json() || {}; } catch (e) {}
+  const lang = PUSH_LANG.indexOf(String(payload.lang || '').toLowerCase()) > -1 ? String(payload.lang).toLowerCase() : 'ko';
+  const txt = PUSH_TEXT[lang] || PUSH_TEXT.ko;
+  const title = String(payload.title || txt.title);
+  const body = String(payload.body || txt.body);
 
   const options = {
     body: body,
@@ -117,7 +135,7 @@ self.addEventListener('push', (event) => {
     badge: './icons/badge-96.png',
     tag: payload.tag || 'dk-signal',
     renotify: true,
-    lang: 'ko',
+    lang: lang,
     /* 갤럭시·안드로이드: 소리는 silent:false, 진동은 vibrate 패턴으로 지정합니다.
      * 아이폰은 두 값을 무시하므로 아래 iOS 최소 옵션 폴백은 그대로 둡니다. */
     silent: false,
@@ -126,7 +144,7 @@ self.addEventListener('push', (event) => {
   };
   if (payload.image) options.image = payload.image;
   if (payload.kind === 'official') {
-    options.actions = [{ action: 'open', title: '일정 보기' }];
+    options.actions = [{ action: 'open', title: txt.action }];
   }
   /* v3.24.0 지난 알림함: 앱을 열어 둔 기기에는 받은 알림을 바로 보내 🔔 배지·목록에 바로 반영합니다. */
   const tellClients = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
@@ -137,7 +155,7 @@ self.addEventListener('push', (event) => {
           payload: {
             id: payload.tag || '', title: title, body: body, url: payload.url || '',
             kind: payload.kind || '', player: payload.player || '', mode: payload.mode || '',
-            champ: payload.champ || '', pros: payload.pros || []
+            champ: payload.champ || '', pros: payload.pros || [], lang: lang
           }
         });
       } catch (e) {}

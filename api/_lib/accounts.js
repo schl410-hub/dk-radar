@@ -143,6 +143,7 @@ function withPlayer(account) {
   return Object.assign({}, account, {
     key: account.playerKey,
     nameKo: p.nameKo || '',
+    names: p.names || null,
     posKo: p.posKo || ''
   });
 }

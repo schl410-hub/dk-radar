@@ -45,15 +45,10 @@ const { getLive } = require('./_lib/live');
 const { loadProIndex } = require('./_lib/pros');
 const { buildLiveGame } = require('./_lib/ingame');
 const { championKey, championIcon, championSplash } = require('./_lib/champions');
-const { championKo } = require('./_lib/champ-ko');
 const { stationNotice } = require('./_lib/soop-notice');
+const notiftext = require('./_lib/notiftext');
 
 const STATE_KEY = 'dk:state';
-/* 푸시 문구에 쓰는 게임 모드 이름 (화면의 ingame.mode.* 와 같은 말) */
-const MODE_KO = {
-  solo: '솔로랭크', flex: '자유랭크', aram: '칼바람', arena: '아레나',
-  normal: '일반 게임', clash: '격전', other: '인게임'
-};
 const NOTICE_KEY = 'dk:state.notices';
 const SUBS_KEY = 'dk:subs';
 const SOON_MS = 40 * 60 * 1000; /* 경기 시작 40분 전 알림 */
@@ -126,12 +121,32 @@ async function sendMany(targets, payload) {
   return results;
 }
 
+/* 구독 언어 — api/subscribe.js 가 저장한 sub.lang. 지원하지 않는 값·미기록(구독 44대)은 'ko'.
+ * (v3.39.0: 예전에는 이 값을 저장만 하고 발송에 쓰지 않아 모두 한국어 알림을 받았습니다.) */
+function langOf(sub) {
+  const l = String((sub && sub.lang) || '').toLowerCase();
+  return notiftext.LANGS.indexOf(l) > -1 ? l : 'ko';
+}
+
+/* payload 는 고정 객체(관리자 공지·예약 발송처럼 사람이 쓴 글)이거나,
+ * function(lang) → {title, body, lang, …} 인 언어별 빌더입니다. */
+function payloadFor(payload, lang) {
+  const row = typeof payload === 'function' ? payload(lang) : payload;
+  const out = Object.assign({}, row || {});
+  if (!out.lang) out.lang = typeof payload === 'function' ? lang : 'ko';
+  return out;
+}
+
 async function broadcast(subs, matchPref, payload, dry) {
   const targets = subs.filter(function (s) { return s && s.prefs && matchPref(s.prefs); });
   const sent = [];
   const gone = [];
   const errors = [];
+  /* 관리자 기록·지난 알림함은 한국어 원문 한 벌로 남깁니다(앱이 화면 언어로 다시 그립니다). */
+  const koPayload = payloadFor(payload, 'ko');
   if (dry || process.env.PUSH_DRY_RUN === '1' || !push.ready()) {
+    const langs = {};
+    targets.forEach(function (s) { const l = langOf(s); langs[l] = (langs[l] || 0) + 1; });
     return {
       targets: targets.length,
       sent: dry || process.env.PUSH_DRY_RUN === '1' ? 0 : 0,
@@ -139,17 +154,33 @@ async function broadcast(subs, matchPref, payload, dry) {
       pushReady: push.ready(),
       gone: [],
       errors: [],
-      preview: payload
+      langs: langs,
+      preview: koPayload
     };
   }
   const startedAt = Date.now();
-  const results = await sendMany(targets, payload);
-  for (let i = 0; i < results.length; i++) {
-    const sub = targets[i];
-    const r = results[i] || { status: 'error' };
-    if (r.status === 'sent') sent.push(sub.id);
-    else if (r.status === 'gone') gone.push(sub.id);
-    else errors.push({ id: sub.id, status: r.status, code: r.code || 0 });
+  /* 언어별로 묶어 그 언어의 문구로 보냅니다 — 10개 언어여도 sendMany 는 언어 수만큼만 돌고,
+   * 기기 수만큼의 병렬 발송은 언어 그룹 안에서 그대로 유지됩니다. */
+  const groups = {};
+  targets.forEach(function (s) {
+    const l = langOf(s);
+    (groups[l] = groups[l] || []).push(s);
+  });
+  const langs = {};
+  for (let gi = 0; gi < notiftext.LANGS.length; gi++) {
+    const l = notiftext.LANGS[gi];
+    const group = groups[l];
+    if (!group || !group.length) continue;
+    const results = await sendMany(group, payloadFor(payload, l));
+    let ok = 0;
+    for (let i = 0; i < results.length; i++) {
+      const sub = group[i];
+      const r = results[i] || { status: 'error' };
+      if (r.status === 'sent') { sent.push(sub.id); ok++; }
+      else if (r.status === 'gone') gone.push(sub.id);
+      else errors.push({ id: sub.id, status: r.status, code: r.code || 0, lang: l });
+    }
+    langs[l] = { targets: group.length, sent: ok };
   }
   /* 만료(410 Gone) 구독은 30일 기억해 둡니다(dk:push:gone:{id}).
    * 지금은 아래 '사라진 구독 정리'에서 목록에서 지우기만 해서, 앱이 브라우저에 남은
@@ -165,8 +196,8 @@ async function broadcast(subs, matchPref, payload, dry) {
     try {
       await pushlog.record({
         at: new Date().toISOString(),
-        type: payload.kind || 'etc',
-        title: payload.title || '',
+        type: koPayload.kind || 'etc',
+        title: koPayload.title || '',
         sent: sent.length,
         targets: targets.length,
         failed: errors.length,
@@ -178,9 +209,9 @@ async function broadcast(subs, matchPref, payload, dry) {
     } catch (e) { /* 집계 실패도 발송 결과를 바꾸지 않게 */ }
     /* v3.24.0 지난 알림 보관함 — 팬이 앱에서 다시 볼 수 있게 7일간 남깁니다.
      * 성공/실패 수치는 여기로 넘기지 않습니다(관리자 전용). */
-    try { await notiflog.note(payload); } catch (e) { /* 기록 실패가 발송 결과를 바꾸지 않게 */ }
+    try { await notiflog.note(koPayload); } catch (e) { /* 기록 실패가 발송 결과를 바꾸지 않게 */ }
   }
-  return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, tookMs: tookMs, preview: payload };
+  return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, tookMs: tookMs, langs: langs, preview: koPayload };
 }
 
 /* Riot 키를 바꾸면 예전 키로 받아 둔 PUUID 가 'Exception decrypting' 으로 거절됩니다.
@@ -200,9 +231,11 @@ function puuidRejected(e) {
  *    알림이 우르르 가지 않게 하는 장치입니다.
  * ------------------------------------------------------------------------- */
 
-/* 푸시 제목·본문에 쓰는 이름 — 부계정이면 '스매쉬(부계정)' */
-function pushName(account) {
-  return account.nameKo + (account.role === 'alt' ? '(부계정)' : '');
+/* 같은 판의 DK 5인 이름 — 구독자 언어 표기(players.js names) */
+function dkName(lang, account) {
+  const key = (account && account.key) || '';
+  const hit = PLAYERS.filter(function (p) { return p.key === key; })[0];
+  return notiftext.playerName(lang, hit || { nameKo: (account && account.nameKo) || '' });
 }
 
 async function checkSolo(state, subs, dry, accountPlan) {
@@ -258,40 +291,61 @@ async function checkSolo(state, subs, dry, accountPlan) {
         if (row) {
           /* v3.20.0: 제목에 결과·KDA, 본문에 포지션·경기 시간 · 챔피언 아이콘/스플래시.
            * v3.27.0: 부계정이면 제목에 (부계정), 본문 끝에 계정명(Smash#KR2)을 붙입니다.
-           * v3.28.3: Riot Match-V5 의 championName 은 영문('Ambessa')이라 제목의 챔피언명을
-           *           게임 시작 푸시와 같은 championKo(아이디·이름) 로 한국어로 바꿉니다. */
+           * v3.39.0: 문구를 구독자 언어(10개국어)로 — api/_lib/notiftext.js 가 문장을 만들고
+           *          broadcast 가 sub.lang 으로 묶어 보냅니다. 기록(notiflog)은 한국어 원문으로 남깁니다. */
           const ck = championKey(row.champId, row.champ);
-          const champKo = row.champ ? championKo(row.champId, row.champ) : '';
-          const name = pushName(player);
-          const bodyLine = [MODE_KO.solo, row.role, row.dur].filter(Boolean).join(' · ') +
-            (player.role === 'alt' ? ' · ' + player.riotId : '');
-          const payload = {
-            title: '🏁 ' + name + ' · ' + (champKo || '솔로랭크') + (row.win ? ' 승리!' : ' 패배!') + ' (' + row.kda + ')',
-            body: bodyLine,
-            tag: 'solo-' + player.key + '-' + (player.role === 'alt' ? 'alt-' : '') + fresh[0],
-            url: './?tab=solo&player=' + player.key,
-            kind: 'solo',
-            player: player.key,
-            acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
-            /* v3.24.0 지난 알림함: 게임 모드(솔랭/칼바람/자랭…)와 챔피언을 함께 남깁니다. */
-            mode: 'solo',
-            champ: row.champ || ''
+          const soloVars = {
+            player: player,
+            isAlt: player.role === 'alt',
+            champId: row.champId,
+            champ: row.champ,
+            win: !!row.win,
+            kda: row.kda,
+            role: row.roleKey || row.role,
+            dur: row.dur,
+            riotId: player.riotId
           };
-          if (ck) { payload.icon = championIcon(ck); payload.image = championSplash(ck); }
+          const payload = function (lang) {
+            const tx = notiftext.soloResult(lang, soloVars);
+            const out = {
+              title: tx.title,
+              body: tx.body,
+              lang: tx.lang,
+              tag: 'solo-' + player.key + '-' + (player.role === 'alt' ? 'alt-' : '') + fresh[0],
+              url: './?tab=solo&player=' + player.key,
+              kind: 'solo',
+              player: player.key,
+              acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
+              /* v3.24.0 지난 알림함: 게임 모드(솔랭/칼바람/자랭…)와 챔피언을 함께 남깁니다.
+               * v3.39.0: 결과·KDA 도 값으로 남겨 지난 알림함이 언어를 바꿔도 다시 그립니다. */
+              mode: 'solo',
+              champ: row.champ || '',
+              kda: row.kda || '',
+              win: !!row.win
+            };
+            if (ck) { out.icon = championIcon(ck); out.image = championSplash(ck); }
+            return out;
+          };
           const res = await broadcast(subs, function (prefs) {
             return Array.isArray(prefs.solo) && prefs.solo.indexOf(player.key) > -1;
           }, payload, dry);
           if (fresh.length > 1) {
             /* 한 번에 여러 판이 새로 잡히면 요약 한 번 더 */
-            const extra = {
-              title: name + ' · 솔로랭크 ' + fresh.length + '경기',
-              body: '새로 끝난 ' + fresh.length + '경기를 확인해 보세요.' + (player.role === 'alt' ? ' · ' + player.riotId : ''),
-              tag: 'solo-' + player.key + '-batch-' + (player.role === 'alt' ? 'alt' : 'main'),
-              url: './?tab=solo&player=' + player.key,
-              kind: 'solo',
-              player: player.key,
-              acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
-              mode: 'solo'
+            const batchVars = { player: player, isAlt: player.role === 'alt', n: fresh.length, riotId: player.riotId };
+            const extra = function (lang) {
+              const tx = notiftext.soloBatch(lang, batchVars);
+              return {
+                title: tx.title,
+                body: tx.body,
+                lang: tx.lang,
+                tag: 'solo-' + player.key + '-batch-' + (player.role === 'alt' ? 'alt' : 'main'),
+                url: './?tab=solo&player=' + player.key,
+                kind: 'solo',
+                player: player.key,
+                acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
+                mode: 'solo',
+                count: fresh.length
+              };
             };
             const res2 = await broadcast(subs, function (prefs) {
               return Array.isArray(prefs.solo) && prefs.solo.indexOf(player.key) > -1;
@@ -333,12 +387,16 @@ async function checkOfficial(state, subs, dry) {
 
   if (next) {
     if (!first && state.official.nextId !== next.id) {
-      const payload = {
-        title: 'DK 새 공식 경기 일정',
-        body: next.dayLabel + ' ' + next.time + ' vs ' + (next.opponent ? next.opponent.name : 'TBD') + ' · ' + next.league.name,
-        tag: 'official-new-' + next.id,
-        url: './?tab=official',
-        kind: 'official'
+      const payload = function (lang) {
+        const tx = notiftext.officialNew(lang, next);
+        return {
+          title: tx.title,
+          body: tx.body,
+          lang: tx.lang,
+          tag: 'official-new-' + next.id,
+          url: './?tab=official',
+          kind: 'official'
+        };
       };
       const res = await broadcast(subs, function (prefs) { return prefs.official !== false; }, payload, dry);
       out.pushes.push(Object.assign({ event: 'new_match' }, res));
@@ -346,12 +404,17 @@ async function checkOfficial(state, subs, dry) {
     const msLeft = next.epoch - now;
     if (msLeft > 0 && msLeft <= SOON_MS && state.official.startNotifiedId !== next.id) {
       const mins = Math.max(1, Math.round(msLeft / 60000));
-      const payload = {
-        title: 'DK 경기 ' + mins + '분 전',
-        body: next.time + ' vs ' + (next.opponent ? next.opponent.name : 'TBD') + ' · ' + next.league.name + ' (' + next.block + ')',
-        tag: 'official-soon-' + next.id,
-        url: './?tab=official',
-        kind: 'official'
+      const payload = function (lang) {
+        const tx = notiftext.officialSoon(lang, next, mins);
+        return {
+          title: tx.title,
+          body: tx.body,
+          lang: tx.lang,
+          tag: 'official-soon-' + next.id,
+          url: './?tab=official',
+          kind: 'official',
+          mins: mins
+        };
       };
       const res = await broadcast(subs, function (prefs) { return prefs.official !== false; }, payload, dry);
       out.pushes.push(Object.assign({ event: 'starting_soon' }, res));
@@ -444,39 +507,56 @@ async function checkIngame(state, subs, dry, accountPlan) {
     if (!first && !baseline && rec.gameId !== prevId) {
       const built = buildLiveGame(game, { mePuuid: row.puuid, meKey: player.key, dkByPuuid: dkByPuuid, proByPuuid: proIndex.byPuuid });
       const me = (built && built.me) || {};
-      const extra = [];
-      if (built) {
-        built.dk.allies.forEach(function (a) { extra.push('🤝 ' + a.nameKo); });
-        built.dk.enemies.forEach(function (a) { extra.push('🔥 vs ' + a.nameKo); });
+      /* 같은 판에 있던 5인·프로 배지 — DK 5인은 그 언어의 이름으로, 타 팀 프로는 라틴 표기 그대로. */
+      function extrasFor(lang) {
+        const extra = [];
+        if (!built) return extra;
+        built.dk.allies.forEach(function (a) { extra.push('🤝 ' + dkName(lang, a)); });
+        built.dk.enemies.forEach(function (a) { extra.push('🔥 vs ' + dkName(lang, a)); });
         /* v3.24.0: 같은 팀 프로(🤝 with)도 상대 팀 프로(⚔️ vs)와 나란히 — 칼바람·솔랭·자랭 구분 없이 */
         built.pros.forEach(function (p) {
           var nm = (p.name || p.nameKo || '') + (p.team ? '(' + p.team + ')' : '');
           extra.push((p.ally ? '🤝 with ' : '⚔️ vs ') + nm);
         });
+        return extra;
       }
       /* v3.27.0: 부계정이면 제목이 '🔴 스매쉬(부계정) · 빅토르 · 솔로랭크 게임 시작!',
-       * 본문 끝에 계정명(Smash#KR2)을 붙입니다. 본계정 문구는 그대로입니다. */
+       * 본문 끝에 계정명(Smash#KR2)을 붙입니다. 본계정 문구는 그대로입니다.
+       * v3.39.0: 구독자 언어별 문구 — 챔피언·모드·포지션·5인 이름을 그 언어로. */
       const ck = championKey(me.championId, me.champion);
       const modeKey = (built && built.queueKey) || 'other';
-      const modeName = MODE_KO[modeKey] || MODE_KO.other;
-      const champKo = me.champion ? championKo(me.championId, me.champion) : '';
-      const line = [modeName, player.posKo || ''].filter(Boolean).join(' · ');
-      const payload = {
-        title: '🔴 ' + pushName(player) + (champKo ? ' · ' + champKo : '') + ' · ' + modeName + ' 게임 시작!',
-        body: line + (extra.length ? ' · ' + extra.join(' · ') : ' · 지금 인게임에 들어갔어요') +
-          (player.role === 'alt' ? ' · ' + player.riotId : ''),
-        tag: 'ingame-' + player.key + '-' + (player.role === 'alt' ? 'alt-' : '') + rec.gameId,
-        url: './?tab=feed&player=' + player.key,
-        kind: 'ingame',
-        player: player.key,
-        acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
-        mode: (built && built.queueKey) || 'other',
-        champ: me.champion || '',
-        pros: built ? built.pros.slice(0, 8).map(function (p) {
-          return { name: p.name || p.nameKo || '', team: p.team || '', ally: !!p.ally };
-        }) : []
+      const ingameVars = function (lang) {
+        return {
+          player: player,
+          isAlt: player.role === 'alt',
+          champId: me.championId,
+          champ: me.champion,
+          mode: modeKey,
+          role: player.posKo || player.pos || '',
+          extras: extrasFor(lang),
+          riotId: player.riotId
+        };
       };
-      if (ck) { payload.icon = championIcon(ck); payload.image = championSplash(ck); }
+      const payload = function (lang) {
+        const tx = notiftext.ingameStart(lang, ingameVars(lang));
+        const out = {
+          title: tx.title,
+          body: tx.body,
+          lang: tx.lang,
+          tag: 'ingame-' + player.key + '-' + (player.role === 'alt' ? 'alt-' : '') + rec.gameId,
+          url: './?tab=feed&player=' + player.key,
+          kind: 'ingame',
+          player: player.key,
+          acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
+          mode: modeKey,
+          champ: me.champion || '',
+          pros: built ? built.pros.slice(0, 8).map(function (p) {
+            return { name: p.name || p.nameKo || '', team: p.team || '', ally: !!p.ally };
+          }) : []
+        };
+        if (ck) { out.icon = championIcon(ck); out.image = championSplash(ck); }
+        return out;
+      };
       const res = await broadcast(subs, function (prefs) {
         if (prefs.ingame === false) return false;
         if (Array.isArray(prefs.ingame)) return prefs.ingame.indexOf(player.key) > -1;
@@ -534,13 +614,18 @@ async function checkLive(state, subs, dry) {
         rec.skipped = 'cooldown';   /* 30분 안에 같은 선수 알림을 보냈음 */
       } else {
         const platform = (cur.platform || prev.platform) === 'soop' ? 'SOOP' : 'CHZZK';
-        const payload = {
-          title: '🔴 ' + player.nameKo + ' · ' + platform + ' 방송 시작',
-          body: (cur.title ? cur.title + ' · ' : '') + '지금 바로 보러 가기',
-          tag: 'live-' + player.key + '-' + (cur.startedAt || now),
-          url: cur.url || ('./?tab=video&player=' + player.key),
-          kind: 'live',
-          player: player.key
+        const liveVars = { player: player, isAlt: false, platform: platform, streamTitle: cur.title || '' };
+        const payload = function (lang) {
+          const tx = notiftext.liveStart(lang, liveVars);
+          return {
+            title: tx.title,
+            body: tx.body,
+            lang: tx.lang,
+            tag: 'live-' + player.key + '-' + (cur.startedAt || now),
+            url: cur.url || ('./?tab=video&player=' + player.key),
+            kind: 'live',
+            player: player.key
+          };
         };
         const res = await broadcast(subs, function (prefs) { return prefs.live !== false && showOn(prefs, player.key); }, payload, dry);
         rec.notified = true;
@@ -614,13 +699,18 @@ async function checkNotices(subs, dry, force) {
 
     if (Number(latest.titleNo) > Number(prev.titleNo)) {
       rec.isNew = true;
-      const payload = {
-        title: '📢 ' + player.nameKo + ' 방송 공지: ' + latest.titleName,
-        body: 'SOOP 방송국에 새 공지가 올라왔어요. 눌러서 확인해 보세요.',
-        tag: 'notice-' + player.key + '-' + latest.titleNo,
-        url: latest.url,
-        kind: 'notice',
-        player: player.key
+      const noticeTitle = latest.titleName;
+      const payload = function (lang) {
+        const tx = notiftext.notice(lang, { player: player, isAlt: false, noticeTitle: noticeTitle });
+        return {
+          title: tx.title,
+          body: tx.body,
+          lang: tx.lang,
+          tag: 'notice-' + player.key + '-' + latest.titleNo,
+          url: latest.url,
+          kind: 'notice',
+          player: player.key
+        };
       };
       const res = await broadcast(subs, function (prefs) {
         return (!prefs || prefs.notice !== false) && showOn(prefs, player.key);
@@ -722,12 +812,17 @@ async function runCheck(opts) {
   /* 구독 기기로 테스트 푸시 보내기 (?test=1) — 잠금화면 알림이 실제로 도착하는지 확인용 */
   let testResult = null;
   if (test) {
-    const payload = {
-      title: '딮기 시그널 · 테스트 푸시',
-      body: '이 알림이 왔다면 잠금화면 알림 준비 완료! 새 전적과 경기 소식을 이렇게 보내드릴게요.',
-      tag: 'dk-test-' + Date.now(),
-      url: './',
-      kind: 'test'
+    const testTag = 'dk-test-' + Date.now();
+    const payload = function (lang) {
+      const tx = notiftext.test(lang);
+      return {
+        title: tx.title,
+        body: tx.body,
+        lang: tx.lang,
+        tag: testTag,
+        url: './',
+        kind: 'test'
+      };
     };
     const t = await broadcast(subs, function () { return true; }, payload, dry);
     testResult = Object.assign({ event: 'test' }, t);

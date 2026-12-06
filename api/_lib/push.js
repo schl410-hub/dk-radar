@@ -66,7 +66,10 @@ function normSubscription(sub) {
   return { endpoint: sub.endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };
 }
 
-/* payload: {title, body, tag, url, kind} */
+/* payload: {title, body, tag, url, kind, lang}
+ *  v3.39.0 — lang 은 구독자가 고른 화면 언어(api/subscribe 가 sub.lang 으로 저장)를 api/check 가
+ *  언어별 페이로드에 담아 보냅니다. 여기서는 'ko' 를 기본값으로만 두고 payload.lang 이 이깁니다.
+ *  (잠금화면 알림의 언어 표기·음성 안내에 쓰입니다.) */
 async function send(sub, payload) {
   const target = normSubscription(sub);
   if (!target) return { status: 'invalid' };

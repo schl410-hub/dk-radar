@@ -8239,7 +8239,7 @@
       'sup.posterAltN': '{name}海报',
       'sup.openPop': '打开{name}应援说明',
       'sup.title': '秀梅克 9周年应援',
-      'sup.titleEm': '（쇼랑단）',
+      'sup.titleEm': '（ShowMaker 粉丝团）',
       'sup.sub': '投票提示之后，这是进行中的粉丝应援。',
       'sup.event': '粉丝应援提示',
       'sup.name': '募捐 · 留言册招募',
@@ -8257,7 +8257,7 @@
       'sup.homeSub': '留言册至 {msg} · 募捐至 {fund}',
       'sup.deliverShort': '周边送达 {date}',
       'sup.calBar': '🎁 秀梅克9周年',
-      'sup.calTitle': '秀梅克 9周年应援（쇼랑단）',
+      'sup.calTitle': '秀梅克 9周年应援（ShowMaker 粉丝团）',
       'sup.calDeliverBar': '🎁 9周年送达预定',
       'sup.calDeliverTitle': '秀梅克 9周年周边送达预定',
       'sup.posterAlt': '秀梅克 9周年应援海报',
@@ -8531,7 +8531,7 @@
       'sup.posterAltN': '{name}海報',
       'sup.openPop': '開啟{name}應援說明',
       'sup.title': '秀梅克 9週年應援',
-      'sup.titleEm': '（쇼랑단）',
+      'sup.titleEm': '（ShowMaker 粉絲團）',
       'sup.sub': '投票提示之後，這是進行中的粉絲應援。',
       'sup.event': '粉絲應援提示',
       'sup.name': '募款 · 留言冊招募',
@@ -8549,7 +8549,7 @@
       'sup.homeSub': '留言冊至 {msg} · 募款至 {fund}',
       'sup.deliverShort': '周邊送達 {date}',
       'sup.calBar': '🎁 秀梅克9週年',
-      'sup.calTitle': '秀梅克 9週年應援（쇼랑단）',
+      'sup.calTitle': '秀梅克 9週年應援（ShowMaker 粉絲團）',
       'sup.calDeliverBar': '🎁 9週年送達預定',
       'sup.calDeliverTitle': '秀梅克 9週年周邊送達預定',
       'sup.posterAlt': '秀梅克 9週年應援海報',
@@ -9982,7 +9982,6 @@
       'nf.igTitle': '{name} · {champ} 게임 시작',
       'nf.liveTitle': '{name} 선수가 방송을 시작했어요',
       'nf.noticeTitle': '{name} 선수 새 방송국 공지가 등록됐어요',
-      'nf.officialTitle': 'DK 공식 경기 안내',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10038,7 +10037,6 @@
       'nf.igTitle': '{name} · {champ} game started',
       'nf.liveTitle': '{name} started a stream',
       'nf.noticeTitle': 'New station notice from {name}',
-      'nf.officialTitle': 'DK official match',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10094,7 +10092,6 @@
       'nf.igTitle': '{name} · {champ} 試合開始',
       'nf.liveTitle': '{name} 選手が配信を始めました',
       'nf.noticeTitle': '{name} 選手の新しい配信局お知らせ',
-      'nf.officialTitle': 'DK 公式戦のお知らせ',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10150,7 +10147,6 @@
       'nf.igTitle': '{name} · {champ} 开始游戏',
       'nf.liveTitle': '{name} 选手开始直播了',
       'nf.noticeTitle': '{name} 选手的直播间有新公告',
-      'nf.officialTitle': 'DK 官方赛事通知',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10206,7 +10202,6 @@
       'nf.igTitle': '{name} · {champ} 開始遊戲',
       'nf.liveTitle': '{name} 選手開始直播了',
       'nf.noticeTitle': '{name} 選手的直播間有新公告',
-      'nf.officialTitle': 'DK 官方賽事通知',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10262,7 +10257,6 @@
       'nf.igTitle': '{name} · {champ} bắt đầu trận',
       'nf.liveTitle': '{name} vừa lên sóng',
       'nf.noticeTitle': 'Thông báo mới từ kênh của {name}',
-      'nf.officialTitle': 'Thông tin trận chính thức của DK',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10318,7 +10312,6 @@
       'nf.igTitle': '{name} · {champ} empezó partida',
       'nf.liveTitle': '{name} empezó un directo',
       'nf.noticeTitle': 'Nuevo aviso del canal de {name}',
-      'nf.officialTitle': 'Partido oficial de DK',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10374,7 +10367,6 @@
       'nf.igTitle': '{name} · {champ} começou a partida',
       'nf.liveTitle': '{name} começou uma live',
       'nf.noticeTitle': 'Novo aviso do canal de {name}',
-      'nf.officialTitle': 'Partida oficial da DK',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10430,7 +10422,6 @@
       'nf.igTitle': '{name} · {champ} เริ่มเกม',
       'nf.liveTitle': '{name} เริ่มไลฟ์แล้ว',
       'nf.noticeTitle': 'ประกาศใหม่จากช่องของ {name}',
-      'nf.officialTitle': 'ประกาศแมตช์ทางการของ DK',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -10486,7 +10477,6 @@
       'nf.igTitle': '{name} · {champ} mulai bermain',
       'nf.liveTitle': '{name} mulai siaran',
       'nf.noticeTitle': 'Pengumuman baru dari kanal {name}',
-      'nf.officialTitle': 'Info pertandingan resmi DK',
       'sc.teamTotal': 'TEAM TOTAL',
       'sc.totalKill': 'TOTAL KILL',
       'sc.gold': 'GOLD',
@@ -16983,6 +16973,116 @@
   Object.keys(V338).forEach(function (code) {
     if (!DICT[code]) return;
     Object.keys(V338[code]).forEach(function (k) { DICT[code][k] = V338[code][k]; });
+  });
+
+  /* ================= v3.39.0 지난 알림 제목 — 솔로랭크 결과·여러 판·공식 경기·옛 인게임 (10개국어) =================
+   *  서버(api/_lib/notiflog.js)는 한국어 원문 한 벌만 보관하고, 앱이 화면 언어로 다시 그립니다.
+   *  값(kda·win·count·mins)이 없는 예전 기록은 제목 문자열에서 읽어 씁니다(app.js nfTitle). */
+  var V339 = {
+    ko: {
+      'nf.soloWin': '{name} · {champ} 승리! ({kda})',
+      'nf.soloLose': '{name} · {champ} 패배! ({kda})',
+      'nf.soloBatch': '{name} · 솔로랭크 {n}경기',
+      'nf.officialNew': 'DK 새 공식 경기 일정',
+      'nf.officialSoon': 'DK 경기 {n}분 전',
+      'nf.igStarted': '{name} · 게임 시작',
+      'nf.chipsAria': '선수 필터',
+      'video.filterAria': '영상 필터'
+    },
+    en: {
+      'nf.soloWin': '{name} · {champ} won! ({kda})',
+      'nf.soloLose': '{name} · {champ} lost ({kda})',
+      'nf.soloBatch': '{name} · {n} solo queue games',
+      'nf.officialNew': 'New DK official match',
+      'nf.officialSoon': 'DK match in {n} min',
+      'nf.igStarted': '{name} · game started',
+      'nf.chipsAria': 'Player filter',
+      'video.filterAria': 'Video filter'
+    },
+    ja: {
+      'nf.soloWin': '{name} · {champ} 勝利！({kda})',
+      'nf.soloLose': '{name} · {champ} 敗北（{kda}）',
+      'nf.soloBatch': '{name} · ソロランク {n}試合',
+      'nf.officialNew': 'DK 公式戦の新しい日程',
+      'nf.officialSoon': 'DK の試合まで {n}分',
+      'nf.igStarted': '{name} · ゲーム開始',
+      'nf.chipsAria': '選手フィルター',
+      'video.filterAria': '動画フィルター'
+    },
+    zh: {
+      'nf.soloWin': '{name} · {champ} 胜利！({kda})',
+      'nf.soloLose': '{name} · {champ} 失败（{kda}）',
+      'nf.soloBatch': '{name} · 单双排 {n}局',
+      'nf.officialNew': 'DK 新的官方赛程',
+      'nf.officialSoon': 'DK 比赛还有 {n} 分钟',
+      'nf.igStarted': '{name} · 开始游戏',
+      'nf.chipsAria': '选手筛选',
+      'video.filterAria': '视频筛选'
+    },
+    tw: {
+      'nf.soloWin': '{name} · {champ} 勝利！({kda})',
+      'nf.soloLose': '{name} · {champ} 失敗（{kda}）',
+      'nf.soloBatch': '{name} · 單雙排 {n}局',
+      'nf.officialNew': 'DK 新的官方賽程',
+      'nf.officialSoon': 'DK 比賽還有 {n} 分鐘',
+      'nf.igStarted': '{name} · 開始遊戲',
+      'nf.chipsAria': '選手篩選',
+      'video.filterAria': '影片篩選'
+    },
+    vi: {
+      'nf.soloWin': '{name} · {champ} thắng! ({kda})',
+      'nf.soloLose': '{name} · {champ} thua ({kda})',
+      'nf.soloBatch': '{name} · {n} trận đấu đơn',
+      'nf.officialNew': 'Lịch thi đấu chính thức mới của DK',
+      'nf.officialSoon': 'Còn {n} phút nữa đến trận của DK',
+      'nf.igStarted': '{name} · bắt đầu trận',
+      'nf.chipsAria': 'Lọc theo tuyển thủ',
+      'video.filterAria': 'Lọc video'
+    },
+    es: {
+      'nf.soloWin': '{name} · {champ} ¡victoria! ({kda})',
+      'nf.soloLose': '{name} · {champ} derrota ({kda})',
+      'nf.soloBatch': '{name} · {n} partidas de SoloQ',
+      'nf.officialNew': 'Nuevo partido oficial de DK',
+      'nf.officialSoon': 'Partido de DK en {n} min',
+      'nf.igStarted': '{name} · partida iniciada',
+      'nf.chipsAria': 'Filtro de jugador',
+      'video.filterAria': 'Filtro de vídeos'
+    },
+    pt: {
+      'nf.soloWin': '{name} · {champ} vitória! ({kda})',
+      'nf.soloLose': '{name} · {champ} derrota ({kda})',
+      'nf.soloBatch': '{name} · {n} partidas de SoloQ',
+      'nf.officialNew': 'Nova partida oficial da DK',
+      'nf.officialSoon': 'Partida da DK em {n} min',
+      'nf.igStarted': '{name} · partida iniciada',
+      'nf.chipsAria': 'Filtro de jogador',
+      'video.filterAria': 'Filtro de vídeos'
+    },
+    th: {
+      'nf.soloWin': '{name} · {champ} ชนะ! ({kda})',
+      'nf.soloLose': '{name} · {champ} แพ้ ({kda})',
+      'nf.soloBatch': '{name} · {n} เกมโซโล',
+      'nf.officialNew': 'โปรแกรมแข่งทางการใหม่ของ DK',
+      'nf.officialSoon': 'อีก {n} นาที DK แข่ง',
+      'nf.igStarted': '{name} · เริ่มเกม',
+      'nf.chipsAria': 'ตัวกรองผู้เล่น',
+      'video.filterAria': 'ตัวกรองวิดีโอ'
+    },
+    id: {
+      'nf.soloWin': '{name} · {champ} menang! ({kda})',
+      'nf.soloLose': '{name} · {champ} kalah ({kda})',
+      'nf.soloBatch': '{name} · {n} game solo queue',
+      'nf.officialNew': 'Jadwal resmi baru DK',
+      'nf.officialSoon': 'Laga DK {n} menit lagi',
+      'nf.igStarted': '{name} · mulai bermain',
+      'nf.chipsAria': 'Filter pemain',
+      'video.filterAria': 'Filter video'
+    }
+  };
+  Object.keys(V339).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V339[code]).forEach(function (k) { DICT[code][k] = V339[code][k]; });
   });
 
 

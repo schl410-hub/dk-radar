@@ -1242,7 +1242,7 @@
       (a.email
         ? '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide1')) + '</b></div>' +
           '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide2', { email: a.email })) + '</b></div>'
-        : '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guideDm', { host: s.host })) + '</b></div>') +
+        : '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guideDm', { host: L(s.host) })) + '</b></div>') +
     '</div>';
     html += supFormsHTML(s);
     return html + '</div>';
@@ -1264,7 +1264,7 @@
         '<span class="hm-ev-top"><span class="hm-ev-k">🎁 ' + esc(L(sup.name)) + '</span>' +
           '<span class="hm-ev-d">' + esc(supDd == null ? '' : ddayText(supDd)) + '</span></span>' +
         '<b class="hm-ev-t">' + esc(T('sup.homeSub', { msg: supMd(sup.messagebook.end), fund: supMd(sup.fund.end) })) + '</b>' +
-        '<span class="hm-ev-s">' + esc(sup.host + (sup.deliver && sup.deliver.date ? ' · ' + T('sup.deliverShort', { date: supDate(sup.deliver.date) }) : '')) + '</span>' +
+        '<span class="hm-ev-s">' + esc(L(sup.host) + (sup.deliver && sup.deliver.date ? ' · ' + T('sup.deliverShort', { date: supDate(sup.deliver.date) }) : '')) + '</span>' +
       '</button>');
     } else if (supLive.length > 1) {
       var nearest = supLive.slice().sort(function (x, y) {
@@ -1282,7 +1282,7 @@
           return '<button class="hv-row sup-row" type="button" data-sup-open="' + esc(x.id) + '">' +
             '<span class="hv-t"><b>' + esc(L(x.name)) + '</b><span class="hv-d">' + esc(dd == null ? '' : ddayText(dd)) + '</span></span>' +
             '<span class="hv-c">' + esc(T('sup.homeSub', { msg: supMd(x.messagebook.end), fund: supMd(x.fund.end) })) +
-              ' · ' + esc(x.host) + '</span>' +
+              ' · ' + esc(L(x.host)) + '</span>' +
           '</button>';
         }).join('') + '</div>' +
       '</article>');
@@ -2432,18 +2432,42 @@
     if (!ko || ko === champ) return title;
     return title.split(champ).join(ko);
   }
+  /* v3.39.0 — 솔로랭크 결과·여러 판·공식 경기·모드 없는 옛 인게임도 화면 언어로 다시 그립니다.
+   * 서버(notiflog)는 한국어 원문 한 벌만 보관하고, 값(kda·win·count·mins)이 있으면 그 값을,
+   * 예전 기록이면 제목 문자열에서 읽어 씁니다. */
+  function nfPick(re, s) {
+    var m = re.exec(String(s || ''));
+    return m ? m[1] : '';
+  }
   function nfTitle(e) {
     var p = nfPlayerOf(e);
     var name = p ? pName(p) : '';
     /* 부계정으로 뛴 판은 이름 옆에 '(부계정)' 을 붙입니다 — 예: 스매쉬(부계정) · 빅토르 · 솔로랭크 게임 시작 */
     if (name && e.acct && e.acct.role === 'alt') name = T('nf.igNameAlt', { name: name });
-    if (e.kind === 'ingame' && name && e.champ) {
-      var mode = nfModeText(e);
-      var champ = champText(e.champ);
-      return mode ? T('nf.igTitle', { name: name, champ: champ, mode: mode })
-                  : T('nf.igTitleNoMode', { name: name, champ: champ });
+    if (e.kind === 'ingame') {
+      if (name && e.champ) {
+        var mode = nfModeText(e);
+        var champ = champText(e.champ);
+        return mode ? T('nf.igTitle', { name: name, champ: champ, mode: mode })
+                    : T('nf.igTitleNoMode', { name: name, champ: champ });
+      }
+      /* 모드·챔피언이 없는 옛 기록: '카나비 · 게임 시작' */
+      if (name) return T('nf.igStarted', { name: name });
     }
-    if (e.kind === 'ingame' && name) return nfPlain(e.title) || name;
+    if (e.kind === 'solo' && name) {
+      var soloChamp = e.champ ? champText(e.champ) : '';
+      if (soloChamp) {
+        var kda = e.kda || nfPick(/\(([0-9\/ ]{3,20})\)/, e.title);
+        var win = (typeof e.win === 'boolean') ? e.win : /승리/.test(String(e.title || ''));
+        return T(win ? 'nf.soloWin' : 'nf.soloLose', { name: name, champ: soloChamp, kda: kda || '-' });
+      }
+      var cnt = e.count || Number(nfPick(/(\d+)\s*경기/, e.title)) || 1;
+      return T('nf.soloBatch', { name: name, n: cnt });
+    }
+    if (e.kind === 'official') {
+      var mins = e.mins || Number(nfPick(/(\d+)\s*분\s*전/, e.title)) || 0;
+      return mins ? T('nf.officialSoon', { n: mins }) : T('nf.officialNew');
+    }
     if (e.kind === 'live' && name) return T('nf.liveTitle', { name: name });
     if (e.kind === 'notice' && name) return T('nf.noticeTitle', { name: name });
     var plain = nfChampFixed(e);
@@ -3363,7 +3387,7 @@
         push({
           cat: 'support', start: supData.fund.start, end: supData.fund.end,
           bar: '🎁 ' + L(supData.short),
-          title: L(supData.name) + ' (' + supData.host + ')',
+          title: L(supData.name) + ' (' + L(supData.host) + ')',
           sub: T('sup.homeSub', { msg: supMd(supData.messagebook.end), fund: supMd(supData.fund.end) }),
           url: supData.url, action: 'sup.ctaX', support: supData.id
         });
@@ -3538,7 +3562,7 @@
               '<button class="sup-head" type="button" data-sup-open="' + esc(supEv.id) + '"' +
                 ' aria-label="' + esc(T('sup.openPop', { name: L(supEv.name) })) + '">' +
                 '<span class="sup-tag">🎁 ' + esc(T('sup.tag')) + '</span>' +
-                '<b class="sup-title">' + esc(L(supEv.name)) + ' <em>(' + esc(supEv.host) + ')</em></b>' +
+                '<b class="sup-title">' + esc(L(supEv.name)) + ' <em>(' + esc(L(supEv.host)) + ')</em></b>' +
                 '<span class="sup-dd">' + esc(ddayText(daysUntil(supEv.messagebook.end))) + '</span>' +
                 '<span class="sup-more" aria-hidden="true">›</span>' +
               '</button>' +
@@ -3549,7 +3573,7 @@
                 '<ul class="sup-rows">' + supLinesHTML(supEv.id) + '</ul>' +
               '</div>' +
               supInfoHTML(supEv.id) +
-              '<div class="sup-foot"><span class="sup-host">' + esc(T('sup.host', { host: supEv.host })) + '</span>' +
+              '<div class="sup-foot"><span class="sup-host">' + esc(T('sup.host', { host: L(supEv.host) })) + '</span>' +
                 '<a class="sup-go" href="' + esc(supEv.url) + '" target="_blank" rel="noopener"' +
                   ' data-sup-id="' + esc(supEv.id) + '" data-sup-kind="source">' + esc(T('sup.ctaX')) + ' ↗</a></div>' +
             '</li>'
@@ -6051,7 +6075,7 @@
     ctx.fillStyle = C.ink; ctx.font = scFont(74, 900);
     ctx.fillText(m.time || 'TBD', cx, py + 126);
     ctx.fillStyle = C.muted; ctx.font = scFont(17, 800);
-    ctx.fillText([m.bo ? T('mt.bo', { n: m.bo }) : '', m.weekday ? '(' + m.weekday + ')' : ''].filter(Boolean).join('  '), cx, py + 154);
+    ctx.fillText([m.bo ? T('mt.bo', { n: m.bo }) : '', scWeekday(m) ? '(' + scWeekday(m) + ')' : ''].filter(Boolean).join('  '), cx, py + 154);
     ctx.textAlign = 'left';
 
     /* 오른쪽 상대 */
@@ -7738,8 +7762,8 @@
     var go = $('#supPopGo'); if (go) go.href = s.url;
     var kick = $('#supPopKicker'); if (kick) kick.textContent = supKickerText(s.id);
     var title = $('#supPopTitleText'); if (title) title.textContent = L(s.name);
-    var em = $('#supPopTitleEm'); if (em) em.textContent = '(' + s.host + ')';
-    var sub = $('#supPopSub'); if (sub) sub.textContent = T('sup.subPop', { host: s.host, fund: supMd(s.fund.end) });
+    var em = $('#supPopTitleEm'); if (em) em.textContent = '(' + L(s.host) + ')';
+    var sub = $('#supPopSub'); if (sub) sub.textContent = T('sup.subPop', { host: L(s.host), fund: supMd(s.fund.end) });
     var link = $('#supPosterLink'), img = $('#supPoster');
     if (link) link.href = s.poster;
     if (img && img.getAttribute('src') !== s.poster) img.src = s.poster;
@@ -8408,7 +8432,16 @@
     var src = LIVE.soloSource === 'riot' ? T('solo.srcRiot') : T('solo.srcSnapshot');
     /* 계정 이름은 '계정' 줄의 칩이 보여 주므로 여기선 티어·전적으로 시작합니다. */
     var a = acctNow(p);
-    var tier = a ? [a.tier, a.lp].filter(Boolean).join(' ') : '';
+    /* v3.39.0 — 서버가 준 계정 행의 tier 는 한국어('마스터')뿐이라 화면 언어로 바꿉니다.
+     * 계정 병합(mergeSolo)이 tierKey 를 옮기지 않으므로, 지금 쓰는 계정이면 선수 값으로 보충합니다. */
+    var tierSrc = a ? {
+      tier: a.tier, lp: a.lp, lpValue: a.lpValue,
+      tierKey: a.tierKey || ((a.now || a.live) ? p.tierKey : ''),
+      tierRank: a.tierRank || ((a.now || a.live) ? p.tierRank : '')
+    } : null;
+    var tier = tierSrc
+      ? [tierText(tierSrc), (tierSrc.lpValue != null ? tierSrc.lpValue + ' LP' : (tierSrc.lp && tierSrc.lp !== '-' ? tierSrc.lp : ''))].filter(Boolean).join(' ')
+      : '';
     if (tier) {
       return T('solo.metaAcct', {
         tier: tier, n: r.length, w: t.w, l: t.l,
@@ -8934,6 +8967,15 @@
     return '<span class="om-wl ' + (set.win ? 'is-w' : 'is-l') + '">' + esc(T(set.win ? 'mt.win' : 'mt.lose')) + '</span>';
   }
 
+  /* v3.39.0 — 공식 경기 카드 날짜를 화면 언어로. 서버 date·weekday 는 한국어라(KST),
+   * startIso 의 연·월·일로 다시 만들어 요일까지 그 언어로 씁니다(나라별 시간대 차이로 날짜가 밀리지 않게).
+   * feedDate 는 연도까지 넣는 표기라 예전 카드('2026.11.06 (금)')와 정보량이 같습니다. */
+  function mtCardDate(g) {
+    var mm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((g && g.startIso) || ''));
+    if (mm) return window.I18N.feedDate(new Date(Number(mm[1]), Number(mm[2]) - 1, Number(mm[3])));
+    return (g && g.date) || '';
+  }
+
   function mtPoolHTML() {
     var list = mtList();
     if (!list.length) return '';
@@ -8944,8 +8986,8 @@
       var oppLabel = mtTeamLabel(opp.code, opp.name);
       var done = g.state === 'completed';
       var score = done ? String(g.score || '').replace(/\s*:\s*/, ' : ') : T('mt.vsShort');
-      var sub = [g.date, g.weekday ? '(' + g.weekday + ')' : ''].filter(Boolean).join(' ');
-      var tag = g.block || (done ? T('mt.doneTag') : T('mt.nextTag'));
+      var sub = [mtCardDate(g), g.weekday && !g.startIso ? '(' + g.weekday + ')' : ''].filter(Boolean).join(' ');
+      var tag = blockText(g.block) || (done ? T('mt.doneTag') : T('mt.nextTag'));
       return '<button class="om-mc' + (String(g.id) === String(cur) ? ' is-on' : '') + '" type="button" role="tab" aria-selected="' + (String(g.id) === String(cur)) + '" data-om-match="' + esc(g.id) + '">' +
         '<span class="om-mc-top"><span>' + esc(leagueName(g.league) || 'LCK') + '</span><em>' + esc(tag) + '</em></span>' +
         '<span class="om-mc-mid"><b class="om-mc-dk">DK</b><b class="om-mc-sc">' + esc(score) + '</b><b class="om-mc-op">' + esc(oppLabel) + '</b></span>' +

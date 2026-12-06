@@ -15,15 +15,23 @@ const LCK_LEAGUE_ID = '98767991310872058'; /* LCK */
 
 const DK_CODES = ['DK', 'DPLUSKIA', 'DPLUS KIA'];
 
-const HL = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', vi: 'vi-VN' };
-const VOD_LOCALE = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', vi: 'vi-VN' };
+/* v3.39.0 — tw·es·pt·th·id 를 빼먹어 이 언어들만 ko-KR(한국어)로 떨어졌습니다(스테이지명 '8강').
+ *   · tw   : zh-TW 로 번체 일정
+ *   · es·pt·th·id : lolesports 에 해당 언어가 없어 영어(en-US)로 — 화면이 blockText 로 다시 번역합니다. */
+const HL = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', tw: 'zh-TW', vi: 'vi-VN', es: 'en-US', pt: 'en-US', th: 'en-US', id: 'en-US' };
+const VOD_LOCALE = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', tw: 'zh-TW', vi: 'vi-VN', es: 'en-US', pt: 'en-US', th: 'en-US', id: 'en-US' };
 /* 한국 팬은 SOOP(아프리카) 중계를, 해외 팬은 유튜브를 먼저 봅니다. */
 const PROVIDER_PREF = {
   ko: ['afreecatv', 'youtube', 'twitch'],
   en: ['youtube', 'twitch', 'afreecatv'],
   ja: ['youtube', 'twitch', 'afreecatv'],
   zh: ['youtube', 'twitch', 'afreecatv'],
-  vi: ['youtube', 'twitch', 'afreecatv']
+  tw: ['youtube', 'twitch', 'afreecatv'],
+  vi: ['youtube', 'twitch', 'afreecatv'],
+  es: ['youtube', 'twitch', 'afreecatv'],
+  pt: ['youtube', 'twitch', 'afreecatv'],
+  th: ['youtube', 'twitch', 'afreecatv'],
+  id: ['youtube', 'twitch', 'afreecatv']
 };
 
 /* 서버가 앱으로 그대로 돌려주는 안내 문구 (zh 는 중국어 간체) */
@@ -47,6 +55,32 @@ const MESSAGES = {
     unavailable: '获取官方赛程失败',
     apiError: '没有收到赛程 API 的响应',
     noUpcoming: '下一场官方比赛尚未公布'
+  },
+  /* v3.39.0 — tw·es·pt·th·id 가 빠져 있어 이 언어들만 한국어 안내가 내려갔습니다. */
+  tw: {
+    unavailable: '無法取得官方賽程',
+    apiError: '沒有收到賽程 API 的回應',
+    noUpcoming: '下一場官方比賽尚未公布'
+  },
+  es: {
+    unavailable: 'No se pudo cargar el calendario oficial',
+    apiError: 'Sin respuesta de la API del calendario',
+    noUpcoming: 'El próximo partido oficial aún no se ha publicado'
+  },
+  pt: {
+    unavailable: 'Não foi possível carregar o calendário oficial',
+    apiError: 'Sem resposta da API do calendário',
+    noUpcoming: 'A próxima partida oficial ainda não foi divulgada'
+  },
+  th: {
+    unavailable: 'โหลดตารางแข่งทางการไม่สำเร็จ',
+    apiError: 'ไม่ได้รับการตอบกลับจาก API ตารางแข่ง',
+    noUpcoming: 'ยังไม่ประกาศแมตช์ทางการนัดถัดไป'
+  },
+  id: {
+    unavailable: 'Gagal memuat jadwal resmi',
+    apiError: 'Tidak ada respons dari API jadwal',
+    noUpcoming: 'Pertandingan resmi berikutnya belum diumumkan'
   },
   vi: {
     unavailable: 'Không tải được lịch thi đấu chính thức',

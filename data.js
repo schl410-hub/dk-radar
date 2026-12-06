@@ -1415,7 +1415,15 @@ const SUPPORTS = [
       ko: '쇼메이커 9주년', en: 'ShowMaker 9th', ja: 'ShowMaker 9周年', zh: 'ShowMaker 9周年', tw: 'ShowMaker 9週年', vi: 'ShowMaker 9 năm',
       es: 'ShowMaker 9.º', pt: 'ShowMaker 9 anos', th: 'ShowMaker 9 ปี', id: 'ShowMaker 9 th'
     },
-    host: '쇼랑단 구함',
+    /* v3.39.0 — 주최자 이름도 언어별로(화면은 L(s.host)). 예전에는 한국어 문자열 하나라
+     * ZH·TW·ES·TH 화면에 '쇼랑단 구함'이 그대로 남았습니다. */
+    host: {
+      ko: '쇼랑단 구함', en: 'ShowMaker fan club', ja: 'ショラン団',
+      zh: 'ShowMaker 粉丝团', tw: 'ShowMaker 粉絲團',
+      vi: 'Fanclub ShowMaker', es: 'Club de fans de ShowMaker',
+      pt: 'Fã-clube do ShowMaker', th: 'แฟนคลับ ShowMaker',
+      id: 'Fans club ShowMaker'
+    },
     url: 'https://x.com/O722O119/status/2126914903198072863',
     poster: './assets/showmaker-9th-support.jpg',
     fund: { start: '2026-11-29', end: '2026-12-28' },

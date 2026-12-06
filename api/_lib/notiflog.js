@@ -61,6 +61,19 @@ function clean(row) {
   };
   const champ = clip(r.champ, 40);
   if (champ) out.champ = champ;
+  /* v3.39.0 — 지난 알림함이 화면 언어로 제목을 다시 그릴 때 쓰는 값들.
+   *  · kda   : '12/7/12' (솔로랭크 결과 제목)
+   *  · win   : true/false (승/패)
+   *  · count : 한 번에 끝난 판 수 (솔로랭크 N경기)
+   *  · mins  : 경기 시작 몇 분 전 (공식 경기 40분 전)
+   * 예전 기록에는 없으므로 앱이 제목 문자열에서 읽어 내는 폴백을 함께 둡니다. */
+  const kda = clip(r.kda, 20);
+  if (kda) out.kda = kda;
+  if (typeof r.win === 'boolean') out.win = r.win;
+  const count = Number(r.count) || 0;
+  if (count > 0) out.count = Math.min(99, Math.round(count));
+  const mins = Number(r.mins) || 0;
+  if (mins > 0) out.mins = Math.min(999, Math.round(mins));
   /* v3.27.0 — 부계정으로 뛴 판은 지난 알림에도 '부계정 · Smash#KR2' 배지가 붙습니다. */
   const acct = r.acct && typeof r.acct === 'object' ? r.acct : null;
   if (acct && acct.riotId) {
@@ -114,6 +127,10 @@ async function note(payload) {
     player: p.player || '',
     mode: p.mode || '',
     champ: p.champ || '',
+    kda: p.kda || '',
+    win: typeof p.win === 'boolean' ? p.win : null,
+    count: p.count || 0,
+    mins: p.mins || 0,
     acct: p.acct || null,
     pros: p.pros || [],
     title: p.title || '',

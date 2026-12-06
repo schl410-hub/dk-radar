@@ -101,6 +101,8 @@ function kst(iso) {
     shortDate: mo + '.' + p(da) + '.',
     time: pad(hh) + ':' + pad(mm),
     weekday: WEEKDAYS[d.getUTCDay()],
+    /* v3.39.0 — 숫자 요일(0=일). 화면이 이 값으로 그 언어의 요일을 그립니다. */
+    weekdayNo: d.getUTCDay(),
     dayLabel: mo + '. ' + da + '. (' + WEEKDAYS[d.getUTCDay()] + ')',
     monthDay: p(mo) + '.' + p(da),
     epoch: t

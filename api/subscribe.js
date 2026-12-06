@@ -63,7 +63,9 @@ async function sendTestPush(res, body) {
     body: cleanText(body.body, '테스트 알림이에요. 새 소식이 이렇게 도착해요.'),
     tag: 'dk-signal-test',
     url: './',
-    kind: 'test'
+    kind: 'test',
+    /* v3.39.0 — 알림의 lang 도 기기 화면 언어로 (잠금화면·음성 안내가 한국어로 고정되지 않게) */
+    lang: lang
   };
 
   if (delay) await new Promise(function (resolve) { setTimeout(resolve, delay); });

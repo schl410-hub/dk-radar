@@ -844,6 +844,36 @@ async function main() {
     return !!hit && hit.slug === 'sharvel' && !prosLib.proForRiotId('Sharvel', '1103');
   })(), JSON.stringify(prosLib.proForRiotId('Sharvel', '1102')));
 
+  /* --- 4-4b. v3.39.0 — LCK 1군 + CL 계정 표 (2026-12-06 조사) --- */
+  const bySlug = {};
+  prosLib.PROS.forEach(function (p) { bySlug[p.slug] = p; });
+  check('pros → 2027 1군 24명 추가(클라우드·데프트·스카웃 등)',
+    ['cloud', 'deft', 'scout', 'viper', 'career', 'calix', 'quantum', 'haetae'].every(function (s) { return !!bySlug[s]; }) &&
+      bySlug.cloud.riotId === 'GEN 구름#KR3' && bySlug.deft.team === 'NS' && bySlug.scout.team === 'DRX',
+    prosLib.PROS.length);
+  check('pros → 듀로 team DRX 로 수정', bySlug.duro && bySlug.duro.team === 'DRX', bySlug.duro && bySlug.duro.team);
+  check('pros → 주력 부계정 5개 등록',
+    ['gumayusi2', 'bdd2', 'perfect2', 'zeka2', 'viper2'].every(function (s) { return !!bySlug[s]; }) &&
+      bySlug.gumayusi2.riotId === 'thsorre#2830' && bySlug.viper2.riotId === 'Bot01#KR1',
+    prosLib.PROS.filter(function (p) { return /2$/.test(p.slug); }).map(function (p) { return p.riotId; }).join(','));
+  check('pros → LCK CL 20계정 등록',
+    ['lazyfeel', 'juhan', 'berr', 'nonnein', 'junu', 'hwichan', 'ophelia', 'crow', 'guardian', 'pyeonsik', 'loki']
+      .every(function (s) { return !!bySlug[s]; }) && bySlug.lazyfeel.riotId === 'LazyFeel#KR7',
+    prosLib.PROS.length);
+  check('pros → 미확인 4명은 넣지 않음(표식·빈첸조·노아·듀로 새 ID)',
+    !bySlug.pyosik2 && !bySlug.vincenzo && !bySlug.noah && !prosLib.proForRiotId('NS Pyosik', 'KR2') &&
+      !prosLib.proForRiotId('적토성산', 'kr4') && !prosLib.proForRiotId('노 아', 'ark'),
+    prosLib.PROS.map(function (p) { return p.slug; }).filter(function (s) { return /pyosik|vincenzo|noah/.test(s); }).join(','));
+  check('pros → Riot ID 중복 없음', (function () {
+    const seen = {};
+    for (let i = 0; i < prosLib.PROS.length; i++) {
+      const k = String(prosLib.PROS[i].riotId).replace(/\s+/g, ' ').trim().toLowerCase();
+      if (seen[k]) return false;
+      seen[k] = 1;
+    }
+    return true;
+  })(), prosLib.PROS.length + ' rows');
+
   /* --- 5. 구독 --- */
   const subscribe = require('../api/subscribe');
   const ecdh = crypto.createECDH('prime256v1');
@@ -1168,6 +1198,96 @@ async function main() {
     JSON.stringify(altEntry.acct));
   const mainEntry = nlLib.clean({ id: 'y', at: new Date().toISOString(), kind: 'ingame', player: 'doran', title: 't', body: 'b' });
   check('notiflog omits acct when absent', !('acct' in mainEntry), JSON.stringify(mainEntry));
+
+  /* --- 4-5. v3.39.0 구독자 언어별 푸시 문구 --- */
+  const notiftext = require('../api/_lib/notiftext');
+  const LANGS10 = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+  const HANGUL = /[가-힣]/;
+  check('notiftext → 10개국어 목록', notiftext.LANGS.join(',') === LANGS10.join(','), notiftext.LANGS.join(','));
+  const koSolo = notiftext.soloResult('ko', { player: { nameKo: '도란', names: { ko: '도란' } }, champId: 58, champ: 'Renekton', win: false, kda: '5/9/0', role: 'TOP', dur: '31:12' });
+  check('notiftext → 한국어 문구는 기존과 동일', koSolo.title === '🏁 도란 · 레넥톤 패배! (5/9/0)' && /솔로랭크 · 탑/.test(koSolo.body), koSolo.title + ' / ' + koSolo.body);
+  const badLangs = LANGS10.filter(function (l) {
+    if (l === 'ko') return false;
+    const p = { nameKo: '쇼메이커', names: { ko: '쇼메이커', en: 'ShowMaker', ja: 'ショウメイカー', zh: '秀梅克', tw: '秀梅克' } };
+    const rows = [
+      notiftext.soloResult(l, { player: p, champId: 103, champ: 'Ahri', win: true, kda: '1/2/3', role: 'MIDDLE', dur: '20:00' }),
+      notiftext.soloBatch(l, { player: p, n: 3 }),
+      notiftext.officialNew(l, { startIso: '2026-12-12T17:00:00+09:00', time: '17:00', block: '8강', league: { name: '월드 챔피언십', slug: 'worlds' }, opponent: { name: 'BILI BILI', code: 'BLG' } }),
+      notiftext.officialSoon(l, { startIso: '2026-12-12T17:00:00+09:00', time: '17:00', block: '1라운드', league: { name: 'LCK Cup', slug: 'lck' }, opponent: { name: 'Gen.G', code: 'GEN' } }, 40),
+      notiftext.ingameStart(l, { player: p, champId: 157, champ: 'Yasuo', mode: 'solo', role: 'MIDDLE', extras: ['🤝 with Faker(T1)'] }),
+      notiftext.liveStart(l, { player: p, platform: 'SOOP', streamTitle: '[CC] hello' }),
+      notiftext.notice(l, { player: p, noticeTitle: 'notice' }),
+      notiftext.test(l)
+    ];
+    return rows.some(function (r) { return HANGUL.test(r.title) || HANGUL.test(r.body) || /\{\w+\}/.test(r.title) || /\{\w+\}/.test(r.body); });
+  });
+  check('notiftext → 9개 외국어 알림에 한글·미치환 토큰 없음', badLangs.length === 0, badLangs.join(','));
+  check('notiftext → 날짜·스테이지·리그 이름 번역',
+    notiftext.dayLabel('2026-11-06T07:00:00+09:00', 'en') === 'Fri, Nov 6' &&
+      notiftext.blockName('es', '8강') === 'Cuartos de final' &&
+      notiftext.leagueName('zh', { name: '월드 챔피언십', slug: 'worlds' }) === '世界赛' &&
+      notiftext.posName('th', '탑') === 'บน' && notiftext.modeName('ja', 'solo') === 'ソロランク',
+    [notiftext.dayLabel('2026-11-06T07:00:00+09:00', 'en'), notiftext.blockName('es', '8강'), notiftext.leagueName('zh', { slug: 'worlds' })].join(' | '));
+  check('notiftext → 챔피언 이름 10개국어',
+    notiftext.champName('zh', 58, 'Renekton') === '荒漠屠夫' && notiftext.champName('tw', 58, 'Renekton') === '雷尼克頓' &&
+      notiftext.champName('es', 58, 'Renekton') === 'Renekton' && notiftext.champName('ko', 0, 'Ahri') === '아리',
+    [notiftext.champName('zh', 58, 'Renekton'), notiftext.champName('ko', 0, 'Ahri')].join(' | '));
+
+  /* 실제 발송 경로: sub.lang 으로 묶여 언어별 페이로드가 나가는지 (가짜 web-push 로 body 를 모음) */
+  const checkModL = require('../api/check');
+  const pushMod0 = require('../api/_lib/push');
+  const webpush0 = require('web-push');
+  const vapid0 = webpush0.generateVAPIDKeys();
+  const savedVapid = [process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY, process.env.VAPID_SUBJECT];
+  /* 이 검사는 실제 발송 경로를 태우므로 pushlog·notiflog 에 흔적이 남습니다.
+   * 뒤 검사(dry 발송은 기록하지 않음 등)가 깨지지 않게 원래 값을 되돌립니다. */
+  const savedKeys = {};
+  ['dk:pushlog', 'dk:pushstats', 'dk:notif:recent'].forEach(function (k) { savedKeys[k] = kv.get(k) || null; });
+  process.env.VAPID_PUBLIC_KEY = vapid0.publicKey;
+  process.env.VAPID_PRIVATE_KEY = vapid0.privateKey;
+  process.env.VAPID_SUBJECT = 'https://dk-signal.vercel.app';
+  const realSend0 = pushMod0.send;
+  const sentBodies = [];
+  pushMod0.send = async function (sub, payload) { sentBodies.push({ id: sub.id, lang: sub.lang, payload: payload }); return { status: 'sent' }; };
+  const savedDry0 = process.env.PUSH_DRY_RUN;
+  delete process.env.PUSH_DRY_RUN;
+  const langSubs = [
+    { id: 'l-ko', lang: 'ko', prefs: {} }, { id: 'l-en', lang: 'en', prefs: {} },
+    { id: 'l-zh', lang: 'zh', prefs: {} }, { id: 'l-none', prefs: {} },
+    { id: 'l-bad', lang: 'xx', prefs: {} }
+  ];
+  const langBuilder = function (lang) {
+    const tx = notiftext.soloResult(lang, { player: { nameKo: '도란', names: { ko: '도란', en: 'Doran', zh: '多兰' } }, champId: 58, champ: 'Renekton', win: true, kda: '3/1/4', role: 'TOP', dur: '25:00' });
+    return { title: tx.title, body: tx.body, lang: tx.lang, kind: 'solo', player: 'doran', champ: 'Renekton', kda: '3/1/4', win: true };
+  };
+  const langRes = await checkModL.broadcast(langSubs, function () { return true; }, langBuilder, false);
+  pushMod0.send = realSend0;
+  if (savedDry0 !== undefined) process.env.PUSH_DRY_RUN = savedDry0;
+  ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'].forEach(function (k, i) {
+    if (savedVapid[i] === undefined) delete process.env[k];
+    else process.env[k] = savedVapid[i];
+  });
+  const recentAfter = JSON.parse((kv.get('dk:notif:recent') || {}).value || '[]');
+  Object.keys(savedKeys).forEach(function (k) {
+    if (savedKeys[k]) kv.set(k, savedKeys[k]);
+    else kv.delete(k);
+  });
+  const byId = {};
+  sentBodies.forEach(function (r) { byId[r.id] = r; });
+  check('broadcast → 언어별로 묶어 3회 발송(ko·en·zh)', Object.keys(langRes.langs || {}).join(',') === 'ko,en,zh',
+    JSON.stringify(langRes.langs));
+  check('broadcast → 기기별 그 언어 문구·lang',
+    byId['l-en'] && byId['l-en'].payload.lang === 'en' && byId['l-en'].payload.title === '🏁 Doran · Renekton won! (3/1/4)' &&
+      byId['l-zh'] && byId['l-zh'].payload.title === '🏁 多兰 · 荒漠屠夫 胜利！(3/1/4)' &&
+      byId['l-ko'] && byId['l-ko'].payload.title === '🏁 도란 · 레넥톤 승리! (3/1/4)',
+    [byId['l-en'] && byId['l-en'].payload.title, byId['l-zh'] && byId['l-zh'].payload.title].join(' | '));
+  check('broadcast → lang 없는·모르는 값은 ko 로',
+    byId['l-none'] && byId['l-none'].payload.lang === 'ko' && byId['l-bad'] && byId['l-bad'].payload.lang === 'ko',
+    JSON.stringify([byId['l-none'] && byId['l-none'].payload.lang, byId['l-bad'] && byId['l-bad'].payload.lang]));
+  check('broadcast → 지난 알림함은 한국어 원문·값(kda·win)으로 기록', (function () {
+    const hit = recentAfter.filter(function (e) { return e.kind === 'solo' && e.player === 'doran' && e.kda; })[0];
+    return !!hit && hit.title === '🏁 도란 · 레넥톤 승리! (3/1/4)' && hit.kda === '3/1/4' && hit.win === true;
+  })(), JSON.stringify(recentAfter.filter(function (e) { return e.kind === 'solo'; })[0] || null));
 
   /* ④ 원래 구독(prefs.solo=['doran'])으로 되돌립니다 — 뒤 검사들이 대상 수 1을 기대합니다. */
   await call(subscribe, {

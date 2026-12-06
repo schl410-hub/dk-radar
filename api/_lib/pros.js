@@ -17,6 +17,9 @@
  *       라이프는 2027 시즌 HLE 코치로 남아 팀 표기는 HLE 그대로입니다.
  *       명단은 api/_lib/pros.js 한 곳만 고치면 앱·검증·문서에 모두 반영됩니다.
  *       2026-12-06 GEN 정글 샤벨(Sharvel#1102) 추가 — 같은 판에 잡히면 GEN 정글로 배지가 뜨도록.
+ *       2026-12-06 v3.39.0 — 2027 LCK 1군(타 팀 24명) + 주력 부계정 5개 + LCK CL 20계정을 추가했습니다.
+ *       조사 원문: downloads/dk-signal/pros-update-2026-12-06.md (op.gg 프로 배지 · jjang.gg · forfeit · ko.lol)
+ *       근거가 엇갈리는 4명(표식·듀로 새 ID·빈첸조·노아)은 오탐을 막기 위해 넣지 않았습니다.
  */
 const { PLAYERS } = require('./players');
 
@@ -34,7 +37,7 @@ const PROS = [
   { slug: 'canyon',    nameKo: '캐니언',   name: 'Canyon',    team: 'HLE',   role: 'JUNGLE',    riotId: 'JUGKlNG#kr' },
   { slug: 'ruler',     nameKo: '룰러',     name: 'Ruler',     team: 'GEN',   role: 'BOTTOM',    riotId: '강 철#샤 넬' },
   { slug: 'sharvel',   nameKo: '샤벨',     name: 'Sharvel',   team: 'GEN',   role: 'JUNGLE',    riotId: 'Sharvel#1102' },
-  { slug: 'duro',      nameKo: '듀로',     name: 'Duro',      team: 'FA',   role: 'UTILITY',   riotId: 'Duro#Gen' },
+  { slug: 'duro',      nameKo: '듀로',     name: 'Duro',      team: 'DRX',   role: 'UTILITY',   riotId: 'Duro#Gen' },
   { slug: 'gumayusi',  nameKo: '구마유시', name: 'Gumayusi',  team: 'HLE',   role: 'BOTTOM',    riotId: 'HLE Gumayusi#0298' },
   { slug: 'zeus',      nameKo: '제우스',   name: 'Zeus',      team: 'T1',   role: 'TOP',       riotId: 'Athene#lll' },
   { slug: 'zeka',      nameKo: '제카',     name: 'Zeka',      team: 'HLE',   role: 'MIDDLE',    riotId: 'suis#kr7' },
@@ -46,7 +49,69 @@ const PROS = [
   { slug: 'kingen',    nameKo: '킹겐',     name: 'Kingen',    team: 'NS',    role: 'TOP',       riotId: 'Kingen#KR1' },
   { slug: 'lehends',   nameKo: '리헨즈',   name: 'Lehends',   team: 'FA',    role: 'UTILITY',   riotId: 'Lehends#KR1' },
   { slug: 'teddy',     nameKo: '테디',     name: 'Teddy',     team: 'BRO',   role: 'BOTTOM',    riotId: 'Teddy#sss' },
-  { slug: 'casting',   nameKo: '캐스팅',   name: 'Casting',   team: 'BRO',   role: 'TOP',       riotId: 'Casting#KR11' }
+  { slug: 'casting',   nameKo: '캐스팅',   name: 'Casting',   team: 'BRO',   role: 'TOP',       riotId: 'Casting#KR11' },
+
+  /* ===== v3.39.0 · 2027 LCK 1군 (타 팀 41명) =====
+   * 출처: 2026-12-06 조사(downloads/dk-signal/pros-update-2026-12-06.md) — op.gg 프로 배지(OP)가
+   *       해당 선수로 나오는 계정만 넣었습니다. 아래 다섯은 근거가 엇갈리거나 이적 후 개명으로 404 라
+   *       오탐을 막기 위해 넣지 않았습니다: 표식(Pyosik) · 듀로의 새 ID · 빈첸조(Vincenzo) · 노아(Noah).
+   *       (듀로는 기존 행의 team 만 DRX 로 고쳐 두었고, Duro#Gen 은 404 라 조용히 건너뜁니다.) */
+  { slug: 'siwoo',     nameKo: '시우',     name: 'Siwoo',     team: 'GEN',  role: 'TOP',      riotId: 'TOPKING#asd' },
+  { slug: 'cloud',     nameKo: '클라우드', name: 'Cloud',     team: 'GEN',  role: 'UTILITY',  riotId: 'GEN 구름#KR3' },
+  { slug: 'career',    nameKo: '커리어',   name: 'Career',    team: 'HLE',  role: 'UTILITY',  riotId: '팽도리#1015' },
+  { slug: 'raptor',    nameKo: '랩터',     name: 'Raptor',    team: 'KT',   role: 'JUNGLE',   riotId: 'Raptor#KR123' },
+  { slug: 'taeyoon',   nameKo: '태윤',     name: 'Taeyoon',   team: 'KT',   role: 'BOTTOM',   riotId: '태유니#K T' },
+  { slug: 'kellin',    nameKo: '켈린',     name: 'Kellin',    team: 'KT',   role: 'UTILITY',  riotId: '댕청잇#KR123' },
+  { slug: 'calix',     nameKo: '칼릭스',   name: 'Calix',     team: 'NS',   role: 'MIDDLE',   riotId: '겨 울#눈이펑' },
+  { slug: 'deft',      nameKo: '데프트',   name: 'Deft',      team: 'NS',   role: 'BOTTOM',   riotId: 'Deft#8366' },
+  { slug: 'andil',     nameKo: '안딜',     name: 'Andil',     team: 'NS',   role: 'UTILITY',  riotId: '안녕하시렵니까#신 사' },
+  { slug: 'gideon',    nameKo: '기드온',   name: 'GIDEON',    team: 'BRO',  role: 'JUNGLE',   riotId: 'GIDEON#KR2' },
+  { slug: 'roamer',    nameKo: '로머',     name: 'Roamer',    team: 'BRO',  role: 'MIDDLE',   riotId: '우 맨#who' },
+  { slug: 'setab',     nameKo: '세탭',     name: 'SeTab',     team: 'BRO',  role: 'MIDDLE',   riotId: 'SeTab#123' },
+  { slug: 'namgung',   nameKo: '남궁',     name: 'Namgung',   team: 'BRO',  role: 'UTILITY',  riotId: 'Atleti#777' },
+  { slug: 'dudu',      nameKo: '두두',     name: 'DuDu',      team: 'DNS',  role: 'TOP',      riotId: '따봉 람머스#KR1' },
+  { slug: 'ucal',      nameKo: '유칼',     name: 'Ucal',      team: 'DNS',  role: 'MIDDLE',   riotId: 'DNS Ucal#2027' },
+  { slug: 'deokdam',   nameKo: '덕담',     name: 'deokdam',   team: 'DNS',  role: 'BOTTOM',   riotId: '졸리다#잠온당' },
+  { slug: 'bluffing',  nameKo: '블러핑',   name: 'Bluffing',  team: 'DNS',  role: 'UTILITY',  riotId: 'Bluffing#1207' },
+  { slug: 'thanatos',  nameKo: '타나토스', name: 'Thanatos',  team: 'BNK',  role: 'TOP',      riotId: 'BFX Thanatos#TOP' },
+  { slug: 'vicla',     nameKo: '빅라',     name: 'VicLa',     team: 'BNK',  role: 'MIDDLE',   riotId: '대광 #God' },
+  { slug: 'quantum',   nameKo: '퀀텀',     name: 'Quantum',   team: 'BNK',  role: 'UTILITY',  riotId: 'BFX Quantum#KR 1' },
+  { slug: 'haetae',    nameKo: '해태',     name: 'Haetae',    team: 'DRX',  role: 'TOP',      riotId: '해 태#KRX' },
+  { slug: 'lucid',     nameKo: '루시드',   name: 'Lucid',     team: 'DRX',  role: 'JUNGLE',   riotId: '너무재미있겠다#KR1' },
+  { slug: 'scout',     nameKo: '스카웃',   name: 'Scout',     team: 'DRX',  role: 'MIDDLE',   riotId: '미북이#KR1' },
+  { slug: 'viper',     nameKo: '바이퍼',   name: 'Viper',     team: 'DRX',  role: 'BOTTOM',   riotId: 'Blue#KR33' },
+
+  /* ===== v3.39.0 · 주력 부계정 5개 (모두 op.gg 프로 배지 확인) =====
+   * 기존 본계정 행은 404 가 아니라 살아 있으므로 지우지 않고 함께 감시합니다(같은 판 적중률 목적). */
+  { slug: 'gumayusi2', nameKo: '구마유시', name: 'Gumayusi',  team: 'HLE',  role: 'BOTTOM',   riotId: 'thsorre#2830' },
+  { slug: 'bdd2',      nameKo: '비디디',   name: 'Bdd',       team: 'KT',   role: 'MIDDLE',   riotId: '파피몬#1111' },
+  { slug: 'perfect2',  nameKo: '퍼펙트',   name: 'PerfecT',   team: 'KT',   role: 'TOP',      riotId: '돌이요#흙이요' },
+  { slug: 'zeka2',     nameKo: '제카',     name: 'Zeka',      team: 'HLE',  role: 'MIDDLE',   riotId: 'Kiruru#kr7' },
+  { slug: 'viper2',    nameKo: '바이퍼',   name: 'Viper',     team: 'DRX',  role: 'BOTTOM',   riotId: 'Bot01#KR1' },
+
+  /* ===== v3.39.0 · LCK CL(2군) 확인된 계정 20개 (수아 님: "프로라 뜨면 다 띄워주면 좋을것같아") =====
+   * 출처: op.gg 프로 관전 목록(2026-12-06). 팀은 1군 팀 코드로 맞췄고, 포지션은 근거가 없어 비워 둡니다.
+   * DK C·DK A 는 자체 팀이라 넣지 않았습니다. */
+  { slug: 'lazyfeel',  nameKo: 'LazyFeel', name: 'LazyFeel',  team: 'DRX',  role: '',         riotId: 'LazyFeel#KR7' },
+  { slug: 'juhan',     nameKo: 'Juhan', name: 'Juhan',     team: 'DRX',  role: '',         riotId: 'Juhana#1111' },
+  { slug: 'alive',     nameKo: 'Alive', name: 'Alive',     team: 'DRX',  role: '',         riotId: 'Alive#ALE' },
+  { slug: 'minous',    nameKo: 'Minous', name: 'Minous',    team: 'DRX',  role: '',         riotId: 'Minous#KR3' },
+  { slug: 'berr',      nameKo: 'Berr', name: 'Berr',      team: 'BNK',  role: '',         riotId: 'BerrGod#KR3' },
+  { slug: 'lancer',    nameKo: 'Lancer', name: 'Lancer',    team: 'BNK',  role: '',         riotId: '왕 담#귀 신' },
+  { slug: 'nonnein',   nameKo: 'nonnein', name: 'nonnein',   team: 'BRO',  role: '',         riotId: 'BRO nonnein#0320' },
+  { slug: 'pullbae',   nameKo: 'Pullbae', name: 'Pullbae',   team: 'BRO',  role: '',         riotId: '풀북이#123' },
+  { slug: 'junu',      nameKo: 'Junu', name: 'Junu',      team: 'DNS',  role: '',         riotId: 'REDYE#2008' },
+  { slug: 'hwichan',   nameKo: 'Hwichan', name: 'Hwichan',   team: 'KT',   role: '',         riotId: 'Wonderwall#mid' },
+  { slug: 'youngjae',  nameKo: 'YoungJae', name: 'YoungJae',  team: 'KT',   role: '',         riotId: '안 오면 죽을게#1116' },
+  { slug: 'fenrir',    nameKo: 'FenRir', name: 'FenRir',    team: 'KT',   role: '',         riotId: 'F0e6N2r4iR#KR24' },
+  { slug: 'ophelia',   nameKo: 'Ophelia', name: 'Ophelia',   team: 'GEN',  role: '',         riotId: 'dONOtfeAR#1101' },
+  { slug: 'toye',      nameKo: 'Toye', name: 'Toye',      team: 'GEN',  role: '',         riotId: '따개비루#Toye' },
+  { slug: 'crow',      nameKo: 'Crow', name: 'Crow',      team: 'T1',   role: '',         riotId: 'Crow#crow9' },
+  { slug: 'painter',   nameKo: 'Painter', name: 'Painter',   team: 'T1',   role: '',         riotId: 'T1 Painter#KR3' },
+  { slug: 'eclipse',   nameKo: 'Eclipse', name: 'Eclipse',   team: 'T1',   role: '',         riotId: 'T1 Eclipse#2009' },
+  { slug: 'guardian',  nameKo: 'Guardian', name: 'Guardian',  team: 'T1',   role: '',         riotId: 'T1 Guardian#KR3' },
+  { slug: 'pyeonsik',  nameKo: 'Pyeonsik', name: 'Pyeonsik',  team: 'HLE',  role: '',         riotId: '편민기#편민기' },
+  { slug: 'loki',      nameKo: 'Loki', name: 'Loki',      team: 'HLE',  role: '',         riotId: 'Loki#zxc' }
 ];
 
 function normId(riotId) {
