@@ -9414,7 +9414,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.38.0';
+  var FC_APP_VERSION = '3.39.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_NICK_MAX = 10;
