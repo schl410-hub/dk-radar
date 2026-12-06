@@ -16,6 +16,7 @@
  *       공식 발표가 없는 선수는 추측하지 않고 team: 'FA' 로 둡니다(듀로 · 리헨즈).
  *       라이프는 2027 시즌 HLE 코치로 남아 팀 표기는 HLE 그대로입니다.
  *       명단은 api/_lib/pros.js 한 곳만 고치면 앱·검증·문서에 모두 반영됩니다.
+ *       2026-12-06 GEN 정글 샤벨(Sharvel#1102) 추가 — 같은 판에 잡히면 GEN 정글로 배지가 뜨도록.
  */
 const { PLAYERS } = require('./players');
 
@@ -32,6 +33,7 @@ const PROS = [
   { slug: 'kiin',      nameKo: '기인',     name: 'Kiin',      team: 'HLE',   role: 'TOP',       riotId: 'kiin#KR1' },
   { slug: 'canyon',    nameKo: '캐니언',   name: 'Canyon',    team: 'HLE',   role: 'JUNGLE',    riotId: 'JUGKlNG#kr' },
   { slug: 'ruler',     nameKo: '룰러',     name: 'Ruler',     team: 'GEN',   role: 'BOTTOM',    riotId: '강 철#샤 넬' },
+  { slug: 'sharvel',   nameKo: '샤벨',     name: 'Sharvel',   team: 'GEN',   role: 'JUNGLE',    riotId: 'Sharvel#1102' },
   { slug: 'duro',      nameKo: '듀로',     name: 'Duro',      team: 'FA',   role: 'UTILITY',   riotId: 'Duro#Gen' },
   { slug: 'gumayusi',  nameKo: '구마유시', name: 'Gumayusi',  team: 'HLE',   role: 'BOTTOM',    riotId: 'HLE Gumayusi#0298' },
   { slug: 'zeus',      nameKo: '제우스',   name: 'Zeus',      team: 'T1',   role: 'TOP',       riotId: 'Athene#lll' },

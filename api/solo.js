@@ -25,10 +25,73 @@ const MAX_COUNT = 10;       /* 한 번에 최대 10판까지(호출 한도 보�
 const MAX_START = 50;       /* 아무리 눌러도 50판까지만 */
 
 /* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 계정(Riot ID) 단위 캐시 키를 쓰고
- * (api/_lib/accounts.js), 키를 바꾸면 새로 조회합니다. 5계정은 MGET 한 번으로 읽습니다. */
+ * (api/_lib/accounts.js), 키를 바꾸면 새로 조회합니다. 선수 5인의 KR 계정 15개는 MGET 한 번으로 읽습니다. */
 
-async function puuidFor(player, forceFresh) {
-  return accountsLib.puuidFor(activeAccount(player) || { riotId: player.riotId, region: 'KR' }, { fresh: forceFresh });
+/* ---------------------------------------------------------------------------
+ *  지금 인게임인 계정 찾기 (2026-12-06)
+ *
+ *  문제: 쇼메이커가 active 계정(MIDKING#asd)이 아니라 DK ShowMaker#KR1 로 뛰고 있으면
+ *        /api/solo 가 spectator 를 active 계정만 봐서 inGame:false · liveGames:[] 로 내려줬고,
+ *        홈의 인게임 배지·인게임 레이더 카드·최신 전적이 모두 사라졌습니다.
+ *  해결: 선수의 KR 계정들(쇼메이커 3개 등 5인 15개)의 Spectator 를 먼저 확인해
+ *        실제로 인게임(gameId 가 있는 응답)인 계정이 있으면 그 계정으로 티어·전적·인게임을 그립니다.
+ *        아무 계정도 인게임이 아니면 예전처럼 active 계정을 그대로 써서 동작·쿼터를 바꾸지 않습니다.
+ *
+ *  호출 한도(Riot 개인 키 20req/1s · 100req/2m):
+ *   - PUUID 는 MGET 1회(없는 계정만 3개씩 조회)
+ *   - Spectator 는 4개씩 병렬(1초 20회 한도 안) · 결과는 아래 snapshot 에 그대로 넘겨 다시 부르지 않습니다
+ *   - 429 가 온 계정은 이번 응답에서 빠지고, 다른 계정 판정에는 영향을 주지 않습니다
+ * ------------------------------------------------------------------------- */
+const SPECTATE_CONCURRENCY = 4;
+
+function krAccountsOf(player) {
+  return (player.accounts || []).filter(function (a) { return (a.region || 'KR') === 'KR'; });
+}
+
+/* players 의 KR 계정을 확인해 { byKey: {key: {account, puuid, game}}, spectate: {riotId: game|null} } 를 돌려줍니다.
+ *   byKey    — 인게임으로 확인된 계정만(선수마다 1개 · 계정 목록 순서상 첫 번째 인게임 계정)
+ *   spectate — 계정별 Spectator 응답(인게임 아님은 null · 오류난 계정은 키 없음 → snapshot 이 다시 시도) */
+async function detectPlaying(players, puuidMap) {
+  const rows = [];
+  (players || []).forEach(function (p) {
+    krAccountsOf(p).forEach(function (a) { rows.push({ player: p, account: a }); });
+  });
+  const byKey = {};
+  const spectate = {};
+  for (let i = 0; i < rows.length; i += SPECTATE_CONCURRENCY) {
+    const chunk = rows.slice(i, i + SPECTATE_CONCURRENCY);
+    const found = await Promise.all(chunk.map(async function (row) {
+      let puuid = puuidMap[row.account.riotId] || null;
+      if (!puuid) {
+        try { puuid = await accountsLib.puuidFor(row.account); } catch (e) { puuid = null; }
+      }
+      if (!puuid) return { row: row, puuid: null, game: null, error: 'no_puuid' };
+      try {
+        return { row: row, puuid: puuid, game: await riot.spectator(puuid, row.account.region || 'KR') };
+      } catch (e) {
+        return { row: row, puuid: puuid, game: null, error: e && e.status === 429 ? 'rate_limited' : 'error' };
+      }
+    }));
+    found.forEach(function (r) {
+      if (!r.error) spectate[r.row.account.riotId] = r.game || null;
+      const game = r.game;
+      if (!game || !game.gameId) return;
+      const key = r.row.player.key;
+      if (!byKey[key]) byKey[key] = { account: r.row.account, puuid: r.puuid, game: game };
+    });
+  }
+  return { byKey: byKey, spectate: spectate };
+}
+
+/* 한 선수의 '지금 쓰는 계정' — 인게임 계정이 있으면 그것, 없으면 active 계정 */
+async function currentAccount(player) {
+  const kr = krAccountsOf(player);
+  let puuidMap = {};
+  try { puuidMap = await accountsLib.resolvePuuids(kr); } catch (e) { puuidMap = {}; }
+  let playing = { byKey: {}, spectate: {} };
+  try { playing = await detectPlaying([player], puuidMap); } catch (e) { playing = { byKey: {}, spectate: {} }; }
+  const hit = playing.byKey[player.key];
+  return { account: hit ? hit.account : activeAccount(player), puuid: hit ? hit.puuid : puuidMap[(activeAccount(player) || {}).riotId] };
 }
 
 /* 키 교체 직후처럼 캐시된 PUUID 가 거절되면('Exception decrypting') 한 번만 새로 받아 재시도 */
@@ -37,9 +100,9 @@ function puuidRejected(snap) {
   return /decrypting|invalid puuid|Invalid UUID/i.test(text);
 }
 
-async function snapshotWithPuuid(player, opts, puuidHit) {
+async function snapshotWithPuuid(player, opts, puuidHit, account) {
   const options = Object.assign({}, opts, { count: 5 });
-  const acct = activeAccount(player) || { riotId: player.riotId, region: 'KR', role: 'main' };
+  const acct = account || activeAccount(player) || { riotId: player.riotId, region: 'KR', role: 'main' };
   let puuid = puuidHit || null;
   if (!puuid) { try { puuid = await accountsLib.puuidFor(acct); } catch (e) { puuid = null; } }
   let snap = await riot.playerSnapshot(player, Object.assign({}, options, { puuid: puuid, account: acct }));
@@ -75,20 +138,22 @@ async function rowsFor(puuid, ids, summaries, region) {
 }
 
 /* 계정 표시 — 이 판을 뛴 계정(role·riotId). 화면의 '부계정 · Smash#KR2' 배지가 씁니다. */
-function acctOf(player) {
-  const a = activeAccount(player) || { riotId: player.riotId, role: 'main' };
-  return { role: a.role === 'alt' ? 'alt' : 'main', riotId: a.riotId };
+function acctOf(account) {
+  const a = account || { role: 'main', riotId: '' };
+  return { role: a.role === 'alt' ? 'alt' : 'main', riotId: a.riotId || '' };
 }
 
-/* GET /api/solo?player=doran&start=5&count=5 — '더 보기 (+5판)' */
+/* GET /api/solo?player=doran&start=5&count=5 — '더 보기 (+5판)'
+ *  계정은 화면에 그린 계정과 맞춥니다 — 부계정으로 인게임이면 그 계정의 지난 판을 이어서 보여 줍니다. */
 async function moreMatches(res, player, startParam, countParam) {
   const start = Math.min(MAX_START, Math.max(0, Number(startParam) || 0));
   const count = Math.min(MAX_COUNT, Math.max(1, Number(countParam) || 5));
   try {
-    const acct = activeAccount(player) || { riotId: player.riotId, region: 'KR' };
-    const puuid = await accountsLib.puuidFor(acct);
+    const current = await currentAccount(player);
+    const acct = current.account || { riotId: player.riotId, region: 'KR' };
+    const puuid = current.puuid || await accountsLib.puuidFor(acct);
     const ids = await riot.matchIds(puuid, count, start, { region: acct.region });
-    const acctTag = acctOf(player);
+    const acctTag = acctOf(acct);
     const rows = (await rowsFor(puuid, ids, riot.summaryCache(store, ROW_TTL), acct.region))
       .filter(Boolean)
       .map(function (r) { return Object.assign({}, r, { acct: acctTag }); });
@@ -159,7 +224,7 @@ function snapshotResponse(reason) {
     const src = PLAYERS.filter(function (x) { return x.key === sp.key; })[0];
     if (!src) return sp;
     return Object.assign({}, sp, {
-      acct: acctOf(src),
+      acct: acctOf(activeAccount(src) || { riotId: sp.riotId, role: 'main' }),
       accounts: accountsLib.accountsPayload(src, ''),
       acctTotal: (src.accounts || []).length
     });
@@ -265,11 +330,23 @@ module.exports = async function handler(req, res) {
 
   const collected = {};
   const summaries = riot.summaryCache(store);
-  /* 지금 쓰는 계정 5개의 PUUID 는 MGET 1회로 읽고, 없는 것만 조회합니다. */
-  const puuidMap = await accountsLib.resolvePuuids(PLAYERS.map(function (p) { return activeAccount(p); }));
+  /* 5인의 KR 계정 15개 PUUID 는 MGET 1회로 읽고, 없는 것만 조회합니다. */
+  const krAccounts = [];
+  PLAYERS.forEach(function (p) { krAccounts.push.apply(krAccounts, krAccountsOf(p)); });
+  const puuidMap = await accountsLib.resolvePuuids(krAccounts);
+  /* 쇼메이커가 부계정(DK ShowMaker#KR1)으로 뛰고 있어도 홈에 인게임·최신 전적이 뜨도록
+   * 선수마다 '지금 인게임인 KR 계정'을 먼저 찾고, 그 계정으로 티어·전적·인게임을 그립니다.
+   * 아무 계정도 인게임이 아니면 예전처럼 active 계정 그대로입니다. */
+  const playing = await detectPlaying(PLAYERS, puuidMap).catch(function () { return { byKey: {}, spectate: {} }; });
   const players = await Promise.all(PLAYERS.map(function (p) {
-    const acct = activeAccount(p) || {};
-    return snapshotWithPuuid(p, { summaries: summaries, collected: collected, live: '' }, puuidMap[acct.riotId]);
+    const hit = playing.byKey[p.key];
+    const acct = hit ? hit.account : (activeAccount(p) || {});
+    const spectate = Object.prototype.hasOwnProperty.call(playing.spectate, acct.riotId)
+      ? playing.spectate[acct.riotId]
+      : undefined;
+    const opts = { summaries: summaries, collected: collected, live: '' };
+    if (spectate !== undefined) opts.spectate = spectate;   /* 확인한 Spectator 를 다시 부르지 않음 */
+    return snapshotWithPuuid(p, opts, hit ? hit.puuid : puuidMap[acct.riotId], acct);
   }));
 
   const bad = players.filter(function (p) { return p.status !== 'ok'; });
@@ -301,11 +378,15 @@ module.exports = async function handler(req, res) {
     try { await store.setJSON('dk:riot:dkmap:' + accountsLib.KEY_FP, dkByPuuid, accountsLib.PUUID_TTL); } catch (e) {}
   }
 
-  /* 화면에 그릴 계정 정보 — 지금 쓰는 계정(acct)과 전체 계정 목록(accounts). */
+  /* 화면에 그릴 계정 정보 — 지금 쓰는 계정(acct)과 전체 계정 목록(accounts).
+   * 인게임 계정이 active 와 다르면(쇼메이커 DK ShowMaker#KR1 등) p.riotId 가 그 계정이라
+   * 계정 목록에서도 그 계정이 now·live 로 표시되고, 최근 전적 행의 acct 도 그 계정입니다. */
   players.forEach(function (p) {
     const src = PLAYERS.filter(function (x) { return x.key === p.key; })[0];
-    p.acct = acctOf(src);
-    p.accounts = accountsLib.accountsPayload(src, p.liveGame ? p.acct.riotId : '');
+    const used = (src.accounts || []).filter(function (a) { return a.riotId === p.riotId; })[0] || activeAccount(src);
+    p.acct = acctOf(used);
+    const liveId = (p.inGame && p.liveGame) ? p.riotId : '';
+    p.accounts = accountsLib.accountsPayload(src, liveId);
     p.acctTotal = p.accounts.length;
     if (p.matches && p.matches.length) {
       p.matches = p.matches.map(function (m) { return Object.assign({}, m, { acct: p.acct }); });

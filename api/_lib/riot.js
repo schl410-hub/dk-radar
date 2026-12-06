@@ -203,6 +203,8 @@ function summaryCache(store, ttl) {
  *  opts.account              : players.js 의 계정 객체를 바로 넘겨도 됩니다
  *  opts.summaries : { get(id), set(id, summary) }  — 같은 판을 두 번 받지 않는 공용 캐시
  *  opts.collected : {}  — 이번 응답에서 확인한 참가자 요약을 모아 둡니다(매치업 판정용)
+ *  opts.spectate  : 이미 확인한 Spectator-V5 응답(null 이면 인게임 아님) — 넘기면 다시 부르지 않습니다.
+ *                   /api/solo 가 5인의 KR 계정을 먼저 확인하며 같은 호출을 두 번 하지 않으려고 씁니다.
  *  opts.live      : ''  — 인게임 원본을 out.liveRaw 에 담아 둡니다(응답 전에 지웁니다)
  */
 async function playerSnapshot(player, options) {
@@ -230,9 +232,12 @@ async function playerSnapshot(player, options) {
     const puuid = opts.puuid || await accountPuuid(acct.riotId, region);
     out.puuid = puuid;
 
+    const prefetched = Object.prototype.hasOwnProperty.call(opts, 'spectate');
     const [entries, live] = await Promise.all([
       leagueEntries(puuid, region).catch(function (e) { return e; }),
-      spectator(puuid, region).catch(function (e) { return e; })
+      prefetched
+        ? Promise.resolve(opts.spectate)
+        : spectator(puuid, region).catch(function (e) { return e; })
     ]);
 
     if (Array.isArray(entries)) {

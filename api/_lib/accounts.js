@@ -147,9 +147,14 @@ function withPlayer(account) {
   });
 }
 
-/* /api/solo 응답에 싣는 선수별 계정 목록 (지금 쓰는 계정·인게임 표시 포함) */
+/* /api/solo 응답에 싣는 선수별 계정 목록 (지금 쓰는 계정·인게임 표시 포함)
+ *  liveAccountId — 지금 인게임으로 확인된 계정(2026-12-06). 있으면 그 계정이 'now'(지금 쓰는 계정)가 됩니다.
+ *    쇼메이커가 본계정(MIDKING#asd)이 아니라 DK ShowMaker#KR1 으로 뛰고 있을 때
+ *    화면의 '부계정 · DK ShowMaker#KR1' 배지와 티어 카드가 같은 계정을 가리키게 하려는 것입니다.
+ *    (없으면 예전처럼 active 계정이 now 입니다 — 'now' 는 선수마다 항상 1개) */
 function accountsPayload(player, liveAccountId) {
   const act = activeAccount(player);
+  const current = liveAccountId || (act && act.riotId) || '';
   return (player.accounts || []).map(function (a) {
     return {
       riotId: a.riotId,
@@ -158,7 +163,7 @@ function accountsPayload(player, liveAccountId) {
       tier: a.tier || '',
       lp: a.lp || '',
       ranked: !!a.ranked,
-      now: !!(act && a.riotId === act.riotId),
+      now: !!current && a.riotId === current,
       live: !!liveAccountId && a.riotId === liveAccountId
     };
   });

@@ -184,6 +184,7 @@ const riotState = {
   matchIds: {},          /* puuid -> [{id, ...}] */
   inGame: {},            /* puuid -> bool */
   games: {},             /* puuid -> Spectator-V5 응답 (양 팀 참가자) */
+  spectatorCalls: {},    /* puuid -> Spectator 호출 횟수 (멀티 계정 감지 검증용) */
   requests: 0
 };
 
@@ -314,6 +315,7 @@ function startMockRiot() {
       }
       if ((m = /^\/lol\/spectator\/v5\/active-games\/by-summoner\/(.+)$/.exec(url.pathname))) {
         const puuid = decodeURIComponent(m[1]);
+        riotState.spectatorCalls[puuid] = (riotState.spectatorCalls[puuid] || 0) + 1;
         if (riotState.games[puuid]) return send(200, riotState.games[puuid]);
         if (riotState.inGame[puuid]) {
           return send(200, { gameId: 1, participants: [{ puuid: puuid, championId: 141 }] });
@@ -751,6 +753,96 @@ async function main() {
   }), null);
   check('solo liveGames carry acct', (acctSolo.json.liveGames || []).every(function (g) { return g.acct && g.acct.riotId; }),
     JSON.stringify((acctSolo.json.liveGames || []).map(function (g) { return g.acct; })));
+
+  /* --- 4-3. 멀티 계정 인게임 감지 (2026-12-06)
+   * 쇼메이커가 active(MIDKING#asd)가 아니라 DK ShowMaker#KR1 로 뛰고 있을 때
+   * /api/solo 가 그 계정을 잡아 inGame·liveGames·acct·accounts(now/live)·최근 전적을 그 계정으로 내려주는지.
+   * KR 계정(15개)만 확인하고, 확인한 Spectator 결과를 snapshot 이 다시 부르지 않는지도 셉니다. */
+  riotState.games['puuid:DK ShowMaker'] = {
+    gameId: 99887766,
+    gameStartTime: Date.now() - 5 * 60000,
+    gameLength: 300,
+    gameQueueConfigId: 420,
+    gameMode: 'CLASSIC',
+    participants: [
+      { puuid: 'puuid:DK ShowMaker', championId: 141, spell1Id: 4, spell2Id: 14, teamId: 100 },
+      { puuid: 'puuid:filler-alt', championId: 64, spell1Id: 4, spell2Id: 11, teamId: 100 },
+      { puuid: 'puuid:filler-alt2', championId: 103, spell1Id: 4, spell2Id: 12, teamId: 200 }
+    ]
+  };
+  const soloLib = require('../api/_lib/players');
+  const krAcctCount = soloLib.PLAYERS.reduce(function (n, p) {
+    return n + (p.accounts || []).filter(function (a) { return (a.region || 'KR') === 'KR'; }).length;
+  }, 0);
+  check('멀티계정 → 5인 KR 계정 15개', krAcctCount === 15, krAcctCount);
+
+  riotState.spectatorCalls = {};
+  const multi = await call(solo, { url: '/api/solo?refresh=1' });
+  const mp = (multi.json && multi.json.players) || [];
+  const smk = mp.filter(function (p) { return p.key === 'showmaker'; })[0] || {};
+  const smkLive = ((multi.json && multi.json.liveGames) || []).filter(function (g) { return g.playerKey === 'showmaker'; })[0];
+  check('멀티계정 → 부계정 인게임 감지', smk.inGame === true && !!smkLive && smkLive.gameId === 99887766,
+    JSON.stringify({ inGame: smk.inGame, live: smkLive && smkLive.gameId }));
+  check('멀티계정 → p.acct = 실제 게임 중 계정', smk.acct && smk.acct.riotId === 'DK ShowMaker#KR1' && smk.acct.role === 'alt',
+    JSON.stringify(smk.acct));
+  check('멀티계정 → liveGames[].acct = 실제 게임 중 계정', !!smkLive && smkLive.acct.riotId === 'DK ShowMaker#KR1' && smkLive.queueKey === 'solo',
+    JSON.stringify(smkLive && smkLive.acct));
+  check('멀티계정 → p.liveGame 은 그 계정의 인게임', !!smk.liveGame && smk.liveGame.gameId === 99887766 && smk.liveGame.championId === 141,
+    JSON.stringify(smk.liveGame));
+  check('멀티계정 → 계정 목록 now·live = 그 계정 하나', (function () {
+    const list = smk.accounts || [];
+    const alt = list.filter(function (a) { return a.riotId === 'DK ShowMaker#KR1'; })[0] || {};
+    const main = list.filter(function (a) { return a.riotId === 'MIDKING#asd'; })[0] || {};
+    return alt.now === true && alt.live === true && main.now === false && main.live === false &&
+      list.filter(function (a) { return a.now; }).length === 1 && list.filter(function (a) { return a.live; }).length === 1;
+  })(), JSON.stringify((smk.accounts || []).map(function (a) { return a.riotId + ':' + a.now + '/' + a.live; })));
+  check('멀티계정 → 최근 전적 행 acct 도 그 계정', (smk.matches || []).every(function (m) { return m.acct && m.acct.riotId === 'DK ShowMaker#KR1'; }),
+    (smk.matches || []).length);
+  check('멀티계정 → 인게임 아닌 선수는 active 그대로', (function () {
+    const dl = mp.filter(function (p) { return p.key === 'delight'; })[0] || {};
+    const dr = mp.filter(function (p) { return p.key === 'doran'; })[0] || {};
+    return dl.acct && dl.acct.riotId === '죽각딜#KR02' && dl.inGame === false &&
+      dr.acct && dr.acct.riotId === '어리고싶다#KR1' && dr.inGame === true;
+  })(), JSON.stringify(mp.map(function (p) { return p.key + ':' + (p.acct && p.acct.riotId); })));
+  check('멀티계정 → Spectator 는 KR 15계정 한 번씩', (function () {
+    const calls = riotState.spectatorCalls || {};
+    const krNames = [];
+    soloLib.PLAYERS.forEach(function (p) {
+      (p.accounts || []).forEach(function (a) {
+        if ((a.region || 'KR') === 'KR') krNames.push(String(a.riotId).split('#')[0]);
+      });
+    });
+    /* 가짜 Riot 의 PUUID 는 'puuid:' + gameName 입니다. */
+    const bad = krNames.filter(function (n) { return (calls['puuid:' + n] || 0) !== 1; });
+    const overseas = Object.keys(calls).filter(function (puuid) { return /Lillie|buriburii|Sonny Hayes/.test(puuid); });
+    return bad.length === 0 && overseas.length === 0 && Object.keys(calls).length === 15;
+  })(), JSON.stringify(riotState.spectatorCalls));
+
+  /* 부계정 인게임이 끝나면 다시 active 계정으로 돌아갑니다. */
+  delete riotState.games['puuid:DK ShowMaker'];
+  const back = await call(solo, { url: '/api/solo?refresh=1' });
+  const smkBack = ((back.json && back.json.players) || []).filter(function (p) { return p.key === 'showmaker'; })[0] || {};
+  check('멀티계정 → 인게임 끝나면 active 복귀', smkBack.inGame === false && smkBack.acct.riotId === 'MIDKING#asd' &&
+    (smkBack.accounts || []).filter(function (a) { return a.riotId === 'MIDKING#asd'; })[0].now === true,
+    JSON.stringify({ inGame: smkBack.inGame, acct: smkBack.acct }));
+
+  /* '더 보기'도 화면에 그린 계정과 같은 계정을 봅니다. */
+  riotState.games['puuid:DK ShowMaker'] = { gameId: 99887767, gameStartTime: Date.now() - 3 * 60000, gameLength: 180, gameQueueConfigId: 420, gameMode: 'CLASSIC',
+    participants: [{ puuid: 'puuid:DK ShowMaker', championId: 141, spell1Id: 4, spell2Id: 14, teamId: 100 }] };
+  const moreAlt = await call(solo, { url: '/api/solo?player=showmaker&start=0&count=5' });
+  check('멀티계정 → 더 보기도 부계정 기준', moreAlt.json && moreAlt.json.acct && moreAlt.json.acct.riotId === 'DK ShowMaker#KR1',
+    JSON.stringify(moreAlt.json && moreAlt.json.acct));
+  delete riotState.games['puuid:DK ShowMaker'];
+
+  /* --- 4-4. 타 팀 프로 표 — Gen.G 샤벨(Sharvel#1102) --- */
+  const prosLib = require('../api/_lib/pros');
+  const sharvel = prosLib.PROS.filter(function (p) { return p.riotId === 'Sharvel#1102'; })[0];
+  check('pros → 샤벨 GEN 정글 등록', !!sharvel && sharvel.nameKo === '샤벨' && sharvel.team === 'GEN' && sharvel.role === 'JUNGLE',
+    JSON.stringify(sharvel));
+  check('pros → 샤벨 Riot ID 정확 일치로 잡힘', (function () {
+    const hit = prosLib.proForRiotId('Sharvel', '1102');
+    return !!hit && hit.slug === 'sharvel' && !prosLib.proForRiotId('Sharvel', '1103');
+  })(), JSON.stringify(prosLib.proForRiotId('Sharvel', '1102')));
 
   /* --- 5. 구독 --- */
   const subscribe = require('../api/subscribe');
