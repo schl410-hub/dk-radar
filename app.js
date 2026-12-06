@@ -11263,56 +11263,89 @@
   }
 
   function postSubscription() {
-    if (!LIVE.push.sub) return Promise.resolve(false);
+    if (!LIVE.push.sub) return Promise.resolve({ ok: false, renew: false });
     return fetch('./api/subscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ subscription: LIVE.push.sub.toJSON(), prefs: prefsPayload(), lang: lang(), ua: navigator.userAgent })
-    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    }).then(function (r) {
+      /* 서버가 renew:true 를 주면 그 구독은 410 Gone 으로 이미 사라진 것입니다. */
+      return r.json().catch(function () { return null; }).then(function (d) {
+        return { ok: r.ok, renew: !!(d && d.renew === true) };
+      });
+    }).catch(function () { return { ok: false, renew: false }; });
   }
 
-  function removeSubscription() {
-    if (!LIVE.push.sub) return Promise.resolve(false);
+  function removeSubscription(sub) {
+    var target = sub || LIVE.push.sub;
+    if (!target) return Promise.resolve(false);
     return fetch('./api/subscribe', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ endpoint: LIVE.push.sub.endpoint })
+      body: JSON.stringify({ endpoint: target.endpoint })
     }).then(function (r) { return r.ok; }).catch(function () { return false; });
   }
 
-  function syncPush(interactive) {
+  /* 브라우저에 남은 만료 구독을 버리고 새 구독을 받습니다.
+   * pushManager.subscribe() 는 기존 구독이 있으면 InvalidStateError 를 내므로 먼저 unsubscribe 합니다. */
+  function renewPushSubscription(reg, old) {
+    var prev = old || LIVE.push.sub;
+    var drop = (prev && typeof prev.unsubscribe === 'function')
+      ? Promise.resolve(prev.unsubscribe()).catch(function () { return false; })
+      : Promise.resolve(false);
+    return drop.then(function () {
+      LIVE.push.sub = null;
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(LIVE.config.push.publicKey) });
+    });
+  }
+
+  function syncPush(interactive, retried) {
     var cfg = LIVE.config;
     if (!LIVE.push.supported || !cfg || !cfg.push || !cfg.push.ready || !cfg.store || !cfg.store.durable) return Promise.resolve(false);
     var any = prefsPayload().solo.length > 0 || prefsPayload().show.length > 0 || officialOn || liveAlerts || noticeAlerts;
     var perm = ('Notification' in window) ? Notification.permission : 'denied';
 
+    function save(reg, sub, allowRenew) {
+      LIVE.push.sub = sub;
+      if (!sub) { applyLiveStatus(); return false; }
+      if (!any) {
+        return removeSubscription(sub).then(function () {
+          LIVE.push.state = 'unsubscribed';
+          applyLiveStatus();
+          return true;
+        });
+      }
+      LIVE.push.state = 'subscribed';
+      return postSubscription().then(function (res) {
+        /* 만료(410) 구독은 브라우저에 그대로 남아 있어 getSubscription() 이 계속 돌려줍니다.
+         * 서버가 renew:true 로 알려 주면 한 번만 새 구독으로 바꿔 다시 저장합니다(무한 반복 방지). */
+        if (res.renew && allowRenew) {
+          return renewPushSubscription(reg, sub).then(function (fresh) {
+            return save(reg, fresh, false);
+          }).catch(function () {
+            LIVE.push.state = 'error';
+            applyLiveStatus();
+            return false;
+          });
+        }
+        if (!res.ok) LIVE.push.state = 'error';
+        applyLiveStatus();
+        return res.ok;
+      });
+    }
+
     return navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription().then(function (existing) {
-        if (existing) return existing;
-        if (!any) return null;
-        if (perm !== 'granted' && !(interactive && perm === 'default')) return null;
+        if (existing) return save(reg, existing, !retried);
+        if (!any) { LIVE.push.sub = null; applyLiveStatus(); return false; }
+        if (perm !== 'granted' && !(interactive && perm === 'default')) return false;
         var ask = (perm === 'default' && interactive)
           ? Promise.resolve(Notification.requestPermission()).catch(function () { return 'denied'; })
           : Promise.resolve(perm);
         return ask.then(function (p) {
-          if (p !== 'granted') { LIVE.push.state = (p === 'denied') ? 'denied' : LIVE.push.state; return null; }
-          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(cfg.push.publicKey) });
-        });
-      }).then(function (sub) {
-        LIVE.push.sub = sub;
-        if (!sub) { applyLiveStatus(); return false; }
-        if (!any) {
-          return removeSubscription().then(function () {
-            LIVE.push.state = 'unsubscribed';
-            applyLiveStatus();
-            return true;
-          });
-        }
-        LIVE.push.state = 'subscribed';
-        return postSubscription().then(function (ok) {
-          if (!ok) LIVE.push.state = 'error';
-          applyLiveStatus();
-          return ok;
+          if (p !== 'granted') { LIVE.push.state = (p === 'denied') ? 'denied' : LIVE.push.state; return false; }
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(cfg.push.publicKey) })
+            .then(function (fresh) { return save(reg, fresh, !retried); });
         });
       });
     }).catch(function () { return false; });
@@ -11996,8 +12029,10 @@
   }
 
   /* 서버에 테스트 알림을 부탁합니다. 서버는 3초 뒤 이 기기 구독 1건으로만 보냅니다.
-     아이폰은 앱을 보고 있으면 배너가 묻히기 때문에, 3초 동안 홈·잠금화면으로 나갈 수 있게 합니다. */
-  function serverTestPush(target, sub) {
+     아이폰은 앱을 보고 있으면 배너가 묻히기 때문에, 3초 동안 홈·잠금화면으로 나갈 수 있게 합니다.
+     서버가 '만료된 구독(410 Gone)'이라고 하면, 실패 문구만 띄우지 않고 이 기기의 구독을
+     한 번 새로 받아(LIVE.push.sub 교체 · 서버에 다시 저장) 테스트 알림을 한 번 더 보냅니다. */
+  function serverTestPush(target, sub, retried) {
     var payload = {
       action: 'test',
       subscription: sub.toJSON(),
@@ -12015,6 +12050,29 @@
     }).then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (d) {
         if (d && d.ok) return d;
+        /* 만료(410) 구독 → 새 구독으로 한 번만 다시 시도합니다. */
+        if (d && !retried && (d.renew === true || d.status === 'gone')) {
+          setNote(T('banner.pushRenewNote'));
+          var drop = (sub && typeof sub.unsubscribe === 'function')
+            ? Promise.resolve(sub.unsubscribe()).catch(function () { return false; })
+            : Promise.resolve(false);
+          return drop.then(function () {
+            LIVE.push.sub = null;
+            return syncPush(true, true);
+          }).then(function () {
+            if (!LIVE.push.sub) {
+              setNote(T('banner.serverTestFail'), true);
+              return null;
+            }
+            return serverTestPush(target, LIVE.push.sub, true).then(function (again) {
+              if (again) setNote(T('banner.pushRenewedNote'));
+              return again;
+            });
+          }).catch(function () {
+            setNote(T('banner.serverTestFail'), true);
+            return null;
+          });
+        }
         setNote((d && d.message) || T('banner.serverTestFail'), true);
         return null;
       })

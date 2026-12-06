@@ -151,6 +151,13 @@ async function broadcast(subs, matchPref, payload, dry) {
     else if (r.status === 'gone') gone.push(sub.id);
     else errors.push({ id: sub.id, status: r.status, code: r.code || 0 });
   }
+  /* 만료(410 Gone) 구독은 30일 기억해 둡니다(dk:push:gone:{id}).
+   * 지금은 아래 '사라진 구독 정리'에서 목록에서 지우기만 해서, 앱이 브라우저에 남은
+   * 만료 구독을 다시 보내면 서버가 그대로 저장해 버렸습니다(영원히 알림 없음).
+   * 이 기록이 있으면 /api/subscribe 가 renew:true 로 답해 앱이 새 구독을 받습니다. */
+  if (gone.length) {
+    try { await Promise.all(gone.map(function (id) { return push.markGone(id); })); } catch (e) { /* 기록 실패가 발송 결과를 바꾸지 않게 */ }
+  }
   const tookMs = Date.now() - startedAt;
   /* 실제로 시도한 알림만 기록합니다 (테스트·미리보기 제외).
    * 실패·410 건수는 관리자 v2 의 '최근 발송 이력'과 7일 성공률에 그대로 쓰입니다. */

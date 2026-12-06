@@ -3,10 +3,41 @@
  * PUSH_DRY_RUN=1 이면 실제 전송 없이 로그만 남깁니다(로컬 검증용).
  */
 
+const crypto = require('crypto');
+const store = require('./store');
+
 let webpush = null;
 try { webpush = require('web-push'); } catch (e) { webpush = null; }
 
 const DEFAULT_SUBJECT = 'https://dk-signal.vercel.app';
+
+/* 만료(410 Gone)로 지워진 구독을 기억하는 키 — 30일
+ * 브라우저는 한 번 만료된 구독을 계속 들고 있습니다(getSubscription 이 그대로 돌려줌).
+ * 그래서 앱이 예전 구독을 다시 보내면 서버가 '갱신 필요(renew)'를 알려 줘야 새 구독을 받습니다. */
+const GONE_TTL_SEC = 30 * 24 * 60 * 60;
+
+/* 구독 id — endpoint 의 sha256 앞 16자 (subscribe.js·check.js 가 같은 값을 씁니다) */
+function subId(endpoint) {
+  return crypto.createHash('sha256').update(String(endpoint)).digest('hex').slice(0, 16);
+}
+
+function goneKey(id) {
+  return 'dk:push:gone:' + id;
+}
+
+async function markGone(id) {
+  if (!id) return false;
+  try {
+    await store.setJSON(goneKey(id), { at: new Date().toISOString() }, GONE_TTL_SEC);
+    return true;
+  } catch (e) { return false; }
+}
+
+async function isGone(id) {
+  if (!id) return false;
+  try { return !!(await store.getJSON(goneKey(id))); } catch (e) { return false; }
+}
+
 let configuredFor = '';
 
 function publicKey() {
@@ -68,4 +99,4 @@ function requestDetails(sub, payload) {
   return webpush.generateRequestDetails(normSubscription(sub), JSON.stringify(payload || {}), { TTL: 900, urgency: 'high' });
 }
 
-module.exports = { ready, publicKey, send, requestDetails, normSubscription };
+module.exports = { ready, publicKey, send, requestDetails, normSubscription, subId, goneKey, markGone, isGone, GONE_TTL_SEC };

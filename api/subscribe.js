@@ -8,7 +8,6 @@
  * DELETE /api/subscribe — 구독 해지
  * GET /api/subscribe?endpoint=... — 이 기기가 서버에 등록돼 있는지 확인
  */
-const crypto = require('crypto');
 const { json, fail, readBody } = require('./_lib/http');
 const store = require('./_lib/store');
 const push = require('./_lib/push');
@@ -82,16 +81,20 @@ async function sendTestPush(res, body) {
       title: payload.title, dryRun: result.status === 'dry_run', broadcast: false
     });
   }
+  /* 만료(410) 구독이면 30일 기억해 두고 renew:true 를 함께 돌려줍니다.
+   * 앱은 이 값을 보고 브라우저에 남은 구독을 버리고 새 구독으로 한 번만 다시 보냅니다. */
+  const gone = result.status === 'gone';
+  if (gone) await push.markGone(push.subId(sub.endpoint));
   return json(res, 502, {
-    ok: false, error: 'push_failed', status: result.status, code: result.code || 0,
-    message: result.status === 'gone'
+    ok: false, error: 'push_failed', status: result.status, code: result.code || 0, renew: gone,
+    message: gone
       ? '이 기기의 푸시 구독이 만료됐어요. 알림을 다시 켜 주세요.'
       : '테스트 알림을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'
   });
 }
 
 function subId(endpoint) {
-  return crypto.createHash('sha256').update(String(endpoint)).digest('hex').slice(0, 16);
+  return push.subId(endpoint);
 }
 
 function cleanPrefs(raw) {
@@ -174,6 +177,22 @@ module.exports = async function handler(req, res) {
   const lang = TEST_LANGS.indexOf(body.lang) > -1 ? body.lang : '';
   const id = subId(sub.endpoint);
   const now = new Date().toISOString();
+
+  /* 410 Gone 으로 사라진 구독입니다(보통 점검·테스트 발송에서 확인됨).
+   * 그대로 저장하면 영원히 알림이 오지 않으므로 저장하지 않고 renew:true 로 답합니다.
+   * 앱은 이 응답을 받으면 기존 구독을 unsubscribe 하고 새 구독을 받아 다시 보냅니다. */
+  if (await push.isGone(id)) {
+    const kept = subs.filter(function (s) { return s.id !== id; });
+    if (kept.length !== subs.length) {
+      try { await store.setJSON(SUBS_KEY, kept); } catch (e) { /* 지우기 실패해도 응답은 그대로 */ }
+    }
+    return json(res, 200, {
+      ok: true, renew: true, expired: true, id: id, created: false, prefs: prefs,
+      total: kept.length, durable: store.durable(),
+      pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+    });
+  }
+
   const existing = subs.filter(function (s) { return s.id === id; })[0];
 
   if (existing) {

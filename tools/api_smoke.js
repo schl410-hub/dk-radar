@@ -1427,6 +1427,15 @@ async function main() {
   check('broadcast parallel logged once', parLog[0].title === '병렬 발송 점검' && parLog[0].sent === 120 && parLog[0].targets === 122,
         JSON.stringify(parLog[0]));
 
+  /* v3.38.1 — 410 Gone 구독 기억(dk:push:gone:{id} · 30일)
+   * 이 기록이 있어야 앱이 브라우저에 남은 만료 구독을 다시 보내도 서버가 renew:true 로 알려 줍니다. */
+  const goneRec = kv.get('dk:push:gone:par-gone');
+  check('broadcast 410 records dk:push:gone', !!goneRec && !!JSON.parse(goneRec.value || '{}').at,
+        goneRec && goneRec.value);
+  const goneTtl = goneRec && goneRec.exp ? Math.round((goneRec.exp - Date.now()) / 1000) : 0;
+  check('gone record kept 30 days', goneTtl > 29 * 24 * 3600 && goneTtl <= 30 * 24 * 3600, goneTtl + 's');
+  check('sent subscription is not marked gone', !kv.has('dk:push:gone:par-0'), null);
+
 
   /* --- 7-1. 기기 1대 전용 테스트 알림 (POST /api/subscribe {action:'test'}) --- */
   const testSub = {
@@ -1477,6 +1486,62 @@ async function main() {
     testNoVapid.status + ' ' + (testNoVapid.json && testNoVapid.json.error));
   process.env.VAPID_PUBLIC_KEY = vapid.publicKey;
   process.env.VAPID_PRIVATE_KEY = vapid.privateKey;
+
+  /* --- 7-2. 만료(410 Gone) 구독 자동 재구독 (v3.38.1) ---
+   * 서버: 테스트 발송이 410 이면 그 구독 id 를 30일 기억(dk:push:gone)하고 renew:true 로 답합니다.
+   *       이미 만료된 구독을 POST /api/subscribe 로 다시 저장하려 하면 저장하지 않고 renew:true.
+   * 앱(app.js): renew:true 를 받으면 기존 구독을 unsubscribe → 새 구독 → 다시 저장 및 테스트 발송 1회. */
+  const goneEndpoint = 'https://fcm.googleapis.com/wp/smoke-test-gone';
+  const goneSub = { endpoint: goneEndpoint, keys: { p256dh: p256dh, auth: auth } };
+  const realSendGone = pushLib.send;
+  pushLib.send = async function () { return { status: 'gone', code: 410 }; };
+  const goneTest = await call(subscribe, {
+    method: 'POST', url: '/api/subscribe',
+    body: { action: 'test', subscription: goneSub, title: '만료 점검', delayMs: 0 }
+  });
+  pushLib.send = realSendGone;
+  check('test push 410 → 502 gone', goneTest.status === 502 && goneTest.json && goneTest.json.status === 'gone',
+    goneTest.status + ' ' + JSON.stringify(goneTest.json));
+  check('test push 410 → renew flag', !!goneTest.json && goneTest.json.renew === true,
+    goneTest.json && goneTest.json.renew);
+  const goneId = pushLib.subId(goneEndpoint);
+  const goneRec2 = kv.get('dk:push:gone:' + goneId);
+  check('test push 410 recorded dk:push:gone', !!goneRec2, Array.from(kv.keys()).filter(function (k) { return k.indexOf('dk:push:gone:') === 0; }).join(','));
+
+  const subsBeforeRenew = JSON.parse((kv.get('dk:subs') || {}).value || '[]').length;
+  const renewRes = await call(subscribe, {
+    method: 'POST', url: '/api/subscribe',
+    body: { subscription: goneSub, prefs: { solo: ['doran'], official: true }, ua: 'smoke-gone' }
+  });
+  check('subscribe expired → renew:true', renewRes.status === 200 && renewRes.json && renewRes.json.ok === true &&
+    renewRes.json.renew === true && renewRes.json.expired === true, renewRes.status + ' ' + JSON.stringify(renewRes.json));
+  check('subscribe expired not stored', JSON.parse((kv.get('dk:subs') || {}).value || '[]').length === subsBeforeRenew,
+    JSON.parse((kv.get('dk:subs') || {}).value || '[]').length + ' / ' + subsBeforeRenew);
+
+  /* 만료 기록이 없는 새 구독은 그대로 저장됩니다(재구독 뒤 앱이 보내는 경우). */
+  const freshEndpoint = 'https://fcm.googleapis.com/wp/smoke-test-renewed';
+  const freshRes = await call(subscribe, {
+    method: 'POST', url: '/api/subscribe',
+    body: { subscription: { endpoint: freshEndpoint, keys: { p256dh: p256dh, auth: auth } }, prefs: { solo: ['doran'] }, ua: 'smoke-renewed' }
+  });
+  check('subscribe new endpoint after renew stores', freshRes.status === 200 && freshRes.json.ok === true &&
+    freshRes.json.created === true && freshRes.json.renew !== true, JSON.stringify(freshRes.json));
+  await call(subscribe, { method: 'DELETE', url: '/api/subscribe', body: { endpoint: freshEndpoint } });
+  check('renew test leaves subscription count', JSON.parse((kv.get('dk:subs') || {}).value || '[]').length === subsBeforeRenew,
+    JSON.parse((kv.get('dk:subs') || {}).value || '[]').length + ' / ' + subsBeforeRenew);
+
+  /* 앱 코드가 서버의 renew:true 를 받아 실제로 재구독하는 배선이 남아 있는지(정적 확인) */
+  const appPushSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  check('app renew wiring present',
+    /function renewPushSubscription\(/.test(appPushSrc) &&
+    /res\.renew && allowRenew/.test(appPushSrc) &&
+    /d\.renew === true \|\| d\.status === 'gone'/.test(appPushSrc) &&
+    /syncPush\(true, true\)/.test(appPushSrc), null);
+  const i18nPushSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+  check('i18n push renew notes in 10 languages',
+    (i18nPushSrc.match(/'banner\.pushRenewNote':/g) || []).length === 10 &&
+    (i18nPushSrc.match(/'banner\.pushRenewedNote':/g) || []).length === 10,
+    (i18nPushSrc.match(/'banner\.pushRenewNote':/g) || []).length + '/' + (i18nPushSrc.match(/'banner\.pushRenewedNote':/g) || []).length);
 
   /* --- 8. 저장소 없을 때 구독 거절 --- */
   const child = require('child_process').spawnSync(process.execPath, ['-e', `
