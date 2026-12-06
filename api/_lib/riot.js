@@ -206,6 +206,7 @@ function summaryCache(store, ttl) {
  *  opts.spectate  : 이미 확인한 Spectator-V5 응답(null 이면 인게임 아님) — 넘기면 다시 부르지 않습니다.
  *                   /api/solo 가 5인의 KR 계정을 먼저 확인하며 같은 호출을 두 번 하지 않으려고 씁니다.
  *  opts.live      : ''  — 인게임 원본을 out.liveRaw 에 담아 둡니다(응답 전에 지웁니다)
+ *  opts.skipMatches : true — 최근 경기 목록을 받지 않습니다(v3.40.0 · 여러 계정 통합 목록을 따로 만들 때)
  */
 async function playerSnapshot(player, options) {
   const opts = options || {};
@@ -272,6 +273,7 @@ async function playerSnapshot(player, options) {
       if (Number(live.gameStartTime)) out.gameStartTime = Number(live.gameStartTime);
     }
 
+    if (opts.skipMatches) return out;   /* v3.40.0 — 계정 통합 목록(multiacct)이 따로 최근 경기를 모읍니다 */
     const ids = await matchIds(puuid, opts.count || 5, 0, { region: region });
     out.matchIds = ids;
     const cache = opts.summaries || null;

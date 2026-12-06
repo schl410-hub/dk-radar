@@ -16,6 +16,7 @@ const { loadProIndex, proForRiotId } = require('./_lib/pros');
 const { buildLiveGame } = require('./_lib/ingame');
 const solodetail = require('./_lib/solodetail');
 const matchups = require('./_lib/matchups');
+const multiacct = require('./_lib/multiacct');
 
 const CACHE_KEY = 'dk:cache:solo';
 const CACHE_TTL = 45;      /* 초 · 같은 값을 여러 기기가 동시에 물어도 호출은 한 번 */
@@ -23,6 +24,7 @@ const DETAIL_TTL = 2592000; /* 30일 · 끝난 판의 10명 상세는 바뀌지 
 const ROW_TTL = 2592000;    /* 30일 · '더 보기'로 받은 지난 판의 요약 행 */
 const MAX_COUNT = 10;       /* 한 번에 최대 10판까지(호출 한도 보호) */
 const MAX_START = 50;       /* 아무리 눌러도 50판까지만 */
+const MAX_MERGED = 10;      /* v3.40.0 · KR 계정 통합 목록의 기본 길이(더 보기로 이어서) */
 
 /* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 계정(Riot ID) 단위 캐시 키를 쓰고
  * (api/_lib/accounts.js), 키를 바꾸면 새로 조회합니다. 선수 5인의 KR 계정 15개는 MGET 한 번으로 읽습니다. */
@@ -83,17 +85,6 @@ async function detectPlaying(players, puuidMap) {
   return { byKey: byKey, spectate: spectate };
 }
 
-/* 한 선수의 '지금 쓰는 계정' — 인게임 계정이 있으면 그것, 없으면 active 계정 */
-async function currentAccount(player) {
-  const kr = krAccountsOf(player);
-  let puuidMap = {};
-  try { puuidMap = await accountsLib.resolvePuuids(kr); } catch (e) { puuidMap = {}; }
-  let playing = { byKey: {}, spectate: {} };
-  try { playing = await detectPlaying([player], puuidMap); } catch (e) { playing = { byKey: {}, spectate: {} }; }
-  const hit = playing.byKey[player.key];
-  return { account: hit ? hit.account : activeAccount(player), puuid: hit ? hit.puuid : puuidMap[(activeAccount(player) || {}).riotId] };
-}
-
 /* 키 교체 직후처럼 캐시된 PUUID 가 거절되면('Exception decrypting') 한 번만 새로 받아 재시도 */
 function puuidRejected(snap) {
   const text = String((snap && (snap.error || '')) + ' ' + (snap && snap.leagueError));
@@ -123,20 +114,6 @@ function playerByKey(key) {
   return PLAYERS.filter(function (p) { return p.key === k; })[0] || null;
 }
 
-/* 지난 판 요약 행 — 이미 캐시된 판은 Riot 을 다시 부르지 않습니다. */
-async function rowsFor(puuid, ids, summaries, region) {
-  return Promise.all(ids.map(async function (id) {
-    let summary = null;
-    try { summary = await summaries.get(id); } catch (e) { summary = null; }
-    if (!summary) {
-      const detail = await riot.matchDetail(id, region).catch(function () { return null; });
-      summary = detail ? riot.summarizeMatch(detail) : null;
-      if (summary) { try { await summaries.set(id, summary); } catch (e) {} }
-    }
-    return summary ? riot.rowFromSummary(summary, puuid) : null;
-  }));
-}
-
 /* 계정 표시 — 이 판을 뛴 계정(role·riotId). 화면의 '부계정 · Smash#KR2' 배지가 씁니다. */
 function acctOf(account) {
   const a = account || { role: 'main', riotId: '' };
@@ -144,19 +121,23 @@ function acctOf(account) {
 }
 
 /* GET /api/solo?player=doran&start=5&count=5 — '더 보기 (+5판)'
- *  계정은 화면에 그린 계정과 맞춥니다 — 부계정으로 인게임이면 그 계정의 지난 판을 이어서 보여 줍니다. */
+ *  v3.40.0 — 계정 하나가 아니라 선수의 KR 랭크 계정 전체를 시간순으로 합친 목록에서 이어 줍니다.
+ *  (start/count 는 통합 목록의 위치 · 계정별 후보는 start+count 만큼 받아 옵니다) */
 async function moreMatches(res, player, startParam, countParam) {
   const start = Math.min(MAX_START, Math.max(0, Number(startParam) || 0));
   const count = Math.min(MAX_COUNT, Math.max(1, Number(countParam) || 5));
   try {
-    const current = await currentAccount(player);
-    const acct = current.account || { riotId: player.riotId, region: 'KR' };
-    const puuid = current.puuid || await accountsLib.puuidFor(acct);
-    const ids = await riot.matchIds(puuid, count, start, { region: acct.region });
-    const acctTag = acctOf(acct);
-    const rows = (await rowsFor(puuid, ids, riot.summaryCache(store, ROW_TTL), acct.region))
-      .filter(Boolean)
-      .map(function (r) { return Object.assign({}, r, { acct: acctTag }); });
+    const kr = krAccountsOf(player);
+    let puuidMap = {};
+    try { puuidMap = await accountsLib.resolvePuuids(kr); } catch (e) { puuidMap = {}; }
+    const out = await multiacct.collect(player, {
+      depth: start + count,
+      puuidMap: puuidMap,
+      summaries: riot.summaryCache(store, ROW_TTL),
+      maxNew: 12
+    });
+    const page = out.rows.slice(start, start + count);
+    const acctTag = acctOf(activeAccount(player) || { riotId: player.riotId, region: 'KR' });
     return json(res, 200, {
       ok: true,
       source: 'riot',
@@ -164,8 +145,9 @@ async function moreMatches(res, player, startParam, countParam) {
       acct: acctTag,
       start: start,
       count: count,
-      matches: rows,
-      hasMore: ids.length === count,
+      matches: page,
+      accounts: out.accounts,
+      hasMore: out.hasMore,
       fetchedAt: new Date().toISOString()
     });
   } catch (e) {
@@ -344,10 +326,35 @@ module.exports = async function handler(req, res) {
     const spectate = Object.prototype.hasOwnProperty.call(playing.spectate, acct.riotId)
       ? playing.spectate[acct.riotId]
       : undefined;
-    const opts = { summaries: summaries, collected: collected, live: '' };
+    /* v3.40.0 — 최근 경기는 계정 통합 목록(multiacct)이 따로 모으므로 snapshot 은 티어·인게임만 */
+    const opts = { summaries: summaries, collected: collected, live: '', skipMatches: true };
     if (spectate !== undefined) opts.spectate = spectate;   /* 확인한 Spectator 를 다시 부르지 않음 */
     return snapshotWithPuuid(p, opts, hit ? hit.puuid : puuidMap[acct.riotId], acct);
   }));
+
+  /* v3.40.0 — 선수별 KR 랭크 계정(쇼메이커 3개 등)의 최근 경기를 matchId 로 중복 없이 합치고
+   * ts 내림차순으로 정렬합니다. 계정 귀속은 PUUID 로 판별합니다(multiacct).
+   * 다섯 선수를 차례로 돌며 한 요청에서 새로 받는 판 상세를 선수당 10판으로 묶어 Riot 한도를 지킵니다. */
+  const mergedByPlayer = {};
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    const def = PLAYERS.filter(function (x) { return x.key === p.key; })[0];
+    if (!def) continue;
+    try {
+      let got = await multiacct.collect(def, {
+        depth: multiacct.PAGE, puuidMap: puuidMap, summaries: summaries, collected: collected, maxNew: 10
+      });
+      /* 통합 목록이 10판에 못 미치고 각 계정에 더 있으면 한 번만 더 깊게(판 상세는 이미 캐시) */
+      if (got.rows.length < MAX_MERGED && got.hasMore) {
+        got = await multiacct.collect(def, {
+          depth: multiacct.PAGE * 2, puuidMap: puuidMap, summaries: summaries, collected: collected, maxNew: 10
+        });
+      }
+      mergedByPlayer[p.key] = got;
+    } catch (e) {
+      mergedByPlayer[p.key] = { rows: [], accounts: [], hasMore: false, errors: [] };
+    }
+  }
 
   const bad = players.filter(function (p) { return p.status !== 'ok'; });
   const rateLimited = players.filter(function (p) { return p.status === 'rate_limited'; });
@@ -386,11 +393,15 @@ module.exports = async function handler(req, res) {
     const used = (src.accounts || []).filter(function (a) { return a.riotId === p.riotId; })[0] || activeAccount(src);
     p.acct = acctOf(used);
     const liveId = (p.inGame && p.liveGame) ? p.riotId : '';
-    p.accounts = accountsLib.accountsPayload(src, liveId);
+    const merged = mergedByPlayer[p.key] || { rows: [], accounts: [], hasMore: false };
+    const counts = {};
+    (merged.accounts || []).forEach(function (a) { counts[a.riotId] = a.count; });
+    p.accounts = accountsLib.accountsPayload(src, liveId, counts);
     p.acctTotal = p.accounts.length;
-    if (p.matches && p.matches.length) {
-      p.matches = p.matches.map(function (m) { return Object.assign({}, m, { acct: p.acct }); });
-    }
+    p.mergedAccounts = merged.accounts.map(function (a) { return { riotId: a.riotId, role: a.role, region: a.region, count: a.count }; });
+    p.mergedMore = !!merged.hasMore;
+    p.matches = merged.rows.slice(0, MAX_MERGED);
+    p.matchIds = p.matches.map(function (m) { return m.matchId; });
   });
 
   const result = {

@@ -37,6 +37,7 @@
     player: 'doran',
     tab: 'feed',
     filter: 'all',
+    acct: 'all',        /* v3.40.0 경기로그 계정 필터 — 'all' 이면 계정 전적 통합 */
     videoPlayer: 'all',
     videoCat: 'all',
     videoChamp: 'all',
@@ -71,6 +72,9 @@
     return DEFAULT_PICK;
   })();
   state.player = myPick;
+  /* 경기로그 계정 필터(대표·추가 · Riot ID)는 이 기기에 저장하고 '전체'가 기본입니다. */
+  var SOLO_ACCT_KEY = 'dk.signal.soloAcct';
+  state.acct = store.get(SOLO_ACCT_KEY, 'all') || 'all';
 
   /* 찜한 영상(⭐): 이 폰 브라우저의 localStorage 에만 저장합니다. 로그인·서버 없음. */
   var FAV_KEY = 'dk.signal.favs';
@@ -298,7 +302,7 @@
     for (var i = 0; i < list.length; i++) if (list[i].now || list[i].live) return list[i];
     return list[0] || null;
   }
-  /* 화면에 올릴 계정 = 지금 인게임·최근 활동 계정만 (없으면 본계정 하나) */
+  /* 화면에 올릴 계정 = 지금 인게임·최근 활동 계정만 (없으면 첫 계정 하나) */
   function acctVisible(p) {
     var list = (p && p.accounts) || [];
     var g = p ? liveGameOf(p.key) : null;
@@ -307,6 +311,17 @@
     });
     if (!out.length) out = list.slice(0, 1);
     return out;
+  }
+  /* 계정 필터 제목에 쓸 "KR 계정 N개" — 서버 mergedAccounts 가 있으면 그 수를 씁니다. */
+  function mergedAcctCount(p) {    if (p && Array.isArray(p.mergedAccounts) && p.mergedAccounts.length) return p.mergedAccounts.length;
+    var n = ((p && p.accounts) || []).filter(function (a) { return (a.region || 'KR') === 'KR' && a.ranked; }).length;
+    return n || 1;
+  }
+  /* 서버(/api/solo)가 계정의 ranked·mergedAccounts 를 내려주기 전(data.js 첫 화면)에는
+   * 저장된 계정 필터를 지우지 않습니다 — 그러지 않으면 새로고침 때마다 '전체'로 돌아갑니다. */
+  function acctMetaKnown(p) {
+    if (p && Array.isArray(p.mergedAccounts) && p.mergedAccounts.length) return true;
+    return ((p && p.accounts) || []).some(function (a) { return typeof a.ranked === 'boolean'; });
   }
   /* 인게임 카드는 서버가 보낸 liveGame.acct 를 먼저 쓰고, 없으면 data.js 계정 표에서 찾습니다. */
   function igAcct(g, p) {
@@ -358,6 +373,34 @@
 
   /* '11. 25.' 같은 경기 날짜 표기 → 언어별 */
   function matchDate(str) { return window.I18N.matchDate(str); }
+
+  /* v3.40.0 — 경기 행의 상대 시간. 오래된 판(10.16. 같은 날짜)이 최근 경기처럼 보이지 않게
+   * '방금 전 · 오늘 · N일 전 · N주 전 · N개월 전'을 날짜 옆에 붙입니다. KST 자정 기준입니다. */
+  function kstDayNo(ms) { return Math.floor((Number(ms) + 9 * 3600000) / 86400000); }
+  function matchTsOf(m) {
+    var ts = Number(m && m.ts);
+    if (ts > 0) return ts;
+    var d = parseMatchDate(m && m.d);
+    return d ? d.getTime() : 0;
+  }
+  function matchAgoText(m) {
+    var ts = matchTsOf(m);
+    if (!ts) return '';
+    var now = Date.now();
+    var diff = now - ts;
+    /* 24시간 안쪽은 날짜가 바뀌었어도 '방금 전 / 오늘' — 자정 직후 지난 판이 '1일 전'으로 보이지 않게. */
+    if (diff < 3600000) return T('solo.agoNow');
+    if (diff < 86400000) return T('solo.agoToday');
+    var days = Math.max(1, kstDayNo(now) - kstDayNo(ts));
+    if (days < 7) return T('solo.agoDays', { n: days });
+    if (days < 56) return T('solo.agoWeeks', { n: Math.floor(days / 7) });
+    if (days < 365) return T('solo.agoMonths', { n: Math.floor(days / 30) });
+    return T('solo.agoYears', { n: Math.floor(days / 365) });
+  }
+  function matchAgoHTML(m) {
+    var t = matchAgoText(m);
+    return t ? '<span class="si-rel">' + esc(t) + '</span>' : '';
+  }
 
   function parseMatchDate(str) {
     var m = /^\s*(\d{1,2})\.\s*(\d{1,2})\.\s*$/.exec(str || '');
@@ -8427,7 +8470,8 @@
 
   /* ---------- 솔로랭크 카드 ---------- */
   function metaText(p) {
-    var r = recent(p, 5);
+    /* v3.40.0 — KR 계정 통합 목록이 있으면 '최근 N경기'도 그 목록 전체(최대 10판) 기준입니다. */
+    var r = (p.riotMatches && p.riotMatches.length) ? p.riotMatches.slice(0, 10) : recent(p, 5);
     var t = tally(r);
     var src = LIVE.soloSource === 'riot' ? T('solo.srcRiot') : T('solo.srcSnapshot');
     /* 계정 이름은 '계정' 줄의 칩이 보여 주므로 여기선 티어·전적으로 시작합니다. */
@@ -8506,36 +8550,62 @@
       $('#soloMore2').href = p.opgg;
       $('#soloMore2').textContent = moreLabel;
       $('#soloNote').textContent = L(p.note) || '';
-      $('#soloPanelMeta').textContent = T('solo.panelMeta', { name: pName(p), n: siRows().length });
+      $('#soloPanelMeta').textContent = T('solo.panelMetaMerged', { name: pName(p), c: mergedAcctCount(p), n: siRows().length });
+      if ($('#soloScope')) $('#soloScope').textContent = T('solo.scopeNote');
     }
     var title = $('#soloTitle');
     if (title) title.textContent = T('solo.title');
   }
 
-  /* ---------- '계정' 줄 (v3.27 시안) ----------
-   * 지금 쓰는 계정(인게임·최근 활동)만 칩으로 보여 줍니다.
-   * v3.27.1 — 서버는 계정 24개를 계속 감시하지만, 화면에 다른 계정 목록은 펼치지 않습니다. */
+  /* ---------- 계정 필터 칩 (v3.40.0 시안) ----------
+   * 한 선수의 KR 계정 전적을 시간순으로 합친 목록에서, 계정별로 골라 봅니다.
+   *  - 칩 한 줄 가로 스크롤(모바일에서 두 줄로 접혀 세로 공간을 먹지 않도록)
+   *  - 각 칩에 그 계정의 경기 수 · '전체'가 기본(localStorage 기억)
+   *  - 라벨은 '대표'(active 계정) / '추가'(나머지) — 본계정·부계정처럼 주관적인 말 대신 */
+  function acctFilterList(p) {
+    var rows = siBaseRows();
+    var counts = {};
+    rows.forEach(function (m) { if (m && m.acct && m.acct.riotId) counts[m.acct.riotId] = (counts[m.acct.riotId] || 0) + 1; });
+    var list = (p.accounts || []).filter(function (a) {
+      return (a.region || 'KR') === 'KR' && (a.ranked || counts[a.riotId] || a.active || a.now || a.live);
+    }).map(function (a) {
+      return Object.assign({}, a, { count: counts[a.riotId] || 0 });
+    });
+    list.sort(function (a, b) {
+      var an = a.now || a.live || a.active ? 1 : 0;
+      var bn = b.now || b.live || b.active ? 1 : 0;
+      if (bn !== an) return bn - an;
+      if ((b.count || 0) !== (a.count || 0)) return (b.count || 0) - (a.count || 0);
+      return String(a.riotId).localeCompare(String(b.riotId));
+    });
+    return { list: list, total: rows.length };
+  }
+
   function renderAcctRow(p) {
     var host = $('#soloAcctRow');
     if (!host) return;
-    var vis = acctVisible(p);
+    var pack = acctFilterList(p);
+    var ids = {};
+    pack.list.forEach(function (a) { ids[a.riotId] = true; });
+    if (acctMetaKnown(p) && state.acct !== 'all' && !ids[state.acct]) state.acct = 'all';
+
     var html = '<span class="acct-lead">' + esc(T('acct.lead')) + '</span>';
-    html += vis.slice(0, 2).map(function (a, i) {
+    html += '<span class="acct-chips" role="tablist" aria-label="' + esc(T('acct.filterAria')) + '">';
+    html += '<button class="acct-chip is-filter' + (state.acct === 'all' ? ' is-on' : '') + '" type="button" role="tab"' +
+      ' aria-selected="' + (state.acct === 'all') + '" data-acct-filter="all">' +
+      esc(T('solo.filter.all')) + '<em class="acct-n">' + pack.total + '</em></button>';
+    html += pack.list.map(function (a) {
+      var on = state.acct === a.riotId;
       var alt = a.role === 'alt';
-      return '<button class="acct-chip' + (i === 0 ? ' is-on' : '') + (acctIsLive(a) ? ' is-live' : '') +
-        (alt ? ' is-alt' : '') + '"' +
-        ' type="button" role="tab" aria-selected="' + (i === 0) + '" data-acct="' + esc(a.riotId) + '"' +
-        ' aria-label="' + esc(T('acct.rowAria', { id: acctName(a) })) + '">' +
+      return '<button class="acct-chip is-filter' + (on ? ' is-on' : '') + (alt ? ' is-alt' : '') + (acctIsLive(a) ? ' is-live' : '') + '"' +
+        ' type="button" role="tab" aria-selected="' + on + '" data-acct-filter="' + esc(a.riotId) + '"' +
+        ' aria-label="' + esc(T('acct.filterItemAria', { id: a.riotId, n: a.count })) + '">' +
         (acctIsLive(a) ? '<i class="acct-dot" aria-hidden="true"></i>' : '') +
-        (alt
-          ? '<b class="acct-role">' + esc(acctRoleText('alt')) + '</b>' +
-            (a.riotId ? '<span class="acct-sep" aria-hidden="true">·</span>' +
-              '<span class="acct-id">' + esc(a.riotId) + '</span>' : '')
-          : esc(acctName(a))) +
-        (acctIsLive(a) ? '<em>' + esc(T('acct.live')) + '</em>' : '') + '</button>';
+        '<b class="acct-role">' + esc(acctRoleText(alt ? 'alt' : 'main')) + '</b>' +
+        '<span class="acct-sep" aria-hidden="true">·</span><span class="acct-id">' + esc(a.riotId) + '</span>' +
+        '<em class="acct-n">' + a.count + '</em></button>';
     }).join('');
-    if (!vis.length) html += '<span class="acct-none">' + esc(T('acct.none')) + '</span>';
-    if (vis.length > 2) html += '<span class="acct-tag is-row">+' + (vis.length - 2) + '</span>';
+    html += '</span>';
     host.innerHTML = html;
   }
 
@@ -8556,7 +8626,7 @@
   var SI_RUNE_MAP = null, SI_RUNE_ASKED = false;
   var SI_STYLE_MAP = null;   /* 룬 계열(정복자·결의 등) 아이콘 — 홈 인게임 카드 히어로에 씁니다 */
 
-  function siRows() {
+  function siBaseRows() {
     var p = current();
     var rows = (p.riotMatches && p.riotMatches.length ? p.riotMatches : p.matches).slice();
     (siState.extra[p.key] || []).forEach(function (m) {
@@ -8564,11 +8634,16 @@
       for (var i = 0; i < rows.length; i++) if (rows[i].matchId && rows[i].matchId === m.matchId) { dup = true; break; }
       if (!dup) rows.push(m);
     });
+    /* v3.40.0 — 여러 계정을 합친 목록은 ts 내림차순이 기준입니다(더 보기로 붙은 판까지 같은 순서). */
+    rows.sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
     return rows;
   }
 
+  function siRows() { return siBaseRows(); }
+
   function siFiltered() {
     return siRows().filter(function (m) {
+      if (state.acct !== 'all' && !(m.acct && m.acct.riotId === state.acct)) return false;
       return state.filter === 'all' || (state.filter === 'win' ? m.win : !m.win);
     });
   }
@@ -8587,6 +8662,12 @@
       siState.openId = '';
       siState.closed = false;
       siState.moreErr = '';
+    }
+    /* 저장된 계정 필터가 이 선수의 계정이 아니면 '전체'로 돌아갑니다(서버 계정 정보가 온 뒤에만 판정). */
+    if (acctMetaKnown(p) && state.acct !== 'all') {
+      var hasAcct = false;
+      (p.accounts || []).forEach(function (a) { if (a.riotId === state.acct) hasAcct = true; });
+      if (!hasAcct) { state.acct = 'all'; store.set(SOLO_ACCT_KEY, 'all'); }
     }
     var rows = siFiltered();
     var has = false;
@@ -8759,7 +8840,7 @@
     return siDetailHTML(m, d);
   }
 
-  function siItemHTMLCard(m, showAcct) {
+  function siItemHTMLCard(m) {
     var open = !!m.matchId && m.matchId === siState.openId && !siState.closed;
     return '<article class="si-item' + (open ? ' is-open' : '') + '" role="listitem">' +
       '<button class="si-head" type="button" data-si-toggle="' + esc(m.matchId || '') + '" aria-expanded="' + open + '"' +
@@ -8770,8 +8851,8 @@
           '<span class="si-l1"><b>' + esc(champText(m.champ)) + '</b>' +
             (m.role ? '<span class="si-role">' + esc(roleText(m.role)) + '</span>' : '') + matchTagsHTML(m.matchId) +
             (open ? '<span class="si-open-tag">' + esc(T('solo.siOpenTag')) + '</span>' : '') + '</span>' +
-          '<span class="si-l2">' + esc(matchDate(m.d)) + ' ' + esc(m.t || '') + (m.dur ? ' · ' + esc(m.dur) : '') + '</span>' +
-          (showAcct ? '<span class="si-l3">' + acctTagHTML(m.acct, 'is-row') + '</span>' : '') +
+          '<span class="si-l2">' + esc(matchDate(m.d)) + ' ' + esc(m.t || '') + (m.dur ? ' · ' + esc(m.dur) : '') + matchAgoHTML(m) + '</span>' +
+          (m.acct && m.acct.riotId ? '<span class="si-l3">' + acctTagHTML(m.acct, 'is-row') + '</span>' : '') +
         '</span>' +
         '<span class="si-kda">' + siKdaHTML(m.kda) + (m.perfect ? '<span class="perfect">P</span>' : '') + '</span>' +
         '<span class="si-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
@@ -8802,13 +8883,9 @@
     if (!rows.length) {
       host.innerHTML = '<p class="empty">' + esc(T('solo.empty')) + '</p>';
     } else {
-      /* 계정이 바뀌는 첫 행에만 '부계정 · Smash#KR2' 배지를 붙입니다(같은 계정이 이어지면 반복하지 않음). */
-      var prevAcct = '';
+      /* v3.40.0 — 계정 배지는 모든 행에 붙입니다(어느 계정으로 치른 판인지가 필터와 연결됨). */
       host.innerHTML = rows.map(function (m) {
-        var id = (m && m.acct && m.acct.riotId) || '';
-        var show = !!id && id !== prevAcct;
-        prevAcct = id;
-        return siItemHTMLCard(m, show);
+        return siItemHTMLCard(m);
       }).join('');
     }
     renderSiDetailPanel();
@@ -8863,7 +8940,9 @@
     var p = current();
     if (siState.moreBusy || siState.moreEnd[p.key]) return;
     var extra = siState.extra[p.key] || [];
-    var start = siState.moreStart[p.key] != null ? siState.moreStart[p.key] : (5 + extra.length);
+    /* v3.40.0 — 통합 목록의 처음 길이(서버가 내린 판 수)부터 이어 받습니다. */
+    var base = (p.riotMatches && p.riotMatches.length) ? p.riotMatches.length : (p.matches || []).length;
+    var start = siState.moreStart[p.key] != null ? siState.moreStart[p.key] : (base + extra.length);
     siState.moreBusy = true;
     siState.moreErr = '';
     renderSoloInline();
@@ -9228,7 +9307,7 @@
         b.setAttribute('aria-selected', String(on));
       });
     }
-    if (meta) meta.textContent = mtState.view === 'official' ? T('mt.panelSub') : T('solo.panelMeta', { name: pName(current()), n: siRows().length });
+    if (meta) meta.textContent = mtState.view === 'official' ? T('mt.panelSub') : T('solo.panelMetaMerged', { name: pName(current()), c: mergedAcctCount(current()), n: siRows().length });
     if (solo) solo.hidden = mtState.view !== 'solo';
     if (off) off.hidden = mtState.view !== 'official';
     if (mtState.view === 'official') renderOfficialPane();
@@ -9414,7 +9493,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.39.0';
+  var FC_APP_VERSION = '3.40.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_NICK_MAX = 10;
@@ -11189,6 +11268,7 @@
             tier: base.tier || a.tier || '',
             lp: base.lp || a.lp || '',
             wins: base.wins, losses: base.losses,
+            ranked: !!a.ranked, count: Number(a.count) || 0,
             now: !!a.now, live: !!a.live,
             last: base.last || ''
           };
@@ -11203,6 +11283,7 @@
           });
         });
         p.acctTotal = p.accounts.length;
+        p.mergedAccounts = Array.isArray(sp.mergedAccounts) ? sp.mergedAccounts : null;
       }
       if (sp.liveGame) p.liveChamp = sp.liveGame.champion || '';
       p.tag = sp.tag || null;
@@ -11766,6 +11847,15 @@
       state.filter = chip.getAttribute('data-filter');
       $$('#filterRow .chip').forEach(function (c) { c.classList.toggle('is-active', c === chip); });
       renderSoloInline();
+      return;
+    }
+    /* 경기로그 계정 필터 칩 (v3.40.0) — '전체'가 기본, 고른 계정은 이 기기에 저장 */
+    var acctChip = e.target.closest('[data-acct-filter]');
+    if (acctChip) {
+      state.acct = acctChip.getAttribute('data-acct-filter') || 'all';
+      store.set(SOLO_ACCT_KEY, state.acct);
+      renderSoloInline();
+      renderAcctRow(current());
       return;
     }
     /* 솔로랭크 인라인 상세: 판 펼치기/접기 · 더 보기 · 다시 시도 · 홈에서 그 판 열기 */

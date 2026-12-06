@@ -163,6 +163,12 @@ function kvCmd(args) {
   return null;
 }
 
+/* v3.40.0 — 계정별 matchId 목록은 Redis 60초 캐시를 씁니다. 테스트가 가짜 Riot 데이터를 바꾼 뒤
+ * 예전 목록이 남지 않게 그 접두사만 지웁니다(실제 코드 경로는 그대로). */
+function clearCachePrefix(prefix) {
+  Array.from(kv.keys()).forEach(function (k) { if (String(k).indexOf(prefix) === 0) kv.delete(k); });
+}
+
 function startMockRedis() {
   return new Promise(function (resolve) {
     const srv = http.createServer(function (req, res) {
@@ -185,6 +191,8 @@ const riotState = {
   inGame: {},            /* puuid -> bool */
   games: {},             /* puuid -> Spectator-V5 응답 (양 팀 참가자) */
   spectatorCalls: {},    /* puuid -> Spectator 호출 횟수 (멀티 계정 감지 검증용) */
+  detailCalls: {},       /* matchId -> Match-V5 상세 호출 횟수 (30일 캐시 검증용) */
+  fail: {},              /* puuid -> 429 같은 실패 상태 (한 계정 실패 격리 검증용) */
   requests: 0
 };
 
@@ -324,12 +332,14 @@ function startMockRiot() {
       }
       if ((m = /^\/lol\/match\/v5\/matches\/by-puuid\/([^/]+)\/ids$/.exec(url.pathname))) {
         const puuid = decodeURIComponent(m[1]);
+        if (riotState.fail[puuid]) return send(riotState.fail[puuid], { status: { status_code: riotState.fail[puuid], message: 'rate limited' } });
         const start = Number(url.searchParams.get('start') || 0);
         const count = Number(url.searchParams.get('count') || 5);
         return send(200, idsFor(puuid).slice(start, start + count).map(function (r) { return r.id; }));
       }
       if ((m = /^\/lol\/match\/v5\/matches\/([^/]+)$/.exec(url.pathname))) {
         const id = decodeURIComponent(m[1]);
+        riotState.detailCalls[id] = (riotState.detailCalls[id] || 0) + 1;
         if (id === 'KR_DETAIL') return send(200, mockFullMatch(id));
         let found = null;
         Object.keys(riotState.matchIds).forEach(function (k) {
@@ -630,6 +640,7 @@ async function main() {
   check('solo detail 잘못된 id → 400', detBad.status === 400, detBad.status);
 
   /* --- 4-0b. 더 보기 (+5판) (/api/solo?player=&start=&count=) --- */
+  clearCachePrefix('dk:riot:ids:');
   const keepDoran = riotState.matchIds['puuid:어리고싶다'];
   riotState.matchIds['puuid:어리고싶다'] = Array.from({ length: 8 }, function (_, i) {
     return { id: 'KR_M' + i, puuid: 'puuid:어리고싶다', champ: '카밀이', kills: 3, deaths: 2, assists: 5, win: i % 2 === 0 };
@@ -664,6 +675,7 @@ async function main() {
     gameMode: 'CLASSIC',
     participants: gameParticipants
   };
+  clearCachePrefix('dk:riot:ids:');
   riotState.matchIds['puuid:어리고싶다'] = [
     {
       id: 'KR_100', puuid: 'puuid:어리고싶다', champ: '카밀', teamId: 100, awayMinutes: 12,
@@ -711,6 +723,7 @@ async function main() {
         radar.json.proIndex && (radar.json.proIndex.resolved + '/' + radar.json.proIndex.total));
 
   /* 내전이 아닌 듀오(아군) 판정 */
+  clearCachePrefix('dk:riot:ids:');
   riotState.matchIds['puuid:Black'] = [
     { id: 'KR_101', puuid: 'puuid:Black', champ: '자르반 4세', teamId: 100, win: false,
       mates: [{ puuid: 'puuid:어리고싶다', teamId: 100, champ: '카밀' }] }
@@ -830,9 +843,64 @@ async function main() {
   riotState.games['puuid:DK ShowMaker'] = { gameId: 99887767, gameStartTime: Date.now() - 3 * 60000, gameLength: 180, gameQueueConfigId: 420, gameMode: 'CLASSIC',
     participants: [{ puuid: 'puuid:DK ShowMaker', championId: 141, spell1Id: 4, spell2Id: 14, teamId: 100 }] };
   const moreAlt = await call(solo, { url: '/api/solo?player=showmaker&start=0&count=5' });
-  check('멀티계정 → 더 보기도 부계정 기준', moreAlt.json && moreAlt.json.acct && moreAlt.json.acct.riotId === 'DK ShowMaker#KR1',
-    JSON.stringify(moreAlt.json && moreAlt.json.acct));
+  check('멀티계정 → 더 보기는 계정 통합 목록', moreAlt.json && moreAlt.json.ok && Array.isArray(moreAlt.json.matches) &&
+    moreAlt.json.matches.every(function (m) { return m.acct && m.acct.riotId; }),
+    JSON.stringify((moreAlt.json && moreAlt.json.matches || []).map(function (m) { return m.matchId + ':' + m.acct.riotId; })));
   delete riotState.games['puuid:DK ShowMaker'];
+
+  /* --- 4-3b. v3.40.0 KR 계정 전적 통합 (matchId 중복 제거 · PUUID 귀속 · 캐시 · 실패 격리) ---
+   * 쇼메이커: MIDKING#asd(10.16 노틸러스) + DK ShowMaker#KR1(판테온·케일) + DWG KIA#KR1(아지르)
+   *  - 같은 판(KR_D1)이 두 계정 목록에 잡혀도 PUUID 로 MIDKING#asd 에만 붙어야 합니다.
+   *  - ts 내림차순 · 계정별 경기 수(count) · 판 상세 30일 캐시(두 번째 요청은 Riot 을 다시 부르지 않음). */
+  clearCachePrefix('dk:riot:ids:');
+  riotState.matchIds['puuid:MIDKING'] = [
+    { id: 'KR_D1', puuid: 'puuid:MIDKING', champ: '노틸러스', kills: 2, deaths: 1, assists: 6, win: false, agoMinutes: 74880 }
+  ];
+  riotState.matchIds['puuid:DK ShowMaker'] = [
+    { id: 'KR_D3', puuid: 'puuid:DK ShowMaker', champ: '케일', kills: 2, deaths: 2, assists: 1, win: false, agoMinutes: 60 },
+    { id: 'KR_D2', puuid: 'puuid:DK ShowMaker', champ: '판테온', kills: 6, deaths: 7, assists: 5, win: false, agoMinutes: 120 },
+    { id: 'KR_D1', puuid: 'puuid:MIDKING', champ: '노틸러스', kills: 2, deaths: 1, assists: 6, win: false, agoMinutes: 74880 }
+  ];
+  riotState.matchIds['puuid:DWG KIA'] = [
+    { id: 'KR_D4', puuid: 'puuid:DWG KIA', champ: '아지르', kills: 7, deaths: 1, assists: 9, win: true, agoMinutes: 200 }
+  ];
+  riotState.matchIds['puuid:Black'] = [
+    { id: 'KR_K1', puuid: 'puuid:Black', champ: '니달리', kills: 4, deaths: 0, assists: 11, win: true, agoMinutes: 30 },
+    { id: 'KR_K2', puuid: 'puuid:Black', champ: '제이스', kills: 13, deaths: 2, assists: 3, win: true, agoMinutes: 90 }
+  ];
+  riotState.matchIds['puuid:vinaka'] = [
+    { id: 'KR_K3', puuid: 'puuid:vinaka', champ: '카직스', kills: 5, deaths: 4, assists: 8, win: false, agoMinutes: 45 }
+  ];
+  riotState.fail = { 'puuid:vinaka': 429 };
+  Object.keys(riotState.detailCalls).forEach(function (k) { delete riotState.detailCalls[k]; });
+  const mergedSolo = await call(solo, { url: '/api/solo?refresh=1' });
+  const msm = ((mergedSolo.json && mergedSolo.json.players) || []).filter(function (p) { return p.key === 'showmaker'; })[0] || {};
+  const msIds = (msm.matches || []).map(function (m) { return m.matchId; });
+  check('멀티계정 통합 → 쇼메이커 4판(중복 제거)', msIds.join(',') === 'KR_D3,KR_D2,KR_D4,KR_D1', msIds.join(','));
+  check('멀티계정 통합 → ts 내림차순', (msm.matches || []).every(function (m, i, arr) { return i === 0 || arr[i - 1].ts >= m.ts; }),
+    (msm.matches || []).map(function (m) { return m.d + ' ' + m.t; }).join(' | '));
+  check('멀티계정 통합 → PUUID 귀속(중복 판은 MIDKING)', (msm.matches || []).filter(function (m) { return m.matchId === 'KR_D1'; })[0].acct.riotId === 'MIDKING#asd',
+    JSON.stringify((msm.matches || []).filter(function (m) { return m.matchId === 'KR_D1'; })[0]));
+  check('멀티계정 통합 → 계정별 경기 수 count', (function () {
+    const c = {};
+    (msm.accounts || []).forEach(function (a) { c[a.riotId] = a.count; });
+    return c['MIDKING#asd'] === 1 && c['DK ShowMaker#KR1'] === 2 && c['DWG KIA#KR1'] === 1 && c['Sonny Hayes#722'] === 0;
+  })(), JSON.stringify((msm.accounts || []).map(function (a) { return a.riotId + ':' + a.count; })));
+  check('멀티계정 통합 → mergedAccounts 는 KR 랭크만', (msm.mergedAccounts || []).length === 3 &&
+    (msm.mergedAccounts || []).every(function (a) { return a.region === 'KR'; }),
+    JSON.stringify(msm.mergedAccounts));
+  check('멀티계정 통합 → 계정 하나 실패해도 나머지 표시', (function () {
+    const kn = ((mergedSolo.json && mergedSolo.json.players) || []).filter(function (p) { return p.key === 'kanavi'; })[0] || {};
+    const ids = (kn.matches || []).map(function (m) { return m.matchId; });
+    const vinaka = (kn.accounts || []).filter(function (a) { return a.riotId === 'vinaka#KR1'; })[0] || {};
+    return ids.indexOf('KR_K1') > -1 && ids.indexOf('KR_K2') > -1 && vinaka.count === 0;
+  })(), JSON.stringify(((mergedSolo.json && mergedSolo.json.players) || []).filter(function (p) { return p.key === 'kanavi'; })[0] || {}));
+  const detailCounts = Object.assign({}, riotState.detailCalls);
+  await call(solo, { url: '/api/solo?refresh=1' });
+  check('멀티계정 통합 → 판 상세는 캐시(두 번째 요청 Riot 0회)', (riotState.detailCalls['KR_D1'] || 0) === (detailCounts['KR_D1'] || 0) &&
+    (riotState.detailCalls['KR_D2'] || 0) === (detailCounts['KR_D2'] || 0), JSON.stringify(riotState.detailCalls));
+  riotState.fail = {};
+  clearCachePrefix('dk:riot:ids:');
 
   /* --- 4-4. 타 팀 프로 표 — Gen.G 샤벨(Sharvel#1102) --- */
   const prosLib = require('../api/_lib/pros');
@@ -2230,27 +2298,28 @@ async function main() {
   check('question Q46 has 3 nickname chips + free etc', QL.entryOf(46).hints.length === 3 && QL.entryOf(46).hints[0].label.indexOf('별명') > -1, JSON.stringify(QL.entryOf(46).hints));
 
   /* 칸 집계 — 실제 등록 성공 때만 +1, 신고 3건 임시 숨김 −1, 복구 +1 */
-  const qP1 = await cheerLib.create({ player: 'delight', text: '칸 집계 1번 테스트', chip: 1, deviceHash: 'chip-dev-1', ipHash: 'chip-ip-1', todayKst: '2026-12-06' });
-  const qP2 = await cheerLib.create({ player: 'delight', text: '칸 집계 3번 테스트', chip: 3, deviceHash: 'chip-dev-2', ipHash: 'chip-ip-2', todayKst: '2026-12-06' });
-  const qP3 = await cheerLib.create({ player: 'delight', text: '칸 없이 쓴 글', deviceHash: 'chip-dev-3', ipHash: 'chip-ip-3', todayKst: '2026-12-06' });
+  const DK_TODAY = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);   /* KST 오늘 — 자정을 넘겨도 스모크가 같은 날을 봅니다 */
+  const qP1 = await cheerLib.create({ player: 'delight', text: '칸 집계 1번 테스트', chip: 1, deviceHash: 'chip-dev-1', ipHash: 'chip-ip-1', todayKst: DK_TODAY });
+  const qP2 = await cheerLib.create({ player: 'delight', text: '칸 집계 3번 테스트', chip: 3, deviceHash: 'chip-dev-2', ipHash: 'chip-ip-2', todayKst: DK_TODAY });
+  const qP3 = await cheerLib.create({ player: 'delight', text: '칸 없이 쓴 글', deviceHash: 'chip-dev-3', ipHash: 'chip-ip-3', todayKst: DK_TODAY });
   check('chip counts record only on successful post with chip', qP1.ok && qP2.ok && qP3.ok && JSON.stringify(qP2.qchips) === '[1,0,1,0]', JSON.stringify(qP2.qchips));
-  const qSnap = await cheerLib.daily({ from: '2026-12-06', to: '2026-12-06', player: 'delight' });
+  const qSnap = await cheerLib.daily({ from: DK_TODAY, to: DK_TODAY, player: 'delight' });
   const qDay = qSnap.days[0];
-  check('daily record has question snapshot · chips · react · cheers', qDay && qDay.q.no === 4 && qDay.q.ko.indexOf('딜라이트') > -1 && JSON.stringify(qDay.players.delight.chips) === '[1,0,1,0]' && qDay.players.delight.written === 3 && qDay.players.delight.cheers.length === 3,
+  check('daily record has question snapshot · chips · react · cheers', qDay && qDay.q.no === cheerLib.questionOf(DK_TODAY).no && qDay.q.ko.indexOf('딜라이트') > -1 && JSON.stringify(qDay.players.delight.chips) === '[1,0,1,0]' && qDay.players.delight.written === 3 && qDay.players.delight.cheers.length === 3,
     JSON.stringify(qDay && { q: qDay.q, p: { chips: qDay.players.delight.chips, written: qDay.players.delight.written } }));
   const hideChipId = qP1.item.id;
   for (let i = 0; i < 3; i++) {
     await cheerLib.report({ player: 'delight', id: hideChipId, reason: 'spam', deviceHash: 'chip-rep-' + i, ipHash: 'chip-repip-' + i });
   }
-  const qHidden = await cheerLib.chipCounts('delight', '2026-12-06');
+  const qHidden = await cheerLib.chipCounts('delight', DK_TODAY);
   check('chip count −1 when report hides', JSON.stringify(qHidden) === '[0,0,1,0]', JSON.stringify(qHidden));
   await cheerLib.resolve(hideChipId, 'restore');
-  const qRestored = await cheerLib.chipCounts('delight', '2026-12-06');
+  const qRestored = await cheerLib.chipCounts('delight', DK_TODAY);
   check('chip count +1 when admin restores', JSON.stringify(qRestored) === '[1,0,1,0]', JSON.stringify(qRestored));
   const PIN = '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45';
-  const dailyNoPin = await fcGet('?admin=daily&from=2026-12-06&to=2026-12-06&player=delight');
+  const dailyNoPin = await fcGet('?admin=daily&from=' + DK_TODAY + '&to=' + DK_TODAY + '&player=delight');
   check('admin daily endpoint needs PIN', dailyNoPin.status === 401, dailyNoPin.status);
-  const dailyJson = await fcGet('?admin=daily&from=2026-12-06&to=2026-12-06&player=delight', { 'x-admin-pin': PIN });
+  const dailyJson = await fcGet('?admin=daily&from=' + DK_TODAY + '&to=' + DK_TODAY + '&player=delight', { 'x-admin-pin': PIN });
   check('admin daily endpoint returns a day', dailyJson.status === 200 && dailyJson.json.ok && dailyJson.json.days.length === 1 && dailyJson.json.days[0].players.delight.written === 3,
     JSON.stringify(dailyJson.json.days && dailyJson.json.days[0] && dailyJson.json.days[0].players.delight));
 

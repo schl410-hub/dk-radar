@@ -333,11 +333,7 @@ const PLAYERS = [
       { id: '8o6b3ODQdBs', len: '9:36', channel: 'Dplus Kia', team: 'DK', year: 2026, match: { ko: 'DK 비하인드', en: 'DK behind', ja: 'DK 舞台裏', zh: 'DK 花絮', tw: 'DK 花絮', 'vi': 'Hậu trường DK'}, event: { ko: 'Dplus Kia 공식 유튜브', en: 'Dplus Kia official YouTube', ja: 'Dplus Kia 公式YouTube', zh: 'Dplus Kia 官方 YouTube', tw: 'Dplus Kia 官方 YouTube', 'vi': 'YouTube chính thức Dplus Kia'}, tags: [], cat: 'behind', player: 'showmaker', point: { ko: '쇼메이커·제우스의 컵케이크 소동', en: 'ShowMaker, Zeus and the cupcake caper', ja: 'ShowMakerとZeusのカップケーキ騒動', zh: 'ShowMaker 与 Zeus 的纸杯蛋糕风波', tw: 'ShowMaker 與 Zeus 的紙杯蛋糕風波', 'vi': 'ShowMaker, Zeus và vụ bánh cupcake'} },
       { id: '9z6bBAjg4EQ', len: '9:31', channel: 'LCK', team: 'DK', year: 2021, match: { ko: 'DWG KIA vs T1 · 결승', en: 'DWG KIA vs T1 · Final', ja: 'DWG KIA vs T1 決勝', zh: 'DWG KIA vs T1 · 决赛', tw: 'DWG KIA vs T1 · 決賽', 'vi': 'DWG KIA vs T1 · Chung kết'}, event: { ko: '2021 LCK 서머', en: '2021 LCK Summer', ja: '2021 LCK サマー', zh: '2021 LCK 夏季赛', tw: '2021 LCK 夏季賽', 'vi': 'LCK Mùa Hè 2021'}, tags: [], cat: 'highlight', player: 'showmaker', point: { ko: 'MAKER — 서머 결승의 주인공', en: 'MAKER — the summer final\'s hero', ja: 'MAKER — サマー決勝の主役', zh: 'MAKER — 夏季决赛的主角', tw: 'MAKER — 夏季決賽的主角', 'vi': 'MAKER — người hùng chung kết Mùa Hè'} },
     ],
-    note: {
-      ko: '최근 경기 중 NA 표시는 북미 계정(Sonny Hayes#722)에서 치른 게임이에요.',
-      en: 'Games marked NA in the recent list were played on a North American account (Sonny Hayes#722).',
-      ja: '最近の試合のNA表示は北米アカウント（Sonny Hayes#722）で行ったゲームです。',
-      zh: '最近对局中标记 NA 的是在北美账号（Sonny Hayes#722）上进行的比赛。', tw: '最近對局中標記 NA 的是在北美帳號（Sonny Hayes#722）上進行的比賽。', 'vi': 'Các trận có nhãn NA trong danh sách gần đây được chơi trên tài khoản Bắc Mỹ (Sonny Hayes#722).'},
+    note: { ko: '', en: '', ja: '', zh: '', tw: '', 'vi': '', es: '', pt: '', th: '', id: '' },
     official: {
       stage: { ko: 'Worlds 2026 · 8강', en: 'Worlds 2026 · Quarterfinals', ja: 'Worlds 2026 · ベスト8', zh: 'Worlds 2026 · 八强', tw: 'Worlds 2026 · 八強', 'vi': 'Worlds 2026 · Tứ kết'},
       team: 'DK', opp: 'BLG', score: '0 : 3', win: false, date: { ko: '11. 06.', en: 'Nov 6', ja: '11月6日', zh: '11月6日', tw: '11月6日', 'vi': '06/11'}
