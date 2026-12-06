@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>딮기 시그널 · DK SIGNAL</title>
-<meta name="description" content="도란과 디플러스 기아 5인의 공식 경기·솔로랭크를 한눈에 보는 딮기 시그널. 블랙·화이트 베이스 × 포인트 4종(시그널 민트·공트·담원·디플러스 라임) 테마 지원.">
+<meta name="description" content="도란과 디플러스 기아 5인의 공식 경기·솔로랭크를 한눈에 보는 딮기 시그널. 블랙·완전 블랙(AMOLED)·화이트 베이스 × 포인트 4종(시그널 민트·공트·담원·디플러스 라임) 테마 지원.">
 <meta name="theme-color" id="themeColor" content="#0B1117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="딮기 시그널">
@@ -24,10 +24,10 @@
 /* 저장된 테마(베이스·포인트)·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
 (function () {
   try {
-    /* v3.30.0 2단 테마 — 예전 dk.signal.theme(dark|mint)은 black/white 베이스로 이어받습니다. */
+    /* v3.30.0 2단 테마 + v3.37.0 완전 블랙(amoled) — 예전 dk.signal.theme(dark|mint)은 black/white 베이스로 이어받습니다. */
     var b = localStorage.getItem('dk.signal.base');
     var p = localStorage.getItem('dk.signal.point');
-    if (b !== 'black' && b !== 'white') {
+    if (b !== 'black' && b !== 'white' && b !== 'amoled') {
       b = localStorage.getItem('dk.signal.theme') === 'mint' ? 'white' : 'black';
       localStorage.setItem('dk.signal.base', b);
       localStorage.removeItem('dk.signal.theme');   /* 2단으로 이어받은 뒤 옛 값은 지웁니다 */
@@ -36,7 +36,7 @@
     document.documentElement.setAttribute('data-base', b);
     document.documentElement.setAttribute('data-point', p);
     var meta = document.getElementById('themeColor');
-    if (meta) meta.setAttribute('content', b === 'white' ? '#F7FAFB' : '#0B1117');
+    if (meta) meta.setAttribute('content', b === 'white' ? '#F7FAFB' : (b === 'amoled' ? '#000000' : '#0B1117'));
     var iosBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (iosBar) iosBar.setAttribute('content', b === 'white' ? 'default' : 'black-translucent');
     var l = localStorage.getItem('dk.signal.lang');
@@ -1126,7 +1126,7 @@
   </div>
 </div>
 
-<!-- 2단 테마: 01 베이스(블랙·화이트) + 02 포인트 4종 — 고르는 즉시 화면에 적용되고 이 기기에만 저장 -->
+<!-- 2단 테마: 01 베이스(블랙·완전 블랙·화이트) + 02 포인트 4종 — 고르는 즉시 화면에 적용되고 이 기기에만 저장 -->
 <div class="lg-modal th-modal" id="themeModal" hidden>
   <div class="lg-veil" id="themeVeil"></div>
   <div class="lg-sheet th-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="thTitle">
@@ -1134,7 +1134,7 @@
     <div class="th-top">
       <b class="th-title" id="thTitle" data-i18n="theme.sheetTitle">테마</b>
       <span class="th-sub" data-i18n="theme.sheetSub">베이스와 포인트를 골라 주세요</span>
-      <span class="th-cnt" data-i18n="theme.sheetBadge">2단</span>
+      <span class="th-cnt" data-i18n="theme.sheetBadge">3단</span>
       <button class="lg-close" id="themeClose" type="button" data-i18n-attr="aria-label:votePop.close" aria-label="닫기">✕</button>
     </div>
     <div class="th-step"><i>01</i><b data-i18n="theme.stepBase">베이스</b><em data-i18n="theme.stepBaseHint">화면 바탕</em></div>
@@ -1142,6 +1142,11 @@
       <button class="th-bs" type="button" data-th-base="black" aria-pressed="true">
         <span class="th-prev b" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="dt"></i><i class="kb"></i><i class="btn"></i></span>
         <span class="th-bs-row"><b data-i18n="theme.baseBlack">블랙</b><em data-i18n="theme.baseBlackHint">어두운 배경</em><span class="th-rad"></span></span>
+      </button>
+      <button class="th-bs" type="button" data-th-base="amoled" aria-pressed="false">
+        <span class="th-new" data-i18n="theme.newBadge">NEW</span>
+        <span class="th-prev a" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="dt"></i><i class="kb"></i><i class="btn"></i></span>
+        <span class="th-bs-row"><b data-i18n="theme.baseAmoled">완전 블랙</b><em data-i18n="theme.baseAmoledHint">순수 검정 #000</em><span class="th-rad"></span></span>
       </button>
       <button class="th-bs" type="button" data-th-base="white" aria-pressed="false">
         <span class="th-prev w" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="dt"></i><i class="kb"></i><i class="btn"></i></span>

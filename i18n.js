@@ -16328,6 +16328,74 @@
     Object.keys(V336[code]).forEach(function (k) { DICT[code][k] = V336[code][k]; });
   });
 
+  /* ================= v3.37.0 테마 — 완전 블랙(AMOLED) 베이스 (10개국어) ================= */
+  var V337 = {
+    ko: {
+      "theme.sheetBadge": "3단",
+      "theme.baseAmoled": "완전 블랙",
+      "theme.baseAmoledHint": "순수 검정 #000",
+      "theme.newBadge": "NEW"
+    },
+    en: {
+      "theme.sheetBadge": "3 steps",
+      "theme.baseAmoled": "Pure black",
+      "theme.baseAmoledHint": "True #000",
+      "theme.newBadge": "NEW"
+    },
+    ja: {
+      "theme.sheetBadge": "3段",
+      "theme.baseAmoled": "完全ブラック",
+      "theme.baseAmoledHint": "純黒 #000",
+      "theme.newBadge": "NEW"
+    },
+    zh: {
+      "theme.sheetBadge": "3 层",
+      "theme.baseAmoled": "纯黑",
+      "theme.baseAmoledHint": "纯黑 #000",
+      "theme.newBadge": "新"
+    },
+    tw: {
+      "theme.sheetBadge": "3 層",
+      "theme.baseAmoled": "純黑",
+      "theme.baseAmoledHint": "純黑 #000",
+      "theme.newBadge": "新"
+    },
+    vi: {
+      "theme.sheetBadge": "3 lớp",
+      "theme.baseAmoled": "Đen tuyệt đối",
+      "theme.baseAmoledHint": "Đen #000",
+      "theme.newBadge": "MỚI"
+    },
+    es: {
+      "theme.sheetBadge": "3 pasos",
+      "theme.baseAmoled": "Negro puro",
+      "theme.baseAmoledHint": "Negro #000",
+      "theme.newBadge": "NUEVO"
+    },
+    pt: {
+      "theme.sheetBadge": "3 passos",
+      "theme.baseAmoled": "Preto puro",
+      "theme.baseAmoledHint": "Preto #000",
+      "theme.newBadge": "NOVO"
+    },
+    th: {
+      "theme.sheetBadge": "3 ขั้น",
+      "theme.baseAmoled": "ดำสนิท",
+      "theme.baseAmoledHint": "ดำ #000",
+      "theme.newBadge": "ใหม่"
+    },
+    id: {
+      "theme.sheetBadge": "3 lapis",
+      "theme.baseAmoled": "Hitam pekat",
+      "theme.baseAmoledHint": "Hitam #000",
+      "theme.newBadge": "BARU"
+    }
+  };
+  Object.keys(V337).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V337[code]).forEach(function (k) { DICT[code][k] = V337[code][k]; });
+  });
+
 
   /* 표시용 날짜·시간 */
 

@@ -88,6 +88,83 @@ html[data-base="black"] {
   --on-w: #063034;
 }
 
+/* ---------- 완전 블랙(AMOLED) 베이스 (v3.37.0) ----------
+ * #000000 바탕. 아래 값은 모두 "#000 위 실측 대비"로 고른 것입니다.
+ *   본문 #E6EDF3 17.8:1 · 보조 #A6BEC6 10.8:1 · 흐린 #7B93A0 6.5:1 · 약한 #6E8593 5.4:1
+ *   포인트 민트 #88DBE1 13.3:1 · 실패 #FF6B7A 7.6:1  (작은 글씨 AA 4.5:1 이상)
+ * 경계는 3단으로 나눕니다 — #000 위 1px 라인은 그대로 두면 묻히기 때문입니다.
+ *   카드(비상호작용) --card-border .16 ≈ #292929 (1.4:1) · 칩·버튼 --line .16
+ *   입력창 --input-line .38 ≈ #616161 (3.4:1) — 입력창은 테두리가 위치를 알려 주는 유일한 단서라
+ *   WCAG 1.4.11 비텍스트 3:1을 채웁니다. 선택 상태는 민트 채움(13.3:1)으로 표시합니다. */
+html[data-base="amoled"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --ink: #E6EDF3;
+  --ink-2: #A6BEC6;
+  --muted: #7B93A0;
+  --muted-2: #6E8593;
+
+  --line: rgba(255, 255, 255, .16);
+  --line-soft: rgba(255, 255, 255, .10);
+
+  --card: rgba(13, 16, 18, .86);
+  --card-border: rgba(255, 255, 255, .16);
+  --card-shadow: 0 16px 34px rgba(0, 0, 0, .78);
+  --card-inset: inset 0 1px 0 rgba(255, 255, 255, .07);
+
+  --accent-soft: color-mix(in srgb, var(--pt) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--pt) 34%, transparent);
+
+  --win-soft: color-mix(in srgb, var(--pt3) 17%, transparent);
+  --lose-soft: rgba(255, 107, 122, .16);
+
+  --tile-bg: linear-gradient(165deg, rgba(20, 24, 27, .94) 0%, rgba(6, 7, 8, .97) 100%);
+  --tile-line: rgba(255, 255, 255, .10);
+  --bar-bg: #1C1F22;
+  --bar-track: #1C1F22;
+  --bar-l: #4A3036;
+
+  --pick-bg: linear-gradient(160deg, color-mix(in srgb, var(--pt) 16%, transparent) 0%, rgba(9, 12, 14, .94) 46%, #000 100%);
+  --pick-border: color-mix(in srgb, var(--pt) 30%, transparent);
+  --hl-bg: linear-gradient(160deg, color-mix(in srgb, var(--pt) 15%, transparent) 0%, rgba(9, 12, 14, .97) 44%, #000 100%);
+
+  --chip-bg: rgba(255, 255, 255, .06);
+  --input-bg: rgba(255, 255, 255, .07);
+  --input-line: rgba(255, 255, 255, .38);
+
+  --tab-bg: rgba(255, 255, 255, .05);
+  --tab-line: rgba(255, 255, 255, .12);
+  --tab-ink: #869CAA;
+  --tab-active-bg: linear-gradient(140deg, color-mix(in srgb, var(--pt) 24%, transparent), color-mix(in srgb, var(--pt) 7%, transparent));
+  --tab-active-line: color-mix(in srgb, var(--pt) 38%, transparent);
+
+  --banner-bg: rgba(0, 0, 0, .97);
+  --banner-line: rgba(255, 255, 255, .14);
+
+  --veil-dark: 1;
+  --veil-mint: 0;
+  --veil-grid: 0;
+  --row-hover: rgba(255, 255, 255, .05);
+}
+
+/* 완전 블랙은 바탕 그라데이션도 검정으로 — #0B1117 띠가 남지 않게 */
+html[data-base="amoled"] body { background-color: #000; }
+html[data-base="amoled"] body::before {
+  background:
+    radial-gradient(78% 40% at 88% -6%, color-mix(in srgb, var(--pt) 12%, transparent) 0%, transparent 62%),
+    radial-gradient(66% 34% at 0% 20%, rgba(0, 96, 210, .10) 0%, rgba(0, 96, 210, 0) 60%),
+    linear-gradient(180deg, #05070A 0%, #000 36%, #000 100%);
+}
+/* 상태바·상단 바도 순수 검정에 가깝게(테마 색은 app.js 가 #000000 으로 맞춥니다) */
+html[data-base="amoled"] .appbar { background: rgba(0, 0, 0, .86); border-bottom-color: var(--line-soft); }
+html[data-base="amoled"] .grid-veil { display: none; }
+
+/* 이미지 자리·포지션 배지·서포트/투표 시트처럼 색이 박혀 있던 면도 검정 기운으로 */
+html[data-base="amoled"] .pav .badge-pos { background: #0D1012; }
+html[data-base="amoled"] .hm-hthumb { background: #07090B; }
+html[data-base="amoled"] .fan-thumb { background: #0B0D0F; }
+html[data-base="amoled"] .vp-sheet { background: linear-gradient(180deg, #0C0F12 0%, #000000 100%); }
+
 html[data-base="white"] {
   color-scheme: light;
   --bg: #F7FAFB;
@@ -4958,11 +5035,12 @@ html[data-base="white"] .th-modal .lg-veil { background: rgba(12, 30, 27, .40); 
 .th-step b { font-size: 10px; font-weight: 900; letter-spacing: .14em; color: var(--ink-2); }
 .th-step em { margin-left: auto; font-style: normal; font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: -.01em; }
 
-/* 01 베이스 — 두 장의 작은 화면 미리보기 */
+/* 01 베이스 — 세 장의 작은 화면 미리보기 (v3.37.0 완전 블랙 추가) */
 .th-bases { display: flex; gap: 8px; }
 .th-bs {
   flex: 1 1 0; min-width: 0; text-align: left; padding: 8px 9px 9px; border-radius: 15px;
   background: var(--chip-bg); border: 1px solid var(--line); color: inherit; font: inherit;
+  position: relative;
   transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
 }
 .th-bs.is-on { border-color: var(--accent-fill); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -4972,6 +5050,7 @@ html[data-base="white"] .th-bs.is-on { border-color: var(--accent); }
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .th-prev.b { background: #0B1117; }
+.th-prev.a { background: #000000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
 .th-prev.w { background: #F7FAFB; }
 .th-prev i { position: absolute; display: block; border-radius: 3px; }
 .th-prev .l1 { left: 6px; top: 8px; width: 44%; height: 4px; background: rgba(255, 255, 255, .26); }
@@ -4982,9 +5061,20 @@ html[data-base="white"] .th-bs.is-on { border-color: var(--accent); }
 .th-prev.w .l1 { background: rgba(14, 27, 34, .42); }
 .th-prev.w .l2 { background: rgba(14, 27, 34, .16); }
 .th-prev.w .kb { background: rgba(14, 27, 34, .30); }
-.th-bs-row { display: flex; align-items: center; gap: 6px; }
+.th-bs-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 1px; }
 .th-bs-row b { font-size: 12.5px; font-weight: 900; color: var(--ink); letter-spacing: -.02em; }
 .th-bs-row em { font-style: normal; font-size: 8.5px; font-weight: 700; color: var(--muted); letter-spacing: -.02em; }
+/* 3칸이 되어 라벨과 힌트를 한 줄에 두면 넘치므로, 힌트는 라벨 아래 줄로 내립니다 */
+.th-bases .th-bs-row { flex-wrap: wrap; row-gap: 1px; }
+.th-bases .th-bs-row b { font-size: 11.5px; white-space: nowrap; }
+.th-bases .th-bs-row em { flex: 1 1 100%; order: 3; font-size: 7.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.th-bases .th-rad { width: 13px; height: 13px; }
+/* NEW 배지 — 이번에 추가된 "완전 블랙" 카드에만 */
+.th-new {
+  position: absolute; left: 7px; top: 5px; z-index: 2; padding: 1px 5px; border-radius: 5px;
+  font-size: 7px; font-weight: 900; letter-spacing: .06em; line-height: 1.35;
+  color: var(--accent-on); background: var(--accent-fill);
+}
 .th-rad {
   margin-left: auto; width: 15px; height: 15px; border-radius: 50%; flex: none;
   border: 1.5px solid var(--line); display: grid; place-items: center;
@@ -5719,6 +5809,7 @@ html[data-base="white"] .rx-btn.is-on .rx-n { background: rgba(255, 255, 255, .5
 /* 홈 바로쓰기 바텀시트 (P0) — 100dvh/Visual Viewport · 내부 스크롤 · 하단 고정 */
 html { --fcs-h: 100vh; --fcs-bg: #0B1117; }
 html[data-base="white"] { --fcs-bg: #F7FAFB; }
+html[data-base="amoled"] { --fcs-bg: #000000; }
 .fcs { position: fixed; inset: 0; z-index: 220; display: none; }
 .fcs.is-open { display: block; }
 .fcs-bd { position: absolute; inset: 0; background: rgba(4, 10, 14, .55); backdrop-filter: blur(1px); }

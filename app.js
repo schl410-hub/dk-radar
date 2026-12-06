@@ -27,7 +27,7 @@
   function L(value) { return pickLang(value); }
 
   var THEME_KEY = 'dk.signal.theme';      /* v3.30.0 이전(dark|mint) — 2단으로 이어받을 때만 읽습니다 */
-  var BASE_KEY = 'dk.signal.base';        /* black | white */
+  var BASE_KEY = 'dk.signal.base';        /* black | amoled | white */
   var POINT_KEY = 'dk.signal.point';      /* signal | gongt | damwon | lime */
   var CHEER_KEY = 'dk.signal.cheer.';
   var MYPICK_KEY = 'dk.signal.mypick';
@@ -686,7 +686,7 @@
   function loadTheme() {
     var base = store.get(BASE_KEY, '');
     var point = store.get(POINT_KEY, '');
-    if (base !== 'black' && base !== 'white') {
+    if (base !== 'black' && base !== 'amoled' && base !== 'white') {
       base = store.get(THEME_KEY, '') === 'mint' ? 'white' : 'black';
       store.set(BASE_KEY, base);
       if (!point) point = 'signal';
@@ -701,8 +701,18 @@
     themePoint = point;
   }
 
+  /* 베이스 라벨 키 — 블랙 / 완전 블랙 / 화이트 */
+  function themeBaseKey(base) {
+    return base === 'white' ? 'theme.baseWhite' : (base === 'amoled' ? 'theme.baseAmoled' : 'theme.baseBlack');
+  }
+
   function themeLabel() {
-    return T(themeBase === 'white' ? 'theme.baseWhite' : 'theme.baseBlack') + ' + ' + T(THEME_POINTS[themePoint].key);
+    return T(themeBaseKey(themeBase)) + ' + ' + T(THEME_POINTS[themePoint].key);
+  }
+
+  /* 상단 상태바·브라우저 UI 색 — 베이스 바탕과 같은 값으로 맞춥니다(회색 띠 방지) */
+  function themeColorOf(base) {
+    return base === 'white' ? '#F7FAFB' : (base === 'amoled' ? '#000000' : '#0B1117');
   }
 
   function updateThemeUI() {
@@ -716,7 +726,7 @@
       btn.setAttribute('title', T('theme.open'));
     }
     var meta = $('#themeColor');
-    if (meta) meta.setAttribute('content', themeBase === 'white' ? '#F7FAFB' : '#0B1117');
+    if (meta) meta.setAttribute('content', themeColorOf(themeBase));
     var iosBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
     if (iosBar) iosBar.setAttribute('content', themeBase === 'white' ? 'default' : 'black-translucent');
 
@@ -732,15 +742,19 @@
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      var nw = modal.querySelector('.th-new');
+      if (nw) nw.hidden = store.get('dk.signal.newSeen', '') === 'amoled';
     }
     var now = $('#thNowLabel');
     if (now) now.textContent = themeLabel();
   }
 
   function setTheme(base, point) {
-    if (base === 'black' || base === 'white') {
+    if (base === 'black' || base === 'amoled' || base === 'white') {
       themeBase = base;
       store.set(BASE_KEY, base);
+      /* 'NEW' 배지는 완전 블랙을 한 번 골라 보면 사라집니다 */
+      if (base === 'amoled') { try { store.set('dk.signal.newSeen', 'amoled'); } catch (e) {} }
     }
     if (THEME_POINTS[point]) {
       themePoint = point;
@@ -8989,7 +9003,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.36.0';
+  var FC_APP_VERSION = '3.37.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_NICK_MAX = 10;

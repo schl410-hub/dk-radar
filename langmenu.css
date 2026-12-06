@@ -13,6 +13,14 @@ html[data-base="black"] {
                 0 0 0 1px color-mix(in srgb, var(--pt) 7%, transparent), inset 0 1px 0 rgba(255, 255, 255, .07);
   --pop-item-hover: rgba(255, 255, 255, .055);
 }
+html[data-base="amoled"] {
+  --pop-bg: linear-gradient(168deg, rgba(13, 16, 18, .99) 0%, rgba(0, 0, 0, .99) 100%);
+  --pop-arrow: #101315;
+  --pop-line: rgba(255, 255, 255, .16);
+  --pop-shadow: 0 26px 60px -22px rgba(0, 0, 0, .92), 0 2px 8px rgba(0, 0, 0, .6),
+                0 0 0 1px color-mix(in srgb, var(--pt) 9%, transparent), inset 0 1px 0 rgba(255, 255, 255, .08);
+  --pop-item-hover: rgba(255, 255, 255, .07);
+}
 html[data-base="white"] {
   --pop-bg: linear-gradient(168deg, rgba(255, 255, 255, .985) 0%, rgba(240, 255, 250, .98) 100%);
   --pop-arrow: #FFFFFF;

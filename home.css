@@ -872,6 +872,7 @@ html[data-base="white"] .ig-vs { color: #7A4A00; background: rgba(255, 196, 107,
 
 /* 소프트(라이트) 테마 */
 html[data-base="white"] .vb-hero { background: #E6F4F0; }
+html[data-base="amoled"] .vb-hero { background: #07090B; }
 html[data-base="white"] .vb-champ { color: #082B26; text-shadow: 0 1px 8px rgba(255, 255, 255, .8); }
 html[data-base="white"] .vb-recent { color: rgba(8, 43, 38, .8); text-shadow: 0 1px 6px rgba(255, 255, 255, .7); }
 html[data-base="white"] .vb-tags i { color: #0B4A43; background: rgba(255, 255, 255, .78); border-color: rgba(8, 43, 38, .14); }
