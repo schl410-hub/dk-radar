@@ -16,13 +16,18 @@
  *    ?admin=stats              → 글 수 · 오늘 · 신고 대기 건수 (탭 배지)
  *
  *  POST (팬)
- *    { action:'post', player, nick, text, lang, device, bookConsent, bookType, chip:1|2|3|4 }
+ *    { action:'post', player, nick, text, lang, device, chip:1|2|3|4, qNo, idem }  ← v3.35.0 idem 멱등키 · X-App-Version 으로 noticeVersion
+ *    { action:'vote', player, chip:1|2|3, qNo, dateKey, idem, device }            ← v3.35.0 질문 칩 원탭(0 → 1)
  *    { action:'react', player, kind:'fight'|'miss'|'win'|'effort', device }   ← v3.33.0 ⚡ 1초 응원
  *    { action:'heart', player, id, device }
  *    { action:'report', player, id, reason, detail, device }
  *
+ *  PATCH /api/cheer (팬 · editToken)   { action:'exclude', player, id, token, exclude:true|false }  메시지북 제외/다시 포함
+ *  DELETE /api/cheer (팬 · editToken)  { action:'author-delete', player, id, token }                 내 글 삭제
+ *
  *  POST (관리자 · X-Admin-Pin)
  *    { action:'restore'|'delete', id }
+ *    { action:'opexclude', id, exclude:true|false }   ← v2.8 운영자 수동 제외/복구
  *
  * 검증은 api/_lib/cheer.js 한 곳에서 합니다 — 닉네임 10자·예약어, 본문 300자·링크/금칙어,
  * 1분 쿨다운(기기·IP), 신고 1인 1글 1회, 신고 3건 자동 임시 숨김, ⚡ 1초 응원 1일 1회/버튼,
@@ -70,7 +75,7 @@ module.exports = async function handler(req, res) {
   const originAllowed = !!cors['Access-Control-Allow-Origin'];
 
   if (req.method === 'OPTIONS') return json(res, 204, {}, cors);
-  if (req.method !== 'GET' && req.method !== 'POST') {
+  if (req.method !== 'GET' && req.method !== 'POST' && req.method !== 'PATCH' && req.method !== 'DELETE') {
     return json(res, 405, { ok: false, error: 'method' }, cors);
   }
 
@@ -81,19 +86,23 @@ module.exports = async function handler(req, res) {
     u.searchParams.forEach(function (v, k) { q[k] = v; });
   } catch (e) { /* 쿼리가 없으면 아래 기본값 */ }
 
-  /* ---------- POST ---------- */
-  if (req.method === 'POST') {
+  /* ---------- POST · PATCH · DELETE ---------- */
+  if (req.method === 'POST' || req.method === 'PATCH' || req.method === 'DELETE') {
     const origin = String(header(req, 'origin') || '').trim();
     if (origin && !originAllowed) {
       return json(res, 403, { ok: false, error: 'forbidden_origin' }, cors);
     }
     const body = parseBody(req.body !== undefined ? req.body : await readBody(req));
     if (!body) return json(res, 400, { ok: false, error: 'body' }, cors);
-    const action = String(body.action || '').trim();
+    const action = String(body.action || (req.method === 'DELETE' ? 'author-delete' : '')).trim();
 
     /* 관리자 동작은 PIN 확인 뒤에만 */
-    if (action === 'restore' || action === 'delete') {
+    if (action === 'restore' || action === 'delete' || action === 'opexclude') {
       if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      if (action === 'opexclude') {
+        const out = await cheer.opExclude(String(body.id || ''), body.exclude !== false);
+        return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+      }
       const out = await cheer.resolve(String(body.id || ''), action);
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
@@ -107,8 +116,36 @@ module.exports = async function handler(req, res) {
         bookConsent: body.bookConsent,
         bookType: body.bookType,
         chip: body.chip,
+        qNo: body.qNo,
+        idem: body.idem,
+        appVersion: header(req, 'x-app-version'),
         deviceHash: deviceHash(req, body),
         ipHash: ipHash(req)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
+    /* v3.35.0 — 질문 칩 원탭 참여 */
+    if (action === 'vote') {
+      const out = await cheer.vote({
+        player: body.player,
+        chip: body.chip,
+        qNo: body.qNo,
+        dateKey: body.dateKey,
+        idem: body.idem,
+        deviceHash: deviceHash(req, body)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
+    /* v3.35.0 — 작성자 사후 철회(editToken) : PATCH 제외/다시 포함 · DELETE 삭제 */
+    if (action === 'exclude' || action === 'author-delete') {
+      const out = await cheer.authorUpdate({
+        action: action,
+        player: body.player,
+        id: body.id,
+        token: body.token,
+        exclude: body.exclude
       });
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
@@ -156,7 +193,7 @@ module.exports = async function handler(req, res) {
       return json(res, 200, out, cors);
     }
     if (q.admin === 'book') {
-      const out = await cheer.bookList({ player: q.player, type: q.type });
+      const out = await cheer.bookList({ player: q.player, type: q.type, all: q.all });
       return json(res, 200, out, cors);
     }
     if (q.admin === 'daily') {

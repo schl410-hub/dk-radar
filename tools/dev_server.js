@@ -417,10 +417,14 @@ if (process.env.DK_SEED === '1') {
         const rec = {
           id: it.id || (crypto.randomBytes(8).toString('hex')),
           player: player, nick: String(it.nick || ''), text: String(it.text || ''),
-          lang: 'ko', ts: ts, hearts: 0, status: 'active',
+          lang: 'ko', ts: ts, hearts: 0, status: it.status || 'active',
           bookConsent: !!it.consent, bookType: it.consent ? (it.bookType || 'general') : null,
           consentAt: it.consent ? new Date(ts).toISOString() : null,
-          dev: 'seed-' + player + '-' + (it.dev || i)
+          dev: 'seed-' + player + '-' + (it.dev || i),
+          /* v3.35.0 — 메시지북 안내 버전·사후 철회 상태(검수용) */
+          noticeVersion: it.noticeVersion || (it.consent ? 'v3.35' : 'pre-v3.35'),
+          bookExclude: it.bookExclude === true,
+          opExclude: it.opExclude === true
         };
         if (chip) rec.q = { date: day, no: q.no, chip: chip };
         await store.hset('dk:cheer:h:' + player, rec.id, JSON.stringify(rec));

@@ -28,8 +28,8 @@ function corsHeaders(req) {
   const h = { 'Vary': 'Origin' };
   if (allowed) {
     h['Access-Control-Allow-Origin'] = origin;
-    h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
-    h['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Pin';
+    h['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, DELETE, OPTIONS';
+    h['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Pin, X-App-Version, X-Device';
     h['Access-Control-Max-Age'] = '86400';
   }
   return h;

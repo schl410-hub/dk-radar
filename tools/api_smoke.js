@@ -1289,7 +1289,7 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.34.0', cfgPop2.json.version === '3.34.0', cfgPop2.json.version);
+  check('config version 3.35.0', cfgPop2.json.version === '3.35.0', cfgPop2.json.version);
 
 
   const setB = await call(config, {
@@ -1607,12 +1607,84 @@ async function main() {
     JSON.stringify(adminRepPending.json.reports && adminRepPending.json.reports[0]));
 
   const bookAll = await fcGet('?admin=book&player=all&type=all', { 'x-admin-pin': PIN2 });
-  check('cheer book export only consent + active', bookAll.json.total === 2 && bookAll.json.items.every(function (i) { return i.bookType === 'general' || i.bookType === 'birthday' || i.bookType === 'debut'; }),
-    JSON.stringify(bookAll.json.items));
+  /* v3.35.0 — 메시지북은 '동의 체크'가 아니라 안내 버전으로 판단합니다.
+   * X-App-Version 없이 등록된 기존 글은 pre-v3.35 로 남아 소급 수록에서 빠집니다. */
+  check('cheer book excludes pre-v3.35 posts', bookAll.json.total === 0 && bookAll.json.summary.all === 4 && bookAll.json.summary.excluded.preprint === 3,
+    JSON.stringify({ total: bookAll.json.total, summary: bookAll.json.summary }));
+  check('cheer book carries notice snapshot', bookAll.json.snapshotAt && bookAll.json.noticeVersion === 'v3.35', JSON.stringify({ at: bookAll.json.snapshotAt, nv: bookAll.json.noticeVersion }));
   const bookDebut = await fcGet('?admin=book&player=showmaker&type=debut', { 'x-admin-pin': PIN2 });
-  check('cheer book filter by type', bookDebut.json.total === 1 && bookDebut.json.items[0].id === idS, JSON.stringify(bookDebut.json.items));
+  check('cheer book filter by type (pre excluded)', bookDebut.json.total === 0 && bookDebut.json.items.length === 0, JSON.stringify(bookDebut.json));
   const bookKanavi = await fcGet('?admin=book&player=kanavi&type=all', { 'x-admin-pin': PIN2 });
   check('cheer book filter by player', bookKanavi.json.total === 0, bookKanavi.json.total);
+
+  /* --- 9a-2. v3.35.0 질문 칩 원탭 · 메시지북 안내 버전 · 사후 철회 --- */
+  const q0 = (await fcGet('?brief=1&player=kanavi')).json.question;
+  const v1 = await fcPost({ action: 'vote', player: 'kanavi', chip: 1, qNo: q0.no, dateKey: q0.date, device: 'v-dev-1', idem: 'vote-1' }, { 'x-forwarded-for': nextIp() });
+  check('vote counted 0→1', v1.status === 200 && v1.json.counted === true && v1.json.question.counts[0] === 1 && v1.json.question.mine[0] === 1,
+    JSON.stringify(v1.json && v1.json.question));
+  const v2 = await fcPost({ action: 'vote', player: 'kanavi', chip: 1, qNo: q0.no, dateKey: q0.date, device: 'v-dev-1', idem: 'vote-1b' }, { 'x-forwarded-for': nextIp() });
+  check('vote same device same day not counted twice', v2.json.ok && v2.json.already === true && v2.json.counted === false && v2.json.question.counts[0] === 1,
+    JSON.stringify(v2.json && v2.json.question));
+  const v3 = await fcPost({ action: 'vote', player: 'kanavi', chip: 1, qNo: q0.no, dateKey: q0.date, device: 'v-dev-2' }, { 'x-forwarded-for': nextIp() });
+  check('vote other device adds one', v3.json.counted === true && v3.json.question.counts[0] === 2, JSON.stringify(v3.json && v3.json.question));
+  const vEtc = await fcPost({ action: 'vote', player: 'kanavi', chip: 4, qNo: q0.no, dateKey: q0.date, device: 'v-dev-3' }, { 'x-forwarded-for': nextIp() });
+  check('vote rejects 기타 chip', vEtc.status === 400 && vEtc.json.error === 'chip', vEtc.status);
+  const vOld = await fcPost({ action: 'vote', player: 'kanavi', chip: 2, qNo: q0.no + 1, dateKey: q0.date, device: 'v-dev-4' }, { 'x-forwarded-for': nextIp() });
+  check('vote 409 on question change with new question', vOld.status === 409 && vOld.json.error === 'question_changed' && vOld.json.keep === true && vOld.json.question.no === q0.no,
+    vOld.status + ' ' + JSON.stringify(vOld.json && vOld.json.question && vOld.json.question.no));
+
+  /* 같은 기기가 원탭한 칸으로 그날 글을 쓰면 숫자는 그대로(counted:false) — 서버 원자성 */
+  const p35 = await fcPost({ action: 'post', player: 'kanavi', nick: '팬', text: '오늘도 정글에서 화이팅!', lang: 'ko', device: 'v-dev-1', chip: 1, qNo: q0.no, idem: 'post-35-1' },
+    { 'x-forwarded-for': nextIp(), 'x-app-version': '3.35.0' });
+  check('post after vote absorbs vote (counted:false)', p35.status === 200 && p35.json.ok && p35.json.counted === false && p35.json.qchips[0] === 2,
+    p35.status + ' ' + JSON.stringify(p35.json && { counted: p35.json.counted, qchips: p35.json.qchips }));
+  check('post stores noticeVersion v3.35 · returns editToken', p35.json.noticeVersion === 'v3.35' && typeof p35.json.editToken === 'string' && p35.json.editToken.length >= 16,
+    JSON.stringify({ nv: p35.json.noticeVersion, tok: (p35.json.editToken || '').slice(0, 6) }));
+  const p35id = p35.json.item.id;
+  const p35tok = p35.json.editToken;
+  const pOld = await fcPost({ action: 'post', player: 'smash', nick: '', text: '옛 버전 글', device: 'old-dev', idem: 'post-old-1' },
+    { 'x-forwarded-for': nextIp(), 'x-app-version': '3.34.9' });
+  check('old app version stored as pre-v3.35', pOld.json.noticeVersion === 'pre-v3.35', pOld.json.noticeVersion);
+
+  const book35 = await fcGet('?admin=book&player=all&type=all', { 'x-admin-pin': PIN2 });
+  check('book includes v3.35 post only', book35.json.total === 1 && book35.json.items[0].id === p35id && book35.json.items[0].noticeVersion === 'v3.35',
+    JSON.stringify(book35.json.items));
+  const bookAllFlag = await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 });
+  check('admin book all=1 returns every status with badges', bookAllFlag.json.items.length >= 6 && bookAllFlag.json.items.some(function (i) { return i.id === p35id && i.eligible === true; }),
+    bookAllFlag.json.items.length + ' / ' + JSON.stringify(bookAllFlag.json.summary));
+
+  const ex1 = await call(cheerFn, { method: 'PATCH', url: '/api/cheer', body: { action: 'exclude', player: 'kanavi', id: p35id, token: p35tok, exclude: true } });
+  check('author exclude from messagebook', ex1.status === 200 && ex1.json.bookExclude === true, JSON.stringify(ex1.json));
+  const bookAfterEx = await fcGet('?admin=book&player=all&type=all', { 'x-admin-pin': PIN2 });
+  check('author excluded post leaves book', bookAfterEx.json.total === 0 && bookAfterEx.json.summary.excluded.author === 1, JSON.stringify(bookAfterEx.json.summary));
+  const ex2 = await call(cheerFn, { method: 'PATCH', url: '/api/cheer', body: { action: 'exclude', player: 'kanavi', id: p35id, token: p35tok, exclude: false } });
+  check('author re-include restores', ex2.json.ok && ex2.json.bookExclude === false, JSON.stringify(ex2.json));
+  const exBad = await call(cheerFn, { method: 'PATCH', url: '/api/cheer', body: { action: 'exclude', player: 'kanavi', id: p35id, token: 'wrong-token-000000', exclude: true } });
+  check('author action needs own token', exBad.status === 403 && exBad.json.error === 'token', exBad.status);
+  const opEx = await call(cheerFn, { method: 'POST', url: '/api/cheer', headers: { 'x-admin-pin': PIN2 }, body: { action: 'opexclude', id: p35id, exclude: true } });
+  check('operator exclude works', opEx.status === 200 && opEx.json.opExclude === true, JSON.stringify(opEx.json));
+  const bookAfterOp = await fcGet('?admin=book&player=all&type=all', { 'x-admin-pin': PIN2 });
+  check('operator excluded post leaves book', bookAfterOp.json.total === 0 && bookAfterOp.json.summary.excluded.op === 1, JSON.stringify(bookAfterOp.json.summary));
+  await call(cheerFn, { method: 'POST', url: '/api/cheer', headers: { 'x-admin-pin': PIN2 }, body: { action: 'opexclude', id: p35id, exclude: false } });
+  const opNoPin = await call(cheerFn, { method: 'POST', url: '/api/cheer', body: { action: 'opexclude', id: p35id, exclude: true } });
+  check('operator exclude needs pin', opNoPin.status === 401, opNoPin.status);
+
+  /* 멱등키 — 같은 요청 두 번에 글 하나 */
+  const beforeIdem = (await fcGet('?player=showmaker')).json.total;
+  const idemBody = { action: 'post', player: 'showmaker', nick: '', text: '멱등키 점검 글', device: 'idem-dev', idem: 'same-idem-key-1' };
+  const i1 = await fcPost(idemBody, { 'x-forwarded-for': nextIp(), 'x-app-version': '3.35.0' });
+  const i2 = await fcPost(idemBody, { 'x-forwarded-for': nextIp(), 'x-app-version': '3.35.0' });
+  check('post idem key dedupes', i1.json.ok && i2.json.ok && i2.json.duplicate === true && i2.json.item.id === i1.json.item.id,
+    JSON.stringify({ a: i1.json.item && i1.json.item.id, b: i2.json.item && i2.json.item.id, dup: i2.json.duplicate }));
+  const afterIdem = (await fcGet('?player=showmaker')).json.total;
+  check('idem key adds one post only', afterIdem === beforeIdem + 1, beforeIdem + ' → ' + afterIdem);
+
+  const authDel = await call(cheerFn, { method: 'DELETE', url: '/api/cheer', body: { action: 'author-delete', player: 'kanavi', id: p35id, token: p35tok } });
+  check('author delete removes post', authDel.status === 200 && authDel.json.status === 'deleted', JSON.stringify(authDel.json));
+  const kanaviList = await fcGet('?player=kanavi&sort=new&offset=0&limit=20');
+  check('author deleted post leaves public list', kanaviList.json.items.every(function (i) { return i.id !== p35id; }), kanaviList.json.total);
+  const authDel2 = await call(cheerFn, { method: 'DELETE', url: '/api/cheer', body: { action: 'author-delete', player: 'kanavi', id: p35id, token: p35tok } });
+  check('author delete twice returns not_found', authDel2.status === 404, authDel2.status);
 
   const restore = await call(cheerFn, { method: 'POST', url: '/api/cheer', headers: { 'x-admin-pin': PIN2 }, body: { action: 'restore', id: idA } });
   check('cheer admin restore', restore.status === 200 && restore.json.status === 'restored', JSON.stringify(restore.json));

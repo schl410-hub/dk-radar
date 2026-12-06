@@ -646,6 +646,7 @@
               </div>
               <p class="q-t" id="fcQText"></p>
               <div class="q-hints" id="fcQHints" role="group" data-i18n-attr="aria-label:fc.qTitle"></div>
+              <p class="q-voted" id="fcQVoted" role="status" aria-live="polite" hidden></p>
               <p class="q-note" id="fcQNote"></p>
             </div>
 
@@ -678,20 +679,10 @@
               <p class="fc-msg" id="fcMsg" role="status" aria-live="polite" hidden></p>
             </div>
 
-            <!-- v3.33.0 📖 메시지북 수록 동의 — 모든 경로 기본 OFF · 직접 켰을 때만 유형 펼침 -->
-            <div class="book-note is-off" id="fcBook">
-              <button class="book-cons" id="fcConsent" type="button" role="checkbox" aria-checked="false">
-                <span class="ck" aria-hidden="true">✓</span>
-                <span class="bc-tx"><span aria-hidden="true">📖</span> <span data-i18n="fc.bookLine">메시지북에 함께 싣기 (선택)</span></span>
-              </button>
-              <div class="book-types" id="fcBookTypes" role="radiogroup" data-i18n-attr="aria-label:fc.bookTypeAria" aria-label="메시지북 유형">
-                <button class="bt" type="button" role="radio" aria-checked="false" data-fc-book="general" data-i18n="fc.bookGeneral">일반 · 시즌</button>
-                <button class="bt" type="button" role="radio" aria-checked="false" data-fc-book="birthday" data-i18n="fc.bookBirthday">🎂 생일</button>
-                <button class="bt" type="button" role="radio" aria-checked="false" data-fc-book="debut" data-i18n="fc.bookDebut">🏆 데뷔 기념</button>
-              </div>
-              <p class="bt-note" id="fcBookNote"></p>
-              <!-- v3.34.0 수아 님 요청 — 참여 독려 + 전달 안내 (수록 동의한 공개 글 기준) -->
-              <p class="book-encourage" data-i18n="fc.bookEncourage">💌 많은 참여 부탁드려요! 나중에 기회가 닿으면 예쁘게 정리해 선수분들께 직접 전하거나, 메시지북 총대분께 전달할 수도 있어요. (수록 동의한 공개 글 기준)</p>
+            <!-- v3.35.0 📖 메시지북 — 체크박스·유형 토글 없이 안내 1상자 · 내 글은 카드에서 사후 철회 -->
+            <div class="book-note" id="fcBook">
+              <p class="book-encourage" data-i18n="fc.bookNotice">💌 많은 참여 부탁드려요! 남겨 주신 공개 응원은 예쁘게 정리해 선수분들이나 팬 메시지북(인쇄·온라인 공개·총대 전달)에 활용될 수 있어요.</p>
+              <p class="book-fine" data-i18n="fc.bookFine">이미 전달된 분량은 되돌리기 어려울 수 있어요 · 내 글 카드의 버튼으로 메시지북에서 빼거나 삭제할 수 있어요 · 토큰을 잃어버렸다면 관리자에게 제외를 요청해 주세요</p>
             </div>
 
             <div class="rule-note">
@@ -1227,6 +1218,41 @@
     <div class="sheet-btns">
       <button class="btn" type="button" data-fc-close data-i18n="fc.cancel">취소</button>
       <button class="btn danger" id="fcReportSend" type="button" disabled data-i18n="fc.reportSend">신고 접수</button>
+    </div>
+  </div>
+</div>
+
+<!-- v3.35.0 홈 바로쓰기 바텀시트 — 탭 이동 없이 응원 작성 (100dvh · 내부 스크롤 · 하단 고정 버튼) -->
+<div class="fcs" id="fcSheet" aria-hidden="true">
+  <div class="fcs-bd" id="fcSheetBd"></div>
+  <div class="fcs-panel" role="dialog" aria-modal="true" aria-labelledby="fcsTitle">
+    <div class="fcs-head">
+      <b id="fcsTitle" data-i18n="fc.sheetTitle">응원 남기기</b>
+      <button class="fcs-x" type="button" id="fcSheetX" data-i18n-attr="aria-label:fc.sheetClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="fcs-scroll" id="fcSheetScroll">
+      <div class="fcs-q" id="fcsQ">
+        <span class="fcs-qk"><span aria-hidden="true">💬</span> <span data-i18n="fc.sheetQ">오늘의 질문</span></span>
+        <p class="fcs-qt" id="fcsQText"></p>
+        <div class="fcs-chips" id="fcsChips" role="group"></div>
+      </div>
+      <label class="fcs-field" for="fcSheetText">
+        <textarea id="fcSheetText" rows="4" maxlength="300" data-i18n-attr="placeholder:fc.sheetPh;aria-label:fc.sheetPh" placeholder="여기에 응원을 적어 주세요 (300자까지)" aria-label="응원 내용"></textarea>
+      </label>
+      <div class="fcs-meta">
+        <span class="fcs-to" id="fcsTo"></span>
+        <span class="fcs-cnt" id="fcsCount">0 / 300</span>
+      </div>
+      <p class="fcs-msg" id="fcsMsg" role="status" aria-live="polite" hidden></p>
+      <p class="fcs-note" data-i18n="fc.bookNotice">💌 많은 참여 부탁드려요! 남겨 주신 공개 응원은 예쁘게 정리해 선수분들이나 팬 메시지북(인쇄·온라인 공개·총대 전달)에 활용될 수 있어요.</p>
+    </div>
+    <div class="fcs-foot">
+      <div class="fcs-dirty" id="fcsDirty" hidden>
+        <b data-i18n="fc.sheetDirty">작성 중인 응원이 있어요</b>
+        <button type="button" class="fcs-keep" id="fcsKeep" data-i18n="fc.sheetKeep">계속 작성</button>
+        <button type="button" class="fcs-drop" id="fcsDrop" data-i18n="fc.sheetCancel">작성 취소</button>
+      </div>
+      <button class="fcs-send" type="button" id="fcSheetSend" data-i18n="fc.sheetSend">응원 남기기</button>
     </div>
   </div>
 </div>

@@ -21,6 +21,18 @@
  *   dk:cheer:qsnap:{YYYY-MM-DD}      HASH  '{선수}' → { no, key, ko, at } 그날 질문 문구 스냅샷 (TTL 없음)
  *   칸 4 = ✏️ 기타(직접 쓰기). 실제 등록 성공 때만 +1, 신고 3건·운영자 숨김·삭제 때 −1(복구 +1).
  *
+ *  v3.35.0 — 질문 칩 원탭(0 → 1)은 글과 별도로 세고, 기기 1일 1회를 원자적으로 막습니다.
+ *   dk:cheer:qv:{YYYY-MM-DD}          HASH  '{선수}:{칸(1~3)}' → 그날 원탭 참여 수 (TTL 없음)
+ *   dk:cheer:qvm:{YYYY-MM-DD}:{기기해시} HASH '{선수}:{칸}' → 1 (그 기기가 그날 원탭한 칸 · HSETNX 원자적)
+ *   화면의 칸 숫자 = 글 수(qh) + 원탭(qv). 같은 기기가 원탭한 칸으로 그날 글을 쓰면
+ *   글 등록 때 qh +1 · qv −1 로 옮겨(absorbed) 숫자가 두 번 오르지 않습니다(counted:false).
+ *   dk:cheer:pid:{멱등해시}            GET  글 등록 멱등키 — NX 예약 뒤 성공한 글 JSON 을 담아 재전송에 같은 결과
+ *
+ *  v3.35.0 — 메시지북 수록 기준이 '동의 체크'에서 '안내 + 사후 철회'로 바뀌었습니다.
+ *   rec.noticeVersion = 'v3.35' (X-App-Version 3.35.0 이상) · 그 전 글은 'pre-v3.35' 로 소급 제외
+ *   rec.editHash = SHA-256(editToken) — 작성자 본인만 메시지북 제외/글 삭제(PATCH/DELETE)
+ *   rec.bookExclude(작성자 제외) · rec.opExclude(운영자 제외) · rec.status('hidden' 신고 숨김, 'deleted' 삭제)
+ *
  *  v3.33.0 ⚡ 1초 응원(글 없이 숫자만 · 글 응원과 분리 집계)
  *   dk:cheer:rx:{YYYY-MM-DD}          HASH  '{선수}:{버튼}' → 그날 누적 수 (v3.34.0 — TTL 없이 영구 보관)
  *   dk:cheer:rxm:{YYYY-MM-DD}:{기기해시} HASH  '{선수}:{버튼}' → 1 (그 기기가 그날 누른 버튼 · HSETNX 로 원자적 중복 방지)
@@ -55,6 +67,11 @@ const REACT_KINDS = ['fight', 'miss', 'win', 'effort'];
 const REACT_IP_MAX = 60;          /* 같은 IP 에서 한 시간에 누를 수 있는 횟수(보조 속도 제한) */
 const REACT_TTL = 3 * 86400;      /* 날짜별 카운터·기기 기록 보관(오늘·어제 확인용) */
 
+/* v3.35.0 — 메시지북 안내 버전. 이 값 이상으로 등록된 글만 메시지북 후보입니다(소급 수록 금지). */
+const NOTICE_VERSION = 'v3.35';
+const NOTICE_MIN = 3.35;
+const APP_VERSION_RE = /(\d+)\.(\d+)\.(\d+)/;
+
 /* 💬 오늘의 질문 — v3.34.0 50문항 풀(공통 32 + 시즌/비시즌 9)을 날짜로 돌립니다.
  *   서버는 '몇 번째 질문인지'만 정해 주므로 앱 업데이트 없이 매일 0시에 바뀝니다.
  *   풀·기준일·{year} 치환은 api/_lib/questions.js 한 곳에 있습니다. */
@@ -87,7 +104,11 @@ const KEYS = {
   qsnap: function (date) { return 'dk:cheer:qsnap:' + date; },
   react: function (date) { return 'dk:cheer:rx:' + date; },
   reactMine: function (date, dev) { return 'dk:cheer:rxm:' + date + ':' + dev; },
-  reactIp: function (date, hour) { return 'dk:cheer:rxip:' + date + ':' + hour; }
+  reactIp: function (date, hour) { return 'dk:cheer:rxip:' + date + ':' + hour; },
+  /* v3.35.0 원탭 참여 · 멱등키 */
+  qvote: function (date) { return 'dk:cheer:qv:' + date; },
+  qvoteMine: function (date, dev) { return 'dk:cheer:qvm:' + date + ':' + dev; },
+  postIdem: function (h) { return 'dk:cheer:pid:' + h; }
 };
 
 /* ---------- 작은 도우미 ---------- */
@@ -121,20 +142,48 @@ function questionOf(date) {
   return questions.questionOf(day);
 }
 
-/* 그날 그 선수의 칸별(1~4) 응원 수 — 글 응원과 1초 응원은 합치지 않습니다. */
-async function chipCounts(player, date) {
+/* 그날 그 선수의 칸별(1~4) 참여 수 — 글(qh) + 원탭(qv). 1초 응원은 합치지 않습니다. */
+async function chipCounts(player, date, writtenOnly) {
   const out = [0, 0, 0, 0];
   try {
     const all = await store.hgetall(KEYS.qday(date));
     for (let i = 1; i <= 4; i++) out[i - 1] = Math.max(0, Number(all[player + ':' + i]) || 0);
   } catch (e) { /* 저장소를 못 읽으면 0 */ }
+  if (!writtenOnly) {
+    try {
+      const v = await store.hgetall(KEYS.qvote(date));
+      for (let i = 1; i <= 4; i++) out[i - 1] += Math.max(0, Number(v[player + ':' + i]) || 0);
+    } catch (e) { /* 원탭을 못 읽으면 글 수만 */ }
+  }
   return out;
 }
 
-async function questionState(player, date) {
+/* 그 기기가 그날 원탭/글쓰기로 참여한 칸 목록 — 원탭 후 '✓ 참여했어요' 표시용 */
+async function chipsMine(player, date, deviceHash) {
+  const out = [];
+  if (!deviceHash) return out;
+  try {
+    const v = await store.hgetall(KEYS.qvoteMine(date, deviceHash));
+    const chip = Number(v[player]);
+    if (chip >= 1 && chip <= 3) out.push(chip);
+  } catch (e) { /* 기기 기록을 못 읽으면 빈 목록 */ }
+  return out;
+}
+
+async function questionState(player, date, deviceHash) {
   const q = questionOf(date);
   const counts = await chipCounts(player, q.date);
-  return Object.assign({}, q, { counts: counts, sum: counts.reduce(function (a, b) { return a + b; }, 0) });
+  const votes = [0, 0, 0, 0];
+  try {
+    const v = await store.hgetall(KEYS.qvote(q.date));
+    for (let i = 1; i <= 4; i++) votes[i - 1] = Math.max(0, Number(v[player + ':' + i]) || 0);
+  } catch (e) { /* 원탭을 못 읽으면 0 */ }
+  return Object.assign({}, q, {
+    counts: counts,
+    sum: counts.reduce(function (a, b) { return a + b; }, 0),
+    votes: votes,
+    mine: await chipsMine(player, q.date, deviceHash)
+  });
 }
 
 /* 칸 집계 +1/−1 — 실제 등록·숨김·복구·삭제 때만 부릅니다. */
@@ -186,6 +235,36 @@ function annivAll(player, today) {
 }
 
 function len(s) { return Array.from(String(s || '')).length; }
+
+/* X-App-Version 헤더 → 메시지북 안내 버전.
+ * 3.35.0 이상(또는 없이 새로 등록된 현재 앱)은 'v3.35', 그 전 PWA 는 'pre-v3.35' 로 남겨 소급 수록에서 뺍니다. */
+function noticeVersionOf(appVersion) {
+  const s = String(appVersion || '').trim();
+  const m = APP_VERSION_RE.exec(s);
+  if (!m) return 'pre-v3.35';
+  const n = Number(m[1]) + Number(m[2]) / 100 + Number(m[3]) / 10000;
+  return n >= NOTICE_MIN - 0.0000001 ? NOTICE_VERSION : 'pre-v3.35';
+}
+
+/* 소급 수록 금지 — 저장된 글의 안내 버전이 v3.35 이상인지 */
+function noticeOk(v) {
+  const s = String(v || '');
+  if (s === NOTICE_VERSION) return true;
+  const m = /^v(\d+)\.(\d+)/.exec(s);
+  if (!m) return false;
+  return Number(m[1]) + Number(m[2]) / 100 >= NOTICE_MIN - 0.0000001;
+}
+
+/* 메시지북 수록 6조건 — 서버(내보내기)와 관리자 화면이 같은 규칙을 씁니다.
+ *   공개(status active) && !삭제 && !작성자 제외 && !운영자 제외 && !신고 숨김 && noticeVersion >= v3.35 */
+function bookEligible(rec) {
+  if (!rec) return false;
+  if (rec.status !== 'active') return false;
+  if (rec.bookExclude === true) return false;
+  if (rec.opExclude === true) return false;
+  if (rec.reportHidden === true) return false;
+  return noticeOk(rec.noticeVersion);
+}
 
 /* 닉네임·본문·사유에서 눈에 안 보이는 문자를 정리합니다. */
 function clean(value) {
@@ -460,29 +539,48 @@ async function create(input) {
   const body = checkText(input.text);
   if (!body.ok) return { ok: false, error: body.error, status: 400 };
 
+  const deviceHash = input.deviceHash || hash('anon-device');
+  const ipHash = input.ipHash || hash('anon-ip');
+  const todayKst = String(input.todayKst || kstDate());
+  const qToday = questionOf(todayKst);
+  const chipIn = Number(input.chip);
+  const qNoIn = Number(input.qNo);
+
+  /* v3.35.0 멱등키 — 같은 요청이 두 번 와도 글은 하나만 등록됩니다.
+   * 성공한 글을 키에 담아 두고, 재전송에는 같은 결과(item)를 돌려줍니다. */
+  let idemKey = '';
+  if (input.idem) {
+    idemKey = KEYS.postIdem(hash('idem:' + String(input.idem).slice(0, 140)));
+    const got = await store.setNX(idemKey, '1', 600);
+    if (!got) {
+      const prev = await store.getJSON(idemKey);
+      if (prev && prev.item) return { ok: true, duplicate: true, item: prev.item, counted: true, counts: await counts(), qchips: await chipCounts(player, todayKst) };
+      return { ok: false, error: 'pending', status: 409, retry: 2 };
+    }
+  }
+
+  /* 기기 시계가 자정을 넘겨 어제 질문 칩이 남아 있으면 오늘 칸에 세지 않습니다(앱이 보낸 qNo 대조).
+   * v3.35.0 — 질문이 바뀌었으면(409) 글을 저장하지 않고 새 질문만 돌려줍니다(앱이 작성 글을 보존). */
+  if (qNoIn && chipIn >= 1 && chipIn <= 4 && qNoIn !== qToday.no) {
+    return {
+      ok: false, error: 'question_changed', status: 409,
+      question: await questionState(player, todayKst, deviceHash),
+      keep: true
+    };
+  }
+  const chip = (chipIn >= 1 && chipIn <= 4 && (!qNoIn || qNoIn === qToday.no)) ? chipIn : 0;
+
   const consent = input.bookConsent === true || input.bookConsent === 'true' || input.bookConsent === 1;
   let bookType = null;
   if (consent) {
     const t = String(input.bookType || 'general');
     bookType = BOOK_TYPES.indexOf(t) > -1 ? t : 'general';
   }
-  /* v3.33.0 — 🏆 데뷔 기념 태그는 D-0 이 지나면 서버에서 막고(🎂 생일은 상시 허용),
-   *  동의는 그대로 살린 채 태그만 일반으로 낮춥니다(글은 정상 등록 · 앱은 bookAdjusted 로 안내). */
-  const todayKst = String(input.todayKst || kstDate());
-  /* v3.34.0 — 오늘의 질문 칸(1·2·3·4). 없으면 어느 칸에도 세지 않습니다. */
-  const qToday = questionOf(todayKst);
-  const chipIn = Number(input.chip);
-  const qNoIn = Number(input.qNo);
-  /* 기기 시계가 자정을 넘겨 어제 질문 칩이 남아 있으면 오늘 칸에 세지 않습니다(앱이 보낸 qNo 대조). */
-  const chip = (chipIn >= 1 && chipIn <= 4 && (!qNoIn || qNoIn === qToday.no)) ? chipIn : 0;
   let bookAdjusted = false;
   if (bookType && bookType !== 'general' && !annivInfo(player, bookType, todayKst).open) {
     bookType = 'general';
     bookAdjusted = true;
   }
-
-  const deviceHash = input.deviceHash || hash('anon-device');
-  const ipHash = input.ipHash || hash('anon-ip');
 
   /* 1분 쿨다운 — IP 먼저, 기기 다음. 이미 잠겨 있으면 남은 시간을 알려 줍니다. */
   const ipGot = await store.setNX('dk:cheer:cd:i:' + ipHash, '1', COOLDOWN_SEC);
@@ -491,6 +589,10 @@ async function create(input) {
   if (!devGot) return { ok: false, error: 'cooldown', status: 429, retry: COOLDOWN_SEC };
 
   const ts = Date.now();
+  /* v3.35.0 — 메시지북 안내를 본 버전으로 등록된 글만 수록 후보(noticeVersion).
+   *  본문 토큰은 한 번만 보여 주고 서버에는 SHA-256 해시만 남깁니다(사후 철회용). */
+  const editToken = crypto.randomBytes(18).toString('base64url');
+  const nv = noticeVersionOf(input.appVersion);
   const rec = {
     id: crypto.randomBytes(8).toString('hex'),
     player: player,
@@ -504,8 +606,16 @@ async function create(input) {
     bookType: bookType,
     consentAt: consent ? nowISO() : null,
     /* v3.34.0 — 칸 집계·메시지북 '함께한 팬' 계산용(기기 원문이 아니라 해시) */
-    dev: deviceHash
+    dev: deviceHash,
+    noticeVersion: nv,
+    noticeAt: nowISO(),
+    editHash: hash('edit:' + editToken)
   };
+  if (nv === NOTICE_VERSION) {
+    rec.bookConsent = true;
+    rec.bookType = bookType || 'general';
+    rec.consentAt = rec.consentAt || nowISO();
+  }
   if (chip) {
     rec.q = { date: todayKst, no: qToday.no, chip: chip };
   }
@@ -515,17 +625,33 @@ async function create(input) {
   await store.zadd(KEYS.hot(player), 0, rec.id);
   await store.hincrby(KEYS.counts, player, 1);
   await store.hincrby(KEYS.today(kstDate(ts)), player, 1, 3 * 86400);
+  let absorbed = false;
   if (rec.q) {
     await bumpChip(rec, 1);
+    /* 오늘 그 칸을 원탭으로 이미 참여한 기기라면 글 등록과 함께 원탭 1을 옮깁니다 → 숫자가 두 번 오르지 않음 */
+    try {
+      const voted = await store.hget(KEYS.qvoteMine(todayKst, deviceHash), player);
+      if (voted && Number(voted) === chip) {
+        absorbed = true;
+        rec.q.counted = false;
+        await store.hincrby(KEYS.qvote(todayKst), player + ':' + chip, -1);
+        await store.hdel(KEYS.qvoteMine(todayKst, deviceHash), player);
+      }
+    } catch (e) { /* 원탭을 못 읽으면 글만 셉니다 */ }
     await saveQuestionSnap(player, qToday, todayKst);
     rec.q.snap = questions.koOf(qToday.no, PLAYER_NAME[player] || player, todayKst);
     await store.hset(KEYS.rec(player), rec.id, JSON.stringify(rec));
   }
 
-  return {
-    ok: true, item: publicItem(rec), bookAdjusted: bookAdjusted, counts: await counts(),
-    qchips: await chipCounts(player, todayKst)
+  const out = {
+    ok: true, item: publicItem(rec), bookAdjusted: bookAdjusted, counted: !absorbed,
+    editToken: editToken, noticeVersion: nv,
+    counts: await counts(),
+    qchips: await chipCounts(player, todayKst),
+    question: await questionState(player, todayKst, deviceHash)
   };
+  if (idemKey) { try { await store.setJSON(idemKey, { item: out.item, at: nowISO() }, 600); } catch (e) { /* 멱등키를 못 남겨도 글은 등록됨 */ } }
+  return out;
 }
 
 async function readRecord(player, id) {
@@ -578,7 +704,7 @@ async function page(input) {
     items: items,
     /* v3.33.0 — ⚡ 1초 응원(분리 집계) · 💬 오늘의 질문 · 기념일 태그 상태 */
     react: await reactState(player, input.deviceHash),
-    question: await questionState(player),
+    question: await questionState(player, undefined, input.deviceHash),
     anniv: annivAll(player)
   };
 }
@@ -639,6 +765,94 @@ async function react(input) {
   return { ok: true, already: false, player: player, kind: kind, react: state };
 }
 
+/* ---------- 💬 질문 칩 원탭 참여 (v3.35.0) ----------
+ * 글을 쓰지않고 칩을 누르면 그 칸 숫자만 +1 됩니다.
+ *  · 기기 해시 기준 하루 1회/칸 — HSETNX 로 원자적(두 번 와도 한 번만 올림)
+ *  · 멱등키(idem)가 같으면 재전송에도 새로 세지 않음
+ *  · KST 0시에 질문이 바뀌면 qNo/dateKey 대조 → 409 + 새 질문(앱은 쓴 글을 보존)
+ *  · ✏️ 기타(칸 4)는 원탭 집계 대상이 아닙니다(직접 쓰기만). */
+async function vote(input) {
+  const player = String(input.player || '');
+  if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
+  const chip = Number(input.chip);
+  if (!(chip >= 1 && chip <= 3)) return { ok: false, error: 'chip', status: 400 };
+
+  const day = String(input.dateKey || input.todayKst || kstDate());
+  const qToday = questionOf(day);
+  const qNoIn = Number(input.qNo || input.questionNo);
+  if (qNoIn && qNoIn !== qToday.no) {
+    return { ok: false, error: 'question_changed', status: 409, question: await questionState(player, day, input.deviceHash), keep: true };
+  }
+  if (day !== kstDate()) {
+    return { ok: false, error: 'question_changed', status: 409, question: await questionState(player, kstDate(), input.deviceHash), keep: true };
+  }
+
+  const deviceHash = input.deviceHash || hash('anon-device');
+  if (input.idem) {
+    const idem = KEYS.postIdem(hash('vote:' + String(input.idem).slice(0, 140)));
+    const got = await store.setNX(idem, '1', 600);
+    if (!got) {
+      return { ok: true, already: true, counted: false, chip: chip, question: await questionState(player, day, deviceHash) };
+    }
+  }
+
+  let won = false;
+  try { won = await store.hsetnx(KEYS.qvoteMine(day, deviceHash), player, String(chip), 3 * 86400); } catch (e) { won = false; }
+  if (!won) {
+    return { ok: true, already: true, counted: false, chip: chip, question: await questionState(player, day, deviceHash) };
+  }
+  try { await store.hincrby(KEYS.qvote(day), player + ':' + chip, 1); } catch (e) { /* 카운터를 못 올려도 화면은 현재 값 */ }
+  return { ok: true, already: false, counted: true, chip: chip, question: await questionState(player, day, deviceHash) };
+}
+
+/* ---------- 작성자 사후 철회 (v3.35.0) ----------
+ * 글 등록 때 받은 editToken 으로만 자기 글을 바꿉니다(서버에는 해시만).
+ *  · exclude  : 메시지북에서 빼기/다시 넣기(bookExclude) — 공개 목록은 그대로
+ *  · delete   : 목록에서 삭제(status deleted · 숫자 −1) — 되돌릴 수 없음 */
+async function authorUpdate(input) {
+  const player = String(input.player || '');
+  const id = String(input.id || '');
+  const token = String(input.token || '');
+  if (!isPlayer(player) || !id || !token) return { ok: false, error: 'request', status: 400 };
+  const rec = await readRecord(player, id);
+  if (!rec) return { ok: false, error: 'not_found', status: 404 };
+  if (!rec.editHash || hash('edit:' + token) !== rec.editHash) return { ok: false, error: 'token', status: 403 };
+  if (rec.status === 'deleted') return { ok: false, error: 'not_found', status: 404 };
+
+  if (input.action === 'exclude') {
+    rec.bookExclude = input.exclude === true || input.exclude === 'true';
+    rec.bookExcludedAt = rec.bookExclude ? nowISO() : null;
+    await store.hset(KEYS.rec(player), id, JSON.stringify(rec));
+    return { ok: true, id: id, bookExclude: rec.bookExclude };
+  }
+  if (input.action === 'author-delete') {
+    rec.status = 'deleted';
+    rec.deletedBy = 'author';
+    rec.deletedAt = nowISO();
+    await store.hset(KEYS.rec(player), id, JSON.stringify(rec));
+    await store.hincrby(KEYS.counts, player, -1);
+    await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
+    await bumpChip(rec, -1);
+    return { ok: true, id: id, status: 'deleted' };
+  }
+  return { ok: false, error: 'action', status: 400 };
+}
+
+/* 운영자 수동 제외/복구 (v2.8) — 신고와 무관하게 메시지북에서만 빼거나 다시 넣습니다. */
+async function opExclude(id, exclude) {
+  const key = String(id || '');
+  if (!key) return { ok: false, error: 'id', status: 400 };
+  for (let i = 0; i < PLAYERS.length; i++) {
+    const rec = await readRecord(PLAYERS[i], key);
+    if (!rec) continue;
+    rec.opExclude = exclude === true || exclude === 'true';
+    rec.opExcludedAt = rec.opExclude ? nowISO() : null;
+    await store.hset(KEYS.rec(PLAYERS[i]), key, JSON.stringify(rec));
+    return { ok: true, id: key, player: PLAYERS[i], opExclude: rec.opExclude };
+  }
+  return { ok: false, error: 'not_found', status: 404 };
+}
+
 /* 홈 MY PICK 아래 컴팩트 응원 배너 — 최신 공개 응원 1건 + 오늘 글 응원 수(1초 응원은 따로) */
 async function brief(input) {
   const player = String(input.player || '');
@@ -669,7 +883,7 @@ async function brief(input) {
   return {
     ok: true, player: player, today: today, latest: latest,
     react: await reactState(player, input.deviceHash),
-    question: await questionState(player),
+    question: await questionState(player, undefined, input.deviceHash),
     anniv: anniv,
     bookOpen: { birthday: anniv.birthday.open, debut: anniv.debut.open }
   };
@@ -908,15 +1122,20 @@ async function resolve(id, action) {
   return { ok: false, error: 'action', status: 400 };
 }
 
-/* 메시지북 내보내기 — bookConsent === true 이고 status === 'active' 인 글만 */
+/* 메시지북 내보내기 (v3.35.0 — 동의 체크 → 안내 + 사후 철회)
+ *  ?admin=book&player=all|doran…&type=all|general|birthday|debut[&all=1]
+ *   all=1 : 공개·숨김·삭제를 모두 주고(관리자 화면이 6조건 필터·배지를 그림) 한 번의 스냅샷으로 씁니다.
+ *   기본 : 서버가 같은 6조건(bookEligible)으로 걸러낸 목록만 — 옛 화면 호환.
+ *  같은 스냅샷(snapshotAt)을 합계·목록·CSV·PNG 가 함께 써서 숫자와 내보내기가 어긋나지 않습니다. */
 async function bookList(input) {
   const only = String(input.player || 'all');
   const type = String(input.type || 'all');
+  const all = input.all === true || input.all === '1' || input.all === 'true';
   const players = isPlayer(only) ? [only] : PLAYERS.slice();
   const out = [];
   for (let i = 0; i < players.length; i++) {
     const p = players[i];
-    const rows = await store.zrevrange(KEYS.fresh(p), 0, 499);
+    const rows = await store.zrevrange(KEYS.fresh(p), 0, 999);
     const ids = rows.map(function (r) { return r.member; });
     if (!ids.length) continue;
     const raws = await store.hmget(KEYS.rec(p), ids);
@@ -924,9 +1143,9 @@ async function bookList(input) {
       if (!raw) return;
       let rec = null;
       try { rec = JSON.parse(raw); } catch (e) { return; }
-      if (!rec || rec.status !== 'active' || rec.bookConsent !== true) return;
-      if (BOOK_TYPES.indexOf(rec.bookType) < 0) return;
-      if (type !== 'all' && rec.bookType !== type) return;
+      if (!rec || rec.status === 'deleted' && rec.deletedBy === 'admin') return;
+      if (type !== 'all' && rec.bookType !== type && !(rec.bookType == null && type === 'general')) return;
+      const eligible = bookEligible(rec);
       out.push({
         id: rec.id,
         player: p,
@@ -935,15 +1154,37 @@ async function bookList(input) {
         text: rec.text,
         ts: rec.ts,
         lang: rec.lang || 'ko',
-        bookType: rec.bookType,
+        bookType: rec.bookType || null,
         consentAt: rec.consentAt || null,
         dev: rec.dev || null,
-        q: rec.q || null
+        q: rec.q || null,
+        status: rec.status,
+        noticeVersion: rec.noticeVersion || 'pre-v3.35',
+        bookExclude: rec.bookExclude === true,
+        opExclude: rec.opExclude === true,
+        reportHidden: rec.status === 'hidden',
+        deleted: rec.status === 'deleted',
+        eligible: eligible
       });
     });
   }
   out.sort(function (a, b) { return b.ts - a.ts; });
-  return { ok: true, player: only, type: type, total: out.length, items: out };
+  const eligibleItems = out.filter(function (x) { return x.eligible; });
+  const why = { preprint: 0, author: 0, op: 0, report: 0, deleted: 0 };
+  out.forEach(function (x) {
+    if (x.eligible) return;
+    if (x.deleted) why.deleted++;
+    else if (x.reportHidden) why.report++;
+    else if (x.opExclude) why.op++;
+    else if (x.bookExclude) why.author++;
+    else why.preprint++;
+  });
+  return {
+    ok: true, player: only, type: type, all: all,
+    snapshotAt: nowISO(), noticeVersion: NOTICE_VERSION,
+    total: eligibleItems.length, items: all ? out : eligibleItems,
+    summary: { all: out.length, eligible: eligibleItems.length, excluded: why }
+  };
 }
 
 /* ---------- 관리자 · 하루하루 질문·응원 기록 (v3.34.0) ----------
@@ -989,7 +1230,10 @@ async function daily(input) {
       byDate[day].push({
         id: rec.id, player: p, nick: rec.nick || null, text: rec.text, ts: rec.ts,
         lang: rec.lang || 'ko', bookConsent: rec.bookConsent === true,
-        bookType: rec.bookConsent ? rec.bookType : null, dev: rec.dev || null
+        bookType: rec.bookConsent ? rec.bookType : null, dev: rec.dev || null,
+        noticeVersion: rec.noticeVersion || 'pre-v3.35',
+        bookExclude: rec.bookExclude === true, opExclude: rec.opExclude === true,
+        status: rec.status
       });
     });
   }
@@ -999,9 +1243,11 @@ async function daily(input) {
     const q = questionOf(day);
     let snaps = {};
     let qh = {};
+    let qv = {};
     let rx = {};
     try { snaps = await store.hgetall(KEYS.qsnap(day)); } catch (e) { snaps = {}; }
     try { qh = await store.hgetall(KEYS.qday(day)); } catch (e) { qh = {}; }
+    try { qv = await store.hgetall(KEYS.qvote(day)); } catch (e) { qv = {}; }
     try { rx = await store.hgetall(KEYS.react(day)); } catch (e) { rx = {}; }
 
     const row = {
@@ -1020,14 +1266,19 @@ async function daily(input) {
       let snap = null;
       try { snap = snaps[p] ? JSON.parse(snaps[p]) : null; } catch (e) { snap = null; }
       const chips = [0, 0, 0, 0];
-      for (let c = 1; c <= 4; c++) chips[c - 1] = Math.max(0, Number(qh[p + ':' + c]) || 0);
+      const voteChips = [0, 0, 0, 0];
+      for (let c = 1; c <= 4; c++) {
+        chips[c - 1] = Math.max(0, Number(qh[p + ':' + c]) || 0);
+        voteChips[c - 1] = Math.max(0, Number(qv[p + ':' + c]) || 0);
+      }
       let react = 0;
       REACT_KINDS.forEach(function (k) { react += Math.max(0, Number(rx[p + ':' + k]) || 0); });
       const cheers = list.filter(function (x) { return x.player === p; })
         .sort(function (a, b) { return b.ts - a.ts; });
-      const consent = cheers.filter(function (x) { return x.bookConsent; }).length;
+      const consent = cheers.filter(function (x) { return bookEligible(x); }).length;
       row.players[p] = {
         chips: chips, sum: chips.reduce(function (a, b) { return a + b; }, 0),
+        voteChips: voteChips, voteSum: voteChips.reduce(function (a, b) { return a + b; }, 0),
         react: react, written: cheers.length, consent: consent,
         qKo: snap && snap.ko ? snap.ko : questions.koOf(q.no, PLAYER_NAME[p] || p, day),
         cheers: cheers
@@ -1125,10 +1376,12 @@ async function translate(text, to, from) {
 module.exports = {
   PLAYERS, PLAYER_NAME, LANGS, BOOK_TYPES, REASONS, REACT_KINDS,
   NICK_MAX, TEXT_MAX, DETAIL_MAX, PAGE, PAGE_MAX, COOLDOWN_SEC, REPORT_HIDE_AT,
-  ANNIV_WINDOW, DEBUT_UNTIL, REACT_IP_MAX,
+  ANNIV_WINDOW, DEBUT_UNTIL, REACT_IP_MAX, NOTICE_VERSION,
   isPlayer, hash, kstDate, clean, dayDiff,
-  questionOf, chipCounts, questionState, annivInfo, annivAll, react, reactState, brief,
+  questionOf, chipCounts, chipsMine, questionState, annivInfo, annivAll, react, reactState, brief,
+  noticeVersionOf, noticeOk, bookEligible,
   checkNick, checkText, checkReason, normLang,
   create, page, counts, heart, report, reportList, resolve, bookList, daily, translate,
+  vote, authorUpdate, opExclude,
   publicItem
 };
