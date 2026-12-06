@@ -137,6 +137,8 @@ async function moreMatches(res, player, startParam, countParam) {
       maxNew: 12
     });
     const page = out.rows.slice(start, start + count);
+    const counts = {};
+    page.forEach(function (m) { if (m.acct && m.acct.riotId) counts[m.acct.riotId] = (counts[m.acct.riotId] || 0) + 1; });
     const acctTag = acctOf(activeAccount(player) || { riotId: player.riotId, region: 'KR' });
     return json(res, 200, {
       ok: true,
@@ -146,7 +148,7 @@ async function moreMatches(res, player, startParam, countParam) {
       start: start,
       count: count,
       matches: page,
-      accounts: out.accounts,
+      accounts: out.accounts.map(function (a) { return Object.assign({}, a, { count: counts[a.riotId] || 0 }); }),
       hasMore: out.hasMore,
       fetchedAt: new Date().toISOString()
     });
@@ -394,13 +396,16 @@ module.exports = async function handler(req, res) {
     p.acct = acctOf(used);
     const liveId = (p.inGame && p.liveGame) ? p.riotId : '';
     const merged = mergedByPlayer[p.key] || { rows: [], accounts: [], hasMore: false };
+    /* 기본 목록(최대 10판)에 실제로 들어간 경기 수 — 칩 숫자와 같은 기준입니다. */
+    p.matches = merged.rows.slice(0, MAX_MERGED);
     const counts = {};
-    (merged.accounts || []).forEach(function (a) { counts[a.riotId] = a.count; });
+    p.matches.forEach(function (m) { if (m.acct && m.acct.riotId) counts[m.acct.riotId] = (counts[m.acct.riotId] || 0) + 1; });
     p.accounts = accountsLib.accountsPayload(src, liveId, counts);
     p.acctTotal = p.accounts.length;
-    p.mergedAccounts = merged.accounts.map(function (a) { return { riotId: a.riotId, role: a.role, region: a.region, count: a.count }; });
+    p.mergedAccounts = merged.accounts.map(function (a) {
+      return { riotId: a.riotId, role: a.role, region: a.region, count: counts[a.riotId] || 0 };
+    });
     p.mergedMore = !!merged.hasMore;
-    p.matches = merged.rows.slice(0, MAX_MERGED);
     p.matchIds = p.matches.map(function (m) { return m.matchId; });
   });
 

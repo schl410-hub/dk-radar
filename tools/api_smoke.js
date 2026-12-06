@@ -885,7 +885,9 @@ async function main() {
   check('멀티계정 통합 → 계정별 경기 수 count', (function () {
     const c = {};
     (msm.accounts || []).forEach(function (a) { c[a.riotId] = a.count; });
-    return c['MIDKING#asd'] === 1 && c['DK ShowMaker#KR1'] === 2 && c['DWG KIA#KR1'] === 1 && c['Sonny Hayes#722'] === 0;
+    const sum = (msm.accounts || []).reduce(function (n, a) { return n + (a.count || 0); }, 0);
+    return c['MIDKING#asd'] === 1 && c['DK ShowMaker#KR1'] === 2 && c['DWG KIA#KR1'] === 1 && c['Sonny Hayes#722'] === 0 &&
+      sum === (msm.matches || []).length;
   })(), JSON.stringify((msm.accounts || []).map(function (a) { return a.riotId + ':' + a.count; })));
   check('멀티계정 통합 → mergedAccounts 는 KR 랭크만', (msm.mergedAccounts || []).length === 3 &&
     (msm.mergedAccounts || []).every(function (a) { return a.region === 'KR'; }),
