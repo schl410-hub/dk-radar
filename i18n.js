@@ -16210,6 +16210,124 @@
     Object.keys(V335B[code]).forEach(function (k) { DICT[code][k] = V335B[code][k]; });
   });
 
+  /* v3.36.0 — 홈 오늘의 질문 강조 박스 3단 · 선택 전 안내 · 매일 0시 라벨 · FAN CHEER 번역 줄 (10개국어) */
+  var V336 = {
+    ko: {
+      "fc.qFreq": "매일 0시",
+      "fc.qHint": "💡 칩을 하나 누르면 바로 참여돼요 · 한마디도 남길 수 있어요",
+      "fc.qpTitle": "✓ 참여 완료! {name}에게 한마디도 남겨주세요 💌",
+      "fc.qpDesc": "남겨 주신 공개 응원은 선수·팬 메시지북에 쓰일 수 있어요.",
+      "fc.qpGo": "한마디 남기기 ›",
+      "fc.qDone": "✓ {chip} 참여 완료",
+      "fc.qDoneAll": "✓ 참여·한마디 완료",
+      "fc.trLabel": "🌐 번역",
+      "fc.trAuto": "기계번역"
+    },
+    en: {
+      "fc.qFreq": "Daily 0:00",
+      "fc.qHint": "💡 Tap one to join right away · You can leave a message too",
+      "fc.qpTitle": "✓ You're in! Leave {name} a message too 💌",
+      "fc.qpDesc": "Public cheers you leave may be used in the player's or fan message book.",
+      "fc.qpGo": "Leave a message ›",
+      "fc.qDone": "✓ Joined: {chip}",
+      "fc.qDoneAll": "✓ Joined · message sent",
+      "fc.trLabel": "🌐 Translate",
+      "fc.trAuto": "Machine translation"
+    },
+    ja: {
+      "fc.qFreq": "毎日0時",
+      "fc.qHint": "💡 チップを1つ押すとすぐ参加できます · ひとことも残せます",
+      "fc.qpTitle": "✓ 参加完了！{name}にひとことも残してあげてください 💌",
+      "fc.qpDesc": "残した公開応援は選手・ファンのメッセージブックに使われることがあります。",
+      "fc.qpGo": "ひとこと残す ›",
+      "fc.qDone": "✓ {chip} 参加完了",
+      "fc.qDoneAll": "✓ 参加・ひとこと完了",
+      "fc.trLabel": "🌐 翻訳",
+      "fc.trAuto": "機械翻訳"
+    },
+    zh: {
+      "fc.qFreq": "每天 0点",
+      "fc.qHint": "💡 点一个选项就能立即参与 · 也可以留一句话",
+      "fc.qpTitle": "✓ 参与完成！也给{name}留一句话吧 💌",
+      "fc.qpDesc": "你留下的公开应援可能会被用于选手·粉丝留言册。",
+      "fc.qpGo": "留一句话 ›",
+      "fc.qDone": "✓ {chip} 参与完成",
+      "fc.qDoneAll": "✓ 参与·留言完成",
+      "fc.trLabel": "🌐 翻译",
+      "fc.trAuto": "机器翻译"
+    },
+    tw: {
+      "fc.qFreq": "每天 0點",
+      "fc.qHint": "💡 點一個選項就能立即參與 · 也可以留一句話",
+      "fc.qpTitle": "✓ 參與完成！也給{name}留一句話吧 💌",
+      "fc.qpDesc": "你留下的公開應援可能會被用於選手·粉絲留言冊。",
+      "fc.qpGo": "留一句話 ›",
+      "fc.qDone": "✓ {chip} 參與完成",
+      "fc.qDoneAll": "✓ 參與·留言完成",
+      "fc.trLabel": "🌐 翻譯",
+      "fc.trAuto": "機器翻譯"
+    },
+    vi: {
+      "fc.qFreq": "0h hằng ngày",
+      "fc.qHint": "💡 Chạm một lựa chọn là tham gia ngay · Bạn cũng có thể để lại lời nhắn",
+      "fc.qpTitle": "✓ Đã tham gia! Hãy để lại lời nhắn cho {name} nhé 💌",
+      "fc.qpDesc": "Lời cổ vũ công khai bạn để lại có thể được dùng trong sổ lưu bút của tuyển thủ hoặc người hâm mộ.",
+      "fc.qpGo": "Để lại lời nhắn ›",
+      "fc.qDone": "✓ Đã tham gia: {chip}",
+      "fc.qDoneAll": "✓ Đã tham gia · đã gửi lời nhắn",
+      "fc.trLabel": "🌐 Dịch",
+      "fc.trAuto": "Dịch máy"
+    },
+    es: {
+      "fc.qFreq": "0:00 cada día",
+      "fc.qHint": "💡 Toca una opción y participas al instante · También puedes dejar un mensaje",
+      "fc.qpTitle": "✓ ¡Ya participaste! Déjale también un mensaje a {name} 💌",
+      "fc.qpDesc": "Los ánimos públicos que dejes pueden usarse en el libro de mensajes del jugador o de los fans.",
+      "fc.qpGo": "Dejar un mensaje ›",
+      "fc.qDone": "✓ Participaste: {chip}",
+      "fc.qDoneAll": "✓ Participaste · mensaje enviado",
+      "fc.trLabel": "🌐 Traducir",
+      "fc.trAuto": "Traducción automática"
+    },
+    pt: {
+      "fc.qFreq": "0:00 todo dia",
+      "fc.qHint": "💡 Toque em uma opção e participe na hora · Você também pode deixar uma mensagem",
+      "fc.qpTitle": "✓ Participação concluída! Deixe também uma mensagem para {name} 💌",
+      "fc.qpDesc": "Os incentivos públicos que você deixar podem ser usados no livro de mensagens do jogador ou dos fãs.",
+      "fc.qpGo": "Deixar uma mensagem ›",
+      "fc.qDone": "✓ Participou: {chip}",
+      "fc.qDoneAll": "✓ Participou · mensagem enviada",
+      "fc.trLabel": "🌐 Traduzir",
+      "fc.trAuto": "Tradução automática"
+    },
+    th: {
+      "fc.qFreq": "ทุกวัน 00:00",
+      "fc.qHint": "💡 แตะหนึ่งครั้งก็ร่วมสนุกได้ทันที · เขียนข้อความฝากไว้ได้ด้วย",
+      "fc.qpTitle": "✓ ร่วมสนุกแล้ว! ฝากข้อความถึง {name} ด้วยนะ 💌",
+      "fc.qpDesc": "ข้อความเชียร์แบบสาธารณะที่คุณฝากไว้อาจถูกใช้ในสมุดข้อความของนักแข่งหรือแฟนคลับ",
+      "fc.qpGo": "ฝากข้อความ ›",
+      "fc.qDone": "✓ ร่วมแล้ว: {chip}",
+      "fc.qDoneAll": "✓ ร่วมแล้ว · ส่งข้อความแล้ว",
+      "fc.trLabel": "🌐 แปล",
+      "fc.trAuto": "แปลด้วยเครื่อง"
+    },
+    id: {
+      "fc.qFreq": "00:00 setiap hari",
+      "fc.qHint": "💡 Ketuk satu pilihan untuk langsung ikut · Kamu juga bisa meninggalkan pesan",
+      "fc.qpTitle": "✓ Kamu sudah ikut! Tinggalkan juga pesan untuk {name} 💌",
+      "fc.qpDesc": "Sorakan publik yang kamu tinggalkan bisa dipakai di buku pesan pemain atau penggemar.",
+      "fc.qpGo": "Tinggalkan pesan ›",
+      "fc.qDone": "✓ Sudah ikut: {chip}",
+      "fc.qDoneAll": "✓ Sudah ikut · pesan terkirim",
+      "fc.trLabel": "🌐 Terjemah",
+      "fc.trAuto": "Terjemahan mesin"
+    }
+  };
+  Object.keys(V336).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V336[code]).forEach(function (k) { DICT[code][k] = V336[code][k]; });
+  });
+
 
   /* 표시용 날짜·시간 */
 

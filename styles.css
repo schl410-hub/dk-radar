@@ -5773,3 +5773,60 @@ html[data-base="white"] { --fcs-bg: #F7FAFB; }
 .fcs-keep { color: var(--accent-on); background: linear-gradient(150deg, var(--accent-fill), var(--accent-fill-2)); border: 0; }
 .fcs-drop { color: var(--lose); background: transparent; border: 1px solid color-mix(in srgb, var(--lose) 35%, transparent); }
 body.fcs-open { overflow: hidden; }
+
+/* =====================================================================
+   v3.36.0 — 홈 오늘의 질문 강조 박스 3단 · 선택 전 안내 · 매일 0시 라벨 · FAN CHEER 번역 줄
+   시안: downloads/dk-signal/mockup-home-prompt-v2-mobile.png (2차 시안 승인)
+   ===================================================================== */
+/* Q4/50 옆 보조 라벨 — '· 매일 0시' */
+.cb-qfreq { flex:none; margin-left:1px; font-size:8px; font-weight:700; color:var(--muted-2); letter-spacing:-.01em; }
+.cb-qfreq::before { content:'·'; margin-right:4px; }
+
+/* ① 미참여 — 칩 아래 안내 한 줄(11px) */
+.cb-qhint { margin-top:7px; font-size:11px; font-weight:700; line-height:1.45; color:var(--ink-2); letter-spacing:-.02em; word-break:keep-all; }
+
+/* ② 칩 선택 직후 — 강조 박스 */
+.cb-qp {
+  margin-top:8px; padding:9px 11px 10px; border-radius:13px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,transparent),color-mix(in srgb,var(--accent) 8%,transparent) 78%),var(--chip-bg);
+  border:1.5px solid color-mix(in srgb,var(--accent) 62%,transparent);
+}
+.cb-qp .qp-t { font-size:14px; font-weight:900; line-height:1.34; letter-spacing:-.035em; color:var(--ink); }
+.cb-qp .qp-t b { color:var(--accent); }
+.cb-qp .qp-d { margin-top:4px; font-size:12px; font-weight:700; line-height:1.45; color:var(--ink-2); letter-spacing:-.02em; word-break:keep-all; }
+.cb-qp .qp-row { display:flex; margin-top:6px; }
+.cb-qp .qp-go {
+  margin-left:auto; padding:6px 12px; border-radius:999px; border:0; cursor:pointer;
+  font-family:inherit; font-size:11.5px; font-weight:900; letter-spacing:-.02em;
+  color:var(--accent-on); background:linear-gradient(150deg,var(--accent-fill),var(--accent-fill-2));
+}
+.cb-qp .qp-go:active { filter:brightness(1.06); }
+
+/* ③ 재방문·새로고침(얇은 한 줄) · ④ 글 등록 완료 */
+.cb-qdone {
+  display:flex; align-items:center; gap:4px; margin-top:7px; padding-top:7px;
+  border-top:1px dashed var(--line); font-size:10.5px; font-weight:800; color:var(--ink-2); letter-spacing:-.02em;
+}
+.cb-qdone .qd-st { color:var(--ink-2); }
+.cb-qdone .qd-dot { color:var(--muted-2); }
+.cb-qdone .qd-go {
+  font-family:inherit; font-size:10.5px; font-weight:900; color:var(--accent);
+  background:none; border:0; padding:2px 0; cursor:pointer; letter-spacing:-.02em;
+}
+.cb-qdone .qd-go:active { filter:brightness(1.08); }
+.cb-qdone.is-done .qd-st { color:var(--accent); }
+
+/* ②에서는 안내를 한 곳으로 — 아래 💌 줄 숨김 */
+.chb-dedup .cb-book { display:none; }
+
+/* FAN CHEER 번역 줄 — 앱 언어와 응원 언어가 다를 때만(서버가 미리 번역) */
+.cb-tl {
+  margin-top:5px; padding-top:6px; border-top:1px dashed var(--line-soft);
+  font-size:11.5px; font-weight:700; line-height:1.5; color:var(--ink); letter-spacing:-.02em; word-break:keep-all;
+}
+.cb-tl .tl-k {
+  display:inline-block; margin-right:4px; padding:0 5px; border-radius:999px;
+  font-size:8px; font-weight:900; line-height:1.55; letter-spacing:-.01em;
+  color:var(--accent); background:var(--accent-soft); border:1px solid var(--accent-line);
+}
+.cb-tl .tl-s { margin-right:5px; font-size:8px; font-weight:700; color:var(--muted-2); }

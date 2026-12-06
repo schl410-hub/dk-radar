@@ -1289,7 +1289,7 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.35.0', cfgPop2.json.version === '3.35.0', cfgPop2.json.version);
+  check('config version 3.36.0', cfgPop2.json.version === '3.36.0', cfgPop2.json.version);
 
 
   const setB = await call(config, {
@@ -1865,6 +1865,17 @@ async function main() {
   check('brief returns latest public cheer', br.json.ok && br.json.latest && typeof br.json.latest.text === 'string' && br.json.latest.text.length > 0, JSON.stringify(br.json.latest));
   check('brief skips hidden cheer', br.json.latest && br.json.latest.text.indexOf('배너에 뜨면') < 0, JSON.stringify(br.json.latest));
   check('brief carries react · question · bookOpen', br.json.react && typeof br.json.today === 'number' && br.json.question && br.json.bookOpen && br.json.bookOpen.birthday === true, JSON.stringify({ q: br.json.question, bo: br.json.bookOpen }));
+
+  /* v3.36.0 — 홈 FAN CHEER 번역 줄: brief 가 latest.lang 을 싣고, 같은 언어면 tr 이 없어야 합니다. */
+  check('brief carries latest.lang', br.json.latest && ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'].indexOf(br.json.latest.lang) > -1, JSON.stringify(br.json.latest));
+  const same = await fcGet('?brief=1&player=doran&lang=' + br.json.latest.lang);
+  check('brief has no tr for same language', same.json.ok && same.json.latest && same.json.latest.tr === undefined, JSON.stringify(same.json.latest));
+  const other = await fcGet('?brief=1&player=doran&lang=ko');
+  check('brief tr for other language is string or absent (never empty)', other.json.ok && other.json.latest &&
+    (other.json.latest.tr === undefined || (typeof other.json.latest.tr === 'string' && other.json.latest.tr.trim().length > 0)),
+    JSON.stringify(other.json.latest));
+  const toForm = await fcGet('?brief=1&player=doran&to=' + br.json.latest.lang);
+  check('brief accepts to= as request language', toForm.json.ok && toForm.json.latest && toForm.json.latest.tr === undefined, JSON.stringify(toForm.json.latest));
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;

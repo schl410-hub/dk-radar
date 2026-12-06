@@ -8989,7 +8989,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.35.0';
+  var FC_APP_VERSION = '3.36.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_NICK_MAX = 10;
@@ -9644,6 +9644,7 @@
         return;
       }
       if (d.editToken) fcRememberMine(d.item.id, d.editToken);
+      fcWroteSet((d.question && d.question.date) || FC.q.date, FC.player);
       FC.draft.text = '';
       FC.hint = '';
       FC.chip = 0;
@@ -10021,7 +10022,12 @@
    * 최신 공개 응원 1줄(신고 임시 숨김·운영자 숨김·삭제 제외 — 서버가 고름) + 오늘 글 응원 수.
    * 공개 글이 0건이면 '오똘 첫 응원의 주인공이 되어 보세요' + 바로 쓰기 › 로 바꿉니다.
    * ※ 1초 응원(⚡) 숫자는 여기에 합산하지 않습니다. */
-  var CHB = { player: '', data: null, loading: false, busy: false, err: '' };
+  var CHB = { player: '', data: null, lang: '', just: null, loading: false, busy: false, err: '' };
+
+  /* v3.36.0 — 글 등록 완료 기록(기기 로컬) — 홈 배너 ④ '✓ 참여·한마디 완료' */
+  function fcWroteKey(date, player) { return 'dk.cheer.wrote:' + String(date || '') + ':' + String(player || ''); }
+  function fcWroteOn(date, player) { return !!(date && player) && store.get(fcWroteKey(date, player), '') === '1'; }
+  function fcWroteSet(date, player) { if (date && player) { try { store.set(fcWroteKey(date, player), '1'); } catch (e) {} } }
 
   /* v3.34.0 홈 FAN CHEER 배너 — (위) 오늘의 질문 Qn/50 + 칩 3개 미리보기 + 답변하러 가기
    * (아래) 최신 공개 응원 1줄(0건이면 첫 응원 유도) + 📖 메시지북 참여 안내 1줄.
@@ -10033,6 +10039,7 @@
     var q = d && d.question && d.question.no ? d.question : null;
     var qy = (q && /^(\d{4})-/.exec(String(q.date || ''))) ? Number(String(q.date).slice(0, 4)) : new Date().getFullYear();
     var tokens = { name: name, year: qy, nextYear: qy + 1 };
+    var dedup = false;
     var qHTML = '';
     if (q) {
       var qText = T('fc.q' + q.no, tokens);
@@ -10047,17 +10054,36 @@
           '<span class="cbc-n">' + (Number(qCounts[i - 1]) || 0) + '</span>' +
         '</button>';
       }).join('');
+      /* ① 미참여 안내  ② 방금 이 세션에서 탭 → 강조 박스(아래 💌 줄 숨김)
+       * ③ 재방문·새로고침(question.mine) → 얇은 한 줄  ④ 글 등록 완료(기기 기록) → 완료 한 줄 */
+      var qState;
+      if (fcWroteOn(q.date, p.key)) {
+        qState = '<p class="cb-qdone is-done"><span class="qd-st">' + esc(T('fc.qDoneAll')) + '</span></p>';
+      } else if (CHB.just && CHB.just.player === p.key && CHB.just.date === q.date && CHB.just.chip) {
+        dedup = true;
+        qState = '<div class="cb-qp">' +
+          '<div class="qp-t">' + T('fc.qpTitle', { name: '<b>' + esc(name) + '</b>' }) + '</div>' +
+          '<div class="qp-d">' + esc(T('fc.qpDesc')) + '</div>' +
+          '<div class="qp-row"><button class="qp-go" type="button" data-cheer-sheet="' + esc(p.key) + '">' + esc(T('fc.qpGo')) + '</button></div>' +
+        '</div>';
+      } else if (mine.length) {
+        var mineLabel = T('fc.q' + q.no + 'h' + mine[0], tokens);
+        qState = '<p class="cb-qdone"><span class="qd-st">' + esc(T('fc.qDone', { chip: mineLabel })) + '</span>' +
+          '<span class="qd-dot">·</span>' +
+          '<button class="qd-go" type="button" data-cheer-sheet="' + esc(p.key) + '">' + esc(T('fc.qpGo')) + '</button></p>';
+      } else {
+        qState = '<p class="cb-qhint">' + esc(T('fc.qHint')) + '</p>';
+      }
       qHTML = '<div class="cb-q">' +
         '<div class="cb-qhead">' +
           '<span class="cb-qk"><span aria-hidden="true">💬</span> ' + esc(T('fc.bnQ')) + '</span>' +
           '<span class="cb-qno">' + esc(T('fc.bnQNo', { n: q.no, total: q.total || 50 })) + '</span>' +
+          '<span class="cb-qfreq">' + esc(T('fc.qFreq')) + '</span>' +
           '<button class="cb-qgo" type="button" data-cheer-sheet="' + esc(p.key) + '">' + esc(T('fc.bnQGo')) + '</button>' +
         '</div>' +
         '<p class="cb-qt">' + esc(qText) + '</p>' +
         '<div class="cb-qchips" role="group">' + chips + '</div>' +
-        (mine.length
-          ? '<p class="cb-qvoted"><b>' + esc(T('fc.qVoted')) + '</b> · <button type="button" class="cb-qvgo" data-cheer-sheet="' + esc(p.key) + '">' + esc(T('fc.qVotedGo')) + '</button></p>'
-          : '') +
+        qState +
         (CHB.err ? '<p class="cb-err" role="alert">' + esc(T(CHB.err)) + '</p>' : '') +
       '</div>';
     }
@@ -10076,7 +10102,15 @@
       aria = T('fc.bnEmptyAria', { name: name });
     }
 
-    return '<div class="cb-card">' + qHTML +
+    /* v3.36.0 — 번역 줄: 서버가 brief 에서 미리 번역해 준 경우(latest.tr)에만 그립니다. */
+    var trHTML = '';
+    if (latest && latest.text && latest.tr) {
+      trHTML = '<p class="cb-tl"><span class="tl-k">' + esc(T('fc.trLabel')) + '</span>' +
+        '<span class="tl-s">' + esc(T('fc.trAuto')) + '</span>' +
+        '<span class="tl-t">' + esc(String(latest.tr).replace(/\s+/g, ' ')) + '</span></p>';
+    }
+
+    return '<div class="cb-card' + (dedup ? ' chb-dedup' : '') + '">' + qHTML +
       '<div class="cb-top">' +
         '<span class="cb-k"><i class="cb-ic" aria-hidden="true">' + FC_BUBBLE + '</i>' + esc(T('fc.bnLabel')) + '</span>' +
         '<span class="cb-n">' + esc(T('fc.bnToday', { name: name, n: fcNum(today) })) + '</span>' +
@@ -10084,6 +10118,7 @@
           esc(T('fc.bnWrite')) + '</button>' +
       '</div>' +
       '<button class="cb-body" type="button" data-cheer-open="' + esc(p.key) + '" aria-label="' + esc(aria) + '">' + body + '</button>' +
+      trHTML +
       '<p class="cb-book">' + esc(T('fc.bnBook')) + '</p>' +
     '</div>';
   }
@@ -10103,8 +10138,9 @@
       idem: 'v|' + fcDevice() + '|' + q.date + '|' + p.key + '|' + chip
     }).then(function (r) {
       CHB.busy = false;
-      if (!r || !r.ok) { CHB.err = r && r.error === 'question_changed' ? 'fc.qChanged' : 'fc.qVoteFail'; renderCheerBanner(); return; }
+      if (!r || !r.ok) { CHB.err = r && r.error === 'question_changed' ? 'fc.qChanged' : 'fc.qVoteFail'; if (r && r.error === 'question_changed') CHB.just = null; renderCheerBanner(); return; }
       d.question = r.question || q;
+      CHB.just = { player: p.key, date: (d.question && d.question.date) || q.date, chip: chip };
       CHB.err = '';
       renderCheerBanner();
       /* 기록실이 같은 선수로 열려 있으면 칩 숫자도 맞춰 둡니다 */
@@ -10118,17 +10154,19 @@
     var p = player(myPick);
     if (!p) { host.hidden = true; return; }
     host.hidden = false;
-    var d = (CHB.player === p.key && CHB.data) ? CHB.data : null;
+    var d = (CHB.player === p.key && CHB.data && CHB.lang === lang()) ? CHB.data : null;
     host.innerHTML = chbHTML(p, d);
     if (!d && !CHB.loading && canUseApi()) {
       CHB.loading = true;
       CHB.player = p.key;
       var want = p.key;
-      fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(want)))
+      var wantLang = lang();
+      fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(want) + '&lang=' + encodeURIComponent(wantLang)))
         .then(function (r) {
           CHB.loading = false;
           if (!r || !r.ok) return;
           CHB.player = want;
+          CHB.lang = wantLang;
           CHB.data = r;
           var now = player(myPick);
           if (now && now.key === want) renderCheerBanner();
@@ -10225,13 +10263,14 @@
     if (SH.loading || !canUseApi()) return;
     SH.loading = true;
     var want = playerKey;
-    fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(playerKey)))
+    var wantLang = lang();
+    fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(playerKey) + '&lang=' + encodeURIComponent(wantLang)))
       .then(function (r) {
         SH.loading = false;
         SH.loaded = true;
         if (!r || !r.ok || SH.player !== want) return;
         SH.q = r.question || null;
-        if (CHB.player === want) CHB.data = r;
+        if (CHB.player === want) { CHB.data = r; CHB.lang = wantLang; }
         shRender();
       })
       .catch(function () { SH.loading = false; });
@@ -10288,6 +10327,7 @@
       }
       /* 성공 확정 — 이때만 시트를 닫고 홈 배너를 갱신합니다 */
       if (d.editToken) fcRememberMine(d.item.id, d.editToken);
+      fcWroteSet((d.question && d.question.date) || (SH.q && SH.q.date), SH.player);
       SH.text = '';
       SH.chip = 0;
       SH.idem = '';

@@ -30,6 +30,22 @@ if (FIXTURE !== 'live') {
   };
 }
 
+/* E2E 전용 — 바깥 번역 API 를 부를 수 없는 환경에서 홈 FAN CHEER 번역 줄을 검증합니다.
+ *  DK_E2E_TRANSLATE=1 일 때만 켜지고(메모리 저장소·로컬 서버 전용), 실제 번역 함수·캐시 경로는 그대로 탑니다. */
+if (process.env.DK_E2E_TRANSLATE === '1') {
+  const baseFetch = global.fetch;
+  global.fetch = async function (url, opts) {
+    const u = String(url);
+    if (u.indexOf('translate.googleapis.com') > -1 || u.indexOf('api.mymemory.translated.net') > -1) {
+      let q = '', tl = 'ko';
+      try { const p = new URL(u).searchParams; q = p.get('q') || ''; tl = p.get('tl') || (p.get('langpair') || 'ko|ko').split('|')[1]; } catch (e) {}
+      const body = JSON.stringify([[[ '[E2E ' + tl + '] ' + q, q, null, null, 1 ]]]);
+      return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return baseFetch(url, opts);
+  };
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -417,7 +433,7 @@ if (process.env.DK_SEED === '1') {
         const rec = {
           id: it.id || (crypto.randomBytes(8).toString('hex')),
           player: player, nick: String(it.nick || ''), text: String(it.text || ''),
-          lang: 'ko', ts: ts, hearts: 0, status: it.status || 'active',
+          lang: String(it.lang || 'ko'), ts: ts, hearts: 0, status: it.status || 'active',
           bookConsent: !!it.consent, bookType: it.consent ? (it.bookType || 'general') : null,
           consentAt: it.consent ? new Date(ts).toISOString() : null,
           dev: 'seed-' + player + '-' + (it.dev || i),

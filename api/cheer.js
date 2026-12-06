@@ -4,7 +4,8 @@
  *    ?player=doran&sort=new|hot&offset=0&limit=20&device=…
  *        → { ok, items:[{id,nick,text,ts,hearts,lang,bookType}], total, remaining, today,
  *            counts, react, question, anniv }
- *    ?brief=1&player=doran&device=… → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
+ *    ?brief=1&player=doran&device=…&lang=en → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
+ *        v3.36.0 — latest.tr · latest.lang (앱 언어와 다를 때만 tr)
  *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 · 1초 응원 합계 · 기념일 태그 상태
  *    ?tr=1&text=…&to=ko        → 번역문 (실패해도 앱은 원문만 보여 줍니다)
  *
@@ -214,7 +215,7 @@ module.exports = async function handler(req, res) {
 
   /* 홈 MY PICK 아래 컴팩트 응원 배너 — 최신 공개 응원 1건 + 오늘 글 응원 수 */
   if (q.brief === '1' || q.brief === 'true') {
-    const out = await cheer.brief({ player: q.player, deviceHash: queryDeviceHash(req, q) });
+    const out = await cheer.brief({ player: q.player, deviceHash: queryDeviceHash(req, q), lang: q.lang || q.to });
     return json(res, out.ok ? 200 : (out.status || 400), out, cors);
   }
 

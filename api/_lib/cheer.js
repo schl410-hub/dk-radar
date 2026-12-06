@@ -853,7 +853,16 @@ async function opExclude(id, exclude) {
   return { ok: false, error: 'not_found', status: 404 };
 }
 
-/* 홈 MY PICK 아래 컴팩트 응원 배너 — 최신 공개 응원 1건 + 오늘 글 응원 수(1초 응원은 따로) */
+/* 요청 언어(10개국어) — 목록에 없는 값이면 빈 문자열 */
+function wantLang(v) {
+  const l = String(v || '').toLowerCase();
+  return LANGS.indexOf(l) > -1 ? l : '';
+}
+
+/* 홈 MY PICK 아래 컴팩트 응원 배너 — 최신 공개 응원 1건 + 오늘 글 응원 수(1초 응원은 따로)
+ * v3.36.0 — 요청 언어(lang|to)와 최신 응원 언어가 다르면 기존 번역 캐시·번역 함수를 재사용해
+ *           latest.tr 로 미리 내려줍니다(앱이 첫 렌더부터 번역 줄을 그려 높이가 점프하지 않게).
+ *           같은 언어·번역 실패면 tr 자체를 넣지 않습니다. */
 async function brief(input) {
   const player = String(input.player || '');
   if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
@@ -869,7 +878,7 @@ async function brief(input) {
         try { rec = JSON.parse(raws[i]); } catch (e) { continue; }
         /* 공개 글만 — 신고로 임시 숨김·운영자 숨김·삭제 글은 건너뜁니다(금칙어는 등록 단계에서 이미 걸러짐). */
         if (!rec || rec.status !== 'active' || rec.player !== player) continue;
-        latest = { nick: rec.nick || null, text: rec.text, ts: rec.ts };
+        latest = { nick: rec.nick || null, text: rec.text, ts: rec.ts, lang: rec.lang || 'ko' };
         break;
       }
     }
@@ -880,6 +889,21 @@ async function brief(input) {
     today = Math.max(0, Number(todayRaw[player]) || 0);
   } catch (e) { today = 0; }
   const anniv = annivAll(player);
+  /* v3.36.0 — 번역 줄: 앱 언어와 응원 언어가 다를 때만(같으면 줄 없음). 시간이 길어지면 줄을 포기합니다.
+   * 1차 Google gtx(자동 감지) → 2차 MyMemory(글에 적힌 언어쌍) — 둘 다 기존 번역 캐시를 그대로 씁니다. */
+  if (latest && latest.text) {
+    const want = wantLang(input.lang || input.to);
+    if (want && want !== latest.lang) {
+      let txt = '';
+      const tr = await translate(latest.text, want, '', 2200);
+      if (tr && tr.ok && tr.text) txt = tr.text;
+      if (!txt && latest.lang) {
+        const tr2 = await translate(latest.text, want, latest.lang, 1600);
+        if (tr2 && tr2.ok && tr2.text) txt = tr2.text;
+      }
+      if (txt) latest.tr = txt;
+    }
+  }
   return {
     ok: true, player: player, today: today, latest: latest,
     react: await reactState(player, input.deviceHash),
@@ -1327,8 +1351,9 @@ async function fetchText(url, ms) {
   }
 }
 
-async function translate(text, to, from) {
+async function translate(text, to, from, ms) {
   const src = String(text || '').slice(0, 480);
+  const timeout = Number(ms) > 0 ? Number(ms) : 6000;
   const target = LANGS.indexOf(String(to)) > -1 ? String(to) : 'ko';
   const source = LANGS.indexOf(String(from)) > -1 ? String(from) : 'auto';
   if (!src.trim()) return { ok: false, error: 'empty' };
@@ -1345,7 +1370,7 @@ async function translate(text, to, from) {
   if (source !== 'auto') {
     const pair = MYMEMORY_LANG[source] + '|' + MYMEMORY_LANG[target];
     const raw = await fetchText('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(src) +
-      '&langpair=' + encodeURIComponent(pair) + '&de=dk-signal@users.noreply.github.com', 6000);
+      '&langpair=' + encodeURIComponent(pair) + '&de=dk-signal@users.noreply.github.com', timeout);
     if (raw) {
       try {
         const data = JSON.parse(raw);
@@ -1358,7 +1383,7 @@ async function translate(text, to, from) {
   /* 2차 · Google gtx (자동 언어 감지) */
   if (!out) {
     const raw = await fetchText('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
-      encodeURIComponent(target) + '&dt=t&q=' + encodeURIComponent(src), 6000);
+      encodeURIComponent(target) + '&dt=t&q=' + encodeURIComponent(src), timeout);
     if (raw) {
       try {
         const data = JSON.parse(raw);
