@@ -1542,6 +1542,78 @@ async function main() {
   check('dk youtube fallback has videos', dkDown.json && Array.isArray(dkDown.json.videos) && dkDown.json.videos.length >= 6,
     dkDown.json && dkDown.json.videos && dkDown.json.videos.length);
 
+  /* --- 9-1. 유튜브 차단 채널(블랙리스트 · 비하·렉카 3개) ---
+   * 피드·프록시·스냅샷·캐시 어느 길로도 차단 채널 영상이 응답에 나가면 안 됩니다. */
+  const blk = require('../api/_lib/video-blocklist');
+  const BLOCKED_IDS = ['UCM81CAJ2_Y42-bvK1OQnAAA', 'UCWi8CHiFIIs6GPzm-HE0MAg', 'UCFrKhWvZ8oeJQTNP5ZabgJw'];
+  check('blocklist has the 3 channels', blk.BLOCKED_YT_CHANNELS.length === 3 &&
+    BLOCKED_IDS.every(function (id) { return blk.BLOCKED_YT_CHANNELS.some(function (c) { return c.id === id; }); }),
+    blk.BLOCKED_YT_CHANNELS.map(function (c) { return c.name + ' ' + c.id; }).join(' | '));
+  check('blocklist matches channelId', BLOCKED_IDS.every(function (id) { return !!blk.isBlockedChannel(id); }));
+  check('blocklist matches channel name', ['정글선생 진 영준', '정글선생', '최텐텐', '궁복동 유튜브', '궁복동'].every(function (n) {
+    return !!blk.isBlockedChannel({ channel: n });
+  }));
+  check('blocklist matches oEmbed author · handle',
+    !!blk.isBlockedChannel({ author: '최텐텐', authorUrl: 'https://www.youtube.com/@최텐텐' }) &&
+    !!blk.isBlockedChannel({ authorUrl: 'https://www.youtube.com/@%EC%A7%84%EC%98%81%EC%A4%80' }), '진영준 퍼센트 인코딩 URL');
+  check('blocklist keeps DK channels', !blk.isBlockedChannel('UCepHesz_5Lwr7qRaqjB-p1A') &&
+    !blk.isBlockedChannel({ author: '릿인사이트 | DK Insight', authorUrl: 'https://www.youtube.com/@DplusKia-Insight' }) &&
+    !blk.isBlockedChannel({ channel: 'Dplus Kia' }) && !blk.isBlockedChannel({ channel: '쇼메이커 ShowMaker' }) &&
+    !blk.isBlockedChannel({ author: 'T1' }));
+
+  const blkFeed = '<feed><entry><yt:videoId>abc12345678</yt:videoId><yt:channelId>UCWi8CHiFIIs6GPzm-HE0MAg</yt:channelId>' +
+    '<title>렉카 영상</title><published>2026-12-06T00:00:00+00:00</published>' +
+    '<author><name>최텐텐</name><uri>https://www.youtube.com/channel/UCWi8CHiFIIs6GPzm-HE0MAg</uri></author></entry></feed>';
+  check('feed parser drops blocked channel', dkYtLib.parseFeed(blkFeed).length === 0, dkYtLib.parseFeed(blkFeed).length);
+  check('proxy parser drops blocked feed', dkYtLib.parseProxy({ status: 'ok', feed: { author: '궁복동 유튜브' },
+    items: [{ title: 'x', pubDate: '2026-12-06 00:00:00', guid: 'yt:video:abc12345678',
+      link: 'https://www.youtube.com/watch?v=abc12345678' }] }, 10, 'UCFrKhWvZ8oeJQTNP5ZabgJw').length === 0);
+  let blockedFetchRefused = false;
+  try { await dkYtLib.fetchChannel('UCM81CAJ2_Y42-bvK1OQnAAA', { max: 1 }); }
+  catch (e) { blockedFetchRefused = /blocked channel/.test(String(e && e.message)); }
+  check('fetchChannel refuses a blocked channel', blockedFetchRefused);
+
+  const blockedIn = function (body) {
+    const vids = (body && Array.isArray(body.videos)) ? body.videos : [];
+    const pl = (body && Array.isArray(body.players)) ? body.players : [];
+    return vids.filter(function (v) { return !!blk.isBlockedVideo(v); }).length +
+      pl.reduce(function (n, p) { return n + (p.videos || []).filter(function (v) { return !!blk.isBlockedVideo(v); }).length; }, 0);
+  };
+  check('dk youtube live has no blocked channel', !!dkLive.json && blockedIn(dkLive.json) === 0, blockedIn(dkLive.json));
+  check('dk youtube snapshot has no blocked channel', !!dkDown.json && blockedIn(dkDown.json) === 0, blockedIn(dkDown.json));
+  check('response filter drops blocked videos from cache · snapshot', (function () {
+    const f = blk.filterFeed({ videos: [{ id: 'a', channel: '최텐텐' }, { id: 'b', channel: 'Dplus Kia' }],
+      players: [{ key: 'showmaker', title: '쇼메이커 ShowMaker', videos: [{ id: 'c', channel: '궁복동 유튜브' }, { id: 'd' }] }] });
+    return f.videos.length === 1 && f.videos[0].id === 'b' && f.players[0].videos.length === 1 && f.players[0].videos[0].id === 'd';
+  })());
+
+  /* data.js 영상 아카이브(DK_VIDEOS · DK_INSIGHT)에 차단 채널이 섞이지 않았는지 — 브라우저 데이터를 그대로 읽습니다 */
+  const vm = require('vm');
+  const dataSrc = fs.readFileSync(path.join(root, 'data.js'), 'utf8');
+  let dataVars = null;
+  try {
+    dataVars = vm.runInNewContext(dataSrc +
+      '\n;({ videos: typeof DK_VIDEOS === "undefined" ? [] : DK_VIDEOS, insight: typeof DK_INSIGHT === "undefined" ? null : DK_INSIGHT })',
+      { window: {}, document: {}, console: console }, { timeout: 5000 });
+  } catch (e) { dataVars = null; }
+  check('video archive loads (DK_VIDEOS)', !!dataVars && Array.isArray(dataVars.videos) && dataVars.videos.length > 0,
+    dataVars && dataVars.videos && dataVars.videos.length);
+  check('video archive has no blocked channel', !!dataVars &&
+    dataVars.videos.every(function (v) { return !blk.isBlockedVideo(v); }) &&
+    !blk.isBlockedChannel(dataVars.insight && dataVars.insight.name),
+    dataVars && dataVars.insight && dataVars.insight.name);
+
+  /* 앱(app.js) 차단 목록이 서버 목록과 같은지 — '＋ 내 링크 추가' 가드가 옛 목록으로 남지 않게 */
+  const appSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const appIds = (appSrc.match(/UC[A-Za-z0-9_-]{22}/g) || []).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  check('app.js keeps the same blocked channel ids', BLOCKED_IDS.every(function (id) { return appIds.indexOf(id) > -1; }) &&
+    appIds.length === BLOCKED_IDS.length, appIds.join(','));
+  check('app.js add-link guard is wired', /function ytBlockedBy/.test(appSrc) && /T\('addLink\.blocked'/.test(appSrc) &&
+    /ytBlockedBy\(meta\.author, meta\.authorUrl\)/.test(appSrc));
+  const i18nSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+  check('i18n addLink.blocked in 10 languages', (i18nSrc.match(/'addLink\.blocked':/g) || []).length === 10,
+    (i18nSrc.match(/'addLink\.blocked':/g) || []).length);
+
   /* --- 8-1. 선수별 방송·공지 알림(prefs.show, v3.20.0) ---
    * show 목록을 보낸 기기는 그 선수만 받고, 예전 기기(show 없음)는 지금처럼 모든 선수를 받습니다. */
   const ecdh2 = crypto.createECDH('prime256v1');

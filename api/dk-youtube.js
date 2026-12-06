@@ -16,6 +16,7 @@ const lib = require('./_lib/dk-youtube');
 const snapshot = require('./_lib/dk-youtube-snapshot');
 const showtube = require('./_lib/showtube');
 const store = require('./_lib/store');
+const blocklist = require('./_lib/video-blocklist');
 
 const CACHE_KEY = 'dk:cache:dkyoutube';
 const SHOWTUBE_KEY = 'dk:cache:showtube';
@@ -23,6 +24,11 @@ const CACHE_TTL = 600; /* 초 · 10분 */
 
 function fresh(entry) {
   return !!(entry && entry.fetchedAt && (Date.now() - Date.parse(entry.fetchedAt) < CACHE_TTL * 1000));
+}
+
+/* 응답 직전 한 번 더 — 옛 캐시·스냅샷이 차단 채널 영상을 들고 있어도 내보내지 않습니다. */
+function send(res, body) {
+  return json(res, 200, blocklist.filterFeed(body));
 }
 
 module.exports = async function handler(req, res) {
@@ -48,7 +54,7 @@ module.exports = async function handler(req, res) {
     try {
       show = await showtube.fetchShowtube();
       show.servedFrom = 'live';
-      try { await store.setJSON(SHOWTUBE_KEY, show, CACHE_TTL); } catch (e) { /* 저장 실패는 무시 */ }
+      try { await store.setJSON(SHOWTUBE_KEY, blocklist.filterFeed(show), CACHE_TTL); } catch (e) { /* 저장 실패는 무시 */ }
     } catch (e) {
       /* fetchShowtube 는 채널별로 스냅샷까지 처리하므로 여기까지 오는 일은 드뭅니다. */
       show = { ok: false, players: [], servedFrom: 'snapshot', detail: String(e && e.message ? e.message : e) };
@@ -60,15 +66,15 @@ module.exports = async function handler(req, res) {
     try {
       const cached = await store.getJSON(CACHE_KEY);
       if (fresh(cached)) {
-        return json(res, 200, Object.assign({}, cached, { servedFrom: 'cache', players: show.players }));
+        return send(res, Object.assign({}, cached, { servedFrom: 'cache', players: show.players }));
       }
     } catch (e) { /* 캐시를 못 읽어도 계속 진행 */ }
   }
 
   try {
     const live = await lib.fetchDkYoutube();
-    try { await store.setJSON(CACHE_KEY, live, CACHE_TTL); } catch (e) { /* 저장 실패는 무시 */ }
-    return json(res, 200, Object.assign({}, live, { servedFrom: 'live', players: show.players }));
+    try { await store.setJSON(CACHE_KEY, blocklist.filterFeed(live), CACHE_TTL); } catch (e) { /* 저장 실패는 무시 */ }
+    return send(res, Object.assign({}, live, { servedFrom: 'live', players: show.players }));
   } catch (e) {
     const fallback = {
       ok: true,
@@ -82,11 +88,11 @@ module.exports = async function handler(req, res) {
       players: show.players
     };
     if (!fallback.videos.length) {
-      return json(res, 200, Object.assign({}, fallback, {
+      return send(res, Object.assign({}, fallback, {
         ok: false,
         error: 'official_youtube_unavailable'
       }));
     }
-    return json(res, 200, fallback);
+    return send(res, fallback);
   }
 };

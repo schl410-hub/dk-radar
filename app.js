@@ -5182,6 +5182,43 @@
   /* ---------- 내 링크 추가 ---------- */
   var linkLookupTimer = null;
 
+  /* ⛔ 유튜브 차단 채널 — 서버 api/_lib/video-blocklist.js 와 같은 목록입니다(비하·렉카).
+   * 채널을 더하면 video-blocklist.js 도 함께 고쳐 주세요 — tools/api_smoke.js 가 두 목록의 channelId 를 비교합니다. */
+  var BLOCKED_YT_CHANNELS = [
+    { id: 'UCM81CAJ2_Y42-bvK1OQnAAA', name: '정글선생 진 영준', keywords: ['정글선생 진 영준', '정글선생', '진영준'] },
+    { id: 'UCWi8CHiFIIs6GPzm-HE0MAg', name: '최텐텐', keywords: ['최텐텐'] },
+    { id: 'UCFrKhWvZ8oeJQTNP5ZabgJw', name: '궁복동 유튜브', keywords: ['궁복동 유튜브', '궁복동유튜브', '궁복동'] }
+  ];
+  var linkMeta = {}; /* videoId → { title, author, authorUrl } — 한 번 확인한 채널명을 기억 */
+
+  /* 채널명 비교용 정규화 — 퍼센트 인코딩 · 자모 분리 · 공백·기호 차이를 지웁니다 (서버 normName 과 같은 규칙) */
+  function blockNorm(s) {
+    var v = String(s == null ? '' : s);
+    try { v = decodeURIComponent(v); } catch (e) {}
+    try { if (v.normalize) v = v.normalize('NFKC'); } catch (e) {}
+    return v.replace(/<[^>]*>/g, ' ').toLowerCase()
+      .replace(/[\s\u00a0\u3000·・|/\\_\-.·'"“”‘’`()\[\]{}<>~!?,:;+*&^%$#@]/g, '');
+  }
+
+  /* 작성자명(oEmbed author_name)·채널 주소(@handle)가 차단 목록과 맞으면 그 채널명을 돌려줍니다. */
+  function ytBlockedBy(author, authorUrl) {
+    var nm = blockNorm(author);
+    var raw = String(authorUrl || '');
+    try { raw = decodeURIComponent(raw); } catch (e) {}
+    var m = /youtube\.com\/@([^/?#\s]+)/i.exec(raw) || /^@([^/?#\s]+)$/.exec(String(author || '').trim());
+    var hd = m ? blockNorm(m[1]) : '';
+    for (var i = 0; i < BLOCKED_YT_CHANNELS.length; i++) {
+      var c = BLOCKED_YT_CHANNELS[i];
+      for (var j = 0; j < c.keywords.length; j++) {
+        var k = blockNorm(c.keywords[j]);
+        if (!k) continue;
+        if (nm && nm.indexOf(k) > -1) return c.name;
+        if (hd && hd.indexOf(k) > -1) return c.name;
+      }
+    }
+    return '';
+  }
+
   /* 유튜브 주소에서 videoId 추출 (watch·youtu.be·shorts·embed·live) */
   function parseVideoId(raw) {
     var s = String(raw || '').trim();
@@ -5191,7 +5228,8 @@
     return m ? m[1] : '';
   }
 
-  function fetchLinkTitle(id) {
+  /* oEmbed 로 제목과 채널(작성자)을 함께 읽습니다. 둘 다 못 읽으면 null. */
+  function fetchLinkMeta(id) {
     var watch = ytWatch(id);
     var primary = 'https://www.youtube.com/oembed?url=' + encodeURIComponent(watch) + '&format=json';
     var backup = 'https://noembed.com/embed?url=' + encodeURIComponent(watch);
@@ -5199,10 +5237,14 @@
       return fetch(url, { cache: 'no-store' }).then(function (r) {
         return r.ok ? r.json() : Promise.reject(new Error('http'));
       }).then(function (j) {
-        return (j && (j.title || j.title_name)) || '';
+        var title = (j && (j.title || j.title_name)) || '';
+        var author = (j && (j.author_name || j.author)) || '';
+        var authorUrl = (j && (j.author_url || j.authorUrl)) || '';
+        if (!title && !author) return Promise.reject(new Error('empty'));
+        return { title: String(title), author: String(author), authorUrl: String(authorUrl) };
       });
     }
-    return grab(primary).catch(function () { return grab(backup); }).catch(function () { return ''; });
+    return grab(primary).catch(function () { return grab(backup); }).catch(function () { return null; });
   }
 
   function openAddLink() {
@@ -5227,9 +5269,13 @@
     if (!url) return '';
     var raw = url.value;
     var id = parseVideoId(raw);
+    clearTimeout(linkLookupTimer);
+    /* 이미 차단으로 확인된 영상이면 경고를 지우지 않고 그대로 둡니다 */
+    var knownMeta = linkMeta[id];
+    var stillBlocked = !!(knownMeta && ytBlockedBy(knownMeta.author, knownMeta.authorUrl));
+    if (err && !stillBlocked) err.textContent = '';
     if (!raw.trim()) {
       if (pv) pv.hidden = true;
-      if (err) err.textContent = '';
       return '';
     }
     if (!id) {
@@ -5237,25 +5283,28 @@
       if (err) err.textContent = T('addLink.bad');
       return '';
     }
-    if (err) err.textContent = '';
     if (pv) pv.hidden = false;
     if (thumb) thumb.src = ytThumb(id);
     if (idBox) idBox.textContent = 'youtu.be/' + id;
-    /* 제목이 비어 있으면 oEmbed 로 채워 봅니다 (0.6초 멈춤 뒤 한 번만) */
-    if (title && !title.value.trim()) {
-      clearTimeout(linkLookupTimer);
-      var note = $('#addLinkPvNote');
-      if (note) note.textContent = T('addLink.titleLoading');
-      linkLookupTimer = setTimeout(function () {
+    /* 제목이 비어 있으면 oEmbed 로 채우고, 어느 쪽이든 채널(작성자)을 확인해 차단 채널이면 미리 알려 줍니다 (0.6초 멈춤 뒤 한 번만) */
+    var titleFilled = !!(title && title.value.trim());
+    var note = $('#addLinkPvNote');
+    if (note && !titleFilled) note.textContent = T('addLink.titleLoading');
+    linkLookupTimer = setTimeout(function () {
+      if (parseVideoId(url.value) !== id) return;
+      fetchLinkMeta(id).then(function (meta) {
         if (parseVideoId(url.value) !== id) return;
-        fetchLinkTitle(id).then(function (name) {
-          if (parseVideoId(url.value) !== id) return;
-          if (name && title && !title.value.trim()) title.value = name.slice(0, 120);
-          var n2 = $('#addLinkPvNote');
-          if (n2) n2.textContent = name ? T('addLink.found') : T('addLink.titleFail');
-        });
-      }, 600);
-    }
+        if (meta) linkMeta[id] = meta;
+        var bad = meta ? ytBlockedBy(meta.author, meta.authorUrl) : '';
+        if (bad) {
+          if (note) note.textContent = '';
+          if (err) err.textContent = T('addLink.blocked', { name: bad });
+          return;
+        }
+        if (meta && meta.title && title && !title.value.trim()) title.value = meta.title.slice(0, 120);
+        if (note && !titleFilled) note.textContent = meta ? T('addLink.found') : T('addLink.titleFail');
+      });
+    }, 600);
     return id;
   }
 
@@ -5266,6 +5315,15 @@
     if (!id) { if (err) err.textContent = T('addLink.bad'); return; }
     if (links.some(function (l) { return l.id === id; })) {
       if (err) err.textContent = T('addLink.dup');
+      return;
+    }
+    /* 이미 확인한 채널이 차단 목록이면 서버·앱 어디에도 넣지 않습니다. */
+    var known = linkMeta[id];
+    var knownBad = known ? ytBlockedBy(known.author, known.authorUrl) : '';
+    if (knownBad) {
+      var kb = T('addLink.blocked', { name: knownBad });
+      if (err) err.textContent = kb;
+      toast(kb);
       return;
     }
     var name = (title && title.value.trim()) || '';
@@ -5279,12 +5337,20 @@
       toast(T('addLink.ok'));
       if (e && mine.active !== 'all') toggleMineVideo(id);
     }
-    if (name) { finish(name.slice(0, 120)); return; }
+    /* 저장 전에 채널명을 한 번 확인합니다 — 차단 채널이면 추가하지 않고 안내 토스트 */
     var saveBtn = $('#addLinkSave');
     if (saveBtn) saveBtn.disabled = true;
-    fetchLinkTitle(id).then(function (t) {
+    fetchLinkMeta(id).then(function (meta) {
       if (saveBtn) saveBtn.disabled = false;
-      finish((t || ('YouTube · ' + id)).slice(0, 120));
+      if (meta) linkMeta[id] = meta;
+      var bad = meta ? ytBlockedBy(meta.author, meta.authorUrl) : '';
+      if (bad) {
+        var msg = T('addLink.blocked', { name: bad });
+        if (err) err.textContent = msg;
+        toast(msg);
+        return;
+      }
+      finish(((name || (meta && meta.title)) || ('YouTube · ' + id)).slice(0, 120));
     });
   }
 

@@ -12,6 +12,8 @@
  *         (선수 개인 유튜브 '쇼튜브' 등 채널을 배열에 추가하면 그대로 씁니다)
  */
 
+const blocklist = require('./video-blocklist');
+
 const CHANNEL_ID = 'UCepHesz_5Lwr7qRaqjB-p1A';
 const CHANNEL_HANDLE = '@DplusKia_LOL';
 const FEED = feedUrl(CHANNEL_ID);
@@ -75,15 +77,21 @@ function parseFeed(xml, max) {
       thumb: thumbOf(id),
       views: Number.isFinite(views) ? views : 0,
       desc: desc,
-      url: id ? 'https://www.youtube.com/watch?v=' + id : ''
+      url: id ? 'https://www.youtube.com/watch?v=' + id : '',
+      /* 차단 채널 판별용 — 엔트리마다 채널 id·이름이 들어 있습니다 */
+      channelId: tag(block, 'yt:channelId'),
+      channel: tag(block, 'name')
     };
-  }).filter(function (v) { return v.id && v.title; });
+  }).filter(function (v) { return v.id && v.title && !blocklist.isBlockedVideo(v); });
   return videos.slice(0, max || MAX);
 }
 
-/* rss2json 응답: items[].{title, pubDate('YYYY-MM-DD HH:MM:SS'), link, guid, thumbnail} */
-function parseProxy(json, max) {
+/* rss2json 응답: items[].{title, pubDate('YYYY-MM-DD HH:MM:SS'), link, guid, thumbnail}
+ *  feed.author 는 채널명 — channelId 가 없으니 호출부가 아는 id 를 channelId 로 넣어 둡니다. */
+function parseProxy(json, max, channelId) {
   const items = (json && Array.isArray(json.items)) ? json.items : [];
+  const feed = (json && json.feed) || {};
+  const channel = decode(feed.author || feed.title || '');
   return items.map(function (it) {
     const id = String(it.guid || '').replace('yt:video:', '') ||
       String(it.link || '').replace(/.*[?&]v=([^&]+).*/, '$1');
@@ -94,9 +102,11 @@ function parseProxy(json, max) {
       thumb: thumbOf(id),
       views: 0,
       desc: '',
-      url: 'https://www.youtube.com/watch?v=' + id
+      url: 'https://www.youtube.com/watch?v=' + id,
+      channelId: channelId || '',
+      channel: channel || decode(it.author || '')
     };
-  }).filter(function (v) { return v.id && v.title; }).slice(0, max || MAX);
+  }).filter(function (v) { return v.id && v.title && !blocklist.isBlockedVideo(v); }).slice(0, max || MAX);
 }
 
 async function get(url, headers, timeout) {
@@ -133,7 +143,7 @@ function strategiesFor(channelId, max) {
         let data = null;
         try { data = JSON.parse(r.text); } catch (e) { throw new Error('proxy: not json'); }
         if (data.status && data.status !== 'ok') throw new Error('proxy: ' + data.status);
-        const rows = parseProxy(data, max);
+        const rows = parseProxy(data, max, channelId);
         if (!rows.length) throw new Error('proxy: no items');
         return rows;
       }
@@ -145,12 +155,16 @@ function strategiesFor(channelId, max) {
 async function fetchChannel(channelId, options) {
   const opts = options || {};
   const max = opts.max || MAX;
+  /* 차단 채널은 피드를 받아 보지도 않습니다 (목록에 잘못 들어와도 여기서 끝) */
+  const banned = blocklist.isBlockedChannel(channelId);
+  if (banned) throw new Error('blocked channel: ' + banned.name + ' (' + banned.id + ')');
   const errors = [];
   const list = strategiesFor(channelId, max);
   for (let i = 0; i < list.length; i++) {
     const s = list[i];
     try {
-      const videos = await s.run();
+      const videos = blocklist.filterVideos(await s.run());
+      if (!videos.length) throw new Error(s.name + ': no videos after blocklist');
       return { videos: videos, source: 'youtube-' + s.name };
     } catch (e) {
       errors.push(s.name + ': ' + String(e && e.message ? e.message : e));

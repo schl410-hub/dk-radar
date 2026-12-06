@@ -13,6 +13,7 @@
  */
 
 const { fetchChannel } = require('./dk-youtube');
+const blocklist = require('./video-blocklist');
 
 /* 스냅샷은 아직 생성 전일 수 있어(첫 배포) 필요할 때 읽습니다. */
 function snapshotFile() {
@@ -55,13 +56,16 @@ function snapshotFor(key) {
   return row || null;
 }
 
-/* 채널 하나: RSS → 프록시 → 스냅샷 */
+/* 채널 하나: RSS → 프록시 → 스냅샷 (차단 채널은 어느 단계에서든 덜어 냅니다) */
 async function one(c) {
   const base = publicChannel(c);
+  if (blocklist.isBlockedChannel({ channelId: c.channelId, channel: c.title })) {
+    return Object.assign({}, base, { videos: [], source: 'blocked', stale: false, fetchedAt: null });
+  }
   try {
     const got = await fetchChannel(c.channelId, { max: MAX });
     return Object.assign({}, base, {
-      videos: got.videos,
+      videos: blocklist.filterVideos(got.videos),
       source: got.source,
       stale: false,
       fetchedAt: new Date().toISOString()
@@ -69,7 +73,7 @@ async function one(c) {
   } catch (e) {
     const snap = snapshotFor(c.key);
     return Object.assign({}, base, {
-      videos: (snap && snap.videos) || [],
+      videos: blocklist.filterVideos((snap && snap.videos) || []),
       source: 'snapshot',
       stale: true,
       fetchedAt: null,
