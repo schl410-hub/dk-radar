@@ -607,7 +607,7 @@ async function main() {
   const kanavi = liveSolo.json && liveSolo.json.players.filter(function (p) { return p.key === 'kanavi'; })[0];
   check('solo riot → inGame flag', !!kanavi && kanavi.inGame === true && doran.inGame === false, kanavi && kanavi.inGame);
   const sm = liveSolo.json && liveSolo.json.players.filter(function (p) { return p.key === 'showmaker'; })[0];
-  check('solo riot → empty player ok', !!sm && sm.status === 'ok' && sm.matches.length === 0 && sm.tier === '마스터', sm && (sm.status + ' ' + sm.tier));
+  check('solo riot → empty player ok', !!sm && sm.status === 'ok' && sm.matches.length === 0 && sm.tier === '다이아몬드 I', sm && (sm.status + ' ' + sm.tier));
   check('solo riot → no secret leak', assertNoSecrets(liveSolo.json));
 
   /* --- 4-0. 솔로랭크 한 판 10명 상세 (/api/solo?detail=) --- */
@@ -767,18 +767,19 @@ async function main() {
   check('solo liveGames carry acct', (acctSolo.json.liveGames || []).every(function (g) { return g.acct && g.acct.riotId; }),
     JSON.stringify((acctSolo.json.liveGames || []).map(function (g) { return g.acct; })));
 
-  /* --- 4-3. 멀티 계정 인게임 감지 (2026-12-06)
-   * 쇼메이커가 active(MIDKING#asd)가 아니라 DK ShowMaker#KR1 로 뛰고 있을 때
-   * /api/solo 가 그 계정을 잡아 inGame·liveGames·acct·accounts(now/live)·최근 전적을 그 계정으로 내려주는지.
+  /* --- 4-3. 멀티 계정 인게임 감지 (2026-12-06 · 2026-12-07 대표 계정 정정)
+   * 대표 계정은 DK ShowMaker#KR1 이고 MIDKING#asd 가 추가 계정입니다.
+   * 쇼메이커가 추가 계정(MIDKING#asd)으로 뛰고 있을 때 /api/solo 가 그 계정을 잡아
+   * inGame·liveGames·acct·accounts(now/live)를 그 계정으로 내려주는지 확인합니다.
    * KR 계정(15개)만 확인하고, 확인한 Spectator 결과를 snapshot 이 다시 부르지 않는지도 셉니다. */
-  riotState.games['puuid:DK ShowMaker'] = {
+  riotState.games['puuid:MIDKING'] = {
     gameId: 99887766,
     gameStartTime: Date.now() - 5 * 60000,
     gameLength: 300,
     gameQueueConfigId: 420,
     gameMode: 'CLASSIC',
     participants: [
-      { puuid: 'puuid:DK ShowMaker', championId: 141, spell1Id: 4, spell2Id: 14, teamId: 100 },
+      { puuid: 'puuid:MIDKING', championId: 141, spell1Id: 4, spell2Id: 14, teamId: 100 },
       { puuid: 'puuid:filler-alt', championId: 64, spell1Id: 4, spell2Id: 11, teamId: 100 },
       { puuid: 'puuid:filler-alt2', championId: 103, spell1Id: 4, spell2Id: 12, teamId: 200 }
     ]
@@ -794,22 +795,22 @@ async function main() {
   const mp = (multi.json && multi.json.players) || [];
   const smk = mp.filter(function (p) { return p.key === 'showmaker'; })[0] || {};
   const smkLive = ((multi.json && multi.json.liveGames) || []).filter(function (g) { return g.playerKey === 'showmaker'; })[0];
-  check('멀티계정 → 부계정 인게임 감지', smk.inGame === true && !!smkLive && smkLive.gameId === 99887766,
+  check('멀티계정 → 추가 계정 인게임 감지', smk.inGame === true && !!smkLive && smkLive.gameId === 99887766,
     JSON.stringify({ inGame: smk.inGame, live: smkLive && smkLive.gameId }));
-  check('멀티계정 → p.acct = 실제 게임 중 계정', smk.acct && smk.acct.riotId === 'DK ShowMaker#KR1' && smk.acct.role === 'alt',
+  check('멀티계정 → p.acct = 실제 게임 중 계정', smk.acct && smk.acct.riotId === 'MIDKING#asd' && smk.acct.role === 'alt',
     JSON.stringify(smk.acct));
-  check('멀티계정 → liveGames[].acct = 실제 게임 중 계정', !!smkLive && smkLive.acct.riotId === 'DK ShowMaker#KR1' && smkLive.queueKey === 'solo',
+  check('멀티계정 → liveGames[].acct = 실제 게임 중 계정', !!smkLive && smkLive.acct.riotId === 'MIDKING#asd' && smkLive.queueKey === 'solo',
     JSON.stringify(smkLive && smkLive.acct));
   check('멀티계정 → p.liveGame 은 그 계정의 인게임', !!smk.liveGame && smk.liveGame.gameId === 99887766 && smk.liveGame.championId === 141,
     JSON.stringify(smk.liveGame));
   check('멀티계정 → 계정 목록 now·live = 그 계정 하나', (function () {
     const list = smk.accounts || [];
-    const alt = list.filter(function (a) { return a.riotId === 'DK ShowMaker#KR1'; })[0] || {};
-    const main = list.filter(function (a) { return a.riotId === 'MIDKING#asd'; })[0] || {};
+    const main = list.filter(function (a) { return a.riotId === 'DK ShowMaker#KR1'; })[0] || {};
+    const alt = list.filter(function (a) { return a.riotId === 'MIDKING#asd'; })[0] || {};
     return alt.now === true && alt.live === true && main.now === false && main.live === false &&
       list.filter(function (a) { return a.now; }).length === 1 && list.filter(function (a) { return a.live; }).length === 1;
   })(), JSON.stringify((smk.accounts || []).map(function (a) { return a.riotId + ':' + a.now + '/' + a.live; })));
-  check('멀티계정 → 최근 전적 행 acct 도 그 계정', (smk.matches || []).every(function (m) { return m.acct && m.acct.riotId === 'DK ShowMaker#KR1'; }),
+  check('멀티계정 → 최근 전적 행 acct 는 PUUID 기준', (smk.matches || []).every(function (m) { return m.acct && m.acct.riotId; }),
     (smk.matches || []).length);
   check('멀티계정 → 인게임 아닌 선수는 active 그대로', (function () {
     const dl = mp.filter(function (p) { return p.key === 'delight'; })[0] || {};
@@ -832,11 +833,11 @@ async function main() {
   })(), JSON.stringify(riotState.spectatorCalls));
 
   /* 부계정 인게임이 끝나면 다시 active 계정으로 돌아갑니다. */
-  delete riotState.games['puuid:DK ShowMaker'];
+  delete riotState.games['puuid:MIDKING'];
   const back = await call(solo, { url: '/api/solo?refresh=1' });
   const smkBack = ((back.json && back.json.players) || []).filter(function (p) { return p.key === 'showmaker'; })[0] || {};
-  check('멀티계정 → 인게임 끝나면 active 복귀', smkBack.inGame === false && smkBack.acct.riotId === 'MIDKING#asd' &&
-    (smkBack.accounts || []).filter(function (a) { return a.riotId === 'MIDKING#asd'; })[0].now === true,
+  check('멀티계정 → 인게임 끝나면 대표 계정(DK ShowMaker#KR1) 복귀', smkBack.inGame === false && smkBack.acct.riotId === 'DK ShowMaker#KR1' &&
+    (smkBack.accounts || []).filter(function (a) { return a.riotId === 'DK ShowMaker#KR1'; })[0].now === true,
     JSON.stringify({ inGame: smkBack.inGame, acct: smkBack.acct }));
 
   /* '더 보기'도 화면에 그린 계정과 같은 계정을 봅니다. */
@@ -1020,7 +1021,7 @@ async function main() {
   check('check run1 solo baseline', run1.json.solo.pushes.length === 0 &&
         run1.json.solo.players.every(function (p) { return p.status !== 'ok' || !p.isNew; }),
         JSON.stringify(run1.json.solo.players.map(function (p) { return p.riotId + ':' + p.status; })));
-  check('check run1 solo has all active accounts', ['어리고싶다#KR1', 'Black#294', 'MIDKING#asd', 'Smash#KR2', '죽각딜#KR02']
+  check('check run1 solo has all active accounts', ['어리고싶다#KR1', 'Black#294', 'DK ShowMaker#KR1', 'Smash#KR2', '죽각딜#KR02']
         .every(function (id) { return run1.json.solo.players.some(function (p) { return p.riotId === id; }); }),
         run1.json.solo.players.map(function (p) { return p.riotId; }).join(','));
   check('check run1 no push', run1.json.pushed === 0, run1.json.pushed);

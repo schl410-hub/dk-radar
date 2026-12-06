@@ -49,11 +49,13 @@ const PLAYERS = [
     stations: { soop: 'kanavi27', chzzk: 'e351edbd85f1ebf4eb975c21179a4c43' }
   },
   {
-    key: 'showmaker', nameKo: '쇼메이커', pos: 'MIDDLE', posKo: '미드', riotId: 'MIDKING#asd',
+    key: 'showmaker', nameKo: '쇼메이커', pos: 'MIDDLE', posKo: '미드', riotId: 'DK ShowMaker#KR1',
     names: { ko: '쇼메이커', en: 'ShowMaker', ja: 'ショウメイカー', zh: '秀梅克', tw: '秀梅克', vi: 'ShowMaker', es: 'ShowMaker', pt: 'ShowMaker', th: 'ShowMaker', id: 'ShowMaker' },
+    /* 2026-12-07 수아 님 확인 — 쇼메이커의 대표 계정은 MIDKING#asd 가 아니라 DK ShowMaker#KR1
+     * (OP.GG 686판 · 매 시즌 챌린저 · DEEPLOL 1번 계정). MIDKING#asd 는 추가(부계정)입니다. */
     accounts: [
-      { riotId: 'MIDKING#asd', role: 'main', region: 'KR', ranked: true, active: true, tier: '다이아몬드 1', lp: '75 LP' },
-      { riotId: 'DK ShowMaker#KR1', role: 'alt', region: 'KR', ranked: true, tier: '다이아몬드 1', lp: '75 LP' },
+      { riotId: 'DK ShowMaker#KR1', role: 'main', region: 'KR', ranked: true, active: true, tier: '다이아몬드 1', lp: '55 LP' },
+      { riotId: 'MIDKING#asd', role: 'alt', region: 'KR', ranked: true, tier: '다이아몬드 1', lp: '75 LP' },
       { riotId: 'DWG KIA#KR1', role: 'alt', region: 'KR', ranked: true, tier: '에메랄드 1', lp: '75 LP' },
       { riotId: 'Sonny Hayes#722', role: 'alt', region: 'NA', ranked: true, tier: '다이아몬드 1', lp: '75 LP' }
     ],

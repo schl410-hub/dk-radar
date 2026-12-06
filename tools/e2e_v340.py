@@ -138,9 +138,9 @@ async def main():
                     ck("[%s] 칩 경기 수(7/5/2/0)" % tag,
                        any("7" in t for t in texts) and any("5" in t for t in texts) and any("2" in t for t in texts),
                        texts)
-                    ck("[%s] 안내문 KR 통합" % tag, ("KR" in st["scope"]) and ("NA" in st["scope"]), st["scope"])
+                    ck("[%s] 안내문 KR 통합" % tag, ("KR" in st["scope"]) and ("NA" not in st["scope"]), st["scope"])
                     ck("[%s] 경기 7판" % tag, len(st["items"]) == 7, len(st["items"]))
-                    ck("[%s] 최신순(부계 2판 → 대표 5판)" % tag,
+                    ck("[%s] 최신순(대표 2판 → 추가 5판)" % tag,
                        all("ShowMaker" in i["acct"] for i in st["items"][:2]) and all("MIDKING" in i["acct"] for i in st["items"][2:]),
                        [(i["acct"], i["when"]) for i in st["items"][:3]])
                     ck("[%s] 모든 행에 계정 배지" % tag, all(i["acct"] for i in st["items"]),
