@@ -1501,7 +1501,9 @@ async function main() {
     JSON.stringify(voteItem && voteItem.yesterday));
   check('config popStats yesterday old format untracked', !!voteItem && voteItem.untracked.hide === 0 && voteItem.yesterday.hide === 3,
     JSON.stringify(voteItem && { today: voteItem.untracked, yesterday: voteItem.yesterday }));
-  check('config version 3.38.0', cfgPop2.json.version === '3.38.0', cfgPop2.json.version);
+  /* 앱 버전은 package.json 한 곳을 따릅니다 — 배포마다 검증 스크립트를 고치지 않게. */
+  const PKG_VERSION = require('../package.json').version;
+  check('config version = package.json', cfgPop2.json.version === PKG_VERSION, cfgPop2.json.version + ' / ' + PKG_VERSION);
 
 
   /* --- 7-0-c-4. 30초 팬 설문 (/api/pop kind:survey · v3.38.0)
