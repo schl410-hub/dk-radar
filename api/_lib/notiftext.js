@@ -454,7 +454,8 @@ function soloBatch(lang, o) {
 function officialNew(lang, next) {
   const l = normLang(lang);
   const when = [dayLabel(next.startIso, l), next.time || ''].filter(Boolean).join(' ');
-  const body = [when, 'vs ' + oppName(next.opponent), leagueName(l, next.league)].filter(Boolean).join(' · ');
+  /* 한국어 문장 모양('12. 12. (금) 17:00 vs Gen.G · LCK Cup')을 그대로 두고 언어만 바꿉니다. */
+  const body = [when + ' vs ' + oppName(next.opponent), leagueName(l, next.league)].filter(Boolean).join(' · ');
   return { title: t(l, 'officialNewTitle'), body: body, lang: l };
 }
 
