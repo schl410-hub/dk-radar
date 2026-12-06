@@ -77,16 +77,18 @@ async function list(input) {
   const kind = String(opt.kind || 'all');
   const q = cleanText(opt.q, 40).toLowerCase();
   const limit = Math.max(1, Math.min(300, Number(opt.limit) || 200));
-  const rows = (await read()).filter(function (r) {
+  /* 종류별 칩 숫자는 '검색어'까지만 적용하고 종류 필터와 무관하게 셉니다.
+   * (푸시만 보고 있어도 다른 종류가 몇 건인지 알 수 있게) */
+  const base = (await read()).filter(function (r) {
     return isFresh(r, now) && Date.parse(r.at) > now - days * DAY_MS;
   }).filter(function (r) {
-    if (kind !== 'all' && r.kind !== kind) return false;
     if (!q) return true;
     return (r.title + ' ' + r.detail).toLowerCase().indexOf(q) > -1;
   });
   const counts = { all: 0 };
   KINDS.forEach(function (k) { counts[k] = 0; });
-  rows.forEach(function (r) { counts.all++; counts[r.kind] = (counts[r.kind] || 0) + 1; });
+  base.forEach(function (r) { counts.all++; counts[r.kind] = (counts[r.kind] || 0) + 1; });
+  const rows = base.filter(function (r) { return kind === 'all' || r.kind === kind; });
   return { ok: true, days: days, kind: kind, q: q, total: rows.length, counts: counts, items: rows.slice(0, limit) };
 }
 
