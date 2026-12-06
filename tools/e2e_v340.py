@@ -133,9 +133,9 @@ async def main():
                     ctx, pg, errs, st = await run_lang(browser, lang, width, height)
                     tag = "%s-%s" % (lang, width)
                     texts = [c["text"] for c in st["chips"]]
-                    ck("[%s] 칩 4개(전체 + KR 계정 3)" % tag, len(st["chips"]) == 4, texts)
-                    ck("[%s] NA 계정 칩 없음" % tag, not any("Sonny" in t for t in texts), texts)
-                    ck("[%s] 칩 경기 수(7/5/2/0)" % tag,
+                    ck("[%s] 칩 3개(전체 + 판 있는 KR 계정 2)" % tag, len(st["chips"]) == 3, texts)
+                    ck("[%s] 해외·0판 계정 칩 없음" % tag, not any("Sonny" in t or "DWG KIA" in t for t in texts), texts)
+                    ck("[%s] 칩 경기 수(7/5/2)" % tag,
                        any("7" in t for t in texts) and any("5" in t for t in texts) and any("2" in t for t in texts),
                        texts)
                     ck("[%s] 안내문 KR 통합" % tag, ("KR" in st["scope"]) and ("NA" not in st["scope"]), st["scope"])

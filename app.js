@@ -8566,8 +8566,10 @@
     var rows = siBaseRows();
     var counts = {};
     rows.forEach(function (m) { if (m && m.acct && m.acct.riotId) counts[m.acct.riotId] = (counts[m.acct.riotId] || 0) + 1; });
+    /* KR 계정만 · 이 목록에 판이 있는 계정 + 지금 쓰는(대표) 계정. 0판 계정 칩은 숨깁니다. */
     var list = (p.accounts || []).filter(function (a) {
-      return (a.region || 'KR') === 'KR' && (a.ranked || counts[a.riotId] || a.active || a.now || a.live);
+      if ((a.region || 'KR') !== 'KR') return false;
+      return !!(counts[a.riotId] || a.active || a.now || a.live);
     }).map(function (a) {
       return Object.assign({}, a, { count: counts[a.riotId] || 0 });
     });
