@@ -410,6 +410,29 @@ if (process.env.DK_ALT_FAKE === '1') {
 /* DK_SEED=1 — 로컬 E2E 용 날짜 지정 시드. 실제 서버에는 없는 테스트 도구입니다.
  *  POST /__seed  { items:[{ player, nick, text, date, chip, consent, bookType }] }
  *  운영 데이터에 쓰지 않도록 반드시 DK_SEED=1 로만 열립니다(메모리 저장소). */
+/* DK_SEED=1 — 로컬 E2E 용 상태 시드. 실제 서버에는 없는 테스트 도구입니다.
+ *  POST /__seed/state { key, value }  → store.setJSON(key, value) (메모리 저장소)
+ *  예: dk:pushlog(발송 이력) · dk:push-schedule(예약) · dk:stats:daily · dk:subs · dk:admin:log */
+if (process.env.DK_SEED === '1') {
+  const store2 = require('../api/_lib/store');
+  HANDLERS['/__seed/state'] = function (req, res) {
+    let raw = '';
+    req.on('data', function (c) { raw += c; });
+    req.on('end', async function () {
+      let body = {};
+      try { body = JSON.parse(raw || '{}'); } catch (e) { body = {}; }
+      const key = String(body.key || '');
+      let out = { ok: false };
+      if (key) {
+        await store2.setJSON(key, body.value == null ? null : body.value);
+        out = { ok: true, key: key };
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(out));
+    });
+  };
+}
+
 if (process.env.DK_SEED === '1') {
   const store = require('../api/_lib/store');
   const cheer = require('../api/_lib/cheer');

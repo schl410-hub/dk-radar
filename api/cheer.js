@@ -14,6 +14,7 @@
  *    ?admin=book&player=all|doran…&type=all|general|birthday|debut → 메시지북 내보내기 데이터
  *    ?admin=daily&from=YYYY-MM-DD&to=YYYY-MM-DD&player=all|doran…&days=14
  *                              → v3.34.0 하루하루 질문·응원 기록(칸 비율·1초 응원·공개 글)
+ *    ?admin=qmap&days=60       → 관리자 v2.9 질문 50개 반응 지도(질문별 응답+⚡ 합)
  *    ?admin=stats              → 글 수 · 오늘 · 신고 대기 건수 (탭 배지)
  *
  *  POST (팬)
@@ -38,6 +39,7 @@
 const { json, header, readBody } = require('./_lib/http');
 const { corsHeaders, adminOk } = require('./_lib/adminauth');
 const cheer = require('./_lib/cheer');
+const adminlog = require('./_lib/adminlog');
 
 /* sendBeacon · fetch 모두 받도록 문자열 본문도 읽습니다. */
 function parseBody(raw) {
@@ -100,11 +102,22 @@ module.exports = async function handler(req, res) {
     /* 관리자 동작은 PIN 확인 뒤에만 */
     if (action === 'restore' || action === 'delete' || action === 'opexclude') {
       if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
-      if (action === 'opexclude') {
-        const out = await cheer.opExclude(String(body.id || ''), body.exclude !== false);
-        return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+      const out = action === 'opexclude'
+        ? await cheer.opExclude(String(body.id || ''), body.exclude !== false)
+        : await cheer.resolve(String(body.id || ''), action);
+      if (out.ok) {
+        const who = out.nick ? out.nick : (out.player || '익명');
+        const label = action === 'delete' ? '응원 삭제' : action === 'restore' ? '신고 복구'
+          : (out.opExclude ? '응원 운영자 제외' : '운영자 제외 복구');
+        try {
+          await adminlog.add({
+            kind: 'cheer', title: label + ' · ' + who,
+            detail: (out.text ? '"' + out.text + '"' : 'id ' + String(out.id || '')) +
+              (out.player ? ' · ' + out.player : ''),
+            tags: [action === 'delete' ? '삭제' : action === 'restore' ? '복구' : (out.opExclude ? '제외' : '복구')]
+          });
+        } catch (e) {}
       }
-      const out = await cheer.resolve(String(body.id || ''), action);
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
@@ -199,6 +212,10 @@ module.exports = async function handler(req, res) {
     }
     if (q.admin === 'daily') {
       const out = await cheer.daily({ from: q.from, to: q.to, player: q.player, days: q.days });
+      return json(res, 200, out, cors);
+    }
+    if (q.admin === 'qmap') {
+      const out = await cheer.qmap({ days: q.days });
       return json(res, 200, out, cors);
     }
     if (q.admin === 'stats') {

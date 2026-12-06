@@ -848,7 +848,11 @@ async function opExclude(id, exclude) {
     rec.opExclude = exclude === true || exclude === 'true';
     rec.opExcludedAt = rec.opExclude ? nowISO() : null;
     await store.hset(KEYS.rec(PLAYERS[i]), key, JSON.stringify(rec));
-    return { ok: true, id: key, player: PLAYERS[i], opExclude: rec.opExclude };
+    return {
+      ok: true, id: key, player: PLAYERS[i], opExclude: rec.opExclude,
+      nick: rec.nick ? String(rec.nick).slice(0, 20) : '',
+      text: String(rec.text || '').replace(/\s+/g, ' ').slice(0, 60)
+    };
   }
   return { ok: false, error: 'not_found', status: 404 };
 }
@@ -1103,6 +1107,12 @@ async function resolve(id, action) {
 
   const player = doc.player;
   const rec = await readRecord(player, doc.id);
+  /* 관리자 활동 로그용 — 닉네임·본문 앞부분(기기·IP 없음) */
+  const meta = {
+    player: player,
+    nick: rec && rec.nick ? String(rec.nick).slice(0, 20) : '',
+    text: rec ? String(rec.text || '').replace(/\s+/g, ' ').slice(0, 60) : ''
+  };
 
   if (action === 'restore') {
     if (rec) {
@@ -1118,12 +1128,12 @@ async function resolve(id, action) {
       doc.status = 'restored';
       doc.resolvedAt = nowISO();
       await store.hset(KEYS.reports, doc.id, JSON.stringify(doc));
-      return { ok: true, action: 'restore', id: doc.id, status: 'restored' };
+      return { ok: true, action: 'restore', id: doc.id, status: 'restored', player: meta.player, nick: meta.nick, text: meta.text };
     }
     doc.status = 'restored';
     doc.resolvedAt = nowISO();
     await store.hset(KEYS.reports, doc.id, JSON.stringify(doc));
-    return { ok: true, action: 'restore', id: doc.id, status: 'restored', note: 'cheer_missing' };
+    return { ok: true, action: 'restore', id: doc.id, status: 'restored', note: 'cheer_missing', player: meta.player, nick: meta.nick, text: meta.text };
   }
 
   if (action === 'delete') {
@@ -1140,7 +1150,7 @@ async function resolve(id, action) {
     doc.status = 'deleted';
     doc.resolvedAt = nowISO();
     await store.hset(KEYS.reports, doc.id, JSON.stringify(doc));
-    return { ok: true, action: 'delete', id: doc.id, status: 'deleted' };
+    return { ok: true, action: 'delete', id: doc.id, status: 'deleted', player: meta.player, nick: meta.nick, text: meta.text };
   }
 
   return { ok: false, error: 'action', status: 400 };
@@ -1319,6 +1329,40 @@ async function daily(input) {
   return { ok: true, from: from, to: to, player: only, days: days };
 }
 
+/* 관리자 v2.9 — 질문 50개 반응 지도.
+ * 하루 한 질문씩 돌아가므로 최근 N일(기본 60일)의 칸(qh)·1초 응원(rx)만 읽어
+ * 질문 번호별로 합칩니다. 글 목록은 읽지 않습니다(가볍게). */
+async function qmap(input) {
+  const span = Math.max(1, Math.min(90, Number(input && input.days) || 60));
+  const to = kstDate();
+  const from = shiftDate(to, -(span - 1));
+  const agg = {};
+  for (let n = 1; n <= 50; n++) agg[n] = { no: n, answer: 0, react: 0, days: 0 };
+  for (let day = from; day <= to; day = shiftDate(day, 1)) {
+    const q = questionOf(day);
+    const row = agg[q.no] || (agg[q.no] = { no: q.no, answer: 0, react: 0, days: 0 });
+    let qh = {}, rx = {};
+    try { qh = await store.hgetall(KEYS.qday(day)); } catch (e) { qh = {}; }
+    try { rx = await store.hgetall(KEYS.react(day)); } catch (e) { rx = {}; }
+    let answer = 0, react = 0;
+    Object.keys(qh).forEach(function (f) { answer += Math.max(0, Number(qh[f]) || 0); });
+    Object.keys(rx).forEach(function (f) { react += Math.max(0, Number(rx[f]) || 0); });
+    row.answer += answer;
+    row.react += react;
+    if (answer + react > 0) row.days++;
+  }
+  const items = [];
+  for (let n = 1; n <= 50; n++) {
+    const q = questions.entryOf ? questions.entryOf(n) : null;
+    const row = agg[n] || { no: n, answer: 0, react: 0, days: 0 };
+    items.push({
+      no: n, tag: q ? q.tag : '', ko: q ? q.ko : '',
+      answer: row.answer, react: row.react, sum: row.answer + row.react, days: row.days
+    });
+  }
+  return { ok: true, from: from, to: to, days: span, items: items };
+}
+
 /* ---------- 번역 ---------- */
 
 function trHash(text, to) {
@@ -1406,7 +1450,7 @@ module.exports = {
   questionOf, chipCounts, chipsMine, questionState, annivInfo, annivAll, react, reactState, brief,
   noticeVersionOf, noticeOk, bookEligible,
   checkNick, checkText, checkReason, normLang,
-  create, page, counts, heart, report, reportList, resolve, bookList, daily, translate,
+  create, page, counts, heart, report, reportList, resolve, bookList, daily, qmap, translate,
   vote, authorUpdate, opExclude,
   publicItem
 };

@@ -38,6 +38,7 @@ const pushlog = require('./_lib/pushlog');
 const subslog = require('./_lib/subslog');
 const schedule = require('./_lib/schedule');
 const notiflog = require('./_lib/notiflog');
+const adminlog = require('./_lib/adminlog');
 const pop = require('./_lib/pop');
 const accountsLib = require('./_lib/accounts');
 const stats = require('./_lib/stats');
@@ -276,6 +277,17 @@ module.exports = async function handler(req, res) {
    * 팬 앱은 공개 값(설정·공지·지난 알림)만 쓰고, 없어진 키를 읽는 곳이 없습니다. */
   const isAdmin = adminOk(req);
 
+  /* v2.9 운영 활동 로그 — 관리자 PIN 확인 뒤에만. `?log=1&days=7&kind=all&q=...`
+   * config 폴링(60초)에는 싣지 않고, 운영 탭을 열 때만 따로 부릅니다. */
+  const qs = new URL(req.url || '/', 'http://local').searchParams;
+  if (qs.get('log')) {
+    if (!isAdmin) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+    const out = await adminlog.list({
+      days: qs.get('days'), kind: qs.get('kind'), q: qs.get('q'), limit: qs.get('limit')
+    });
+    return json(res, 200, out, cors);
+  }
+
   let last = null;
   let subs = [];
   let dailyRaw = null;
@@ -386,6 +398,53 @@ module.exports = async function handler(req, res) {
 
 /* ───────────── 관리자 전용 POST ───────────── */
 
+/* 제목 비교용 정규화 — 띄어쓰기·문장부호 차이는 같은 문구로 봅니다. */
+function normTitle(t) {
+  return String(t || '').toLowerCase().replace(/[\s·….,!?~'"()\[\]-]+/g, '').trim();
+}
+
+/* v2.9 중복 발송 검사 — 같은 제목이 24시간 안에 발송됐거나 같은 시각대에 예약돼 있으면 알려 줍니다.
+ * 화면 경고만으로는 다른 기기·새로고침에서 막을 수 없어서 서버가 같은 기준으로 다시 확인합니다. */
+async function dupPush(title, atIso) {
+  const key = normTitle(title);
+  if (!key) return null;
+  const now = Date.now();
+  const windowMs = 24 * 3600 * 1000;
+  let sentList = [];
+  try { sentList = await pushlog.recent(15); } catch (e) { sentList = []; }
+  for (let i = 0; i < sentList.length; i++) {
+    const r = sentList[i];
+    const t = Date.parse(r && r.at);
+    if (!Number.isFinite(t) || now - t > windowMs) continue;
+    if (normTitle(r.title) === key) return { source: 'sent', at: r.at, title: r.title, type: r.type };
+  }
+  /* 지난 알림함(30일 · 120건)도 확인 — pushlog 15건 밖의 발송까지 24시간 안이면 잡습니다. */
+  try {
+    const notifRaw2 = await store.getJSON(notiflog.KEY);
+    const recent = notiflog.listFrom(notifRaw2, 2);
+    for (let i = 0; i < recent.length; i++) {
+      const r = recent[i];
+      const t = Date.parse(r && r.at);
+      if (!Number.isFinite(t) || now - t > windowMs) continue;
+      if (normTitle(r.title) === key) return { source: 'sent', at: r.at, title: r.title, type: r.kind };
+    }
+  } catch (e) { /* 알림함을 못 읽으면 pushlog 만으로 판단 */ }
+  /* 예약 목록 — 같은 제목이 새 예약 시각과 24시간 안에 잡혀 있으면 중복 */
+  const at = Date.parse(atIso);
+  if (Number.isFinite(at)) {
+    let list = [];
+    try { list = await schedule.list(); } catch (e) { list = []; }
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      const t = Date.parse(r && r.at);
+      if (!Number.isFinite(t)) continue;
+      if (Math.abs(t - at) > windowMs) continue;
+      if (normTitle(r.title) === key) return { source: 'schedule', at: r.at, title: r.title, type: 'schedule' };
+    }
+  }
+  return null;
+}
+
 async function handlePost(req, res, cors, originAllowed) {
   /* 허용 목록에 없는 오리진이 보낸 POST 는 PIN 검사 전에 끊습니다.
    * 브라우저의 cross-origin POST 는 항상 Origin 을 붙이므로, Origin 이 없을 때(서버·도구)만
@@ -410,6 +469,19 @@ async function handlePost(req, res, cors, originAllowed) {
 
   const action = String(body.action || '');
 
+  /* v2.9 화면이 남기는 내보내기·설정 기록 — 서버가 아는 종류만 받습니다. */
+  if (action === 'log') {
+    const kind = String(body.kind || '');
+    if (kind !== 'export' && kind !== 'setting') {
+      return send(400, { ok: false, error: 'kind', message: '기록할 수 없는 종류예요.' });
+    }
+    const row = await adminlog.add({
+      kind: kind, title: String(body.title || '').slice(0, 90),
+      detail: String(body.detail || '').slice(0, 240), tags: body.tags
+    });
+    return send(200, { ok: true, action: 'log', item: row });
+  }
+
   if (action === 'runCheck') {
     const only = ['official', 'solo', 'live', 'ingame', 'notices'].indexOf(body.only) > -1 ? body.only : '';
     try {
@@ -424,6 +496,13 @@ async function handlePost(req, res, cors, originAllowed) {
         only: only,
         force: true   /* 관리자 화면의 '지금 바로 점검'은 주기 제한을 무시하고 전부 확인합니다. */
       });
+      try {
+        await adminlog.add({
+          kind: 'system', title: '전체 점검 실행' + (only ? ' · ' + only : ''),
+          detail: (summary.tookMs != null ? summary.tookMs + 'ms · ' : '') + '푸시 ' + (summary.pushed || 0) + '건 · 대상 ' + (summary.targets || 0) + '명',
+          tags: [summary.dry ? '미리보기' : '정상']
+        });
+      } catch (e) {}
       return send(200, {
         ok: true, action: 'runCheck',
         tookMs: summary.tookMs, pushed: summary.pushed, targets: summary.targets,
@@ -441,6 +520,12 @@ async function handlePost(req, res, cors, originAllowed) {
     try { await store.setJSON(BANNER_KEY, banner); } catch (e) {
       return send(503, { ok: false, error: 'store_error', message: '공지를 저장하지 못했어요.' });
     }
+    try {
+      await adminlog.add({
+        kind: 'setting', title: '한 줄 공지 저장 · ' + (enabled ? '표시 ON' : '표시 OFF'),
+        detail: text ? '"' + text + '"' : '문구 없음', tags: [enabled ? 'ON' : 'OFF']
+      });
+    } catch (e) {}
     return send(200, { ok: true, action: 'setBanner', banner: publicBanner(banner) });
   }
 
@@ -535,12 +620,34 @@ async function handlePost(req, res, cors, originAllowed) {
     if (!title || !text) {
       return send(400, { ok: false, error: 'empty', message: '제목과 내용을 모두 입력해 주세요.' });
     }
+    /* v2.9 — 같은 제목을 24시간 안에 또 보내려 하면 화면 경고 전에 서버가 먼저 막습니다.
+     * 관리자가 확인하고 `force:true` 로 다시 보내면 그때 실제로 발송합니다.
+     * (중복 경고는 발송이 아니므로 20초 제한을 쓰지 않아 바로 '그래도 보내기'가 됩니다.) */
+    const force = body.force === true || body.force === 1;
+    const dup = force ? null : await dupPush(title, '');
+    if (dup) {
+      return send(409, {
+        ok: false, error: 'duplicate_push',
+        message: '"' + title + '" 같은 제목이 24시간 안에 이미 ' +
+          (dup.source === 'schedule' ? '예약돼 있어요' : '발송됐어요') + '.',
+        prev: dup
+      });
+    }
     try {
       const hits = await store.incr('dk:admin:broadcast', 20);
       if (hits > 1) {
         return send(429, { ok: false, error: 'too_many_requests', message: '전체 알림은 20초에 한 번만 보낼 수 있어요.' });
       }
     } catch (e) { /* 저장소가 없으면 중복 방지만 건너뜁니다 */ }
+    if (force && body.dupConfirmedAt) {
+      try {
+        await adminlog.add({
+          kind: 'setting', title: '중복 발송 경고 확인',
+          detail: '"' + title + '" · 같은 제목이 ' + String(body.dupConfirmedAt) + '에 있어도 보내기 선택',
+          tags: ['확인함']
+        });
+      } catch (e) {}
+    }
     const subs = await loadSubs();
     const payload = {
       title: title,
@@ -556,7 +663,6 @@ async function handlePost(req, res, cors, originAllowed) {
         targets: subs.length, sent: 0, preview: payload
       });
     }
-
     const sent = [];
     const gone = [];
     let errors = 0;
@@ -582,6 +688,14 @@ async function handlePost(req, res, cors, originAllowed) {
       /* v3.24.0 지난 알림함: 관리자 전체 알림도 팬 보관함에 남깁니다(수치 없이 제목·시각만). */
       try { await notiflog.note(payload); } catch (e) {}
     }
+    /* v2.9 운영 활동 로그 */
+    try {
+      await adminlog.add({
+        kind: 'push', title: '푸시 발송 · ' + title,
+        detail: '전체 활성 ' + subs.length + '명에게 발송 · 성공 ' + sent.length + ' · 실패 ' + errors + ' · 410 ' + gone.length,
+        tags: ['성공 ' + sent.length, '실패 ' + errors, '410 ' + gone.length]
+      });
+    } catch (e) {}
     return send(200, {
       ok: true, action: 'broadcast', dryRun: false,
       targets: subs.length, sent: sent.length, gone: gone.length, errors: errors
