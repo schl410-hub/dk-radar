@@ -931,6 +931,26 @@ async function main() {
     ['lazyfeel', 'juhan', 'berr', 'nonnein', 'junu', 'hwichan', 'ophelia', 'crow', 'guardian', 'pyeonsik', 'loki']
       .every(function (s) { return !!bySlug[s]; }) && bySlug.lazyfeel.riotId === 'LazyFeel#KR7',
     prosLib.PROS.length);
+  /* v3.40.0 — 2군은 2군 팀명(… CL)과 한글 이름으로 (수아 님 2026-12-07) */
+  const clRows = [
+    ['lazyfeel', 'DRX CL', '레이지필'], ['juhan', 'DRX CL', '주한'], ['alive', 'DRX CL', '얼라이브'], ['minous', 'DRX CL', '미노스'],
+    ['berr', 'BNK CL', '베르'], ['lancer', 'BNK CL', '랜서'], ['nonnein', 'BRO CL', '논네인'], ['pullbae', 'BRO CL', '풀배'],
+    ['junu', 'DNS CL', '주누'], ['hwichan', 'KT CL', '휘찬'], ['youngjae', 'KT CL', '영재'], ['fenrir', 'KT CL', '펜리르'],
+    ['ophelia', 'GEN CL', '오펠리아'], ['toye', 'GEN CL', '토예'], ['crow', 'T1 CL', '크로우'], ['painter', 'T1 CL', '페인터'],
+    ['eclipse', 'T1 CL', '이클립스'], ['guardian', 'T1 CL', '가디언'], ['pyeonsik', 'HLE CL', '편식'], ['loki', 'HLE CL', '로키']
+  ];
+  check('pros → CL 20명 팀명 … CL · 1군 팀명과 구분', clRows.length === 20 && clRows.every(function (r) {
+    return bySlug[r[0]] && bySlug[r[0]].team === r[1] && / CL$/.test(bySlug[r[0]].team);
+  }), clRows.map(function (r) { return r[0] + ':' + (bySlug[r[0]] && bySlug[r[0]].team); }).join(','));
+  check('pros → CL 20명 한글 이름', clRows.every(function (r) {
+    return bySlug[r[0]] && bySlug[r[0]].nameKo === r[2];
+  }), clRows.map(function (r) { return r[0] + ':' + (bySlug[r[0]] && bySlug[r[0]].nameKo); }).join(','));
+  check('pros → 샤벨은 1군 GEN 유지(2027 주전 정글 · 2군 아님)', bySlug.sharvel && bySlug.sharvel.team === 'GEN',
+    bySlug.sharvel && bySlug.sharvel.team);
+  check('pros → 1군 팀은 … CL 이 아님', prosLib.PROS.filter(function (p) {
+    return !/ CL$/.test(p.team) && ['DRX', 'T1', 'GEN', 'HLE', 'KT', 'BNK', 'BRO', 'DNS'].indexOf(p.team) > -1;
+  }).every(function (p) { return !/^(DRX|T1|GEN|HLE|KT|BNK|BRO|DNS) CL$/.test(p.team); }), null);
+
   check('pros → 미확인 4명은 넣지 않음(표식·빈첸조·노아·듀로 새 ID)',
     !bySlug.pyosik2 && !bySlug.vincenzo && !bySlug.noah && !prosLib.proForRiotId('NS Pyosik', 'KR2') &&
       !prosLib.proForRiotId('적토성산', 'kr4') && !prosLib.proForRiotId('노 아', 'ark'),

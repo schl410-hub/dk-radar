@@ -90,28 +90,30 @@ const PROS = [
   { slug: 'viper2',    nameKo: '바이퍼',   name: 'Viper',     team: 'DRX',  role: 'BOTTOM',   riotId: 'Bot01#KR1' },
 
   /* ===== v3.39.0 · LCK CL(2군) 확인된 계정 20개 (수아 님: "프로라 뜨면 다 띄워주면 좋을것같아") =====
-   * 출처: op.gg 프로 관전 목록(2026-12-06). 팀은 1군 팀 코드로 맞췄고, 포지션은 근거가 없어 비워 둡니다.
-   * DK C·DK A 는 자체 팀이라 넣지 않았습니다. */
-  { slug: 'lazyfeel',  nameKo: 'LazyFeel', name: 'LazyFeel',  team: 'DRX',  role: '',         riotId: 'LazyFeel#KR7' },
-  { slug: 'juhan',     nameKo: 'Juhan', name: 'Juhan',     team: 'DRX',  role: '',         riotId: 'Juhana#1111' },
-  { slug: 'alive',     nameKo: 'Alive', name: 'Alive',     team: 'DRX',  role: '',         riotId: 'Alive#ALE' },
-  { slug: 'minous',    nameKo: 'Minous', name: 'Minous',    team: 'DRX',  role: '',         riotId: 'Minous#KR3' },
-  { slug: 'berr',      nameKo: 'Berr', name: 'Berr',      team: 'BNK',  role: '',         riotId: 'BerrGod#KR3' },
-  { slug: 'lancer',    nameKo: 'Lancer', name: 'Lancer',    team: 'BNK',  role: '',         riotId: '왕 담#귀 신' },
-  { slug: 'nonnein',   nameKo: 'nonnein', name: 'nonnein',   team: 'BRO',  role: '',         riotId: 'BRO nonnein#0320' },
-  { slug: 'pullbae',   nameKo: 'Pullbae', name: 'Pullbae',   team: 'BRO',  role: '',         riotId: '풀북이#123' },
-  { slug: 'junu',      nameKo: 'Junu', name: 'Junu',      team: 'DNS',  role: '',         riotId: 'REDYE#2008' },
-  { slug: 'hwichan',   nameKo: 'Hwichan', name: 'Hwichan',   team: 'KT',   role: '',         riotId: 'Wonderwall#mid' },
-  { slug: 'youngjae',  nameKo: 'YoungJae', name: 'YoungJae',  team: 'KT',   role: '',         riotId: '안 오면 죽을게#1116' },
-  { slug: 'fenrir',    nameKo: 'FenRir', name: 'FenRir',    team: 'KT',   role: '',         riotId: 'F0e6N2r4iR#KR24' },
-  { slug: 'ophelia',   nameKo: 'Ophelia', name: 'Ophelia',   team: 'GEN',  role: '',         riotId: 'dONOtfeAR#1101' },
-  { slug: 'toye',      nameKo: 'Toye', name: 'Toye',      team: 'GEN',  role: '',         riotId: '따개비루#Toye' },
-  { slug: 'crow',      nameKo: 'Crow', name: 'Crow',      team: 'T1',   role: '',         riotId: 'Crow#crow9' },
-  { slug: 'painter',   nameKo: 'Painter', name: 'Painter',   team: 'T1',   role: '',         riotId: 'T1 Painter#KR3' },
-  { slug: 'eclipse',   nameKo: 'Eclipse', name: 'Eclipse',   team: 'T1',   role: '',         riotId: 'T1 Eclipse#2009' },
-  { slug: 'guardian',  nameKo: 'Guardian', name: 'Guardian',  team: 'T1',   role: '',         riotId: 'T1 Guardian#KR3' },
-  { slug: 'pyeonsik',  nameKo: 'Pyeonsik', name: 'Pyeonsik',  team: 'HLE',  role: '',         riotId: '편민기#편민기' },
-  { slug: 'loki',      nameKo: 'Loki', name: 'Loki',      team: 'HLE',  role: '',         riotId: 'Loki#zxc' }
+   * 출처: op.gg 프로 관전 목록(2026-12-06). 포지션은 근거가 없어 비워 둡니다.
+   * 2026-12-07 수아 님 — 1군과 헷갈리지 않게 팀을 '2군 팀명 + CL' 로 표기하고(DRX CL · T1 CL …),
+   *   한글 이름을 한국 팬들이 부르는 표기로 채웠습니다(레이지필 · 주한 · 얼라이브 …).
+   *   샤벨(Sharvel#1102)은 2027 GEN 1군 주전 정글(구단 공식 11-24 · Canyon 대체)이라 team 'GEN' 그대로입니다. */
+  { slug: 'lazyfeel',  nameKo: '레이지필', name: 'LazyFeel',  team: 'DRX CL',  role: '',         riotId: 'LazyFeel#KR7' },
+  { slug: 'juhan',     nameKo: '주한', name: 'Juhan',     team: 'DRX CL',  role: '',         riotId: 'Juhana#1111' },
+  { slug: 'alive',     nameKo: '얼라이브', name: 'Alive',     team: 'DRX CL',  role: '',         riotId: 'Alive#ALE' },
+  { slug: 'minous',    nameKo: '미노스', name: 'Minous',    team: 'DRX CL',  role: '',         riotId: 'Minous#KR3' },
+  { slug: 'berr',      nameKo: '베르', name: 'Berr',      team: 'BNK CL',  role: '',         riotId: 'BerrGod#KR3' },
+  { slug: 'lancer',    nameKo: '랜서', name: 'Lancer',    team: 'BNK CL',  role: '',         riotId: '왕 담#귀 신' },
+  { slug: 'nonnein',   nameKo: '논네인', name: 'nonnein',   team: 'BRO CL',  role: '',         riotId: 'BRO nonnein#0320' },
+  { slug: 'pullbae',   nameKo: '풀배', name: 'Pullbae',   team: 'BRO CL',  role: '',         riotId: '풀북이#123' },
+  { slug: 'junu',      nameKo: '주누', name: 'Junu',      team: 'DNS CL',  role: '',         riotId: 'REDYE#2008' },
+  { slug: 'hwichan',   nameKo: '휘찬', name: 'Hwichan',   team: 'KT CL',   role: '',         riotId: 'Wonderwall#mid' },
+  { slug: 'youngjae',  nameKo: '영재', name: 'YoungJae',  team: 'KT CL',   role: '',         riotId: '안 오면 죽을게#1116' },
+  { slug: 'fenrir',    nameKo: '펜리르', name: 'FenRir',    team: 'KT CL',   role: '',         riotId: 'F0e6N2r4iR#KR24' },
+  { slug: 'ophelia',   nameKo: '오펠리아', name: 'Ophelia',   team: 'GEN CL',  role: '',         riotId: 'dONOtfeAR#1101' },
+  { slug: 'toye',      nameKo: '토예', name: 'Toye',      team: 'GEN CL',  role: '',         riotId: '따개비루#Toye' },
+  { slug: 'crow',      nameKo: '크로우', name: 'Crow',      team: 'T1 CL',   role: '',         riotId: 'Crow#crow9' },
+  { slug: 'painter',   nameKo: '페인터', name: 'Painter',   team: 'T1 CL',   role: '',         riotId: 'T1 Painter#KR3' },
+  { slug: 'eclipse',   nameKo: '이클립스', name: 'Eclipse',   team: 'T1 CL',   role: '',         riotId: 'T1 Eclipse#2009' },
+  { slug: 'guardian',  nameKo: '가디언', name: 'Guardian',  team: 'T1 CL',   role: '',         riotId: 'T1 Guardian#KR3' },
+  { slug: 'pyeonsik',  nameKo: '편식', name: 'Pyeonsik',  team: 'HLE CL',  role: '',         riotId: '편민기#편민기' },
+  { slug: 'loki',      nameKo: '로키', name: 'Loki',      team: 'HLE CL',  role: '',         riotId: 'Loki#zxc' }
 ];
 
 function normId(riotId) {
