@@ -29,6 +29,7 @@
   var THEME_KEY = 'dk.signal.theme';      /* v3.30.0 이전(dark|mint) — 2단으로 이어받을 때만 읽습니다 */
   var BASE_KEY = 'dk.signal.base';        /* black | amoled | white */
   var POINT_KEY = 'dk.signal.point';      /* signal | gongt | damwon | lime */
+  var FS_KEY = 'dk.signal.fs';            /* v3.42.0 normal | big — 이 기기에만 */
   var CHEER_KEY = 'dk.signal.cheer.';
   var MYPICK_KEY = 'dk.signal.mypick';
   var DEFAULT_PICK = 'doran';
@@ -63,6 +64,7 @@
   };
   var themeBase = 'black';
   var themePoint = 'signal';
+  var fontSize = 'normal';   /* v3.42.0 보통(normal) | 크게(big · +15%) */
   var swReg = null;
 
   /* 내 최애(MY PICK): 저장된 선수를 첫 화면 기본값으로 씁니다. 없거나 알 수 없는 값이면 도란. */
@@ -788,6 +790,7 @@
       var nw = modal.querySelector('.th-new');
       if (nw) nw.hidden = store.get('dk.signal.newSeen', '') === 'amoled';
     }
+    syncFontSizeUI();
     var now = $('#thNowLabel');
     if (now) now.textContent = themeLabel();
   }
@@ -804,6 +807,29 @@
       store.set(POINT_KEY, point);
     }
     updateThemeUI();
+  }
+
+  /* ---------- v3.42.0 ② 글씨 크기 (보통 · 크게 +15%) ----------
+   * 저장값이 없으면 새 기본(보통), 'big' 이면 크게. 화면은 html[data-fs] 만 바꿔
+   * CSS 의 calc(<기본>px * var(--fs)) 가 글자만 키우게 합니다(카드 폭·여백 그대로). */
+  function loadFontSize() {
+    fontSize = store.get(FS_KEY, '') === 'big' ? 'big' : 'normal';
+    document.documentElement.setAttribute('data-fs', fontSize);
+  }
+  function setFontSize(v) {
+    fontSize = v === 'big' ? 'big' : 'normal';
+    store.set(FS_KEY, fontSize);
+    document.documentElement.setAttribute('data-fs', fontSize);
+    syncFontSizeUI();
+  }
+  function syncFontSizeUI() {
+    var modal = $('#themeModal');
+    if (!modal) return;
+    [].slice.call(modal.querySelectorAll('[data-th-fs]')).forEach(function (b) {
+      var on = b.getAttribute('data-th-fs') === fontSize;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
 
   /* 헤더 팔레트 버튼 → 아래에서 올라오는 2단 테마 시트 */
@@ -900,6 +926,28 @@
   function topicParticle(name) {
     var c = name.charCodeAt(name.length - 1);
     return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0) ? '은' : '는';
+  }
+  /* v3.42.0 — 이름 받침에 따른 조사. ko 문장에서만 {wa}{ga}{neun}{eul} 로 쓰고, 다른 언어는 쓰지 않습니다.
+   *  받침 있음(도란): 과 · 이 · 은 · 을   /   받침 없음(카나비·스매쉬): 와 · 가 · 는 · 를 */
+  function hasJong(name) {
+    var s = String(name || '').trim();
+    if (!s) return false;
+    var c = s.charCodeAt(s.length - 1);
+    return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+  }
+  function waParticle(name) { return hasJong(name) ? '과' : '와'; }
+  /* 질문 문구 토큰 — {name} {year} {nextYear} + 한국어 조사 4종 */
+  function qVars(p, name, year, nextYear) {
+    var n = (p && p.nameKo) ? p.nameKo : String(name || '');
+    var ko = lang() === 'ko';
+    var jong = ko && hasJong(n);
+    return {
+      name: name, year: year, nextYear: nextYear,
+      wa: ko ? (jong ? '과' : '와') : '',
+      ga: ko ? (jong ? '이' : '가') : '',
+      neun: ko ? (jong ? '은' : '는') : '',
+      eul: ko ? (jong ? '을' : '를') : ''
+    };
   }
 
   /* 화면 아래에 잠깐 뜨는 확인 문구 */
@@ -9500,7 +9548,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.41.1';
+  var FC_APP_VERSION = '3.42.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -9928,7 +9976,7 @@
     var s = String((FC.q && FC.q.date) || '');
     var m = /^(\d{4})-/.exec(s);
     y = m ? Number(m[1]) : new Date().getFullYear();
-    return { name: fcPlayerName(FC.player), year: y, nextYear: y + 1 };
+    return qVars(player(FC.player), fcPlayerName(FC.player), y, y + 1);
   }
   function fcQChipLabel(i) { return T('fc.q' + fcQNo() + 'h' + i, fcQTokens()); }
   function fcQCounts() {
@@ -10025,7 +10073,7 @@
       FC.msg = 'fc.qVoted';
       FC.err = '';
       fcSyncForm();
-      CHB.data = null;   /* 홈 배너 숫자도 다음에 그릴 때 다시 받습니다 */
+      chbClear();   /* 홈 배너 숫자도 다음에 그릴 때 다시 받습니다 */
     }).catch(function () { FC.voteBusy = 0; FC.err = 'fc.qVoteFail'; fcSyncForm(); });
   }
 
@@ -10305,7 +10353,7 @@
         : Number(FC.counts && FC.counts.players ? FC.counts.players[FC.player] : FC.total + 1) || FC.total + 1;
       FC.today = Number(d.counts && d.counts.today) || FC.today;
       /* 홈 배너의 '오늘 N개'·미리보기도 새 글에 맞춰 다음에 그릴 때 다시 받습니다 */
-      CHB.data = null;
+      chbClear();
       fcRenderAll();
       if (!showIt) { FC.loaded = false; fcLoad(true); }
       setTimeout(function () { if (FC.msg === 'fc.sent' || FC.msg === 'fc.bookClosed') { FC.msg = ''; fcSyncForm(); } }, 5000);
@@ -10349,7 +10397,7 @@
       fcForgetMine(it.id);
       FC.msg = 'fc.mineDone';
       FC.err = '';
-      CHB.data = null;
+      chbClear();
       fcRenderAll();
       setTimeout(function () { if (FC.msg === 'fc.mineDone') { FC.msg = ''; fcSyncForm(); } }, 3600);
     }).catch(function () { FC.err = 'fc.mineFail'; FC.renderList; fcRenderList(); fcSyncForm(); });
@@ -10533,6 +10581,9 @@
       return;
     }
 
+    /* v3.42.0 ① 홈 응원 카드 5인 칩 — 카드 안에서만 선수 전환(MY PICK 유지) */
+    var bpick = e.target.closest('[data-cheer-pick]');
+    if (bpick) { chbPick(bpick.getAttribute('data-cheer-pick')); return; }
     /* 홈 배너의 질문 칩 → 탭 이동 없이 원탭 참여 */
     var bq = e.target.closest('[data-cheer-qchip]');
     if (bq) {
@@ -10689,7 +10740,35 @@
    * 최신 공개 응원 1줄(신고 임시 숨김·운영자 숨김·삭제 제외 — 서버가 고름) + 오늘 글 응원 수.
    * 공개 글이 0건이면 '오똘 첫 응원의 주인공이 되어 보세요' + 바로 쓰기 › 로 바꿉니다.
    * ※ 1초 응원(⚡) 숫자는 여기에 합산하지 않습니다. */
-  var CHB = { player: '', data: null, lang: '', just: null, loading: false, busy: false, err: '' };
+  var CHB = { view: '', data: null, cache: {}, lang: '', just: null, loading: false, busy: false, err: '', seq: 0 };
+
+  /* v3.42.0 ① 카드 안에서만 보는 선수 — MY PICK(myPick)은 그대로 두고 이 값만 바뀝니다. */
+  function chbCurrent() { return player(CHB.view || myPick) ? (CHB.view || myPick) : DEFAULT_PICK; }
+  function chbKey(k, lg) { return String(k || '') + '|' + String(lg || ''); }
+  function chbCached(k) { return CHB.cache[chbKey(k, lang())] || null; }
+  function chbClear() { CHB.data = null; CHB.cache = {}; }
+
+  /* 5인 칩은 한 칸이 60px 남짓이라 긴 이름은 줄임 — 기록실 달력 배지와 같은 규칙(일본어는 라틴 표기). */
+  function chbPickHTML() {
+    var cur = chbCurrent();
+    return '<div class="cb-sel">' +
+      '<div class="cbs-head">' +
+        '<span class="cbs-k">' + esc(T('fc.pickLabel')) + '</span>' +
+        '<span class="cbs-hint" aria-hidden="true">' + esc(T('fc.pickMypick')) + '</span>' +
+      '</div>' +
+      '<div class="cbs-row" role="group" aria-label="' + esc(T('fc.pickAria')) + '">' +
+        PLAYERS.map(function (pp) {
+          var on = pp.key === cur;
+          var fav = pp.key === myPick;
+          return '<button class="cbs' + (on ? ' is-on' : '') + (fav ? ' is-fav' : '') + '" type="button"' +
+            ' data-cheer-pick="' + esc(pp.key) + '" aria-pressed="' + on + '"' +
+            ' aria-label="' + esc(T('fc.pickChipAria', { name: pName(pp) }) + (fav ? T('fc.pickFavSuffix') : '')) + '">' +
+            (fav ? '<i class="st" aria-hidden="true">★</i>' : '') +
+            '<span class="cbs-n">' + esc(pBarName(pp)) + '</span></button>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  }
 
   /* v3.36.0 — 글 등록 완료 기록(기기 로컬) — 홈 배너 ④ '✓ 참여·한마디 완료' */
   function fcWroteKey(date, player) { return 'dk.cheer.wrote:' + String(date || '') + ':' + String(player || ''); }
@@ -10705,7 +10784,7 @@
     var latest = d && d.latest;
     var q = d && d.question && d.question.no ? d.question : null;
     var qy = (q && /^(\d{4})-/.exec(String(q.date || ''))) ? Number(String(q.date).slice(0, 4)) : new Date().getFullYear();
-    var tokens = { name: name, year: qy, nextYear: qy + 1 };
+    var tokens = qVars(p, name, qy, qy + 1);
     var dedup = false;
     var qHTML = '';
     if (q) {
@@ -10778,7 +10857,7 @@
         '<span class="tl-t">' + esc(String(latest.tr).replace(/\s+/g, ' ')) + '</span></p>';
     }
 
-    return '<div class="cb-card' + (dedup ? ' chb-dedup' : '') + '">' + qHTML +
+    return '<div class="cb-card' + (dedup ? ' chb-dedup' : '') + '">' + chbPickHTML() + qHTML +
       '<div class="cb-top">' +
         '<span class="cb-k"><i class="cb-ic" aria-hidden="true">' + FC_BUBBLE + '</i>' + esc(T('fc.bnLabel')) + '</span>' +
         '<span class="cb-n">' + esc(T('fc.bnToday', { name: name, n: fcNum(today) })) + '</span>' +
@@ -10795,8 +10874,8 @@
   function chbVote(playerKey, chip) {
     if (!(chip >= 1 && chip <= 3) || CHB.busy) return;
     if (!canUseApi()) { CHB.err = 'fc.qVoteFail'; renderCheerBanner(); return; }
-    var p = player(playerKey || CHB.player);
-    var d = CHB.data;
+    var p = player(playerKey || chbCurrent());
+    var d = chbCached(p.key);
     if (!p || !d || !d.question) return;
     var q = d.question;
     CHB.busy = true;
@@ -10819,28 +10898,47 @@
   function renderCheerBanner() {
     var host = $('#cheerBn');
     if (!host) return;
-    var p = player(myPick);
+    var p = player(chbCurrent());
     if (!p) { host.hidden = true; return; }
     host.hidden = false;
-    var d = (CHB.player === p.key && CHB.data && CHB.lang === lang()) ? CHB.data : null;
+    var d = chbCached(p.key);
     host.innerHTML = chbHTML(p, d);
-    if (!d && !CHB.loading && canUseApi()) {
-      CHB.loading = true;
-      CHB.player = p.key;
-      var want = p.key;
-      var wantLang = lang();
-      fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(want) + '&lang=' + encodeURIComponent(wantLang)))
-        .then(function (r) {
-          CHB.loading = false;
-          if (!r || !r.ok) return;
-          CHB.player = want;
-          CHB.lang = wantLang;
-          CHB.data = r;
-          var now = player(myPick);
-          if (now && now.key === want) renderCheerBanner();
-        })
-        .catch(function () { CHB.loading = false; });
-    }
+    if (!d) chbFetch(p.key);
+  }
+
+  /* v3.42.0 ① 칩 탭 — 카드만 그 선수로. MY PICK(pinPlayer)은 건드리지 않습니다.
+   * 빠른 연속 탭: 요청마다 seq 를 올리고, 응답은 (선수+언어) 캐시에만 넣습니다.
+   * 그래서 늦게 도착한 이전 선수 응답이 지금 카드를 덮어쓰지 못합니다. */
+  function chbPick(key) {
+    var p = player(key);
+    if (!p || chbCurrent() === p.key) return;
+    CHB.view = p.key === myPick ? '' : p.key;
+    CHB.err = '';
+    renderCheerBanner();
+  }
+
+  /* 선수별·언어별 brief 캐시 — 같은 선수를 다시 누르면 서버를 다시 부르지 않습니다. */
+  function chbFetch(key) {
+    if (!canUseApi()) return;
+    var wantLang = lang();
+    var ck = chbKey(key, wantLang);
+    if (CHB.pending && CHB.pending[ck]) return;
+    CHB.pending = CHB.pending || {};
+    CHB.pending[ck] = true;
+    CHB.loading = true;
+    var my = ++CHB.seq;
+    fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(key) + '&lang=' + encodeURIComponent(wantLang)))
+      .then(function (r) {
+        delete CHB.pending[ck];
+        if (my === CHB.seq) CHB.loading = false;
+        if (!r || !r.ok) return;
+        CHB.cache[ck] = r;
+        if (chbCurrent() === key && lang() === wantLang) renderCheerBanner();
+      })
+      .catch(function () {
+        delete CHB.pending[ck];
+        if (my === CHB.seq) CHB.loading = false;
+      });
   }
 
   /* ---------- v3.35.0 홈 바로쓰기 바텀시트 (P0) ----------
@@ -10886,14 +10984,17 @@
     if (qWrap) qWrap.hidden = SH.kind === 'song';
     var q = SH.q;
     var qt = $('#fcsQText');
-    if (qt) qt.textContent = q && q.no ? ('Q. ' + T('fc.q' + q.no, { name: p ? pName(p) : '', year: Number(String(q.date || '').slice(0, 4)) || new Date().getFullYear(), nextYear: (Number(String(q.date || '').slice(0, 4)) || new Date().getFullYear()) + 1 })) : '';
+    if (qt) {
+      var qy2 = Number(String((q && q.date) || '').slice(0, 4)) || new Date().getFullYear();
+      qt.textContent = q && q.no ? ('Q. ' + T('fc.q' + q.no, qVars(p, p ? pName(p) : '', qy2, qy2 + 1))) : '';
+    }
     var chips = $('#fcsChips');
     if (chips) {
       if (!q || !q.no) chips.innerHTML = '';
       else {
         var counts = q.counts || [0, 0, 0, 0];
         var year = Number(String(q.date || '').slice(0, 4)) || new Date().getFullYear();
-        var tok = { name: p ? pName(p) : '', year: year, nextYear: year + 1 };
+        var tok = qVars(p, p ? pName(p) : '', year, year + 1);
         chips.innerHTML = [1, 2, 3].map(function (i) {
           var on = SH.chip === i;
           return '<button class="fcs-chip' + (on ? ' is-on' : '') + '" type="button" data-sh-chip="' + i + '" aria-pressed="' + on + '">' +
@@ -10961,7 +11062,7 @@
     SH.err = '';
     SH.msg = '';
     SH.dirtyAsk = false;
-    var d = (CHB.player === p.key && CHB.data) ? CHB.data : null;
+    var d = chbCached(p.key);
     if (d && d.question) { SH.q = d.question; SH.loaded = true; }
     shFit();
     var root = shRoot();
@@ -10985,7 +11086,7 @@
         SH.loaded = true;
         if (!r || !r.ok || SH.player !== want) return;
         SH.q = r.question || null;
-        if (CHB.player === want) { CHB.data = r; CHB.lang = wantLang; }
+        CHB.cache[chbKey(want, wantLang)] = r;
         shRender();
       })
       .catch(function () { SH.loading = false; });
@@ -11058,7 +11159,7 @@
           : Number(FC.counts && FC.counts.players ? FC.counts.players[FC.player] : FC.total + 1) || FC.total + 1;
         fcRenderAll();
       }
-      CHB.data = null;
+      chbClear();
       CHB.err = '';
       shClose(true, false);
       toast(T('fc.sheetSent'));
@@ -12338,6 +12439,8 @@
       if (b) { setTheme(b.getAttribute('data-th-base'), themePoint); return; }
       var p = e.target.closest('[data-th-point]');
       if (p) { setTheme(themeBase, p.getAttribute('data-th-point')); return; }
+      var f = e.target.closest('[data-th-fs]');
+      if (f) { setFontSize(f.getAttribute('data-th-fs')); return; }
     });
   })();
 
@@ -12770,6 +12873,7 @@
 
   /* ---------- 시작 ---------- */
   loadTheme();
+  loadFontSize();
   window.I18N.setLang(window.I18N.lang, { silent: true });
   applyStatic();
   renderLangSwitch();

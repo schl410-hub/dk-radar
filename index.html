@@ -35,6 +35,9 @@
     if (['signal', 'gongt', 'damwon', 'lime'].indexOf(p) < 0) p = 'signal';
     document.documentElement.setAttribute('data-base', b);
     document.documentElement.setAttribute('data-point', p);
+    /* v3.42.0 ② 글씨 크기 — 저장값이 없거나 잘못됐으면 새 기본(보통), big 이면 크게(+15%) */
+    var fs = localStorage.getItem('dk.signal.fs');
+    document.documentElement.setAttribute('data-fs', fs === 'big' ? 'big' : 'normal');
     var meta = document.getElementById('themeColor');
     if (meta) meta.setAttribute('content', b === 'white' ? '#F7FAFB' : (b === 'amoled' ? '#000000' : '#0B1117'));
     var iosBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
@@ -1202,8 +1205,21 @@
         <span class="th-chk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.6 9.8 17.4 19 6.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </button>
     </div>
+    <div class="th-step"><i>03</i><b data-i18n="theme.stepFs">글씨 크기</b><em data-i18n="theme.stepFsHint">본문 · 라벨 · 버튼</em></div>
+    <div class="th-pts th-fss" role="group" data-i18n-attr="aria-label:theme.stepFs" aria-label="글씨 크기">
+      <button class="th-pc th-fs" type="button" data-th-fs="normal" aria-pressed="true">
+        <span class="th-ga" aria-hidden="true">가</span>
+        <span class="th-pc-tx"><b data-i18n="theme.fsNormal">보통</b><em data-i18n="theme.fsNormalHint">지금 크기</em></span>
+        <span class="th-chk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.6 9.8 17.4 19 6.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <button class="th-pc th-fs" type="button" data-th-fs="big" aria-pressed="false">
+        <span class="th-ga is-big" aria-hidden="true">가</span>
+        <span class="th-pc-tx"><b data-i18n="theme.fsBig">크게</b><em data-i18n="theme.fsBigHint">+15% · 읽기 편하게</em></span>
+        <span class="th-chk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.6 9.8 17.4 19 6.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+    </div>
     <div class="th-now"><span class="th-nd" aria-hidden="true"></span><span data-i18n="theme.now">지금 화면</span><em id="thNowLabel">블랙 + 시그널 민트</em></div>
-    <p class="th-note" data-i18n="theme.note">화이트는 밝은 색을 글자에 쓰지 않고 짙은 잉크로 보정해요 · 테마는 이 기기에만 저장</p>
+    <p class="th-note" data-i18n="theme.note">화이트는 밝은 색을 글자에 쓰지 않고 짙은 잉크로 보정해요 · 테마와 글씨 크기는 이 기기에만 저장</p>
   </div>
 </div>
 

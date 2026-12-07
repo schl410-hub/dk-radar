@@ -92,7 +92,7 @@ const BANK = [
   {
     "no": 5,
     "tag": "A",
-    "ko": "{name}와 함께 기억하고 싶은 하루는?",
+    "ko": "{name}{wa} 함께 기억하고 싶은 하루는?",
     "hints": [
       {
         "label": "🌙 늦은 밤 경기",
@@ -320,7 +320,7 @@ const BANK = [
   {
     "no": 17,
     "tag": "A",
-    "ko": "{name}가 알아줬으면 하는 노력은?",
+    "ko": "{name}{ga} 알아줬으면 하는 노력은?",
     "hints": [
       {
         "label": "🕹️ 보이지 않는 연습",
@@ -339,7 +339,7 @@ const BANK = [
   {
     "no": 18,
     "tag": "A",
-    "ko": "{name}와 함께 있고 싶은 순간은?",
+    "ko": "{name}{wa} 함께 있고 싶은 순간은?",
     "hints": [
       {
         "label": "🏟️ 경기장에서",
@@ -529,7 +529,7 @@ const BANK = [
   {
     "no": 28,
     "tag": "S",
-    "ko": "{name}와 함께 이루고 싶은 목표는?",
+    "ko": "{name}{wa} 함께 이루고 싶은 목표는?",
     "hints": [
       {
         "label": "🏟️ 결승 진출",
@@ -548,7 +548,7 @@ const BANK = [
   {
     "no": 29,
     "tag": "O",
-    "ko": "휴식기 {name}는 뭐 할까?",
+    "ko": "휴식기 {name}{neun} 뭐 할까?",
     "hints": [
       {
         "label": "🎮 게임",
@@ -643,7 +643,7 @@ const BANK = [
   {
     "no": 34,
     "tag": "A",
-    "ko": "{name}와 함께 보고 싶은 풍경은?",
+    "ko": "{name}{wa} 함께 보고 싶은 풍경은?",
     "hints": [
       {
         "label": "🌊 바다",
@@ -700,7 +700,7 @@ const BANK = [
   {
     "no": 37,
     "tag": "A",
-    "ko": "{name}를 한 단어로 표현하면?",
+    "ko": "{name}{eul} 한 단어로 표현하면?",
     "hints": [
       {
         "label": "🛡️ 든든",
@@ -776,7 +776,7 @@ const BANK = [
   {
     "no": 41,
     "tag": "A",
-    "ko": "{name}와 하루를 보낸다면?",
+    "ko": "{name}{wa} 하루를 보낸다면?",
     "hints": [
       {
         "label": "🍜 맛집",
@@ -909,7 +909,7 @@ const BANK = [
   {
     "no": 48,
     "tag": "S",
-    "ko": "{name}을 처음 보는 친구에게 딱 한 경기만 추천한다면?",
+    "ko": "{name}{eul} 처음 보는 친구에게 딱 한 경기만 추천한다면?",
     "hints": [
       {
         "label": "🏆 결승전",
@@ -928,7 +928,7 @@ const BANK = [
   {
     "no": 49,
     "tag": "O",
-    "ko": "{name}이 '오늘 뭐 해?' 하고 물어본다면 해 주고 싶은 답은?",
+    "ko": "{name}{ga} '오늘 뭐 해?' 하고 물어본다면 해 주고 싶은 답은?",
     "hints": [
       {
         "label": "🎮 같이 게임",
@@ -1003,13 +1003,28 @@ function questionOf(date) {
   return { idx: idx, no: no, key: 'fc.q' + no, tag: entry.tag, total: TOTAL, date: day };
 }
 
-/* {name}·{year}·{nextYear} 치환 — 서버 스냅샷·관리자 표시용 한국어 문구 */
+/* 한국어 조사 — 이름 받침에 따라 와/과 · 이/가 · 은/는 · 을/를 (v3.42.0)
+ *  받침 있음(도란): 과·이·은·을  /  받침 없음(카나비·스매쉬): 와·가·는·를 */
+function hasJong(name) {
+  const s = String(name || '').trim();
+  if (!s) return false;
+  const c = s.charCodeAt(s.length - 1);
+  return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+}
+
+/* {name}·{year}·{nextYear} + 조사 치환 — 서버 스냅샷·관리자 표시용 한국어 문구 */
 function tokens(text, name, date) {
   const y = yearOf(date);
+  const who = name || '선수';
+  const jong = hasJong(who);
   return String(text || '')
-    .split('{name}').join(name || '선수')
+    .split('{name}').join(who)
     .split('{year}').join(String(y))
-    .split('{nextYear}').join(String(y + 1));
+    .split('{nextYear}').join(String(y + 1))
+    .split('{wa}').join(jong ? '과' : '와')
+    .split('{ga}').join(jong ? '이' : '가')
+    .split('{neun}').join(jong ? '은' : '는')
+    .split('{eul}').join(jong ? '을' : '를');
 }
 
 function entryOf(no) { return BY_NO[Number(no)] || null; }
@@ -1026,5 +1041,5 @@ function hintsOf(no) {
 
 module.exports = {
   EPOCH, TOTAL, BANK, tagFor, pools, questionOf, dayDiff,
-  entryOf, koOf, hintsOf, tokens, yearOf
+  entryOf, koOf, hintsOf, tokens, yearOf, hasJong
 };

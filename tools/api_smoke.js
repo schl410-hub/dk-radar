@@ -2531,6 +2531,88 @@ async function main() {
   check('songAskKey falls back to the local hour when no argument', slotOf() === slotOf(new Date().getHours()),
     slotOf() + ' / now ' + new Date().getHours());
 
+  /* --- 9f. v3.42.0 홈 5인 선택 칩 · 글씨 크기 2단 · Q5 조사 (10개국어 키 일치 + 문구) --- */
+  const PICK_KEYS = ['fc.pickLabel', 'fc.pickMypick', 'fc.pickAria', 'fc.pickChipAria', 'fc.pickFavSuffix'];
+  const FS_KEYS = ['theme.stepFs', 'theme.stepFsHint', 'theme.fsNormal', 'theme.fsNormalHint', 'theme.fsBig', 'theme.fsBigHint'];
+  check('v3.42.0 pick · font-size keys in all 10 languages',
+    askKeyLists.every(function (list) { return PICK_KEYS.concat(FS_KEYS).every(function (k) { return list.indexOf(k) > -1; }); }),
+    PICK_KEYS.concat(FS_KEYS).join(','));
+  const V342_TEXT = {};
+  LANGS_ASK.forEach(function (c) {
+    I18N.setLang(c, { silent: true });
+    V342_TEXT[c] = PICK_KEYS.concat(FS_KEYS, ['theme.note']).map(function (k) { return I18N.t(k, { name: 'Doran' }); });
+  });
+  I18N.setLang('ko', { silent: true });
+  const v342All = LANGS_ASK.reduce(function (a, c) { return a.concat(V342_TEXT[c]); }, []);
+  check('v3.42.0 new sentences have no key left or placeholder',
+    v342All.every(function (s) { return s.indexOf('{name}') < 0 && !/^(fc|theme)\./.test(s); }),
+    JSON.stringify(v342All.filter(function (s) { return s.indexOf('{name}') > -1 || /^(fc|theme)\./.test(s); })));
+  check('v3.42.0 new keys are translated in every language (no Korean mixed in)',
+    LANGS_ASK.filter(function (c) { return c !== 'ko'; }).every(function (c) {
+      return V342_TEXT[c].every(function (s, i) { return s !== V342_TEXT.ko[i] || PICK_KEYS[i] === 'fc.pickMypick'; });
+    }),
+    JSON.stringify(LANGS_ASK.filter(function (c) { return c !== 'ko' && V342_TEXT[c].some(function (s, i) { return s === V342_TEXT.ko[i] && PICK_KEYS[i] !== 'fc.pickMypick'; }); })));
+  /* ③ Q5 조사 — 받침에 따라 와/과 (앱의 waParticle 과 같은 규칙) */
+  const waParticle = function (name) {
+    const c = String(name || '').trim().charCodeAt(String(name || '').trim().length - 1);
+    return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0) ? '과' : '와';
+  };
+  const Q5_WANT = { '도란': '도란과 함께', '카나비': '카나비와 함께', '쇼메이커': '쇼메이커와 함께', '스매쉬': '스매쉬와 함께', '딜라이트': '딜라이트와 함께' };
+  I18N.setLang('ko', { silent: true });
+  const q5Bad = Object.keys(Q5_WANT).filter(function (n) {
+    const s = I18N.t('fc.q5', { name: n, wa: waParticle(n) });
+    return s.indexOf(Q5_WANT[n]) < 0 || s.indexOf('{wa}') > -1;
+  });
+  check('ko fc.q5 picks 와/과 by final consonant (도란과 · 카나비와 · 쇼메이커와 · 스매쉬와 · 딜라이트와)',
+    q5Bad.length === 0, JSON.stringify(q5Bad.map(function (n) { return I18N.t('fc.q5', { name: n, wa: waParticle(n) }); })));
+  const Q5_OTHER = LANGS_ASK.filter(function (c) { return c !== 'ko'; }).filter(function (c) {
+    I18N.setLang(c, { silent: true });
+    return I18N.t('fc.q5', { name: 'Doran', wa: '과' }).indexOf('과') > -1;
+  });
+  I18N.setLang('ko', { silent: true });
+  check('fc.q5 in other languages never prints the Korean particle', Q5_OTHER.length === 0, JSON.stringify(Q5_OTHER));
+
+  /* 50문항 전체 × 5인 — 받침에 맞지 않는 조사가 하나도 없는지 (앱 i18n + 서버 스냅샷 양쪽) */
+  const NAMES5 = ['도란', '카나비', '쇼메이커', '스매쉬', '딜라이트'];
+  const badJosa = function (text, name) {
+    const jong = waParticle(name) === '과';
+    const wrong = jong ? ['와', '가', '는', '를'] : ['과', '이', '은', '을'];
+    return wrong.some(function (j) { return text.indexOf(name + j) > -1; });
+  };
+  const appJosaBad = [];
+  const srvJosaBad = [];
+  const QLIB = require(path.join(root, 'api/_lib/questions.js'));
+  I18N.setLang('ko', { silent: true });
+  for (let no = 1; no <= 50; no++) {
+    for (const nm of NAMES5) {
+      if (!I18N.t('fc.q' + no)) continue;
+      const a = I18N.t('fc.q' + no, { name: nm, year: 2026, nextYear: 2027, wa: waParticle(nm), ga: waParticle(nm) === '과' ? '이' : '가', neun: waParticle(nm) === '과' ? '은' : '는', eul: waParticle(nm) === '과' ? '을' : '를' });
+      if (a.indexOf('{') > -1 || badJosa(a, nm)) appJosaBad.push(no + ':' + nm + ':' + a);
+      if (QLIB.entryOf(no)) {
+        const s = QLIB.koOf(no, nm, '2026-12-06');
+        if (s.indexOf('{') > -1 || badJosa(s, nm)) srvJosaBad.push(no + ':' + nm + ':' + s);
+      }
+    }
+  }
+  check('all 50 ko questions use the right particle for all 5 players (app i18n)',
+    appJosaBad.length === 0, JSON.stringify(appJosaBad.slice(0, 4)));
+  check('all 50 ko questions use the right particle for all 5 players (server snapshot)',
+    srvJosaBad.length === 0, JSON.stringify(srvJosaBad.slice(0, 4)));
+  check('server and app ko question text agree (same template)',
+    [5, 17, 18, 28, 29, 34, 37, 41, 48, 49].every(function (no) {
+      return QLIB.koOf(no, '도란', '2026-12-06') === I18N.t('fc.q' + no, { name: '도란', year: 2026, nextYear: 2027, wa: '과', ga: '이', neun: '은', eul: '을' });
+    }),
+    [5, 17, 18, 28, 29, 34, 37, 41, 48, 49].map(function (no) { return QLIB.koOf(no, '도란', '2026-12-06'); }).join(' / '));
+
+  /* CSS 가 모든 px 글자 크기를 --fs 로 묶었는지(한쪽 테마만 빠지는 일 방지) */
+  const cssAll = ['styles.css', 'home.css', 'desktop.css', 'langmenu.css']
+    .map(function (f) { return fs.readFileSync(path.join(root, f), 'utf8'); }).join('\n');
+  const plainPx = (cssAll.match(/font-size:\s*[0-9.]+px/g) || []);
+  check('all CSS font-size rules scale with var(--fs) (only the 03 preview glyph stays fixed)',
+    plainPx.length <= 3, plainPx.slice(0, 5).join(' | '));
+  check('html[data-fs="big"] sets --fs 1.15',
+    /html\[data-fs="big"\]\s*\{\s*--fs:\s*1\.15/.test(cssAll));
+
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;
   for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {
