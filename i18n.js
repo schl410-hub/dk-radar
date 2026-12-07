@@ -23243,7 +23243,9 @@
       "bk.fiEmpty": "아직 첫인상 vs 현인상이 없어요 · 첫 한 쌍을 남겨 주세요",
       "bk.fiAll": "전체",
       "bk.fiCount": "{n}쌍",
-      "bk.fiHeartAria": "{label} · 하트 {n}"
+      "bk.fiHeartAria": "{label} · 하트 {n}",
+      "bk.fiReportAria": "이 첫인상 신고하기",
+      "bk.fiReported": "신고했어요"
     },
     en: {
       "fc.q1": "Which kind of {name} video do you love most?",
@@ -23493,7 +23495,9 @@
       "bk.fiEmpty": "No pairs yet · be the first to share one",
       "bk.fiAll": "All",
       "bk.fiCount": "{n} pairs",
-      "bk.fiHeartAria": "{label} · {n} hearts"
+      "bk.fiHeartAria": "{label} · {n} hearts",
+      "bk.fiReportAria": "Report this pair",
+      "bk.fiReported": "Reported"
     },
     ja: {
       "fc.q1": "{name}の動画でいちばん好きなのは？",
@@ -23737,7 +23741,9 @@
       "bk.fiEmpty": "まだ投稿がありません · 最初の一組をどうぞ",
       "bk.fiAll": "すべて",
       "bk.fiCount": "{n}組",
-      "bk.fiHeartAria": "{label} · ハート {n}"
+      "bk.fiHeartAria": "{label} · ハート {n}",
+      "bk.fiReportAria": "この第一印象を報告",
+      "bk.fiReported": "報告済み"
     },
     zh: {
       "fc.q1": "关于 {name} 的视频，你最喜欢哪一种？",
@@ -23985,7 +23991,9 @@
       "bk.fiEmpty": "还没有人写 · 来写第一对吧",
       "bk.fiAll": "全部",
       "bk.fiCount": "{n} 对",
-      "bk.fiHeartAria": "{label} · 赞 {n}"
+      "bk.fiHeartAria": "{label} · 赞 {n}",
+      "bk.fiReportAria": "举报这条第一印象",
+      "bk.fiReported": "已举报"
     },
     tw: {
       "fc.q1": "關於 {name} 的影片，你最喜歡哪一種？",
@@ -24233,7 +24241,9 @@
       "bk.fiEmpty": "還沒有人寫 · 來寫第一對吧",
       "bk.fiAll": "全部",
       "bk.fiCount": "{n} 對",
-      "bk.fiHeartAria": "{label} · 讚 {n}"
+      "bk.fiHeartAria": "{label} · 讚 {n}",
+      "bk.fiReportAria": "檢舉這則第一印象",
+      "bk.fiReported": "已檢舉"
     },
     vi: {
       "fc.q1": "Video về {name} bạn thích nhất là gì?",
@@ -24477,7 +24487,9 @@
       "bk.fiEmpty": "Chưa có cặp nào · hãy là người đầu tiên",
       "bk.fiAll": "Tất cả",
       "bk.fiCount": "{n} cặp",
-      "bk.fiHeartAria": "{label} · {n} tim"
+      "bk.fiHeartAria": "{label} · {n} tim",
+      "bk.fiReportAria": "Báo cáo cặp này",
+      "bk.fiReported": "Đã báo cáo"
     },
     es: {
       "fc.q1": "¿Qué tipo de vídeo de {name} te gusta más?",
@@ -24721,7 +24733,9 @@
       "bk.fiEmpty": "Aún no hay parejas · sé el primero",
       "bk.fiAll": "Todos",
       "bk.fiCount": "{n} parejas",
-      "bk.fiHeartAria": "{label} · {n} corazones"
+      "bk.fiHeartAria": "{label} · {n} corazones",
+      "bk.fiReportAria": "Reportar esta pareja",
+      "bk.fiReported": "Reportado"
     },
     pt: {
       "fc.q1": "Que tipo de vídeo do {name} você mais gosta?",
@@ -24965,7 +24979,9 @@
       "bk.fiEmpty": "Ainda não há pares · seja o primeiro",
       "bk.fiAll": "Todos",
       "bk.fiCount": "{n} pares",
-      "bk.fiHeartAria": "{label} · {n} corações"
+      "bk.fiHeartAria": "{label} · {n} corações",
+      "bk.fiReportAria": "Denunciar este par",
+      "bk.fiReported": "Denunciado"
     },
     th: {
       "fc.q1": "คลิปของ {name} แบบไหนที่คุณชอบที่สุด?",
@@ -25209,7 +25225,9 @@
       "bk.fiEmpty": "ยังไม่มีคู่ไหน · มาเป็นคนแรกกัน",
       "bk.fiAll": "ทั้งหมด",
       "bk.fiCount": "{n} คู่",
-      "bk.fiHeartAria": "{label} · {n} ใจ"
+      "bk.fiHeartAria": "{label} · {n} ใจ",
+      "bk.fiReportAria": "รายงานคู่นี้",
+      "bk.fiReported": "รายงานแล้ว"
     },
     id: {
       "fc.q1": "Video {name} yang mana paling kamu suka?",
@@ -25453,7 +25471,9 @@
       "bk.fiEmpty": "Belum ada pasangan · jadi yang pertama",
       "bk.fiAll": "Semua",
       "bk.fiCount": "{n} pasang",
-      "bk.fiHeartAria": "{label} · {n} suka"
+      "bk.fiHeartAria": "{label} · {n} suka",
+      "bk.fiReportAria": "Laporkan pasangan ini",
+      "bk.fiReported": "Sudah dilaporkan"
     }
   };
   Object.keys(V351).forEach(function (code) {

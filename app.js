@@ -9900,7 +9900,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.51.2';
+  var FC_APP_VERSION = '3.51.3';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -10962,6 +10962,13 @@
         if (d && d.ok) {
           if (!d.duplicate) fcMark(FC_REPORT_KEY, rep.id);
           fcCloseReport();
+          /* v3.51.3 — 03 첫인상 카드에서 신고했으면 그 카드에 바로 반영(일반 응원 폼 문구는 건드리지 않음) */
+          if (rep.section === 'firstimp') {
+            bkFiNote(T(d.duplicate ? 'fc.reportDup' : 'fc.reportDone'));
+            bkRenderFirstImp();
+            setTimeout(function () { bkFiNote(''); }, 5000);
+            return;
+          }
           FC.msg = d.duplicate ? 'fc.reportDup' : 'fc.reportDone';
           FC.err = '';
           fcSyncForm();
@@ -12109,12 +12116,17 @@
         var p = player(it.player) || PLAYERS[0];
         var on = bkFiMine().indexOf(it.id) > -1;
         var h = Math.max(0, Number(it.hearts) || 0);
+        /* v3.51.3 — 신고(일반 응원·노래 추천과 같은 팝업 · 같은 기기 1회) */
+        var rep = fcReported(it.id);
         return '<li class="fi-card" style="--fi-acc:' + (BK_FI_ACC[it.player] || '') + '">' +
           '<div class="ft-top"><i aria-hidden="true">' + av + '</i><b>' + nick + '</b>' +
             '<span class="ft-pp">' + esc(pName(p)) + '</span>' +
             '<button class="ft-heart' + (on ? ' is-on' : '') + '" type="button" data-fi-heart="' + esc(it.id) + '" data-fi-player="' + esc(it.player) + '"' +
               ' aria-pressed="' + on + '" aria-label="' + esc(T('bk.fiHeartAria', { label: (it.before || '') + ' → ' + (it.after || ''), n: h })) + '">' +
-              '<span aria-hidden="true">' + (on ? '♥' : '♡') + '</span>' + fcNum(h) + '</button></div>' +
+              '<span aria-hidden="true">' + (on ? '♥' : '♡') + '</span>' + fcNum(h) + '</button>' +
+            '<button class="ft-rep' + (rep ? ' is-on' : '') + '" type="button" data-fi-rep="' + esc(it.id) + '" data-fi-player="' + esc(it.player) + '"' +
+              (rep ? ' disabled' : '') + ' aria-label="' + esc(T(rep ? 'bk.fiReported' : 'bk.fiReportAria')) + '">' +
+              '<span aria-hidden="true">🚩</span></button></div>' +
           '<div class="fi-pair">' +
             '<div class="fi-pane before"><i>' + esc(T('bk.fiBeforeTag')) + '</i><p>' + esc(it.before) + '</p></div>' +
             '<span class="fi-parr" aria-hidden="true">→</span>' +
@@ -12206,6 +12218,44 @@
         bkRenderFirstImp();
       })
       .catch(function () {});
+  }
+
+  /* v3.51.3 — 03 카드 신고: 일반 응원·노래 추천과 같은 팝업(#fcReport)을 그대로 씽니다.
+   *  서버는 player·id 로 어느 코너의 글인지 찾으므로 앱은 section 만 표시용으로 함께 기억합니다. */
+  function bkFiOpenReport(playerKey, id) {
+    if (!id || fcReported(id)) return;
+    var it = BK.fi.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    FC.report = {
+      id: id,
+      player: playerKey || it.player,
+      section: 'firstimp',
+      nick: it.nick || '',
+      text: (it.before || '') + ' → ' + (it.after || ''),
+      reason: '',
+      detail: ''
+    };
+    var host = $('#fcReport');
+    var target = $('#fcReportTarget');
+    if (target) {
+      target.innerHTML = '<b>' + esc(fcPlayerName(playerKey || it.player)) + '</b>' +
+        '<span class="qt">' + esc(T('bk.fiTitle') + ' · ' + (it.before || '') + ' → ' + (it.after || '')) + '</span>';
+    }
+    var etc = $('#fcEtc');
+    var etcText = $('#fcEtcText');
+    if (etc) etc.hidden = true;
+    if (etcText) etcText.value = '';
+    var cnt = $('#fcEtcCount');
+    if (cnt) cnt.textContent = '0 / 100';
+    var msg = $('#fcReportMsg');
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    $$('#fcReasons .reason').forEach(function (r) {
+      r.classList.remove('on');
+      r.setAttribute('aria-checked', 'false');
+    });
+    fcReportBtn();
+    if (host) { host.classList.add('is-open'); host.setAttribute('aria-hidden', 'false'); }
+    document.body.classList.add('fc-report-open');
   }
 
   function bkRenderAll() {
@@ -12375,6 +12425,11 @@
     var fiHeart = e.target.closest('[data-fi-heart]');
     if (fiHeart) {
       bkFiHeart(fiHeart.getAttribute('data-fi-player'), fiHeart.getAttribute('data-fi-heart'));
+      return;
+    }
+    var fiRep = e.target.closest('[data-fi-rep]');
+    if (fiRep) {
+      bkFiOpenReport(fiRep.getAttribute('data-fi-player'), fiRep.getAttribute('data-fi-rep'));
       return;
     }
     if (e.target.closest('#bkFiMore')) { BK.fiShow += 6; bkRenderFirstImp(); return; }

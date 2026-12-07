@@ -38,16 +38,18 @@
  *    { action:'bpoll', player, chip:1|2|3|4, device }           ← v3.46.0 메시지북 ② 이번 주 팬 앙케이트
  *        v3.51.1 — 선수마다 따로 집계(기기 1주 선수별 1표). player 없이 온 옛 앱 표는 합계에만 들어갑니다.
  *    { action:'heart', player, id, device }
- *    { action:'report', player, id, reason, detail, device }
+ *    { action:'report', player, id, reason, detail, device }     ← 응원·노래 추천·03 첫인상(v3.51.3 · 코너 자동 판별)
  *
  *  PATCH /api/cheer (팬 · editToken)   { action:'exclude', player, id, token, exclude:true|false }  메시지북 제외/다시 포함
  *  DELETE /api/cheer (팬 · editToken)  { action:'author-delete', player, id, token }                 내 글 삭제
  *
  *  POST (관리자 · X-Admin-Pin)
- *    { action:'restore'|'delete', id }
+ *    { action:'restore'|'delete', id }                              ← 응원·노래 추천·03 첫인상 모두(서버가 코너 판별)
  *    { action:'opexclude', id, exclude:true|false }   ← v2.8 운영자 수동 제외/복구
  *    { action:'story_hide'|'story_restore', id, player, reason }   ← v3.48.0 입덕 계기 운영자 숨김/복구
  *    { action:'story_book', id, player, include:true|false }       ← v3.48.0 책에 담기(내보내기 포함)
+ *    { action:'fi_hide'|'fi_restore', id, player, reason }        ← v3.51.3 03 첫인상 숨김/복구
+ *    { action:'fi_book', id, player, include:true|false }         ← v3.51.3 03 책에 담기(내보내기 포함)
  *
  * 검증은 api/_lib/cheer.js 한 곳에서 합니다 — 닉네임 10자·예약어, 본문 300자·링크/금칙어,
  * 1분 쿨다운(기기·IP), 신고 1인 1글 1회, 신고 3건 자동 임시 숨김, ⚡ 1초 응원 1일 1회/버튼,
@@ -289,6 +291,22 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    /* v3.51.3 관리자 — 03 첫인상 책에 담기 토글(입덕 계기와 같은 규칙 · 내보내기 포함 여부만) */
+    if (action === 'fi_book') {
+      if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      const out = await cheer.firstImpBookToggle({ id: body.id, player: body.player, include: body.include !== false });
+      if (out.ok && out.item) {
+        try {
+          await adminlog.add({
+            kind: 'cheer', title: (out.item.bookInclude ? '첫인상 책에 담기' : '첫인상 책에서 빼기') + ' · ' + (out.item.nick || '익명'),
+            detail: (out.item.before || '') + ' → ' + (out.item.after || '') + ' · ' + (out.item.player || ''),
+            tags: [out.item.bookInclude ? '담기' : '빼기']
+          });
+        } catch (e) {}
+      }
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     if (action === 'heart') {
       const out = await cheer.heart(String(body.player || ''), String(body.id || ''), deviceHash(req, body));
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
@@ -342,8 +360,9 @@ module.exports = async function handler(req, res) {
       return json(res, 200, out, cors);
     }
     if (q.admin === 'book') {
-      /* v3.48.0 — 이 응답에 01 입덕 계기(stories·storyTotal) · 02 팬 앙케이트(poll)가 함께 내려갑니다. */
-      const out = await cheer.bookList({ player: q.player, type: q.type, all: q.all, storyPlayer: q.storyPlayer });
+      /* v3.48.0 — 이 응답에 01 입덕 계기(stories·storyTotal) · 02 팬 앙케이트(poll)가 함께 내려갑니다.
+       *  v3.51.3 — 03 첫인상 vs 현인상(firstImp·firstImpCounts)도 함께 내려갑니다. */
+      const out = await cheer.bookList({ player: q.player, type: q.type, all: q.all, storyPlayer: q.storyPlayer, fiPlayer: q.fiPlayer });
       return json(res, 200, out, cors);
     }
     if (q.admin === 'daily') {

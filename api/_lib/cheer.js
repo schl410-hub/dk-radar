@@ -912,6 +912,17 @@ async function readRecord(player, id) {
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
 
+/* v3.51.3 — 신고·신고 검토함이 코너를 넘어 글을 찾습니다.
+ *  같은 해시 id 를 응원 저장소 → 03 첫인상 저장소 순서로 찾고, 어느 코너인지 함께 돌려줍니다. */
+async function readAnyRecord(player, id) {
+  const rec = await readRecord(player, id);
+  if (rec) return { section: 'cheer', rec: rec, player: player };
+  if (!isPlayer(player) || !id) return null;
+  const raw = await store.hget(KEYS.fiH(player), id);
+  if (!raw) return null;
+  try { return { section: 'firstimp', rec: JSON.parse(raw), player: player }; } catch (e) { return null; }
+}
+
 async function page(input) {
   const player = String(input.player || '');
   if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
@@ -1251,16 +1262,21 @@ async function heart(player, id, deviceHash) {
 /* ---------- 신고 ---------- */
 
 function reportView(doc) {
+  const sec = doc.snapshot && doc.snapshot.section === 'firstimp' ? 'firstimp' : 'cheer';
   return {
     id: doc.id,
     player: doc.player,
     playerName: PLAYER_NAME[doc.player] || doc.player,
+    /* v3.51.3 — 어느 코너의 신고인지(일반 응원·노래 추천 / 03 첫인상 vs 현인상) */
+    section: sec,
+    before: (doc.snapshot && doc.snapshot.before) || '',
+    after: (doc.snapshot && doc.snapshot.after) || '',
     nick: doc.snapshot && doc.snapshot.nick ? doc.snapshot.nick : null,
     text: (doc.snapshot && doc.snapshot.text) || '',
     ts: (doc.snapshot && doc.snapshot.ts) || doc.firstAt || 0,
     lang: (doc.snapshot && doc.snapshot.lang) || 'ko',
     bookType: (doc.snapshot && doc.snapshot.bookType) || null,
-    kind: doc.snapshot && doc.snapshot.kind === 'song' ? 'song' : 'cheer',
+    kind: doc.snapshot && doc.snapshot.kind === 'song' ? 'song' : (sec === 'firstimp' ? 'firstimp' : 'cheer'),
     song: (doc.snapshot && doc.snapshot.song) || null,
     count: Number(doc.count) || 0,
     reasons: doc.reasons || [],
@@ -1284,8 +1300,12 @@ async function report(input) {
   const reason = checkReason(input.reason, input.detail);
   if (!reason.ok) return { ok: false, error: reason.error, status: 400 };
 
-  const rec = await readRecord(player, id);
-  if (!rec) return { ok: false, error: 'not_found', status: 404 };
+  /* v3.51.3 — 같은 신고 팝업이 세 코너를 모두 받습니다(일반 응원·노래 추천 / 03 첫인상 vs 현인상).
+   *  id 는 해시라 코너끼리 겹치지 않고, 어느 저장소에 있는지로 코너를 정합니다(앱은 player·id 만 보냅니다). */
+  const found = await readAnyRecord(player, id);
+  if (!found) return { ok: false, error: 'not_found', status: 404 };
+  const rec = found.rec;
+  const section = found.section;
   if (rec.status === 'deleted') return { ok: false, error: 'not_found', status: 404 };
 
   const dev = input.deviceHash || hash('anon-device');
@@ -1297,17 +1317,28 @@ async function report(input) {
     doc = {
       id: id,
       player: player,
-      snapshot: {
-        nick: rec.nick || '',
-        text: rec.text,
-        ts: rec.ts,
-        lang: rec.lang,
-        bookType: rec.bookConsent ? rec.bookType : null,
-        bookConsent: !!rec.bookConsent,
-        /* v3.41.0 — 신고 검토함도 종류·곡을 그대로 보여 줍니다 */
-        kind: normKind(rec.kind),
-        song: rec.song || null
-      },
+      snapshot: section === 'firstimp'
+        ? {
+          section: 'firstimp',
+          nick: rec.nick || '',
+          before: rec.before || '',
+          after: rec.after || '',
+          text: (rec.before || '') + ' → ' + (rec.after || ''),
+          ts: rec.ts,
+          lang: rec.lang,
+          kind: 'firstimp'
+        }
+        : {
+          nick: rec.nick || '',
+          text: rec.text,
+          ts: rec.ts,
+          lang: rec.lang,
+          bookType: rec.bookConsent ? rec.bookType : null,
+          bookConsent: !!rec.bookConsent,
+          /* v3.41.0 — 신고 검토함도 종류·곡을 그대로 보여 줍니다 */
+          kind: normKind(rec.kind),
+          song: rec.song || null
+        },
       reasons: [],
       devices: [],
       count: 0,
@@ -1326,15 +1357,22 @@ async function report(input) {
   doc.lastAt = nowISO();
 
   /* 3건이 쌓이면 서버에서 자동 임시 숨김 — 화면에는 숫자를 노출하지 않습니다.
-   *  v3.33.0 — '오늘 N개'(홈 배너·상단)도 공개 글 기준이라 그날 버킷에서 함께 뺍니다. */
+   *  v3.33.0 — '오늘 N개'(홈 배너·상단)도 공개 글 기준이라 그날 버킷에서 함께 뺍니다.
+   *  v3.51.3 — 03 첫인상은 다른 저장소라 상태·공개 편수만 함께 바꿉니다. */
   if (doc.count >= REPORT_HIDE_AT && rec.status === 'active') {
     rec.status = 'hidden';
     rec.hiddenAt = nowISO();
-    await store.hset(KEYS.rec(player), id, JSON.stringify(rec));
-    await store.hincrby(KEYS.counts, player, -1);
-    await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
-    await bumpChip(rec, -1);
-    await bumpSongCount(rec, -1);
+    if (section === 'firstimp') {
+      rec.hiddenBy = 'report';
+      await store.hset(KEYS.fiH(player), id, JSON.stringify(rec));
+      try { await store.hincrby('dk:cheer:fic', player, -1); } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+    } else {
+      await store.hset(KEYS.rec(player), id, JSON.stringify(rec));
+      await store.hincrby(KEYS.counts, player, -1);
+      await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
+      await bumpChip(rec, -1);
+      await bumpSongCount(rec, -1);
+    }
     doc.status = 'hidden';
     doc.hiddenAt = rec.hiddenAt;
   } else if (doc.status === 'pending' || doc.status === 'hidden') {
@@ -1381,12 +1419,16 @@ async function resolve(id, action) {
   if (doc.status === 'deleted') return { ok: false, error: 'already_deleted', status: 409 };
 
   const player = doc.player;
-  const rec = await readRecord(player, doc.id);
+  const found = await readAnyRecord(player, doc.id);
+  const rec = found ? found.rec : null;
+  const section = found ? found.section : ((doc.snapshot && doc.snapshot.section) || 'cheer');
+  const firstImp = section === 'firstimp';
   /* 관리자 활동 로그용 — 닉네임·본문 앞부분(기기·IP 없음) */
   const meta = {
     player: player,
     nick: rec && rec.nick ? String(rec.nick).slice(0, 20) : '',
-    text: rec ? String(rec.text || '').replace(/\s+/g, ' ').slice(0, 60) : ''
+    text: rec ? String(firstImp ? ((rec.before || '') + ' → ' + (rec.after || '')) : rec.text || '').replace(/\s+/g, ' ').slice(0, 60) : '',
+    section: section
   };
 
   if (action === 'restore') {
@@ -1394,40 +1436,56 @@ async function resolve(id, action) {
       if (rec.status === 'hidden') {
         rec.status = 'active';
         rec.restoredAt = nowISO();
-        await store.hset(KEYS.rec(player), rec.id, JSON.stringify(rec));
-        await store.hincrby(KEYS.counts, player, 1);
-        await store.hincrby(KEYS.today(kstDate(rec.ts)), player, 1, 3 * 86400);
-        await bumpChip(rec, 1);
-        await bumpSongCount(rec, 1);
+        if (firstImp) {
+          delete rec.hiddenBy;
+          delete rec.hiddenAt;
+          await store.hset(KEYS.fiH(player), rec.id, JSON.stringify(rec));
+          try { await store.hincrby('dk:cheer:fic', player, 1); } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+        } else {
+          await store.hset(KEYS.rec(player), rec.id, JSON.stringify(rec));
+          await store.hincrby(KEYS.counts, player, 1);
+          await store.hincrby(KEYS.today(kstDate(rec.ts)), player, 1, 3 * 86400);
+          await bumpChip(rec, 1);
+          await bumpSongCount(rec, 1);
+        }
       }
       /* 신고 기록은 남기되(허위·중복 확인용) 처리 완료로 표시하고 대기 집계에서 뺍니다. */
       doc.status = 'restored';
       doc.resolvedAt = nowISO();
       await store.hset(KEYS.reports, doc.id, JSON.stringify(doc));
-      return { ok: true, action: 'restore', id: doc.id, status: 'restored', player: meta.player, nick: meta.nick, text: meta.text };
+      return { ok: true, action: 'restore', id: doc.id, status: 'restored', section: section, player: meta.player, nick: meta.nick, text: meta.text };
     }
     doc.status = 'restored';
     doc.resolvedAt = nowISO();
     await store.hset(KEYS.reports, doc.id, JSON.stringify(doc));
-    return { ok: true, action: 'restore', id: doc.id, status: 'restored', note: 'cheer_missing', player: meta.player, nick: meta.nick, text: meta.text };
+    return { ok: true, action: 'restore', id: doc.id, status: 'restored', note: 'cheer_missing', section: section, player: meta.player, nick: meta.nick, text: meta.text };
   }
 
   if (action === 'delete') {
     if (rec) {
-      if (rec.status === 'active') {
-        await store.hincrby(KEYS.counts, player, -1);
-        await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
-        await bumpChip(rec, -1);
-        await bumpSongCount(rec, -1);
+      if (firstImp) {
+        /* 03 첫인상은 글·순서·공개 편수를 함께 지웁니다(응원의 counts·오늘 버킷과 다른 저장소). */
+        if (rec.status === 'active') {
+          try { await store.hincrby('dk:cheer:fic', player, -1); } catch (e) { /* 위와 같음 */ }
+        }
+        await store.hdel(KEYS.fiH(player), rec.id);
+        await store.zrem(KEYS.fi(player), rec.id);
+      } else {
+        if (rec.status === 'active') {
+          await store.hincrby(KEYS.counts, player, -1);
+          await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
+          await bumpChip(rec, -1);
+          await bumpSongCount(rec, -1);
+        }
+        await store.hdel(KEYS.rec(player), rec.id);
+        await store.zrem(KEYS.fresh(player), rec.id);
+        await store.zrem(KEYS.hot(player), rec.id);
       }
-      await store.hdel(KEYS.rec(player), rec.id);
-      await store.zrem(KEYS.fresh(player), rec.id);
-      await store.zrem(KEYS.hot(player), rec.id);
     }
     doc.status = 'deleted';
     doc.resolvedAt = nowISO();
     await store.hset(KEYS.reports, doc.id, JSON.stringify(doc));
-    return { ok: true, action: 'delete', id: doc.id, status: 'deleted', player: meta.player, nick: meta.nick, text: meta.text };
+    return { ok: true, action: 'delete', id: doc.id, status: 'deleted', section: section, player: meta.player, nick: meta.nick, text: meta.text };
   }
 
   return { ok: false, error: 'action', status: 400 };
@@ -1500,13 +1558,18 @@ async function bookList(input) {
   const stories = await storyAdminList({ player: input.storyPlayer, status: 'all' });
   const storyCounts = await storyCounterAll();
   const poll = await bpollAdmin({ ms: input.ms });
+  /* v3.51.3 — 03 첫인상 vs 현인상도 같은 스냅샷에 실어 통합 내보내기(표지 목차·PNG·CSV)가
+   *  입덕 계기와 같은 방식으로 그릴 수 있게 합니다(fiPlayer 로만 좁힘 · 기본 전체). */
+  const fi = await firstImpAdminList({ player: input.fiPlayer, status: 'all' });
   return {
     ok: true, player: only, type: type, all: all,
     snapshotAt: nowISO(), noticeVersion: NOTICE_VERSION,
     total: eligibleItems.length, items: all ? out : eligibleItems,
     summary: { all: out.length, eligible: eligibleItems.length, excluded: why },
-    stories: stories.items, storyCounts: storyCounts, storyTotal: storyCounts.all, storyScanner: stories.counts,
-    poll: poll
+    stories: stories.items, storyCounts: storyCounts,
+    storyTotal: storyCounts.all, storyScanner: stories.counts,
+    poll: poll,
+    firstImp: fi.items, firstImpCounts: fi.counts, firstImpTotal: fi.total
   };
 }
 
@@ -2038,14 +2101,107 @@ async function firstImpHide(input) {
   try { rec = JSON.parse(raw); } catch (e) { return { ok: false, error: 'not_found', status: 404 }; }
   const wantHidden = input.hide !== false;
   const wasHidden = rec.status === 'hidden';
-  if (wasHidden === wantHidden) return { ok: true, already: true, hidden: wasHidden, item: fiItem(rec) };
+  if (wasHidden === wantHidden) return { ok: true, already: true, hidden: wasHidden, item: fiAdminItem(rec, player) };
   rec.status = wantHidden ? 'hidden' : 'active';
   rec.hiddenBy = wantHidden ? 'operator' : null;
   rec.hiddenAt = wantHidden ? nowISO() : null;
   if (input.reason) rec.hiddenReason = String(input.reason).slice(0, 120);
   await store.hset(KEYS.fiH(player), rec.id, JSON.stringify(rec));
-  try { await store.hincrby('dk:cheer:fic', player, wantHidden ? -1 : 1); } catch (e) {}
-  return { ok: true, hidden: rec.status === 'hidden', item: fiItem(rec), firstImpTotal: await firstImpTotal(player) };
+  try { await store.hincrby('dk:cheer:fic', player, wantHidden ? -1 : 1); } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+  return { ok: true, hidden: rec.status === 'hidden', item: fiAdminItem(rec, player), firstImpTotal: await firstImpTotal(player) };
+}
+
+/* ---------- v3.51.3 관리자 — 03 첫인상 vs 현인상 관리(목록·숨김/복구·책에 담기) ----------
+ *
+ *  · 운영자 숨김/복구: rec.status 'active' ↔ 'hidden' (hiddenBy 'operator'|'report' · 숨긴 시각·사유)
+ *      앱의 firstImpList 는 status==='active' 만 내려주므로 숨기면 앱에서도 바로 사라집니다.
+ *      공개 편수(dk:cheer:fic)도 함께 −1/+1 해서 앱·관리자의 'N쌍'이 어긋나지 않게 합니다.
+ *  · 책에 담기: rec.bookInclude (기본 포함 · false 로 끄면 내보내기에서만 빠지고 원문·서버는 그대로)
+ *  · 신고 3건 자동 숨김은 report() 가 hiddenBy 'report' 로 표시합니다.
+ *  · 개인정보: 기기 해시(dev)는 관리자 응답에도 싣지 않습니다.
+ */
+function fiAdminItem(rec, player) {
+  const status = rec.status === 'hidden' || rec.status === 'deleted' ? rec.status : 'active';
+  return {
+    id: rec.id,
+    player: rec.player || player,
+    nick: rec.nick || null,
+    before: rec.before || '',
+    after: rec.after || '',
+    hearts: Math.max(0, Number(rec.hearts) || 0),
+    lang: rec.lang || 'ko',
+    ts: rec.ts,
+    createdAt: rec.ts ? new Date(Number(rec.ts)).toISOString() : null,
+    status: status,
+    hiddenBy: rec.hiddenBy || null,
+    hiddenAt: rec.hiddenAt || null,
+    hiddenReason: rec.hiddenReason || '',
+    bookInclude: status === 'active' && rec.bookInclude !== false,
+    bookSet: rec.bookInclude !== false,
+    reportHidden: status === 'hidden' && rec.hiddenBy === 'report'
+  };
+}
+
+/* 한 선수의 첫인상 전부(최근 500쌍) — 관리자 화면·내보내기용 */
+async function firstImpRows(player) {
+  const rows = await store.zrevrange(KEYS.fi(player), 0, 499);
+  const ids = rows.map(function (r) { return r.member; });
+  if (!ids.length) return [];
+  const raws = await store.hmget(KEYS.fiH(player), ids);
+  const out = [];
+  raws.forEach(function (raw) {
+    if (!raw) return;
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch (e) { return; }
+    if (!rec || rec.player !== player) return;
+    out.push(fiAdminItem(rec, player));
+  });
+  return out;
+}
+
+async function firstImpAdminList(input) {
+  const only = String((input && input.player) || 'all');
+  const status = String((input && input.status) || 'all');
+  const players = isPlayer(only) ? [only] : PLAYERS.slice();
+  let out = [];
+  for (let i = 0; i < players.length; i++) out = out.concat(await firstImpRows(players[i]));
+  out.sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
+  const counts = { all: out.length, active: 0, hidden: 0, included: 0, excluded: 0, hearts: 0 };
+  out.forEach(function (x) {
+    if (x.status === 'active') { counts.active++; if (x.bookInclude) counts.included++; else counts.excluded++; }
+    else if (x.status === 'hidden') counts.hidden++;
+    counts.hearts += Number(x.hearts) || 0;
+  });
+  let items = out;
+  if (status === 'hidden') items = out.filter(function (x) { return x.status === 'hidden'; });
+  else if (status === 'active') items = out.filter(function (x) { return x.status === 'active'; });
+  return { ok: true, player: only, status: status, items: items, counts: counts, total: out.length, snapshotAt: nowISO() };
+}
+
+async function firstImpFind(id, player) {
+  const want = String(id || '');
+  if (!want) return null;
+  const players = isPlayer(player) ? [String(player)] : PLAYERS.slice();
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    const raw = await store.hget(KEYS.fiH(p), want);
+    if (!raw) continue;
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch (e) { rec = null; }
+    if (rec && rec.id === want) return { player: p, rec: rec };
+  }
+  return null;
+}
+
+/* 책에 담기 토글 — 원문·공개 상태는 건드리지 않고 내보내기 포함 여부만 바꿉니다. */
+async function firstImpBookToggle(input) {
+  const found = await firstImpFind(input.id, input.player);
+  if (!found) return { ok: false, error: 'not_found', status: 404 };
+  const rec = found.rec;
+  rec.bookInclude = input.include !== false;
+  if (rec.bookInclude) rec.bookIncludeAt = nowISO();
+  await store.hset(KEYS.fiH(found.player), rec.id, JSON.stringify(rec));
+  return { ok: true, item: fiAdminItem(rec, found.player) };
 }
 
 /* ---------- v3.48.0 관리자 — 입덕 계기 관리(숨김·복구·책에 담기) ----------
@@ -2533,6 +2689,8 @@ module.exports = {
   weekKey, bpollIdx, createStory, storyList, storyTotal, bpollState, bpollVote, bookEntries, bookPage,
   /* v3.51.0 메시지북 ③ 첫인상 vs 현인상 */
   createFirstImp, firstImpList, firstImpAll, firstImpTotal, firstImpState, firstImpHeart, firstImpHide,
+  /* v3.51.3 관리자 — 03 첫인상 관리(목록·책에 담기) · 신고가 코너를 넘어 글을 찾음 */
+  fiAdminItem, firstImpRows, firstImpAdminList, firstImpFind, firstImpBookToggle, readAnyRecord,
   FI_MAX, checkLine,
   /* v3.48.0 관리자 — 입덕 계기 관리 · 앙케이트 선수별 집계 */
   storyAdminItem, storyAdminList, storyCounterAll, storyFind, storyHide, storyBookToggle,

@@ -6927,6 +6927,14 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
   color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
 }
 .fi-card .ft-heart.is-on { color: #FF6B8A; border-color: color-mix(in srgb, #FF6B8A 46%, transparent); background: color-mix(in srgb, #FF6B8A 12%, transparent); }
+/* v3.51.3 — 03 카드 신고(일반 응원과 같은 팝업 · 같은 기기 1회) */
+.fi-card .ft-rep {
+  flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  font-family: inherit; font-size: calc(9.4px * var(--fs)); line-height: 1;
+  color: var(--muted-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+}
+.fi-card .ft-rep.is-on { opacity: .45; cursor: default; border-style: dashed; }
+.fi-card .ft-rep:not(.is-on):active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .fi-pair { display: flex; align-items: stretch; gap: 6px; margin-top: 7px; }
 .fi-pane { flex: 1 1 0; min-width: 0; padding: 7px 8px; border-radius: 10px; }
 .fi-pane i { display: block; font-style: normal; font-size: calc(8.4px * var(--fs)); font-weight: 900; letter-spacing: -.01em; margin-bottom: 3px; }

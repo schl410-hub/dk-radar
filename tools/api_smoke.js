@@ -2307,6 +2307,53 @@ async function main() {
   const fiRestore = await fcPost({ action: 'fi_restore', player: 'doran', id: fiId }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
   check('firstimp operator restore brings it back', fiRestore.json.ok && fiRestore.json.hidden === false && fiRestore.json.firstImpTotal === 1, JSON.stringify(fiRestore.json));
 
+  /* --- 9a-3c. v3.51.3 03 첫인상 — 신고 → 3건 자동 숨김 → 검토함 복구 · 책에 담기(fi_book) · 관리자 목록 --- */
+  const fiRep1 = await fcPost({ action: 'report', player: 'doran', id: fiId, reason: 'abuse', device: 'fi-rep-a' }, { 'x-forwarded-for': nextIp() });
+  check('03 firstimp report is accepted (cheer report handles the pair store)', fiRep1.status === 200 && fiRep1.json.ok && fiRep1.json.count === 1, fiRep1.status + ' ' + JSON.stringify(fiRep1.json));
+  const fiRepDup = await fcPost({ action: 'report', player: 'doran', id: fiId, reason: 'spam', device: 'fi-rep-a' }, { 'x-forwarded-for': nextIp() });
+  check('03 firstimp report duplicate from one device ignored', fiRepDup.json.ok && fiRepDup.json.duplicate === true && fiRepDup.json.count === 1, JSON.stringify(fiRepDup.json));
+  const repListFi = (await fcGet('?admin=reports&status=all', { 'x-admin-pin': PIN2 })).json;
+  const fiDoc = (repListFi.reports || []).filter(function (r) { return r.id === fiId; })[0];
+  check('report box marks the 03 pair with before → after', !!fiDoc && fiDoc.section === 'firstimp' && fiDoc.before === '조용한 신인인 줄 알았어요' &&
+    fiDoc.after === '팬부터 챙기는 사람' && fiDoc.status === 'pending', JSON.stringify(fiDoc));
+  const fiRep2 = await fcPost({ action: 'report', player: 'doran', id: fiId, reason: 'abuse', device: 'fi-rep-b' }, { 'x-forwarded-for': nextIp() });
+  check('03 second report still pending', fiRep2.json.ok && fiRep2.json.count === 2 && fiRep2.json.hidden === false, JSON.stringify(fiRep2.json));
+  const fiRep3 = await fcPost({ action: 'report', player: 'doran', id: fiId, reason: 'inappropriate', device: 'fi-rep-c' }, { 'x-forwarded-for': nextIp() });
+  check('03 third report auto-hides the pair', fiRep3.json.ok && fiRep3.json.count === 3 && fiRep3.json.hidden === true, JSON.stringify(fiRep3.json));
+  const fiAfterReport = await fcGet('?book=1&player=doran&device=fi-viewer2', {});
+  check('auto-hidden 03 pair leaves the feed and the count drops', fiAfterReport.json.firstImp.every(function (x) { return x.id !== fiId; }) &&
+    fiAfterReport.json.firstImpCounts.doran === 0, JSON.stringify(fiAfterReport.json.firstImpCounts));
+  const fiResolve = await fcPost({ action: 'restore', id: fiId }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
+  check('report box restore brings a 03 pair back', fiResolve.json.ok && fiResolve.json.section === 'firstimp', JSON.stringify(fiResolve.json));
+  const fiBackAgain = await fcGet('?book=1&player=doran&device=fi-viewer2', {});
+  check('restored 03 pair is in the feed again', fiBackAgain.json.firstImp.some(function (x) { return x.id === fiId; }) &&
+    fiBackAgain.json.firstImpCounts.doran === 1, JSON.stringify(fiBackAgain.json.firstImpCounts));
+  const fiBookNoPin = await fcPost({ action: 'fi_book', player: 'doran', id: fiId, include: false }, { 'x-forwarded-for': nextIp() });
+  check('03 book toggle needs PIN', fiBookNoPin.status === 401, fiBookNoPin.status);
+  const fiBookOff = await fcPost({ action: 'fi_book', player: 'doran', id: fiId, include: false }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
+  check('03 book toggle off leaves the pair public', fiBookOff.json.ok && fiBookOff.json.item.bookInclude === false && fiBookOff.json.item.status === 'active', JSON.stringify(fiBookOff.json));
+  const bookAdminFi = (await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 })).json;
+  check('admin=book carries the 03 list and counts', Array.isArray(bookAdminFi.firstImp) && bookAdminFi.firstImp.length === 2 &&
+    bookAdminFi.firstImpCounts.all === 2 && bookAdminFi.firstImpCounts.excluded === 1 && bookAdminFi.firstImpTotal === 2,
+    JSON.stringify(bookAdminFi.firstImpCounts));
+  const fiBookOn = await fcPost({ action: 'fi_book', player: 'doran', id: fiId, include: true }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
+  check('03 book toggle on again', fiBookOn.json.ok && fiBookOn.json.item.bookInclude === true, JSON.stringify(fiBookOn.json));
+  const fiDelResolve = await fcPost({ action: 'delete', id: fiId }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
+  check('report box delete removes a 03 pair', fiDelResolve.json.ok && fiDelResolve.json.section === 'firstimp', JSON.stringify(fiDelResolve.json));
+  const fiAfterDel = await fcGet('?book=1&player=doran&device=fi-viewer2', {});
+  check('deleted 03 pair is gone from the feed', fiAfterDel.json.firstImp.every(function (x) { return x.id !== fiId; }) &&
+    fiAfterDel.json.firstImpCounts.doran === 0, JSON.stringify(fiAfterDel.json.firstImpCounts));
+
+  /* 앱·CSS·문구 — 03 카드의 신고 버튼과 10개국어 키 */
+  check('03 card has a report button wired to the shared report sheet',
+    /class=\"ft-rep/.test(appSrc) && /data-fi-rep=/.test(appSrc) && /function bkFiOpenReport/.test(appSrc) &&
+    /bkFiOpenReport\(fiRep\.getAttribute\('data-fi-player'\)/.test(appSrc), null);
+  check('03 report button style exists', /\.fi-card \.ft-rep\s*\{/.test(fs.readFileSync(path.join(root, 'styles.css'), 'utf8')), null);
+  const i18nFiSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+  check('03 report keys in all 10 languages', (i18nFiSrc.match(/"bk\.fiReportAria":/g) || []).length === 10 &&
+    (i18nFiSrc.match(/"bk\.fiReported":/g) || []).length === 10,
+    (i18nFiSrc.match(/bk\.fiReportAria/g) || []).length);
+
   /* --- 9a-4. v3.50.0 메시지북 — '책에 담길 한마디' 섹션 제거 · 문구 정리 --- */
   const i18nBookSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
   const idxBookSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -2604,7 +2651,10 @@ async function main() {
   const listAfterDel = await fcGet('?player=doran&sort=new&offset=0&limit=20');
   check('cheer delete removes from list', listAfterDel.json.total === 2 && !listAfterDel.json.items.some(function (i) { return i.id === idA; }), listAfterDel.json.total);
   const adminDone = await fcGet('?admin=reports&status=done', { 'x-admin-pin': PIN2 });
-  check('cheer report queue done filter', adminDone.json.counts.done === 1 && adminDone.json.reports[0].status === 'deleted', JSON.stringify(adminDone.json.counts));
+  /* v3.51.3 — 03 첫인상 신고도 같은 검토함을 쓰므로 '처리 완료' 총수는 늘어날 수 있습니다.
+   *  이 테스트는 응원 글(idA)의 처리 결과만 봅니다. */
+  const doneDoc = (adminDone.json.reports || []).filter(function (r) { return r.id === idA; })[0];
+  check('cheer report queue done filter', adminDone.json.counts.done >= 1 && !!doneDoc && doneDoc.status === 'deleted', JSON.stringify(adminDone.json.counts) + ' ' + JSON.stringify(doneDoc && doneDoc.status));
 
   const badOrigin = await fcPost({ action: 'post', player: 'doran', text: '안녕' }, { origin: 'https://evil.example', 'x-forwarded-for': nextIp() });
   check('cheer rejects foreign origin', badOrigin.status === 403 && badOrigin.json.error === 'forbidden_origin', badOrigin.status);
