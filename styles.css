@@ -6672,87 +6672,158 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
 .pl-few[hidden] { display: none !important; }
 
 /* ---------- ③ 메시지북 ----------
- * v3.51.0 — 메시지북 표지 5인 테마: 선수를 고르면 상단 카드가 그 선수의 표지(색감·배지·칩·오른쪽 원화)로
- * 물듭니다. 카드 자체가 어두운 표지라 라이트(화이트) 모드에서도 카드 안 글자는 밝은 톤을 유지합니다. */
+ * v3.53.0 — v4 시안(downloads/dk-signal/mockup-book-compact-v4-milkyway.png) 반영:
+ *  · 표지 원화를 덮던 베일을 걷고(불투명도 1) 왼쪽 글자 자리만 최소 그라데이션으로 눌렀습니다.
+ *  · 카드를 '원화 무대(.bk-hero) + 칩 선반(.bk-chips)' 2단으로 나눠 테마 그림이 칩에 가리지 않습니다.
+ *  · 우측 상단 테마 컨셉 배지 · 한 줄 문구 · 📖 표지 보기 버튼이 새로 붙었습니다.
+ * 카드 자체가 어두운 표지라 라이트(화이트) 모드에서도 카드 안 글자는 밝은 톤을 유지합니다. */
 .bk-cover {
-  --bk-bg: #0A1226; --bk-acc: #F3C97B; --bk-acc2: #8FE0E6; --bk-art: none;
+  --bk-bg: #0A1226; --bk-acc: #F3C97B; --bk-acc2: #8FE0E6; --bk-art: none; --bk-pos: 50% 44%; --bk-hero: 172px;
   position: relative; overflow: hidden; isolation: isolate;
-  padding: 17px 16px 15px; border-radius: 22px;
+  padding: 0; border-radius: 22px;
   color: #EEF5FA;
   background:
-    radial-gradient(150% 130% at 100% 0%, color-mix(in srgb, var(--bk-acc) 13%, transparent) 0%, transparent 60%),
-    linear-gradient(158deg, color-mix(in srgb, var(--bk-bg) 90%, #ffffff 10%) 0%, var(--bk-bg) 58%, color-mix(in srgb, var(--bk-bg) 86%, #000000) 100%);
-  border: 1px solid color-mix(in srgb, var(--bk-acc) 30%, transparent);
-  box-shadow: 0 18px 38px -24px color-mix(in srgb, var(--bk-bg) 88%, #000), inset 0 1px 0 rgba(255, 255, 255, .06);
+    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--bk-acc) 13%, transparent) 0%, transparent 58%),
+    linear-gradient(158deg, color-mix(in srgb, var(--bk-bg) 90%, #ffffff 10%) 0%, var(--bk-bg) 58%, color-mix(in srgb, var(--bk-bg) 84%, #000000) 100%);
+  border: 1px solid color-mix(in srgb, var(--bk-acc) 34%, transparent);
+  box-shadow: 0 20px 42px -26px color-mix(in srgb, var(--bk-bg) 92%, #000), inset 0 1px 0 rgba(255, 255, 255, .07);
   transition: border-color .28s ease, box-shadow .28s ease;
 }
-/* 표지 원화 — 오른쪽에 은은하게. 왼쪽(글자 자리)으로 갈수록 지워집니다. */
-.bk-cover::before {
-  content: ''; position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; width: 86%;
-  background-image: var(--bk-art); background-size: cover; background-position: var(--bk-pos, right center); background-repeat: no-repeat;
-  opacity: .5; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .22) 32%, #000 74%);
-  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .22) 32%, #000 74%);
+/* 원화 무대 — 카드 위쪽. 칩 선반이 그림을 덮지 않습니다. */
+.bk-hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: var(--bk-hero); padding: 13px 15px 12px; border-radius: 21px 21px 0 0;
 }
-/* 글자 자리를 눌러 주는 베일 — 원화 위에 한 겹 */
-.bk-cover::after {
+.bk-hero > * { position: relative; z-index: 1; }
+/* 표지 원화 — 무대 전체에 깔고, 왼쪽 글자 자리만 부드럽게 지웁니다(베일 제거). */
+.bk-hero::before {
   content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none;
-  background: linear-gradient(96deg, var(--bk-bg) 4%, color-mix(in srgb, var(--bk-bg) 74%, transparent) 44%, transparent 84%);
+  background-image: var(--bk-art); background-size: cover; background-position: var(--bk-pos);
+  background-repeat: no-repeat; opacity: 1;
+  filter: saturate(1.14) contrast(1.04);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .05) 15%, rgba(0, 0, 0, .42) 30%, rgba(0, 0, 0, .85) 44%, #000 58%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .05) 15%, rgba(0, 0, 0, .42) 30%, rgba(0, 0, 0, .85) 44%, #000 58%);
 }
-.bk-cover > * { position: relative; z-index: 1; }
+/* 원화의 빛을 살리는 한 겹 — 글자 뒤는 건드리지 않습니다(screen). */
+.bk-hero::after {
+  content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(44% 54% at 78% 30%, color-mix(in srgb, var(--bk-acc) 20%, transparent) 0%, transparent 72%),
+    radial-gradient(34% 40% at 90% 66%, color-mix(in srgb, var(--bk-acc2) 14%, transparent) 0%, transparent 74%),
+    linear-gradient(97deg, color-mix(in srgb, var(--bk-bg) 90%, transparent) 0%, color-mix(in srgb, var(--bk-bg) 62%, transparent) 30%, color-mix(in srgb, var(--bk-bg) 16%, transparent) 50%, transparent 66%);
+  mix-blend-mode: screen; opacity: .92;
+}
+/* 글자 자리를 눌러 주는 최소 베일 — 왼쪽만, 오른쪽은 완전히 열어 둡니다. */
+.bk-veil {
+  position: absolute; z-index: 0; top: 0; left: 0; bottom: 0; width: 64%; pointer-events: none;
+  background: linear-gradient(96deg, color-mix(in srgb, var(--bk-bg) 94%, #000 6%) 0%, color-mix(in srgb, var(--bk-bg) 84%, transparent) 38%, color-mix(in srgb, var(--bk-bg) 34%, transparent) 74%, transparent 100%);
+}
+/* 무대 아래쪽 — 칩 선반과 만나는 자리를 살짝 녹입니다. */
+.bk-fade {
+  position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: 26px; pointer-events: none;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bk-bg) 94%, transparent) 78%, var(--bk-bg) 100%);
+}
 
-/* 5인 팔레트 — 표지 5종과 같은 값 (bg · acc · acc2). 표지 원화는 카드에만 붙입니다. */
+/* 5인 팔레트 — 표지 5종과 같은 값 (bg · acc · acc2). 표지 원화도 카드 무대에만 붙입니다. */
 [data-bk-theme="doran"] { --bk-bg: #0A1226; --bk-acc: #F3C97B; --bk-acc2: #8FE0E6; }
-[data-bk-theme="kanavi"] { --bk-bg: #0B1B33; --bk-acc: #C6E7F2; --bk-acc2: #7FD4E8; }
-[data-bk-theme="showmaker"] { --bk-bg: #150D24; --bk-acc: #C9ADFF; --bk-acc2: #88DBE1; }
+[data-bk-theme="kanavi"] { --bk-bg: #0B1B33; --bk-acc: #6EA8FE; --bk-acc2: #9CCDFF; }
+[data-bk-theme="showmaker"] { --bk-bg: #061A20; --bk-acc: #88DBE1; --bk-acc2: #B9EFF4; }
 [data-bk-theme="smash"] { --bk-bg: #170F16; --bk-acc: #FF8F72; --bk-acc2: #FFC15E; }
 [data-bk-theme="delight"] { --bk-bg: #17100C; --bk-acc: #FFB565; --bk-acc2: #FFD9A0; }
-.bk-cover[data-bk-theme="doran"] { --bk-art: url('./assets/book/bk-doran.webp'); --bk-pos: 84% 38%; }
-.bk-cover[data-bk-theme="kanavi"] { --bk-art: url('./assets/book/bk-kanavi.webp'); --bk-pos: 54% 84%; }
-.bk-cover[data-bk-theme="showmaker"] { --bk-art: url('./assets/book/bk-showmaker.webp'); --bk-pos: 44% 100%; }
-.bk-cover[data-bk-theme="smash"] { --bk-art: url('./assets/book/bk-smash.webp'); --bk-pos: 76% 6%; }
-.bk-cover[data-bk-theme="delight"] { --bk-art: url('./assets/book/bk-delight.webp'); --bk-pos: 50% 88%; }
+.bk-cover[data-bk-theme="doran"] { --bk-art: url('./assets/book/bk-doran.webp'); --bk-pos: 50% 44%; }
+.bk-cover[data-bk-theme="kanavi"] { --bk-art: url('./assets/book/bk-kanavi.webp'); --bk-pos: 54% 56%; }
+.bk-cover[data-bk-theme="showmaker"] { --bk-art: url('./assets/book/bk-showmaker.webp'); --bk-pos: 50% 0%; }
+.bk-cover[data-bk-theme="smash"] { --bk-art: url('./assets/book/bk-smash.webp'); --bk-pos: 76% 20%; }
+.bk-cover[data-bk-theme="delight"] { --bk-art: url('./assets/book/bk-delight.webp'); --bk-pos: 50% 82%; }
 
+.bk-top { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 440px) { .bk-vol-brand { display: none; } }
 .bk-vol {
-  display: inline-block; padding: 3px 8px; border-radius: 999px;
+  flex: none; display: inline-block; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
   font-size: calc(8.6px * var(--fs)); font-weight: 900; letter-spacing: .08em;
   color: var(--bk-acc);
-  background: color-mix(in srgb, var(--bk-acc) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--bk-acc) 40%, transparent);
+  background: color-mix(in srgb, var(--bk-acc) 16%, rgba(5, 11, 15, .45));
+  border: 1px solid color-mix(in srgb, var(--bk-acc) 42%, transparent);
   transition: color .28s ease, background .28s ease, border-color .28s ease;
+}
+/* 테마 컨셉 배지 — 우측 상단 (🌌 은하수 · 밤의 여정) */
+.bk-theme {
+  flex: 0 1 auto; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px;
+  border-radius: 999px; white-space: nowrap; min-width: 0;
+  font-size: calc(8.8px * var(--fs)); font-weight: 900; letter-spacing: -.005em;
+  color: #FFFFFF; background: color-mix(in srgb, var(--bk-bg) 58%, rgba(5, 11, 15, .35));
+  border: 1px solid color-mix(in srgb, var(--bk-acc) 66%, transparent);
+  box-shadow: 0 0 16px -3px color-mix(in srgb, var(--bk-acc) 60%, transparent), inset 0 0 14px color-mix(in srgb, var(--bk-acc) 18%, transparent);
+  backdrop-filter: blur(5px);
+}
+.bk-theme i { font-style: normal; font-size: calc(10px * var(--fs)); line-height: 1; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--bk-acc) 80%, transparent)); }
+.bk-theme b {
+  min-width: 0; color: color-mix(in srgb, var(--bk-acc) 84%, #ffffff); letter-spacing: .01em;
+  overflow: hidden; text-overflow: ellipsis;
 }
 .bk-title {
   margin-top: 9px; font-size: calc(20px * var(--fs)); font-weight: 900; letter-spacing: -.04em;
   line-height: 1.2; word-break: keep-all;
-  color: #F6F9FC; text-shadow: 0 1px 14px rgba(0, 0, 0, .38);
+  color: #F6F9FC; text-shadow: 0 1px 16px rgba(0, 0, 0, .55);
 }
 .bk-sub {
-  margin-top: 6px; font-size: calc(11px * var(--fs)); font-weight: 700; line-height: 1.55;
-  color: color-mix(in srgb, var(--bk-acc2) 62%, #E9EFF6); letter-spacing: -.01em; word-break: keep-all;
+  margin-top: 5px; font-size: calc(11px * var(--fs)); font-weight: 700; line-height: 1.5;
+  color: color-mix(in srgb, var(--bk-acc2) 72%, #E9EFF6); letter-spacing: -.01em; word-break: keep-all;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .5);
   transition: color .28s ease;
 }
-.bk-chips { display: flex; gap: 6px; margin-top: 12px; }
+.bk-sub b { font-weight: 800; color: #F2F7FB; }
+/* v3.53.0 — 선수별 한 줄 감성 문구 ({선수}에게 전할 이야기 바로 아래 세로 바) */
+.bk-line {
+  margin-top: 5px; padding-left: 7px;
+  border-left: 2px solid color-mix(in srgb, var(--bk-acc) 66%, transparent);
+  font-size: calc(9.6px * var(--fs)); font-weight: 700; line-height: 1.45; letter-spacing: -.015em;
+  color: rgba(230, 241, 246, .82); text-shadow: 0 1px 10px rgba(0, 0, 0, .62); word-break: keep-all;
+}
+.bk-selrow { display: flex; align-items: center; gap: 5px; margin-top: 10px; }
+.bk-selrow .bk-sl {
+  font-size: calc(8.4px * var(--fs)); font-weight: 900; letter-spacing: .04em;
+  color: color-mix(in srgb, var(--bk-acc) 86%, #fff);
+}
+.bk-selrow .bk-ar { font-style: normal; font-size: calc(9px * var(--fs)); color: rgba(232, 242, 248, .55); }
+.bk-selrow .bk-sr {
+  margin-left: auto; font-size: calc(8.2px * var(--fs)); font-weight: 800;
+  color: rgba(232, 242, 248, .62); text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+}
+.bk-view {
+  flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: 6px;
+  padding: 4px 9px; border-radius: 999px; white-space: nowrap; cursor: pointer;
+  font-family: inherit; font-size: calc(8.6px * var(--fs)); font-weight: 900; letter-spacing: -.015em;
+  color: #F2FBFF; background: color-mix(in srgb, var(--bk-acc) 20%, rgba(5, 11, 15, .55));
+  border: 1px solid color-mix(in srgb, var(--bk-acc) 58%, transparent);
+  box-shadow: 0 0 14px -6px color-mix(in srgb, var(--bk-acc) 85%, transparent);
+}
+.bk-view:active { transform: scale(.97); }
+
+/* 칩 선반 — 원화 아래 자기 자리 */
+.bk-chips { display: flex; gap: 6px; margin: 0 11px 11px; padding: 5px; border-radius: 15px; background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .115); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
 .bk-chips .bc {
   flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 7px 1px 6px; border-radius: 12px;
-  background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .12);
+  padding: 6px 1px 5px; border-radius: 11px; cursor: pointer; font-family: inherit;
+  background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .10);
   transition: background .24s ease, border-color .24s ease;
 }
 .bk-chips .bc i {
-  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center;
   font-style: normal; font-size: calc(11px * var(--fs)); font-weight: 800; color: #DCE7EE;
-  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16);
+  background: color-mix(in srgb, var(--pacc) 12%, rgba(255, 255, 255, .04));
+  border: 1px solid color-mix(in srgb, var(--pacc) 52%, rgba(255, 255, 255, .14));
   transition: color .24s ease, background .24s ease, border-color .24s ease;
 }
-.bk-chips .bc b { max-width: 100%; font-size: calc(9px * var(--fs)); font-weight: 800; letter-spacing: -.045em; color: rgba(228, 238, 246, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-chips .bc b { max-width: 100%; font-size: calc(9px * var(--fs)); font-weight: 800; letter-spacing: -.045em; color: rgba(228, 238, 246, .72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-chips .bc.is-on {
-  border-color: color-mix(in srgb, var(--bk-acc) 62%, transparent);
-  background: color-mix(in srgb, var(--bk-acc) 15%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-acc) 18%, transparent);
+  border-color: color-mix(in srgb, var(--bk-acc) 64%, transparent);
+  background: color-mix(in srgb, var(--bk-acc) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk-acc) 20%, transparent);
 }
 .bk-chips .bc.is-on i {
-  color: var(--bk-acc); border-color: color-mix(in srgb, var(--bk-acc) 55%, transparent);
-  background: color-mix(in srgb, var(--bk-acc) 13%, transparent);
+  color: var(--bk-acc); border-color: color-mix(in srgb, var(--bk-acc) 60%, transparent);
+  background: color-mix(in srgb, var(--bk-acc) 16%, transparent);
 }
 .bk-chips .bc.is-on b { color: #FFFFFF; }
 
@@ -6761,6 +6832,31 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
   border-color: color-mix(in srgb, var(--bk-acc) 54%, transparent);
   background: linear-gradient(140deg, color-mix(in srgb, var(--bk-acc) 18%, transparent), color-mix(in srgb, var(--bk-acc) 5%, transparent));
 }
+
+/* v3.53.0 — 코너는 한 번에 하나만 펼칩니다: 고른 코너만 민트 테두리 + '열림 ▲' */
+.bk-corner.is-sel {
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--card)), var(--card) 62%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 12px 26px -18px color-mix(in srgb, var(--accent) 55%, transparent), var(--card-inset);
+}
+.bk-corner.is-sel .bc-no { color: var(--accent); }
+.bk-corner.is-sel b { color: var(--ink); }
+.bk-corner.is-sel em { color: var(--accent-on); background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2)); border-color: transparent; }
+.bk-corner.is-sel::after {
+  content: ''; position: absolute; left: 22%; right: 22%; bottom: -5px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 85%, transparent), transparent);
+}
+/* 펼친 코너 머리의 '접기' 칩 */
+.bk-sec-head { align-items: center; }
+.bk-sec-head .card-title { margin-right: auto; min-width: 0; }
+.bk-fold {
+  flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px;
+  font-family: inherit; font-size: calc(9px * var(--fs)); font-weight: 800; letter-spacing: -.01em;
+  color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line);
+  border-radius: 999px; cursor: pointer;
+}
+.bk-fold svg { width: 9px; height: 9px; }
+.bk-fold:active { transform: scale(.97); }
 
 .bk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 11px 16px 0; }
 .bk-corner {
@@ -7179,3 +7275,51 @@ html[data-base="black"] .mp-card.is-seed .mp-badge, html[data-base="amoled"] .mp
 }
 .mps .fcs-note { margin-top: 12px; }
 body.mp-sheet-open { overflow: hidden; }
+
+/* ===== v3.53.0 📖 표지 보기 팝업 — 세로 표지 + 다섯 명이 이어지는 이야기 5줄 ===== */
+.bk-view-modal .vp-dialog { max-height: 92vh; overflow-y: auto; }
+.bk-view-dialog { padding-bottom: 16px; }
+.bkv-wrap { display: flex; align-items: flex-start; gap: 13px; margin-top: 13px; }
+.bkv-cover {
+  position: relative; flex: none; width: 122px; height: 183px; border-radius: 10px; overflow: hidden;
+  background: #0A1226; border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 16px 28px -16px rgba(0, 0, 0, .95);
+}
+.bkv-cover .bkv-art { position: absolute; inset: 0; background-size: cover; background-position: 50% 44%; background-repeat: no-repeat; }
+.bkv-cover::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 42%, rgba(5, 9, 18, .30) 68%, rgba(5, 9, 18, .92) 100%);
+}
+.bkv-ttl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: 1px; padding: 20px 9px 9px; }
+.bkv-ttl em { font-style: normal; font-size: calc(6.6px * var(--fs)); font-weight: 900; letter-spacing: .12em; color: color-mix(in srgb, var(--bk-acc, var(--accent)) 84%, #fff); }
+.bkv-ttl b { font-size: calc(13px * var(--fs)); font-weight: 900; letter-spacing: -.03em; color: #FFF6E2; text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
+.bkv-ttl small { font-size: calc(8px * var(--fs)); font-weight: 800; letter-spacing: -.01em; color: color-mix(in srgb, var(--bk-acc, var(--accent)) 92%, #fff); }
+.bkv-story { flex: 1 1 auto; min-width: 0; }
+.bkv-head { font-size: calc(9.2px * var(--fs)); font-weight: 900; letter-spacing: .02em; color: var(--muted); }
+.bkv-list { list-style: none; margin: 7px 0 0; padding: 0; counter-reset: bkv; }
+.bkv-list li {
+  position: relative; margin-top: 6px; padding-left: 18px;
+  font-size: calc(10.4px * var(--fs)); font-weight: 700; line-height: 1.45;
+  color: var(--ink-2); letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere;
+}
+.bkv-list li::before {
+  counter-increment: bkv; content: counter(bkv);
+  position: absolute; left: 0; top: 2px; width: 12px; height: 12px; border-radius: 50%;
+  display: grid; place-items: center; font-size: calc(7px * var(--fs)); font-weight: 900;
+  color: var(--accent-on); background: color-mix(in srgb, var(--bk-acc, var(--accent)) 88%, #fff);
+}
+.bkv-list li::after {
+  content: ''; position: absolute; left: 5.5px; top: 15px; bottom: -7px; width: 1px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bk-acc, var(--accent)) 48%, transparent), transparent);
+}
+.bkv-list li:last-child::after { display: none; }
+.bkv-list li b { font-weight: 900; color: var(--ink); }
+.bkv-list li.is-on b { color: color-mix(in srgb, var(--bk-acc, var(--accent)) 70%, var(--ink)); }
+.bkv-note {
+  margin-top: 13px; font-size: calc(9.2px * var(--fs)); font-weight: 700; line-height: 1.55;
+  color: var(--muted-2); letter-spacing: -.01em; word-break: keep-all;
+}
+@media (max-width: 359px) {
+  .bkv-cover { width: 104px; height: 156px; }
+  .bkv-wrap { gap: 10px; }
+}

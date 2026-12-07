@@ -632,6 +632,30 @@
         <div class="mem-pick" id="fcPick" role="radiogroup" data-i18n-attr="aria-label:fc.pickAria" aria-label="응원할 선수 선택"></div>
       </section>
 
+      <!-- v3.53.0 — 메시지북 테마 배너는 서브탭 '위'로. 이 칸에서는 배너가 선수 선택까지 맡고 위 .fc-who 는 숨깁니다. -->
+      <section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle" hidden>
+        <div class="bk-hero">
+          <span class="bk-veil" aria-hidden="true"></span>
+          <span class="bk-fade" aria-hidden="true"></span>
+          <div class="bk-top">
+            <span class="bk-vol"><span class="bk-vol-brand">DK SIGNAL · </span>MESSAGE BOOK · VOL.1</span>
+            <span class="bk-theme" id="bkTheme"><i aria-hidden="true">🌌</i><b id="bkThemeName"></b></span>
+          </div>
+          <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 명에게 전할 책</h3>
+          <p class="bk-sub" id="bkCoverSub"></p>
+          <p class="bk-line" id="bkLine"></p>
+          <div class="bk-selrow">
+            <span class="bk-sl" data-i18n="bk.selLabel">선수 선택</span>
+            <span class="bk-ar" aria-hidden="true">›</span>
+            <span class="bk-sr" id="bkSelCount"></span>
+            <button class="bk-view" id="bkView" type="button" data-i18n-attr="aria-label:bk.viewCoverAria" aria-label="선택한 선수의 표지 보기">
+              <span aria-hidden="true">📖</span><span data-i18n="bk.viewCover">표지 보기</span>
+            </button>
+          </div>
+        </div>
+        <div class="bk-chips" id="bkChips" role="group" data-i18n-attr="aria-label:bk.coverAria" aria-label="메시지북 선수 선택"></div>
+      </section>
+
       <!-- 3칸 알약 바 — 이모지 없이 13px nowrap · 작은 숫자 배지 (390px 칸당 ~115px) -->
       <div class="fc-pills" id="fcTabs" role="tablist" data-i18n-attr="aria-label:fc.tabsAria" aria-label="팬 응원 코너">
         <button class="fp is-on" type="button" role="tab" aria-selected="true" data-fc-view="cheer">
@@ -863,41 +887,34 @@
 
       </div>
 
-      <!-- ③ 메시지북 — 다섯 명에게 담길 책 (v3.46.0 · 입덕 계기 · 이번 주 팬 앙케이트 열림) -->
+      <!-- ③ 메시지북 — 다섯 명에게 전할 책 (v3.53.0 · 코너는 한 번에 하나만 펼침) -->
       <div class="fc-pane" id="fcPaneBook" hidden>
-        <section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle">
-          <div class="bk-vol">DK SIGNAL · MESSAGE BOOK · VOL.1</div>
-          <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 명에게 담길 책</h3>
-          <p class="bk-sub" id="bkCoverSub"></p>
-          <div class="bk-chips" id="bkChips" role="group" data-i18n-attr="aria-label:bk.coverAria" aria-label="메시지북"></div>
-        </section>
-
-        <!-- 코너 5칸 — 01·02·03·04 는 지금 참여, 05 는 준비 중(오픈 예정 안내) -->
+        <!-- 코너 5칸 — 01·02·03·04 는 지금 참여(누르면 그 코너만 펼침), 05 는 준비 중 -->
         <div class="bk-grid">
-          <button class="bk-corner is-open" type="button" data-bk-go="story">
+          <button class="bk-corner is-open is-sel" type="button" data-bk-go="story" aria-expanded="true">
             <span class="bc-no">01</span>
             <b data-i18n="bk.storyTitle">입덕 계기</b>
             <span data-i18n="bk.storySub">좋아하게 된 순간을 남겨 주세요</span>
-            <em data-i18n="bk.storyOpen">참여하기</em>
+            <em></em>
           </button>
-          <button class="bk-corner is-open" type="button" data-bk-go="poll">
+          <button class="bk-corner is-open" type="button" data-bk-go="poll" aria-expanded="false">
             <span class="bc-no">02</span>
             <b data-i18n="bk.pollTitle">이번 주 팬 앙케이트</b>
             <span data-i18n="bk.pollSub">한 표로 마음을 보여 주세요</span>
-            <em data-i18n="bk.pollOpen">참여 열기</em>
+            <em></em>
           </button>
-          <button class="bk-corner is-open" type="button" data-bk-go="first">
+          <button class="bk-corner is-open" type="button" data-bk-go="first" aria-expanded="false">
             <span class="bc-no">03</span>
             <span class="bc-new" aria-hidden="true">NEW</span>
             <b data-i18n="bk.fiTitle">첫인상 vs 현인상</b>
             <span data-i18n="bk.fiSub">처음 봤을 땐 → 지금은</span>
-            <em data-i18n="bk.fiOpen">참여하기</em>
+            <em></em>
           </button>
-          <button class="bk-corner is-open" type="button" data-bk-go="map">
+          <button class="bk-corner is-open" type="button" data-bk-go="map" aria-expanded="false">
             <span class="bc-no">04</span>
             <b data-i18n="bk.foodTitle">맛집 지도</b>
             <span data-i18n="bk.foodSub">팬들이 함께 모아요</span>
-            <em data-i18n="bk.foodOpen">참여하기</em>
+            <em></em>
           </button>
           <div class="bk-corner is-soon">
             <span class="bc-no">05</span>
@@ -908,14 +925,14 @@
         </div>
         <p class="bk-soonnote"><span aria-hidden="true">ⓘ</span> <span data-i18n="bk.soonNote">05 TMI 역질문은 다음 업데이트에서 열려요 · 열리면 이 화면에서 알려 드릴게요</span></p>
 
-        <div class="bk-cols">
         <!-- 01 입덕 계기 — 팬이 쓴 이야기 (서버 공용 · 신고·금칙어 동일) -->
-        <section class="card bk-sec" id="bkStorySec" aria-labelledby="bkStoryTitle">
-          <div class="card-head">
+        <section class="card bk-sec" id="bkStorySec" data-bk-sec="story" aria-labelledby="bkStoryTitle">
+          <div class="card-head bk-sec-head">
             <div class="card-title" id="bkStoryTitle"><em class="bk-no">01</em> <span data-i18n="bk.storyTitle">입덕 계기</span>
               <small data-i18n="bk.storySub">좋아하게 된 순간을 남겨 주세요</small>
             </div>
             <span class="fc-total" id="bkStoryTotal" aria-hidden="true"></span>
+            <button class="bk-fold" type="button" data-bk-fold="story" data-i18n-attr="aria-label:bk.foldAria" aria-label="이 코너 접기"><span data-i18n="bk.fold">접기</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 15l7-7 7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <div class="bk-write">
             <textarea id="bkText" rows="2" maxlength="300" data-i18n-attr="placeholder:bk.storyPh;aria-label:bk.storyPh" placeholder="예) 2024 스프링 결승 중계를 보다가 팬이 됐어요"></textarea>
@@ -933,26 +950,27 @@
         </section>
 
         <!-- 02 이번 주 팬 앙케이트 — 매주 월요일 0시에 새 질문 -->
-        <section class="card bk-sec" id="bkPollSec" aria-labelledby="bkPollTitle">
-          <div class="card-head">
+        <section class="card bk-sec" id="bkPollSec" data-bk-sec="poll" aria-labelledby="bkPollTitle" hidden>
+          <div class="card-head bk-sec-head">
             <div class="card-title" id="bkPollTitle"><em class="bk-no">02</em> <span data-i18n="bk.pollTitle">이번 주 팬 앙케이트</span>
               <small id="bkPollMeta"></small>
             </div>
             <span class="fc-total" id="bkPollTotal" aria-hidden="true"></span>
+            <button class="bk-fold" type="button" data-bk-fold="poll" data-i18n-attr="aria-label:bk.foldAria" aria-label="이 코너 접기"><span data-i18n="bk.fold">접기</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 15l7-7 7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <p class="bk-q" id="bkPollQ"></p>
           <div class="bk-opts" id="bkOpts" role="group" data-i18n-attr="aria-label:bk.pollTitle"></div>
           <p class="q-voted" id="bkPollNote" role="status" aria-live="polite" hidden></p>
         </section>
-        </div>
 
         <!-- 03 첫인상 vs 현인상 — "처음 봤을 땐 ___ → 지금은 ___" 한 쌍 (두 칸 40자) -->
-        <section class="card bk-sec bk-fi" id="bkFirstSec" aria-labelledby="bkFirstTitle">
-          <div class="card-head">
+        <section class="card bk-sec bk-fi" id="bkFirstSec" data-bk-sec="first" aria-labelledby="bkFirstTitle" hidden>
+          <div class="card-head bk-sec-head">
             <div class="card-title" id="bkFirstTitle"><em class="bk-no">03</em> <span data-i18n="bk.fiTitle">첫인상 vs 현인상</span>
               <small data-i18n="bk.fiSub">처음 봤을 땐 → 지금은</small>
             </div>
             <span class="fc-total" id="bkFirstTotal" aria-hidden="true"></span>
+            <button class="bk-fold" type="button" data-bk-fold="first" data-i18n-attr="aria-label:bk.foldAria" aria-label="이 코너 접기"><span data-i18n="bk.fold">접기</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 15l7-7 7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <div class="bk-write bk-fi-write">
             <div class="fi-fld">
@@ -983,12 +1001,13 @@
         </section>
 
         <!-- 04 팬들이 모으는 맛집 지도 — 예시 1곳(롤파크 3층 카페빌지워터) + 팬이 채우는 지도 -->
-        <section class="card bk-sec bk-map" id="bkMapSec" aria-labelledby="bkMapTitle">
-          <div class="card-head">
+        <section class="card bk-sec bk-map" id="bkMapSec" data-bk-sec="map" aria-labelledby="bkMapTitle" hidden>
+          <div class="card-head bk-sec-head">
             <div class="card-title" id="bkMapTitle"><em class="bk-no">04</em> <span data-i18n="bk.mapTitle">팬들이 모으는 맛집 지도</span>
               <small data-i18n="bk.mapSub">멤버들과 팬들에게 소개해 줄 맛집을 많이많이 등록해 주세요!</small>
             </div>
             <span class="fc-total" id="mpTotal" aria-hidden="true"></span>
+            <button class="bk-fold" type="button" data-bk-fold="map" data-i18n-attr="aria-label:bk.foldAria" aria-label="이 코너 접기"><span data-i18n="bk.fold">접기</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 15l7-7 7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <button class="mp-cta" id="mpOpen" type="button" data-i18n="bk.mapCta">맛집 등록하기</button>
           <p class="fc-msg" id="mpMsg" role="status" aria-live="polite" hidden></p>
@@ -1262,6 +1281,32 @@
       <p class="vp-meta" id="plmSub"></p>
     </div>
     <a class="vp-open" id="plmOpen" href="#" target="_blank" rel="noopener" hidden></a>
+  </div>
+</div>
+
+<!-- v3.53.0 메시지북 📖 표지 보기 — 고른 선수의 세로 표지 + 다섯 명이 이어지는 이야기 5줄 -->
+<div class="vp-modal bk-view-modal" id="bkViewModal" hidden>
+  <div class="vp-veil" id="bkViewVeil"></div>
+  <div class="vp-dialog bk-view-dialog" role="dialog" aria-modal="true" aria-labelledby="bkViewTitle" aria-describedby="bkViewStoryHead">
+    <div class="vp-head">
+      <button class="vp-close" id="bkViewClose" type="button" aria-label="닫기" data-i18n-attr="aria-label:ingame.close">✕</button>
+      <span class="vp-mode" data-i18n="bk.viewTitle">MESSAGE BOOK · 표지 보기</span>
+    </div>
+    <div class="bkv-wrap">
+      <div class="bkv-cover" id="bkvCover">
+        <span class="bkv-art" id="bkvArt" aria-hidden="true"></span>
+        <span class="bkv-ttl" aria-hidden="true">
+          <em>DK SIGNAL · VOL.1</em>
+          <b id="bkvName"></b>
+          <small id="bkvTheme"></small>
+        </span>
+      </div>
+      <div class="bkv-story">
+        <p class="bkv-head" id="bkViewStoryHead" data-i18n="bk.viewStoryHead">다섯 명의 밤이 이어지는 책</p>
+        <ol class="bkv-list" id="bkvList"></ol>
+      </div>
+    </div>
+    <p class="bkv-note" id="bkvNote" data-i18n="bk.viewNote">배너 그림과 같은 원화를 세로로 다시 잡은 표지예요 · 저장하거나 공유해도 좋아요</p>
   </div>
 </div>
 

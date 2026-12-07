@@ -14,9 +14,10 @@ os.environ.setdefault("LD_LIBRARY_PATH", "/workspace/.cache/chromium-deps/root/u
 API = "http://127.0.0.1:8765"
 OUT = "/workspace/downloads/dk-signal"
 PLAYERS = ["doran", "kanavi", "showmaker", "smash", "delight"]
-ACC = {"doran": "243, 201, 123", "kanavi": "198, 231, 242", "showmaker": "201, 173, 255",
+# v3.53.0 — 카나비는 새벽 블루(#6EA8FE), 쇼메이커는 DK 민트(#88DBE1 · bg #061A20)로 확정됐습니다.
+ACC = {"doran": "243, 201, 123", "kanavi": "110, 168, 254", "showmaker": "136, 219, 225",
        "smash": "255, 143, 114", "delight": "255, 181, 101"}
-BG = {"doran": "#0A1226", "kanavi": "#0B1B33", "showmaker": "#150D24", "smash": "#170F16", "delight": "#17100C"}
+BG = {"doran": "#0A1226", "kanavi": "#0B1B33", "showmaker": "#061A20", "smash": "#170F16", "delight": "#17100C"}
 
 PASS, FAIL = [], []
 
@@ -86,15 +87,17 @@ async def run_base(br, base, width):
     await open_book(pg)
 
     tag = "%s-%d" % (base, width)
-    vol = await pg.locator("#bkCover .bk-vol").inner_text()
-    ck("[%s] badge is DK SIGNAL · MESSAGE BOOK · VOL.1" % tag, vol.strip() == "DK SIGNAL · MESSAGE BOOK · VOL.1", vol)
+    # v3.53.0 — 440px 이하에서는 'DK SIGNAL · ' 을 접고 테마 배지를 온전히 보여 줍니다.
+    vol = (await pg.locator("#bkCover .bk-vol").inner_text()).strip()
+    ck("[%s] badge is MESSAGE BOOK · VOL.1" % tag,
+       vol in ("DK SIGNAL · MESSAGE BOOK · VOL.1", "MESSAGE BOOK · VOL.1"), vol)
 
     for key in PLAYERS:
         await pg.click('[data-bk-player="%s"]' % key)
         await pg.wait_for_timeout(700)
         info = await pg.evaluate("""(k)=>{
           const c=document.getElementById('bkCover');
-          const cs=getComputedStyle(c), be=getComputedStyle(c,'::before');
+          const cs=getComputedStyle(c), be=getComputedStyle(c.querySelector('.bk-hero'),'::before');
           const on=document.querySelector('.bk-chips .bc.is-on');
           const oncs=getComputedStyle(on);
           return {theme:c.getAttribute('data-bk-theme'), art:be.backgroundImage,

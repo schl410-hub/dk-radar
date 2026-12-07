@@ -2473,9 +2473,50 @@ async function main() {
     !/total: entries\.length/.test(fs.readFileSync(path.join(root, 'api/_lib/cheer.js'), 'utf8')), null);
   check('i18n bk.foot in 10 languages', (i18nBookSrc.match(/'bk\.foot':/g) || []).length === 10,
     (i18nBookSrc.match(/'bk\.foot':/g) || []).length);
-  check('book cover title uses 담길 (html + i18n)', /다섯 명에게 담길 책/.test(idxBookSrc) && !/다섯 명에게 담긴 책/.test(idxBookSrc), null);
-  check('book cover subtitle drops the count (no {n})', /'bk\.coverSub': '\{name\}에게 담길 책'/.test(i18nBookSrc) &&
+  check('book cover title uses 전할 (html + i18n)', /다섯 명에게 전할 책/.test(idxBookSrc) && !/다섯 명에게 담길 책/.test(idxBookSrc) && !/다섯 명에게 담긴 책/.test(idxBookSrc), null);
+  check('book cover subtitle uses 전할 이야기 and drops the count',
+    /'bk\.coverSub': '\{name\}에게 전할 이야기'/.test(i18nBookSrc) &&
     !/'bk\.coverSub': '[^']*\{n\}/.test(i18nBookSrc), null);
+
+  /* --- 9a-3b. v3.53.0 메시지북 v4 — 배너·표지 팝업·코너 1개씩 · 10개국어 --- */
+  const v353Keys = ['bk.coverTitle', 'bk.coverSub', 'bk.selLabel', 'bk.selCount', 'bk.viewCover',
+    'bk.viewCoverAria', 'bk.viewTitle', 'bk.openTag', 'bk.fold', 'bk.foldAria', 'bk.viewStoryHead',
+    'bk.st1', 'bk.st2', 'bk.st3', 'bk.st4', 'bk.st5', 'bk.viewNote',
+    'bk.thDoran', 'bk.thKanavi', 'bk.thShowmaker', 'bk.thSmash', 'bk.thDelight',
+    'bk.lnDoran', 'bk.lnKanavi', 'bk.lnShowmaker', 'bk.lnSmash', 'bk.lnDelight'];
+  check('v3.53.0 new messagebook keys in all 10 languages', v353Keys.every(function (k) {
+    return (i18nBookSrc.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length === 10;
+  }), v353Keys.filter(function (k) {
+    return (i18nBookSrc.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length !== 10;
+  }).join(',') || null);
+  /* 배너가 서브탭(.fc-pills) 위, .fc-who 는 메시지북에서 숨김 */
+  const bkCoverAt = idxBookSrc.indexOf('id="bkCover"');
+  const bkPillsAt = idxBookSrc.indexOf('id="fcTabs"');
+  check('theme banner sits above the 3 sub tabs', bkCoverAt > 0 && bkPillsAt > bkCoverAt, bkCoverAt + ' / ' + bkPillsAt);
+  check('banner carries theme badge · line · cover button',
+    /id="bkTheme"/.test(idxBookSrc) && /id="bkLine"/.test(idxBookSrc) && /id="bkView"/.test(idxBookSrc), null);
+  /* 코너 4개는 토글 버튼(aria-expanded) · 05만 준비 중 · 기본은 01 열림 */
+  check('four corners toggle (aria-expanded) and 05 stays coming soon',
+    (idxBookSrc.match(/data-bk-go="(story|poll|first|map)" aria-expanded=/g) || []).length === 4 &&
+    (idxBookSrc.match(/class="bk-corner is-soon"/g) || []).length === 1 &&
+    /class="bk-corner is-open is-sel" type="button" data-bk-go="story"/.test(idxBookSrc), null);
+  check('only the first corner section starts open',
+    /id="bkStorySec" data-bk-sec="story"/.test(idxBookSrc) &&
+    /id="bkPollSec" data-bk-sec="poll"[^>]*hidden/.test(idxBookSrc) &&
+    /id="bkFirstSec" data-bk-sec="first"[^>]*hidden/.test(idxBookSrc) &&
+    /id="bkMapSec" data-bk-sec="map"[^>]*hidden/.test(idxBookSrc), null);
+  check('corner fold chips exist', (idxBookSrc.match(/data-bk-fold=/g) || []).length === 4, null);
+  /* 표지 보기 팝업 · 세로 표지 + 이야기 5줄 */
+  check('cover popup exists with cover art and 5-line story',
+    /id="bkViewModal"/.test(idxBookSrc) && /id="bkvArt"/.test(idxBookSrc) && /id="bkvList"/.test(idxBookSrc) &&
+    /id="bkvName"/.test(idxBookSrc), null);
+  const coverFiles = ['bk-doran-cover.webp', 'bk-kanavi-cover.webp', 'bk-showmaker-cover.webp',
+    'bk-smash-cover.webp', 'bk-delight-cover.webp'];
+  check('5 vertical cover images exist', coverFiles.every(function (f) {
+    return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
+  }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
+  check('v3.53.0 version is wired', /const VERSION = '3\.53\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.53\.0'/.test(appSrc) && /dk-signal-v87/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
   check('messagebook wording drops consent (10 langs)', !/공개에 동의한|수록에 동의한|숨김 처리된 글은 제외돼요 · 동의는/.test(i18nBookSrc) && !/공개에 동의한|수록에 동의한/.test(idxBookSrc), null);
   check('book tab badge removed', !/id="fcTabBkN"/.test(idxBookSrc) && !/fcTabBkN/.test(appSrc), null);
 

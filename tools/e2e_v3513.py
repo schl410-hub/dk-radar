@@ -100,6 +100,10 @@ async def main():
             opened = await pg.evaluate("""() => { const b = document.querySelector('[data-fc-view="book"]'); if (b) { b.click(); return true; } return false; }""")
             ck("book view opened", opened)
             await pg.wait_for_timeout(2200)
+            # v3.53.0 — 코너는 한 번에 하나만 펼쳐집니다. 03 카드를 눌러 그 코너만 엽니다.
+            opened03 = await pg.evaluate("""() => { const b = document.querySelector('[data-bk-go="first"]'); if (b) { b.click(); return true; } return false; }""")
+            ck("03 corner opens (one at a time)", opened03)
+            await pg.wait_for_timeout(900)
 
             cards = await pg.locator("#bkFiList .fi-card").count()
             ck("03 cards drawn", cards >= 2, cards)

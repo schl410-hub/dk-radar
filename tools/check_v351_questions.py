@@ -109,6 +109,12 @@ async def main():
         ck("03 = 첫인상 vs 현인상 (open · NEW)", corners[2]["open"] and corners[2]["isNew"] and "첫인상" in corners[2]["t"] and "현인상" in corners[2]["t"], corners[2])
         ck("04 food map is open · 05 stays 준비 중", corners[3]["open"] and not corners[3]["soon"] and corners[4]["soon"], [corners[3]["t"], corners[4]["t"]])
 
+        # v3.53.0 — 코너는 한 번에 하나만 펼쳐집니다. 03 을 눌러 그 코너만 엽니다.
+        await click_sel(pg, '[data-bk-go="first"]')
+        await pg.wait_for_timeout(700)
+        opened = await pg.evaluate("()=>[...document.querySelectorAll('[data-bk-sec]')].filter(s=>!s.hidden).map(s=>s.getAttribute('data-bk-sec'))")
+        ck("one corner at a time: 03 opens alone", opened == ["first"], opened)
+
         # 03 입력
         fi = await pg.evaluate("""()=>{
           const b=document.querySelector('#bkFiBefore'), a=document.querySelector('#bkFiAfter');
@@ -292,7 +298,9 @@ async def main():
             await pg.wait_for_timeout(300)
             await pg.screenshot(path=os.path.join(OUT, f"v351-book-theme-{key}-390.png"))
 
-        # 10개국어 키 노출 없음 (03 코너 라벨)
+        # 10개국어 키 노출 없음 (03 코너 라벨) — 새로고침으로 01 이 열렸을 수 있어 03 을 다시 엽니다
+        await click_sel(pg, '[data-bk-go="first"]')
+        await pg.wait_for_timeout(600)
         for code in ("en", "zh", "ja"):
             await pg.evaluate("code=>window.I18N.setLang(code,{silent:false})", code)
             await pg.wait_for_timeout(500)

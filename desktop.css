@@ -543,18 +543,22 @@
   .pl-a .pl-a-txt { display: inline; }
   .pl-a svg { width: 11px; height: 11px; }
 
-  /* 메시지북: 표지 + 코너 4칸 한 줄 · 입덕 계기/앙케이트 2열 */
-  .bk-cover { padding: 22px 22px 18px; }
-  /* v3.51.0 — PC는 카드가 넓어서 원화가 과하게 커 보이지 않게 오른쪽 62%만, 조금 더 은은하게 */
-  .bk-cover::before { width: 62%; opacity: .42; }
+  /* 메시지북: 표지 + 코너 4칸 한 줄 · 펼친 코너 1개 (v3.53.0 — 카드는 무대+칩 선반 2단) */
+  .bk-cover { padding: 0; }
+  /* PC는 카드가 넓어서 원화가 과하게 커 보이지 않게 — 글자 자리만 눌러 두고 오른쪽은 넓게 */
+  .bk-hero { min-height: 208px; padding: 17px 20px 15px; }
+  .bk-hero::before {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .22) 24%, rgba(0, 0, 0, .8) 42%, #000 54%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .22) 24%, rgba(0, 0, 0, .8) 42%, #000 54%);
+  }
   .bk-title { font-size: calc(24px * var(--fs)); }
+  .bk-line { font-size: calc(10.6px * var(--fs)); }
   /* v3.50.0 — 1,179px 카드에서 칩 5개가 왼쪽 600px만 차지하던 문제: 카드 폭을 나눠 쓰고
    * 칩 하나가 지나치게 넓어지지 않게만 막습니다. */
-  .bk-chips { max-width: none; justify-content: center; }
+  .bk-chips { max-width: none; justify-content: center; margin: 0 16px 14px; }
   .bk-chips .bc { max-width: 210px; }
   .bk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
   .bk-corner { min-height: 104px; padding: 12px 13px 11px; }
-  .bk-cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 16px; align-items: start; }
   .bk-sec .bk-write textarea { min-height: 62px; }
   .bk-story p { font-size: calc(12.2px * var(--fs)); }
 }

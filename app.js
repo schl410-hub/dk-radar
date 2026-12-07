@@ -9900,7 +9900,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.52.0';
+  var FC_APP_VERSION = '3.53.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -10018,6 +10018,11 @@
       var el = $('#fcPane' + v.charAt(0).toUpperCase() + v.slice(1));
       if (el) el.hidden = FC.view !== v;
     });
+    /* v3.53.0 — 메시지북에서는 위 '누구에게 남길까요' 박스를 숨기고, 서브탭 위로 올린 테마 배너가 선수 선택을 맡습니다. */
+    var who = document.querySelector('.fc-who');
+    if (who) who.hidden = FC.view === 'book';
+    var bkHead = $('#bkCover');
+    if (bkHead) bkHead.hidden = FC.view !== 'book';
     $$('#fcTabs .fp').forEach(function (b) {
       var on = b.getAttribute('data-fc-view') === FC.view;
       b.classList.toggle('is-on', on);
@@ -10033,6 +10038,8 @@
       else plRenderAll();
     } else if (FC.view === 'book') {
       if (!BK.player || BK.player !== FC.player) { BK.loaded = false; }
+      bkRenderCover();
+      bkRenderCorners();
       if (!BK.loaded) bkLoad(true);
       else bkRenderAll();
     }
@@ -10687,7 +10694,11 @@
     /* v3.46.0 — 다른 칸(플레이리스트·메시지북)에서는 응원 목록을 다시 그리지 않습니다. */
     if (state.tab !== 'cheer') { fcRenderTabCounts(); return; }
     fcSyncForm();
-    if (FC.view !== 'cheer') { fcRenderTabCounts(); return; }
+    if (FC.view !== 'cheer') {
+      /* v3.53.0 — 언어를 바꾸면 메시지북 배너(테마 이름·한 줄 문구·코너 칩)도 그 언어로 다시 그립니다. */
+      if (FC.view === 'book') { bkRenderCover(); bkRenderCorners(); }
+      fcRenderTabCounts(); return;
+    }
     fcRenderPicks();
     fcRenderMeta();
     fcRenderList();
@@ -11959,8 +11970,14 @@
     /* v3.52.0 ④ 팬들이 모으는 맛집 지도 */
     map: { items: [], counts: {}, total: 0, mine: [] },
     week: '', showStory: 4,
+    /* v3.53.0 — 코너는 한 번에 하나만. 기본은 01 입덕 계기 열림 */
+    open: 'story',
     sending: false, voting: false, msg: '', msgErr: false, seq: 0
   };
+  var BK_SECS = ['story', 'poll', 'first', 'map'];
+  /* 코너별 카드/입력칸 — 접기·열기 때 화면을 옮겨 갈 곳 */
+  var BK_SEC_EL = { story: '#bkStorySec', poll: '#bkPollSec', first: '#bkFirstSec', map: '#bkMapSec' };
+  var BK_GO_TXT = { story: 'bk.storyOpen', poll: 'bk.pollOpen', first: 'bk.fiOpen', map: 'bk.foodOpen' };
   var BK_TEXT_MAX = 300;
   var BK_FI_MAX = 40;
 
@@ -12047,22 +12064,122 @@
     }
     return keys.o.map(function (k) { return T(k); });
   }
+  /* v3.53.0 — 테마 컨셉(아이콘·이름)과 한 줄 문구. 표지 시안(book-covers) 값을 그대로 씁니다. */
+  var BK_THEME = {
+    doran: { ico: '🌌', name: 'bk.thDoran', line: 'bk.lnDoran' },
+    kanavi: { ico: '🧭', name: 'bk.thKanavi', line: 'bk.lnKanavi' },
+    showmaker: { ico: '🌟', name: 'bk.thShowmaker', line: 'bk.lnShowmaker' },
+    smash: { ico: '🎆', name: 'bk.thSmash', line: 'bk.lnSmash' },
+    delight: { ico: '🔥', name: 'bk.thDelight', line: 'bk.lnDelight' }
+  };
+  /* 팝업 세로 표지 — 배너와 같은 원화를 2:3으로 다시 잡은 표지(assets/book/*-cover.webp) */
+  var BK_COVER_ART = {
+    doran: './assets/book/bk-doran-cover.webp',
+    kanavi: './assets/book/bk-kanavi-cover.webp',
+    showmaker: './assets/book/bk-showmaker-cover.webp',
+    smash: './assets/book/bk-smash-cover.webp',
+    delight: './assets/book/bk-delight-cover.webp'
+  };
+  function bkPlayerIdx(key) {
+    for (var i = 0; i < PLAYERS.length; i++) if (PLAYERS[i].key === key) return i;
+    return 0;
+  }
   function bkRenderCover() {
+    var key = FC.player || (PLAYERS[0] && PLAYERS[0].key);
+    var th = BK_THEME[key] || BK_THEME.doran;
     var cover = $('#bkCover');
-    if (cover && FC.player) cover.setAttribute('data-bk-theme', FC.player);
+    if (cover && key) cover.setAttribute('data-bk-theme', key);
     var pills = $('#fcTabs');
-    if (pills && FC.player) pills.setAttribute('data-bk-theme', FC.player);
+    if (pills && key) pills.setAttribute('data-bk-theme', key);
+    var theme = $('#bkTheme');
+    if (theme) {
+      var ic = theme.querySelector('i');
+      if (ic) ic.textContent = th.ico;
+      var nm = $('#bkThemeName');
+      if (nm) nm.textContent = T(th.name);
+    }
     var sub = $('#bkCoverSub');
-    if (sub) sub.textContent = T('bk.coverSub', { name: fcPlayerName(FC.player) });
+    if (sub) sub.textContent = T('bk.coverSub', { name: fcPlayerName(key) });
+    var line = $('#bkLine');
+    if (line) line.textContent = T(th.line);
+    var cnt = $('#bkSelCount');
+    if (cnt) cnt.textContent = T('bk.selCount', { i: fcNum(bkPlayerIdx(key) + 1) });
     var chips = $('#bkChips');
     if (chips) {
       chips.innerHTML = PLAYERS.map(function (p) {
-        var on = p.key === FC.player;
+        var on = p.key === key;
         return '<button class="bc' + (on ? ' is-on' : '') + '" type="button" data-bk-player="' + p.key + '" ' +
           'aria-pressed="' + (on ? 'true' : 'false') + '">' +
           '<i aria-hidden="true">' + esc(pAvatar(p)) + '</i><b>' + esc(pName(p)) + '</b></button>';
       }).join('');
     }
+  }
+
+  /* ---------- v3.53.0 코너 1개씩 전환 ---------- */
+  function bkRenderCorners() {
+    $$('[data-bk-go]').forEach(function (b) {
+      var key = b.getAttribute('data-bk-go');
+      var on = key === BK.open;
+      b.classList.toggle('is-sel', on);
+      b.setAttribute('aria-expanded', String(on));
+      var em = b.querySelector('em');
+      if (em) em.textContent = on ? T('bk.openTag') : T(BK_GO_TXT[key] || 'bk.storyOpen');
+    });
+    BK_SECS.forEach(function (key) {
+      var sec = $(BK_SEC_EL[key]);
+      if (sec) sec.hidden = key !== BK.open;
+    });
+  }
+  /* 누른 코너만 펼치고 나머지는 그 자리에서 접습니다. 열린 코너를 다시 누르면 접기. */
+  function bkSetOpen(key, scroll) {
+    if (!BK_SEC_EL[key]) key = 'story';
+    var willOpen = BK.open !== key;
+    BK.open = willOpen ? key : '';
+    bkRenderCorners();
+    if (willOpen && scroll) {
+      var sec = $(BK_SEC_EL[key]);
+      if (sec) { try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }
+    }
+  }
+
+  /* ---------- v3.53.0 📖 표지 보기 팝업 ---------- */
+  function bkRenderView() {
+    var key = FC.player || (PLAYERS[0] && PLAYERS[0].key);
+    var th = BK_THEME[key] || BK_THEME.doran;
+    var dlg = $('#bkViewModal');
+    if (!dlg) return;
+    var d = dlg.querySelector('.bk-view-dialog');
+    if (d) d.setAttribute('data-bk-theme', key);
+    var art = $('#bkvArt');
+    if (art) art.style.backgroundImage = 'url("' + (BK_COVER_ART[key] || BK_COVER_ART.doran) + '")';
+    var nm = $('#bkvName');
+    if (nm) nm.textContent = fcPlayerName(key);
+    var t = $('#bkvTheme');
+    if (t) t.textContent = T(th.name);
+    var ol = $('#bkvList');
+    if (ol) {
+      ol.innerHTML = PLAYERS.map(function (p, i) {
+        return '<li' + (p.key === key ? ' class="is-on"' : '') + '>' +
+          esc(T('bk.st' + (i + 1), { name: pName(p) })) + '</li>';
+      }).join('');
+    }
+  }
+  function bkOpenView() {
+    var m = $('#bkViewModal');
+    if (!m) return;
+    bkRenderView();
+    m.hidden = false;
+    document.body.classList.add('vp-locked');
+    var btn = $('#bkViewClose');
+    if (btn && btn.focus) setTimeout(function () { try { btn.focus({ preventScroll: true }); } catch (err) {} }, 30);
+  }
+  function bkCloseView() {
+    var m = $('#bkViewModal');
+    if (!m) return;
+    m.hidden = true;
+    if (!$$('.vp-modal:not([hidden])').length) document.body.classList.remove('vp-locked');
+    var b = $('#bkView');
+    if (b && b.focus) { try { b.focus({ preventScroll: true }); } catch (err) {} }
   }
   function bkRenderStories() {
     var list = $('#bkStoryList');
@@ -12680,6 +12797,7 @@
 
   function bkRenderAll() {
     bkRenderCover();
+    bkRenderCorners();
     bkRenderStories();
     bkRenderPoll();
     bkFiChips('before');
@@ -12817,16 +12935,11 @@
       return;
     }
     var bkGo = e.target.closest('[data-bk-go]');
-    if (bkGo) {
-      var goKey = bkGo.getAttribute('data-bk-go');
-      var sec = goKey === 'poll' ? $('#bkPollSec') : goKey === 'first' ? $('#bkFirstSec')
-        : goKey === 'map' ? $('#bkMapSec') : $('#bkStorySec');
-      if (sec) { try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }
-      var focusEl = goKey === 'poll' ? $('#bkOpts') : goKey === 'first' ? $('#bkFiBefore')
-        : goKey === 'map' ? $('#mpOpen') : $('#bkText');
-      if (focusEl && focusEl.focus) setTimeout(function () { try { focusEl.focus({ preventScroll: true }); } catch (err) {} }, 320);
-      return;
-    }
+    if (bkGo) { bkSetOpen(bkGo.getAttribute('data-bk-go'), true); return; }
+    var bkFold = e.target.closest('[data-bk-fold]');
+    if (bkFold) { bkSetOpen(bkFold.getAttribute('data-bk-fold'), false); return; }
+    if (e.target.closest('#bkView')) { bkOpenView(); return; }
+    if (e.target.closest('#bkViewClose') || e.target.closest('#bkViewVeil')) { bkCloseView(); return; }
     if (e.target.closest('#bkSend')) { bkSend(); return; }
     if (e.target.closest('#bkStoryMore')) { BK.showStory += 10; bkRenderStories(); return; }
     var bkOpt = e.target.closest('[data-bk-opt]');
@@ -13113,6 +13226,8 @@
       mpAddMenu();
     }
     if (e.key === 'Escape' && $('#mpSheet') && $('#mpSheet').classList.contains('is-open')) { mpCloseSheet(); }
+    /* v3.53.0 📖 표지 보기 팝업 */
+    if ((e.key === 'Escape' || e.key === 'Esc') && $('#bkViewModal') && !$('#bkViewModal').hidden) { bkCloseView(); }
   });
 
   /* ---------- 진입 동선 (v3.33.0) ----------

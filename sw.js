@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v86';
+const CACHE = 'dk-signal-v87';
 const ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,11 @@ const ASSETS = [
   './assets/book/bk-showmaker.webp',
   './assets/book/bk-smash.webp',
   './assets/book/bk-delight.webp',
+  './assets/book/bk-doran-cover.webp',
+  './assets/book/bk-kanavi-cover.webp',
+  './assets/book/bk-showmaker-cover.webp',
+  './assets/book/bk-smash-cover.webp',
+  './assets/book/bk-delight-cover.webp',
   './fonts/pretendard-subset.woff2',
   './fonts/notothai.css',
   './fonts/notosansthai.woff2'
