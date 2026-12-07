@@ -2,7 +2,8 @@
  *
  *  GET (팬)
  *    ?player=doran&sort=new|hot&kind=all|song&offset=0&limit=20&device=…
- *        → { ok, items:[{id,nick,text,ts,hearts,lang,bookType,kind,song,dupSong}], total, songTotal, remaining, today,
+ *        q: {date,no,chip} — v3.44.0 💬 오늘의 질문 칸으로 남긴 글(자유 응원은 null)
+ *        → { ok, items:[{id,nick,text,ts,hearts,lang,bookType,kind,song,dupSong,q}], total, songTotal, remaining, today,
  *            counts{ total, song, players, songByPlayer … }, react, question, anniv }
  *    ?brief=1&player=doran&device=…&lang=en → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
  *        v3.36.0 — latest.tr · latest.lang (앱 언어와 다를 때만 tr)
