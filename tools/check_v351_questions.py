@@ -186,8 +186,70 @@ async def main():
                   idx:(window.DK && DK.BK && DK.BK.poll && DK.BK.poll.idx)||null,
                   q:(document.querySelector('#bkPollQ')||{}).textContent||''};
         }""")
-        ck("poll renders the server option count (P5 = 5 players)", poll["n"] in (4, 5), poll)
+        ck("poll renders the server option count (v3.51.1 = 4)", poll["n"] == 4, poll)
         ck("poll question renders in Korean", "?" in poll["q"] and "bk.p" not in poll["q"], poll["q"])
+
+        # v3.51.1 — 02 앙케이트 선수별 완전 분리: 도란 탭에만 표가 쌓이고 카나비 탭은 0
+        post_json("/api/cheer", {"action": "bpoll", "player": "doran", "chip": 2, "device": "chk-poll-a"},
+                  {"x-forwarded-for": "10.9.9.11"})
+        post_json("/api/cheer", {"action": "bpoll", "player": "doran", "chip": 2, "device": "chk-poll-b"},
+                  {"x-forwarded-for": "10.9.9.12"})
+        sep = {}
+        for key in ("doran", "kanavi"):
+            d = json.loads(urllib.request.urlopen(API + "/api/cheer?book=1&player=" + key, timeout=10).read().decode())
+            sep[key] = d["poll"]
+        ck("poll counts are per player (API)", sep["doran"]["total"] == 2 and sep["kanavi"]["total"] == 0 and
+           sep["doran"]["counts"][1] == 2, sep)
+        if str(sep["doran"]["idx"]) == "5":
+            ck("P5 options exclude the player themselves",
+               sep["doran"]["options"] == ["kanavi", "showmaker", "smash", "delight"] and
+               sep["kanavi"]["options"] == ["doran", "showmaker", "smash", "delight"], sep["doran"]["options"])
+        # 화면에서도 선수 칩을 바꾸면 그 선수 표만 보입니다(투표 뒤 새로 열어서 확인)
+        await pg.reload(wait_until="domcontentloaded")
+        await pg.wait_for_timeout(1400)
+        await kill_popups(pg)
+        await click_sel(pg, '.tab[data-tab="cheer"]')
+        await pg.wait_for_timeout(700)
+        await kill_popups(pg)
+        await click_sel(pg, '[data-fc-view="book"]')
+        await pg.wait_for_timeout(1600)
+        await kill_popups(pg)
+        await pg.evaluate("()=>{const b=document.querySelector('[data-bk-player=\"doran\"]');if(b)b.click();}")
+        await pg.wait_for_timeout(1600)
+        doran_ui = await pg.evaluate("()=>[...document.querySelectorAll('#bkOpts .bk-opt .bo-n')].map(e=>e.textContent.trim())")
+        await pg.evaluate("()=>{const b=document.querySelector('[data-bk-player=\"kanavi\"]');if(b)b.click();}")
+        await pg.wait_for_timeout(1600)
+        kanavi_ui = await pg.evaluate("()=>[...document.querySelectorAll('#bkOpts .bk-opt .bo-n')].map(e=>e.textContent.trim())")
+        ck("poll numbers follow the player tab (UI)", doran_ui == ["0", "2", "0", "0"] and kanavi_ui == ["0", "0", "0", "0"],
+           [doran_ui, kanavi_ui])
+        await pg.evaluate("()=>{const b=document.querySelector('[data-bk-player=\"doran\"]');if(b)b.click();}")
+        await pg.wait_for_timeout(900)
+
+        # v3.51.1 — 응원·질문 탭 [🎵 노래 추천]도 3칸(가수·곡명·추천 이유)
+        await kill_popups(pg)
+        await click_sel(pg, '[data-fc-view="cheer"]')
+        await pg.wait_for_timeout(900)
+        await pg.evaluate("()=>{const b=document.querySelector('#fcMode [data-fc-kind=\"song\"]');if(b)b.click();}")
+        await pg.wait_for_timeout(500)
+        sf = await pg.evaluate("""()=>{
+          const f=document.querySelector('#fcSongForm'), c=document.querySelector('#fcFree .cheer-form');
+          const ids=['fcSongArtist','fcSongTitle','fcSongReason'];
+          return {hidden: !!f && f.hidden, textHidden: !!c && c.hidden,
+                  n: ids.filter(i=>document.getElementById(i)).length,
+                  max: ids.map(i=>(document.getElementById(i)||{}).maxLength||0),
+                  hint: (document.querySelector('#fcModeHint')||{}).textContent||'',
+                  cnt: (document.querySelector('#fcCount')||{}).textContent||''};
+        }""")
+        ck("cheer song mode shows 3 fields", sf["hidden"] is False and sf["n"] == 3 and sf["textHidden"] is True and sf["max"] == [40, 60, 100], sf)
+        ck("cheer song mode hint + counter", "가수" in sf["hint"] and "곡명" in sf["hint"] and sf["cnt"].strip().endswith("/ 100"), sf)
+        await pg.click('#fcSongArtist')
+        await pg.type('#fcSongArtist', '아이유')
+        await pg.type('#fcSongTitle', '밤편지')
+        await pg.wait_for_timeout(300)
+        ck("cheer song send enables with artist + title", await pg.eval_on_selector('#fcSongSend', 'e=>!e.disabled'))
+        await pg.evaluate("()=>{const b=document.querySelector('#fcMode [data-fc-kind=\"cheer\"]');if(b)b.click();}")
+        await pg.wait_for_timeout(400)
+        ck("cheer mode brings back the one-line field", await pg.evaluate("()=>!document.querySelector('#fcFree .cheer-form').hidden && document.querySelector('#fcSongForm').hidden"))
 
         # 오늘의 질문 — Qn / 48
         await kill_popups(pg)
