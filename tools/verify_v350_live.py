@@ -80,6 +80,11 @@ async def run(b, lang, width):
     await snap(pg, "%s/v3500-%s-book.png" % (OUT, tag))
     m4 = await pg.evaluate(MEASURE)
 
+    await pg.evaluate('() => { const b=document.querySelector(".tab[data-tab=video]"); if (b) b.click(); }')
+    await pg.wait_for_timeout(1400)
+    await snap(pg, "%s/v3500-%s-video.png" % (OUT, tag))
+    m6 = await pg.evaluate("() => [...document.querySelectorAll('.hl-card, .hl-t, .hl-point, .vid-title')].slice(0,4).map(e => e.innerText.replace(/\\n/g,' '))")
+    print("   video:", m6)
     await pg.evaluate('() => { const b=document.querySelector(".tab[data-tab=records]"); if (b) b.click(); }')
     await pg.wait_for_timeout(1200)
     await snap(pg, "%s/v3500-%s-records.png" % (OUT, tag))
