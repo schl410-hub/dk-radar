@@ -2702,7 +2702,9 @@ async function main() {
   check('song parses artist · title · reason', !!ps1 && ps1.artist === 'NMIXX' && ps1.title === 'Blue Valentine' && ps1.reason.indexOf('잭스') > -1, JSON.stringify(ps1));
   const ps2 = cheerLib.parseSong('米津玄師 - 檸檬');
   check('song parses Japanese artist without reason', !!ps2 && ps2.artist === '米津玄師' && ps2.title === '檸檬' && ps2.reason === '', JSON.stringify(ps2));
-  check('song parse fails softly without artist-title', cheerLib.parseSong('그냥 좋은 곡 추천해요') === null && cheerLib.parseSong('') === null, 'null');
+  /* v3.50.1 — 하이픈 없이도 곱명만 있는 글로 살립니다(artist 는 빈 김 · null 로 두지 않음). */
+  const psFree = cheerLib.parseSong('그냥 좋은 곡 추천해요');
+  check('song parse fails softly without artist-title', cheerLib.parseSong('') === null && !!psFree && !!psFree.title, JSON.stringify(psFree));
   check('song key normalizes case · spaces · punctuation',
     cheerLib.normSongKey('NMIXX', 'Blue Valentine') === cheerLib.normSongKey('nmixx', 'blue-valentine') &&
     cheerLib.normSongKey('NMIXX', 'Blue Valentine') === cheerLib.normSongKey(' NMIXX ', ' BLUE  VALENTINE. '),
@@ -2714,18 +2716,28 @@ async function main() {
   const kindBad = await cheerLib.create({ player: 'smash', kind: 'playlist', text: '이상한 종류', deviceHash: 'kd-dev-2', ipHash: 'kd-ip-2', todayKst: DK_TODAY });
   check('unknown kind falls back to cheer', kindBad.ok && kindBad.item.kind === 'cheer', JSON.stringify({ kind: kindBad.item && kindBad.item.kind }));
 
-  /* 60자 상한 — song 만 60, cheer 는 그대로 300 */
-  const songLong = await cheerLib.create({ player: 'smash', kind: 'song', text: 'NMIXX - Blue Valentine · ' + '가'.repeat(50), deviceHash: 'kd-dev-3', ipHash: 'kd-ip-3', todayKst: DK_TODAY });
-  check('song rejects over 60 chars with max', songLong.ok === false && songLong.error === 'length' && songLong.max === 60, JSON.stringify(songLong));
+  /* 160자 상한 — song 160(가수 40 + 곱명 60 + 이유 100), cheer 는 그대로 300 */
+  const songLong = await cheerLib.create({ player: 'smash', kind: 'song', text: 'NMIXX - Blue Valentine · ' + '가'.repeat(150), deviceHash: 'kd-dev-3', ipHash: 'kd-ip-3', todayKst: DK_TODAY });
+  check('song rejects over 160 chars with max', songLong.ok === false && songLong.error === 'length' && songLong.max === cheerLib.SONG_MAX, JSON.stringify({ ok: songLong.ok, err: songLong.error, max: songLong.max }));
   const cheerLong = await cheerLib.create({ player: 'smash', text: '가'.repeat(120), deviceHash: 'kd-dev-4', ipHash: 'kd-ip-4', todayKst: DK_TODAY });
   check('cheer still allows 120 chars', cheerLong.ok === true, JSON.stringify({ ok: cheerLong.ok, err: cheerLong.error }));
   const song60 = ('NMIXX - Blue Valentine · ' + '가'.repeat(40)).slice(0, 60);
   const songOne = await cheerLib.create({ player: 'smash', kind: 'song', nick: '노래추천팬', text: song60, lang: 'ko', deviceHash: 'kd-dev-5', ipHash: 'kd-ip-5', todayKst: DK_TODAY });
-  check('song accepts exactly 60 chars one line', songOne.ok && songOne.item.kind === 'song' && Array.from(songOne.item.text).length === 60, JSON.stringify({ ok: songOne.ok, n: songOne.item && Array.from(songOne.item.text).length }));
+  check('song accepts a 60-char one line', songOne.ok && songOne.item.kind === 'song' && Array.from(songOne.item.text).length === 60, JSON.stringify({ ok: songOne.ok, n: songOne.item && Array.from(songOne.item.text).length }));
   check('song post stores parsed song + no duplicate flag', songOne.item.song && songOne.item.song.artist === 'NMIXX' && songOne.item.song.title === 'Blue Valentine' && songOne.item.dupSong === false, JSON.stringify(songOne.item.song));
   const songId = songOne.item.id;
   const songNoParse = await cheerLib.create({ player: 'smash', kind: 'song', text: '새소년 난춘 추천해요', deviceHash: 'kd-dev-6', ipHash: 'kd-ip-6', todayKst: DK_TODAY });
-  check('song without artist-title still posts with song null', songNoParse.ok && songNoParse.item.kind === 'song' && songNoParse.item.song === null && songNoParse.item.dupSong === false, JSON.stringify(songNoParse.item));
+  /* v3.50.1 — 곱명이 먼저 오는 한 줄도 살립니다(artist 는 빈 김). */
+  check('song without artist-title still posts with a graceful parse', songNoParse.ok && songNoParse.item.kind === 'song' && !!songNoParse.item.song && !!songNoParse.item.song.title && songNoParse.item.dupSong === false, JSON.stringify(songNoParse.item));
+  /* v3.50.1 — 3칸(가수 · 곱명 · 이유)으로 보내면 기호 없이도 정확히 저장됩니다. */
+  const songThree = await cheerLib.create({ player: 'delight', kind: 'song', artist: '양요섭', title: '별', reason: '네가 힘들때 길을 잃은것같을때 듣고 싶어서', deviceHash: 'kd-dev-3b', ipHash: 'kd-ip-3b', todayKst: DK_TODAY });
+  check('three fields store artist · title · reason exactly',
+    songThree.ok && songThree.item.song && songThree.item.song.artist === '양요섭' && songThree.item.song.title === '별' &&
+    songThree.item.song.reason === '네가 힘들때 길을 잃은것같을때 듣고 싶어서' && songThree.item.text === '양요섭 - 별 · 네가 힘들때 길을 잃은것같을때 듣고 싶어서',
+    JSON.stringify({ song: songThree.item && songThree.item.song, text: songThree.item && songThree.item.text }));
+  /* song:null 로 저장된 옛 글도 원문에서 소급 복구됩니다(Redis 쓰기 없이). */
+  const legacySong = cheerLib.songOf({ kind: 'song', song: null, text: '양요섭 - 별 네가 힘들때 길을 잃은것같을때 어두워도 밤하늘에 빛나는 별처럼' });
+  check('legacy song:null record is parsed on read', !!legacySong && legacySong.artist === '양요섭' && legacySong.title === '별' && legacySong.reason.indexOf('네가 힘들때') === 0, JSON.stringify(legacySong));
 
   /* 24시간 같은 곡 — 카운트에서만 빠지고 목록에는 남습니다(등록 차단 아님). */
   const countsBeforeDup = (await fcGet('?counts=1')).json.counts;

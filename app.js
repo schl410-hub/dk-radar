@@ -9900,7 +9900,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.50.0';
+  var FC_APP_VERSION = '3.50.1';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -10926,17 +10926,70 @@
     cur: -1, audio: null, playing: false, cont: true, pos: 0, dur: 30,
     art: {},            /* 곡키 → { art, preview, ms, state: 'loading'|'ok'|'none' } */
     queue: [], busy: false, seq: 0,
+    newId: '',          /* 방금 올린 글 — 목록에서 잠깐 빛나게 표시(⚡ 바로 반영) */
     write: { sending: false, msg: '', err: '' }
   };
   var PL_PAGE = 20;
+  /* v3.50.1 — 입력은 '가수 · 곡명 · 추천 이유(선택)' 세 칸. 하이픈·가운뎃점을 몰라도 정확히 저장됩니다. */
+  var PL_ARTIST_MAX = 40;
+  var PL_TITLE_MAX = 60;
+  var PL_REASON_MAX = 100;
+  var PL_TEXT_MAX = 160;      /* 서버 SONG_MAX 와 같은 값 — '가수 - 곡명 · 이유' 한 줄 상한 */
   var PL_ART_KEY = 'dk.signal.itunes.v1';
   var PL_ART_TTL = 30 * 86400000;    /* 30일 */
   var PL_ART_MAX = 240;              /* 캐시 최대 곡 수 */
 
   function plKey(it) {
-    return String(it && it.song ? (it.song.artist + '|' + it.song.title) : '').toLowerCase();
+    var g = plSongOf(it);
+    return g ? String(String(g.artist || '') + '|' + String(g.title || '')).toLowerCase() : '';
   }
-  function plSongOf(it) { return (it && it.song) || null; }
+  /* v3.50.1 — 서버가 song 을 못 나눈 옛 글(예: '양요섭 - 별 네가 힘들때…' · song:null)도
+   *  화면에서 원문을 다시 나눠 '익명'만 보이지 않게 합니다(서버 api/_lib/cheer.js parseSong 과 같은 규칙). */
+  function plSplitAT(head) {
+    var s = String(head || '').trim();
+    if (!s) return null;
+    var m = /^(.{1,40}?)\s+[-–—]+\s+(.{1,80})$/.exec(s) || /^(.{2,40}?)\s*[-–—]\s*(.{2,80})$/.exec(s);
+    if (m && m[1].trim() && m[2].trim()) return { artist: m[1].trim(), title: m[2].trim() };
+    return { artist: '', title: s };
+  }
+  function plSplitTR(title) {
+    var s = String(title || '').trim();
+    var sp = s.indexOf(' ');
+    if (sp < 1) return { title: s, reason: '' };
+    var first = s.slice(0, sp).trim();
+    var rest = s.slice(sp + 1).trim();
+    if (!first || !rest) return { title: s, reason: '' };
+    var n = Array.from(s).length;
+    var long = n > 15 || (n > 10 && Array.from(first).length <= 6 && Array.from(rest).length >= 6);
+    return long ? { title: first, reason: rest } : { title: s, reason: '' };
+  }
+  function plParseSong(text) {
+    var s = String(text || '').replace(/\r\n?/g, '\n').replace(/\n+/g, ' · ').replace(/\s+/g, ' ').trim();
+    if (!s) return null;
+    var head = s, reason = '';
+    var di = s.search(/[·・•‧∙]/);
+    if (di > -1) {
+      head = s.slice(0, di).trim();
+      reason = s.slice(di + 1).replace(/^[\s:|｜/]+|[\s:|｜/]+$/g, '').trim();
+    } else {
+      var parts = s.split(/\s*(?:\||｜)\s*|\s+\/\/\s+/).map(function (x) { return x.trim(); })
+        .filter(function (x) { return !!x; });
+      if (parts.length >= 3) { head = parts[0] + ' - ' + parts[1]; reason = parts.slice(2).join(' ').trim(); }
+      else if (parts.length === 2) { head = parts[0]; reason = parts[1]; }
+    }
+    var p = plSplitAT(head);
+    if (!p) return null;
+    var title = p.title, artist = p.artist;
+    if (!reason) { var sp = plSplitTR(title); title = sp.title; reason = sp.reason; }
+    if (!title) return null;
+    return { artist: artist, title: title, reason: reason };
+  }
+  function plSongOf(it) {
+    if (!it) return null;
+    var s = it.song;
+    if (s && (s.title || s.artist)) return s;
+    return plParseSong(it.text);
+  }
   function plYtUrl(it) {
     var g = plSongOf(it) || {};
     return 'https://www.youtube.com/results?search_query=' +
@@ -11144,13 +11197,19 @@
   function plRowHTML(it, i) {
     var g = plSongOf(it) || { artist: '', title: '', reason: '' };
     var on = i === PL.cur;
-    var sub = [g.artist, it.reason || g.reason, plNick(it)].filter(Boolean).join(' · ');
-    return '<li class="pl-row' + (on ? ' is-on' : '') + '" data-pl-row="' + i + '">' +
+    var meta = [g.artist, plNick(it)].filter(Boolean).join(' · ');
+    /* v3.50.1 — 추천 이유는 가수·닉네임 줄과 따로, 온전히 보이는 줄로(2~3줄까지). */
+    var reason = String(g.reason || '').trim();
+    var fresh = !!(PL.newId && it.id === PL.newId);
+    return '<li class="pl-row' + (on ? ' is-on' : '') + (fresh ? ' is-new' : '') + '" data-pl-row="' + i + '">' +
       '<button class="pl-hit" type="button" data-pl-play="' + i + '" aria-label="' + esc(T('pl.playAria', { title: g.title || '', name: plNick(it) })) + '">' +
         '<span class="pl-th">' + (plArtGet(it) && plArtGet(it).art
           ? '<img src="' + esc(plArtGet(it).art) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
           : '<span aria-hidden="true">♪</span>') + '<i class="pl-eq" aria-hidden="true">' + PL_ICON_PAUSE + '</i></span>' +
-        '<span class="pl-tx"><b>' + esc(g.title || '') + '</b><span>' + esc(sub) + '</span></span>' +
+        '<span class="pl-tx"><b>' + esc(g.title || it.text || '') + '</b>' +
+          (meta ? '<span>' + esc(meta) + '</span>' : '') +
+          (reason ? '<em class="pl-rs">' + esc(reason) + '</em>' : '') +
+        '</span>' +
       '</button>' +
       '<span class="pl-x">' +
         '<button class="pl-a" type="button" data-pl-yt="' + i + '" aria-label="' + esc(T('pl.ytAria', { title: g.title || '' })) + '">' + PL_ICON_YT + '<span class="pl-a-txt" aria-hidden="true">' + esc(T('pl.ytShort')) + '</span></button>' +
@@ -11557,17 +11616,44 @@
       .catch(function () { PLM.lyr[key] = null; show(null); });
   }
 
-  /* ---------- 노래 추천 남기기 (같은 화면) ---------- */
+  /* ---------- 노래 추천 남기기 (같은 화면 · 가수 / 곡명 / 추천 이유 3칸) ---------- */
+  function plFields() {
+    var a = $('#plSongArtist'), t = $('#plSongTitle'), r = $('#plReason');
+    var n = function (v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); };
+    return { artist: a ? n(a.value) : '', title: t ? n(t.value) : '', reason: r ? n(r.value) : '' };
+  }
+  /* 서버가 저장할 한 줄 — 앱 안에서만 보이는 확인용(기호 없이 입력해도 여기서 맞춰집니다). */
+  function plJoin(f) {
+    var head = f.artist && f.title ? f.artist + ' - ' + f.title : (f.title || f.artist);
+    return [head, f.reason].filter(Boolean).join(' · ');
+  }
+  function plReady() {
+    var f = plFields();
+    return !!(f.artist && f.title) && fcLen(f.reason) <= PL_REASON_MAX;
+  }
+  function plPreview() {
+    var host = $('#plPrev');
+    if (!host) return;
+    var f = plFields();
+    var show = !!(f.artist || f.title || f.reason);
+    host.hidden = !show;
+    if (!show) { host.innerHTML = ''; return; }
+    host.innerHTML = '<span class="pl-prev-k">' + esc(T('pl.prevLabel')) + '</span>' +
+      '<b>' + esc(f.artist || '—') + '</b><i aria-hidden="true">·</i><b>' + esc(f.title || '—') + '</b>' +
+      (f.reason ? '<em>' + esc(f.reason) + '</em>' : '');
+    host.classList.toggle('is-ok', !!(f.artist && f.title));
+  }
   function plCount() {
-    var t = $('#plText');
     var el = $('#plCount');
-    if (!t || !el) return;
-    var n = fcLen(t.value || '');
-    el.textContent = n + ' / ' + FC_SONG_MAX;
-    el.classList.toggle('is-hot', n >= Math.ceil(FC_SONG_MAX * 0.9) && n <= FC_SONG_MAX);
-    el.classList.toggle('is-over', n > FC_SONG_MAX);
+    var n = fcLen(plFields().reason);
+    if (el) {
+      el.textContent = n + ' / ' + PL_REASON_MAX;
+      el.classList.toggle('is-hot', n >= Math.ceil(PL_REASON_MAX * 0.9) && n <= PL_REASON_MAX);
+      el.classList.toggle('is-over', n > PL_REASON_MAX);
+    }
     var b = $('#plSend');
-    if (b) b.disabled = PL.write.sending || !String(t.value || '').trim() || n > FC_SONG_MAX;
+    if (b) b.disabled = PL.write.sending || !plReady();
+    plPreview();
   }
   function plMsg(text, err) {
     var m = $('#plMsg');
@@ -11576,16 +11662,31 @@
     m.textContent = text || '';
     m.classList.toggle('is-err', !!err);
   }
+  function plClearInputs() {
+    ['#plSongArtist', '#plSongTitle', '#plReason'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.value = '';
+    });
+    plCount();
+  }
   function plSend() {
     if (PL.write.sending) return;
-    var t = $('#plText');
-    var text = (t ? t.value : '').trim();
-    if (!text) { if (t) t.focus(); return; }
-    if (fcLen(text) > FC_SONG_MAX) { plMsg(T('fc.errSongLength'), true); return; }
+    var f = plFields();
+    if (!f.artist || !f.title) {
+      plMsg(T('pl.needSong'), true);
+      var miss = $(!f.artist ? '#plSongArtist' : '#plSongTitle');
+      if (miss) miss.focus();
+      return;
+    }
+    var text = plJoin(f);
+    if (fcLen(text) > PL_TEXT_MAX) { plMsg(T('fc.errSongLength'), true); return; }
     PL.write.sending = true;
     plCount();
     plMsg('');
-    fcPost({ action: 'post', player: FC.player, text: text, kind: 'song', lang: lang() })
+    /* v3.50.1 — 3칸 값을 그대로 보냅니다(artist·title·reason). 서버가 이 값으로 저장하고,
+     *  text 는 예전 클라이언트·관리자 화면과 호환되게 같은 한 줄로 맞춰 보냅니다. */
+    fcPost({ action: 'post', player: FC.player, text: text, kind: 'song',
+      artist: f.artist, title: f.title, reason: f.reason, lang: lang() })
       .then(function (d) {
         PL.write.sending = false;
         if (!d || !d.ok) {
@@ -11594,12 +11695,21 @@
           return;
         }
         if (d.editToken) fcRememberMine(d.item.id, d.editToken);
-        if (t) t.value = '';
+        plClearInputs();
         if (d.counts) FC.counts = d.counts;
-        PL.items.unshift(d.item);
-        PL.total = Number(FC.counts && FC.counts.songByPlayer ? FC.counts.songByPlayer[FC.player] : PL.total + 1) || PL.total + 1;
-        plRenderAll();
-        plQueueArt([d.item]);
+        /* ⚡ 바로 반영 — 응답의 새 곡을 목록 맨 위에 넣고, 숫자·배지·표지 조회를 곧바로 돌립니다. */
+        if (PL.player !== FC.player) { plLoad(true); }
+        else {
+          PL.items = [d.item].concat(PL.items.filter(function (x) { return x.id !== d.item.id; }));
+          PL.offset = PL.items.length;
+          PL.total = Number(FC.counts && FC.counts.songByPlayer ? FC.counts.songByPlayer[FC.player] : PL.total + 1) || PL.total + 1;
+          PL.newId = d.item.id;
+          plRenderAll();
+          plQueueArt([d.item]);
+          setTimeout(function () {
+            if (PL.newId === d.item.id) { PL.newId = ''; plRenderAll(); }
+          }, 2600);
+        }
         plMsg(d.dupSong ? T('pl.dupSong') : T('pl.sent'));
         fcRenderTabCounts();
         setTimeout(function () { plMsg(''); }, 5000);
@@ -12052,7 +12162,7 @@
   });
 
   document.addEventListener('input', function (e) {
-    if (e.target.id === 'plText') { plCount(); return; }
+    if (e.target.id === 'plSongArtist' || e.target.id === 'plSongTitle' || e.target.id === 'plReason') { plCount(); return; }
     if (e.target.id === 'bkText') { bkCount(); return; }
     if (e.target.id === 'fcText') {
       FC.draft.text = e.target.value;
@@ -12077,6 +12187,16 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && $('#fcReport') && $('#fcReport').classList.contains('is-open')) { fcCloseReport(); return; }
+    /* v3.50.1 — 노래 추천 3칸은 Enter 로 바로 보냅니다(가수 → 곡명 → 이유 순서로 넘어가기). */
+    if (e.target && (e.target.id === 'plSongArtist' || e.target.id === 'plSongTitle' || e.target.id === 'plReason') && e.key === 'Enter') {
+      e.preventDefault();
+      if (e.target.id === 'plSongArtist' || e.target.id === 'plSongTitle') {
+        var nxt = $(e.target.id === 'plSongArtist' ? '#plSongTitle' : '#plReason');
+        if (nxt) { nxt.focus(); return; }
+      }
+      plSend();
+      return;
+    }
     if (e.target && e.target.id === 'fcText' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       fcSend();

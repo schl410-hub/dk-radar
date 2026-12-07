@@ -59,8 +59,14 @@ const LANGS = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
 
 const NICK_MAX = 10;
 const TEXT_MAX = 300;
-/* v3.41.0 🎵 노래 추천 — 한 줄 60자(코드포인트 기준) · 같은 곡 24시간 중복은 카운트에서만 제외 */
-const SONG_MAX = 60;
+/* v3.50.1 🎵 노래 추천 — 앱은 '가수 · 곡명 · 추천 이유' 3칸으로 받고, 서버는 세 값을 따로 검사한 뒤
+ *  원문(text)을 '가수 - 곡명 · 이유' 한 줄로 다시 맞춰 저장합니다(옛 한 줄 입력도 그대로 지원).
+ *  · SONG_MAX = 저장하는 한 줄의 상한(가수 40 + 곡명 60 + 이유 100 을 넉넉히 담는 160자)
+ *  · SONG_ARTIST_MAX · SONG_TITLE_MAX · SONG_REASON_MAX = 칸별 상한 */
+const SONG_MAX = 160;
+const SONG_ARTIST_MAX = 40;
+const SONG_TITLE_MAX = 60;
+const SONG_REASON_MAX = 100;
 const SONG_DUP_WINDOW = 24 * 3600 * 1000;
 const KINDS = ['cheer', 'song'];
 const DETAIL_MAX = 100;
@@ -181,23 +187,101 @@ function normKind(v) {
  *  · 곡은 '가수 - 곡명'(하이픈·엔대시·엠대시) — 한쪽이 비면 파싱 실패(null)
  *  · 저장은 원문(text) 그대로 두고, 화면·내보내기는 이 조각을 함께 씁니다. */
 function parseSong(text) {
-  let s = String(text || '').replace(/\s+/g, ' ').trim();
+  /* v3.50.1 — 줄바꿈도 이유 구분자로 봅니다('가수 - 곡명' 다음 줄에 이유를 쓴 경우). */
+  let s = String(text || '').replace(/\r\n?/g, '\n').replace(/\n+/g, ' · ').replace(/\s+/g, ' ').trim();
   if (!s) return null;
   let head = s, reason = '';
   const di = s.search(/[·・•‧∙]/);
   if (di > -1) {
     head = s.slice(0, di).trim();
-    reason = s.slice(di + 1).replace(/^\s+|\s+$/g, '');
+    reason = s.slice(di + 1).replace(/^[\s:|｜/]+|[\s:|｜/]+$/g, '').trim();
   } else {
-    const bar = s.indexOf(' | ');
-    if (bar > -1) { head = s.slice(0, bar).trim(); reason = s.slice(bar + 3).trim(); }
+    /* '|' · '/' 로 나눈 경우 — 세 칸이면 가수 | 곡명 | 이유로 읽습니다. */
+    const parts = s.split(/\s*(?:\||｜)\s*|\s+\/\/\s+/).map(function (x) { return x.trim(); })
+      .filter(function (x) { return !!x; });
+    if (parts.length >= 3) { head = parts[0] + ' - ' + parts[1]; reason = parts.slice(2).join(' ').trim(); }
+    else if (parts.length === 2) { head = parts[0]; reason = parts[1]; }
   }
-  const m = /^(.{1,40}?)\s*[-–—]\s*(.{1,50})$/.exec(head);
-  if (!m) return null;
-  const artist = m[1].trim();
-  const title = m[2].trim();
-  if (!artist || !title) return null;
+  const p = splitArtistTitle(head);
+  if (!p) return null;
+  let title = p.title;
+  let artist = p.artist;
+  if (!reason) {
+    /* 구분자 없이 '곡명 이유...' 로 길게 붙은 경우 — 곡명은 앞머리, 나머지는 이유로 떼어 냅니다. */
+    const sp = splitTitleReason(title);
+    title = sp.title;
+    reason = sp.reason;
+  }
+  if (!title) return null;
   return { artist: artist, title: title, reason: reason };
+}
+
+/* '가수 - 곡명' 나누기 — 공백 있는 하이픈을 먼저 봐서 'T-ara - Number 9' 의 가수 이름을 지킵니다. */
+function splitArtistTitle(head) {
+  const s = String(head || '').trim();
+  if (!s) return null;
+  let m = /^(.{1,40}?)\s+[-–—]+\s+(.{1,80})$/.exec(s);
+  if (!m) m = /^(.{2,40}?)\s*[-–—]\s*(.{2,80})$/.exec(s);
+  if (m) {
+    const artist = m[1].trim();
+    const title = m[2].trim();
+    if (artist && title) return { artist: artist, title: title };
+  }
+  /* 하이픈이 없으면 곡명만 있는 것으로 보고 그대로 둡니다(가수는 빈 칸). */
+  return { artist: '', title: s };
+}
+
+/* '별 네가 힘들때 길을 잃은것같을때 …' 처럼 곡명 뒤에 이유가 길게 붙은 경우를 나눕니다.
+ *  · 짧은 제목('너의 의미' · 'As It Was')은 그대로 두고, 15자를 넘거나
+ *    첫 낱말이 6자 이하이면서 꼬리가 6자 이상일 때만 앞 낱말을 곡명으로 봅니다. */
+function splitTitleReason(title) {
+  const s = String(title || '').trim();
+  if (!s) return { title: '', reason: '' };
+  const sp = s.indexOf(' ');
+  if (sp < 1) return { title: s, reason: '' };
+  const first = s.slice(0, sp).trim();
+  const rest = s.slice(sp + 1).trim();
+  if (!first || !rest) return { title: s, reason: '' };
+  const limit = Array.from(s).length;
+  const long = limit > 15 || (limit > 10 && Array.from(first).length <= 6 && Array.from(rest).length >= 6);
+  if (!long) return { title: s, reason: '' };
+  return { title: first, reason: rest };
+}
+
+/* 글에서 곡 정보를 꺼냅니다 — 저장된 song 이 비어 있는 옛 글(song:null)도 원문에서 다시 나눕니다. */
+function songOf(rec) {
+  if (!rec || normKind(rec.kind) !== 'song') return null;
+  const s = rec.song;
+  if (s && (s.title || s.artist)) {
+    const out = { artist: String(s.artist || ''), title: String(s.title || ''), reason: String(s.reason || '') };
+    if (!out.title) {
+      const p = parseSong(rec.text);
+      if (p) { out.title = p.title; out.artist = out.artist || p.artist; out.reason = out.reason || p.reason; }
+    } else if (!out.reason) {
+      const p = parseSong(rec.text);
+      if (p && p.reason) out.reason = p.reason;
+    }
+    return out;
+  }
+  return parseSong(rec.text);
+}
+
+/* 3칸 입력(가수 · 곡명 · 추천 이유)을 그대로 받습니다 — 하이픈·가운뎃점을 몰라도 정확히 저장됩니다. */
+function songFields(input) {
+  if (!input) return null;
+  const norm = function (v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); };
+  const artist = norm(input.artist).slice(0, SONG_ARTIST_MAX);
+  const title = norm(input.title).slice(0, SONG_TITLE_MAX);
+  const reason = norm(input.reason).slice(0, SONG_REASON_MAX);
+  if (!artist && !title) return null;
+  return { artist: artist, title: title, reason: reason };
+}
+
+/* 곡 정보를 원문 한 줄로 — '가수 - 곡명 · 이유' */
+function songText(song) {
+  if (!song) return '';
+  const head = song.artist && song.title ? song.artist + ' - ' + song.title : (song.title || song.artist);
+  return [head, song.reason].filter(Boolean).join(' · ');
 }
 
 /* 같은 곡 묶음 키 — 공백·문장부호·기호를 지우고 소문자로(전각/반각 통일). */
@@ -638,9 +722,8 @@ function publicItem(rec) {
     bookType: rec.bookConsent && BOOK_TYPES.indexOf(rec.bookType) > -1 ? rec.bookType : null,
     /* v3.41.0 🎵 노래 추천 — 종류·파싱한 곡(원문 보존)·24시간 중복 여부 */
     kind: kind,
-    song: kind === 'song' && rec.song ? {
-      artist: String(rec.song.artist || ''), title: String(rec.song.title || ''), reason: String(rec.song.reason || '')
-    } : null,
+    /* v3.50.1 — song 이 비어 있는 옛 글도 원문에서 다시 나눠 내려 줍니다(Redis 쓰기 없이 소급). */
+    song: songOf(rec),
     dupSong: !!(kind === 'song' && rec.dupSong === true),
     /* v3.44.0 💬 오늘의 질문 배지 — 질문 칸(1~4)으로 남긴 글은 q 를 함께 내려 목록에서 구분합니다.
      *  rec.q 는 v3.35.0 부터 저장돼 있어, 이미 있는 Q4 글도 Redis 쓰기 없이 그대로 소급됩니다. */
@@ -656,7 +739,11 @@ async function create(input) {
 
   const nick = checkNick(input.nick);
   if (!nick.ok) return { ok: false, error: nick.error, status: 400 };
-  const body = checkText(input.text, kind);
+  /* v3.50.1 — 3칸(가수 · 곡명 · 추천 이유)으로 왔으면 그 세 값으로 원문을 다시 맞춥니다. */
+  let rawText = String(input.text == null ? '' : input.text);
+  const fieldsIn = kind === 'song' ? songFields(input) : null;
+  if (fieldsIn) rawText = songText(fieldsIn);
+  const body = checkText(rawText, kind);
   if (!body.ok) return { ok: false, error: body.error, status: 400, max: body.max };
 
   const deviceHash = input.deviceHash || hash('anon-device');
@@ -717,10 +804,18 @@ async function create(input) {
    *  같은 선수에게 24시간 안에 같은 곡이 이미 있으면 dupSong(카운트 제외 · 배지 표시) 로 남깁니다. */
   let song = null, songKey = '', dupSong = false;
   if (kind === 'song') {
-    song = parseSong(body.text);
-    if (song) {
+    /* 3칸 입력을 우선 쓰고, 옛 한 줄 입력은 parseSong 으로 느슨하게 나눕니다. */
+    song = fieldsIn || parseSong(body.text);
+    if (song && (song.artist || song.title)) {
+      const joined = songText(song);
+      if (joined && joined !== body.text) {
+        const chk = checkText(joined, 'song');
+        if (chk.ok) body.text = chk.text;
+      }
       songKey = normSongKey(song.artist, song.title);
       dupSong = await songDuplicate(player, songKey, ts);
+    } else {
+      song = null;
     }
   }
   const rec = {
@@ -1562,17 +1657,18 @@ async function songTop(input) {
       try { rec = JSON.parse(raw); } catch (e) { return; }
       if (!rec || rec.status !== 'active' || normKind(rec.kind) !== 'song') return;
       if (Number(rec.ts) < from) return;
-      const key = rec.songKey || ('t:' + hash(lowSongText(rec.text)));
+      const sg = songOf(rec);
+      const key = rec.songKey || normSongKey(sg && sg.artist, sg && sg.title) || ('t:' + hash(lowSongText(rec.text)));
       const g = groups[key] || (groups[key] = {
         key: key,
-        artist: rec.song ? String(rec.song.artist || '') : '',
-        title: rec.song ? String(rec.song.title || '') : String(rec.text || '').slice(0, 40),
+        artist: sg ? String(sg.artist || '') : '',
+        title: sg ? String(sg.title || '') : String(rec.text || '').slice(0, 40),
         count: 0, dup: 0, players: {}, lastTs: 0
       });
       if (rec.dupSong === true) g.dup++;
       else {
         /* 가수·곡명은 세는 첫 글(대표 표기)의 원문을 그대로 — 뒤에 소문자로 다시 쓴 글이 와도 흔들리지 않게 */
-        if (g.count === 0 && rec.song) { g.artist = String(rec.song.artist || ''); g.title = String(rec.song.title || ''); }
+        if (g.count === 0 && sg) { g.artist = String(sg.artist || ''); g.title = String(sg.title || ''); }
         g.count++;
         g.players[p] = (g.players[p] || 0) + 1;
       }
@@ -2109,7 +2205,8 @@ module.exports = {
   checkNick, checkText, checkReason, normLang,
   create, page, counts, heart, report, reportList, resolve, bookList, daily, qmap, songTop, translate,
   vote, authorUpdate, opExclude,
-  normKind, parseSong, normSongKey, SONG_MAX, KINDS,
+  normKind, parseSong, splitArtistTitle, splitTitleReason, songOf, songFields, songText, normSongKey,
+  SONG_MAX, SONG_ARTIST_MAX, SONG_TITLE_MAX, SONG_REASON_MAX, KINDS,
   publicItem,
   /* v3.46.0 메시지북 · 플레이리스트 */
   weekKey, bpollIdx, createStory, storyList, storyTotal, bpollState, bpollVote, bookEntries, bookPage,
