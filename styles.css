@@ -6564,9 +6564,10 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
 
 .pl-div { align-items: center; }
 .pl-src {
-  flex: 0 1 auto; max-width: 54%; text-align: right;
+  /* v3.50.0 — 출처 줄이 '…'로 잘리지 않게 두 줄까지 접습니다(포르투갈어·스페인어가 길어요) */
+  flex: 0 1 auto; max-width: 58%; text-align: right;
   font-size: calc(9.4px * var(--fs)); font-weight: 700; color: var(--muted-2); letter-spacing: -.01em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.35; white-space: normal; overflow-wrap: anywhere;
 }
 .pl-list { list-style: none; margin-top: 4px; }
 .pl-row {

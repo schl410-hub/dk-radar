@@ -45,6 +45,8 @@ MEASURE = """() => {
   r.plFew = few ? { hidden: few.hidden, h: Math.round(few.getBoundingClientRect().height), txt: few.innerText } : null;
   const pn = [...document.querySelectorAll('#fcPanePlaylist .note')].map(e => e.innerText);
   r.plNote = pn;
+  const src = q('#plWhere') ? q('#plWhere').parentElement.querySelector('.pl-src') : null;
+  r.srcMeas = src ? { w: Math.round(src.clientWidth), sw: Math.round(src.scrollWidth), h: Math.round(src.getBoundingClientRect().height), t: src.innerText } : null;
   return r;
 }"""
 
@@ -108,7 +110,7 @@ async def shot(b, lang, tag, width):
     print("   mpNm:", m1.get("mpNm"))
     print("   bkCount:", m4.get("bkCount"), "| entrySec:", m4.get("entrySec"), "| tabBk:", m4.get("tabBk"))
     print("   cover:", m4.get("coverTitle"), "|", m4.get("coverSub"), "| chips:", m4.get("coverChips"))
-    print("   plFew:", m3.get("plFew"), "| plNote:", m3.get("plNote"), "| errors:", errs[:3])
+    print("   plFew:", m3.get("plFew"), "| plNote:", m3.get("plNote"), "| src:", m3.get("srcMeas"), "| errors:", errs[:3])
     await ctx.close()
 
 
