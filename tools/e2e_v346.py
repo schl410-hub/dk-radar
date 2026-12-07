@@ -236,6 +236,7 @@ async def main():
         await kill_popups(pg)
         await pg.wait_for_timeout(800)
         ck("옛 딥링크 → 팬 응원 탭", await pg.is_visible("#panel-cheer"))
+        ck("옛 딥링크는 응원·질문 칸", await pg.is_visible("#fcPaneCheer") and not await pg.is_visible("#fcPaneBook"))
         ck("콘솔 에러 0 (기능)", not errs, errs[:4])
         await pg.close()
 

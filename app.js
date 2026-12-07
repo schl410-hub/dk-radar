@@ -13871,7 +13871,11 @@
     }
     if (initial && ['feed', 'official', 'cheer', 'video', 'solo', 'records'].indexOf(initial) > -1) switchTab(initial);
     var sub = params.get('sub') || params.get('cheer');
-    if (initial === 'cheer' && sub && sub !== '1' && FC_VIEWS.indexOf(sub) > -1) fcSetView(sub);
+    if (initial === 'cheer') {
+      /* ?tab=records&cheer=1 로 오던 옛 링크는 늘 응원·질문 칸으로 (마지막 칸 기억보다 우선) */
+      if (sub === '1') fcSetView('cheer');
+      else if (sub && FC_VIEWS.indexOf(sub) > -1) fcSetView(sub);
+    }
     var startWho = params.get('player');
     if (startWho) {
       for (var pi = 0; pi < PLAYERS.length; pi++) {
