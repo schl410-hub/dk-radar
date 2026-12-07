@@ -2266,6 +2266,102 @@ async function main() {
   const lyNone = await songinfo.lyrics('Nobody', 'Nothing');
   check('songinfo lyrics not found → found:false', lyNone.ok === true && lyNone.found === false, JSON.stringify(lyNone));
   global.fetch = realFetchSI;
+
+  /* --- 9a-5b. v3.49.2 유튜브 — 그 가수의 오피셜 채널 최우선 --- */
+  function ytV(id, title, channel, badge) {
+    return { videoRenderer: { videoId: id, title: { runs: [{ text: title }] }, ownerText: { runs: [{ text: channel }] },
+      ownerBadges: badge ? [{ metadataBadgeRenderer: { style: badge } }] : [] } };
+  }
+  function ytHtml(list) {
+    return '<html><script>var ytInitialData = ' + JSON.stringify({ contents: [{ itemSectionRenderer: { contents: list } }] }) + ';</script></html>';
+  }
+  function mockYtSearch(list) {
+    global.fetch = async function (url, opts) {
+      if (String(url).indexOf('youtube.com/results') > -1) return new Response(ytHtml(list), { status: 200, headers: { 'content-type': 'text/html' } });
+      return realFetchSI(url, opts); /* 가짜 Redis(127.0.0.1) 호출은 그대로 */
+    };
+  }
+
+  /* 1순위 — 인증 배지가 붙은 가사(커버) 채널 1위보다 그 가수의 공식 아티스트 채널 */
+  mockYtSearch([
+    ytV('cover000001', 'IU - 밤편지 [가사/Lyrics]', '웅키', 'BADGE_STYLE_TYPE_VERIFIED'),
+    ytV('artist00002', 'Through the Night (밤편지)', '이지금 [IU Official]', 'BADGE_STYLE_TYPE_VERIFIED_ARTIST')
+  ]);
+  const ytA = await songinfo.youtube('IU', '밤편지');
+  check('yt pick official artist channel over verified lyric cover',
+    ytA.ok === true && ytA.videoId === 'artist00002' && ytA.channel === '이지금 [IU Official]', JSON.stringify(ytA));
+
+  /* 2순위 — 공식 유통사(1theK) 영상보다 `가수 - Topic` 공식 음원 */
+  mockYtSearch([
+    ytV('fanlyr00001', 'Adele - Hello (Lyrics)', 'Rare Vibes', 'BADGE_STYLE_TYPE_VERIFIED'),
+    ytV('thek0000001', 'Adele - Hello (Official Music Video)', '1theK (원더케이)', 'BADGE_STYLE_TYPE_VERIFIED'),
+    ytV('topic000001', 'Hello', 'Adele - Topic', '')
+  ]);
+  const ytB = await songinfo.youtube('Adele', 'Hello');
+  check('yt pick Topic official audio above distributor',
+    ytB.ok === true && ytB.videoId === 'topic000001' && /- Topic$/.test(ytB.channel), JSON.stringify(ytB));
+
+  /* 1순위 — Topic·유통사가 앞에 있어도 아티스트 채널이 가장 먼저 */
+  mockYtSearch([
+    ytV('topic000002', 'Ditto', 'NewJeans - Topic', ''),
+    ytV('distr000003', 'NewJeans Ditto Official MV', 'HYBE LABELS', 'BADGE_STYLE_TYPE_VERIFIED'),
+    ytV('artist00003', 'NewJeans Ditto Official MV', 'NewJeans', 'BADGE_STYLE_TYPE_VERIFIED_ARTIST')
+  ]);
+  const ytC = await songinfo.youtube('NewJeans', 'Ditto');
+  check('yt pick artist channel above Topic and distributor',
+    ytC.ok === true && ytC.videoId === 'artist00003' && ytC.channel === 'NewJeans', JSON.stringify(ytC));
+
+  /* 3순위 — 아티스트·Topic 채널이 없으면 공식 유통사 */
+  mockYtSearch([
+    ytV('junk0000001', 'Lee Mujin Traffic light cover', 'Cover Guy', ''),
+    ytV('thek0000002', '[MV] LEE MU JIN(이무진) _ Episode(에피소드)', '1theK (원더케이)', 'BADGE_STYLE_TYPE_VERIFIED')
+  ]);
+  const ytD = await songinfo.youtube('이무진', '에피소드');
+  check('yt pick distributor when no artist channel',
+    ytD.ok === true && ytD.videoId === 'thek0000002' && /1theK/.test(ytD.channel), JSON.stringify(ytD));
+
+  /* 같은 공식 아티스트 채널 안에서는 라이브 클립보다 Official MV */
+  mockYtSearch([
+    ytV('live0000001', 'King Gnu - 雨燦々 (Live)', 'King Gnu official YouTube channel', 'BADGE_STYLE_TYPE_VERIFIED_ARTIST'),
+    ytV('mv000000001', 'King Gnu - 雨燦々 (Official Music Video)', 'King Gnu official YouTube channel', 'BADGE_STYLE_TYPE_VERIFIED_ARTIST')
+  ]);
+  const ytE = await songinfo.youtube('King Gnu', '雨燦々');
+  check('yt pick Official MV over Live in same artist channel',
+    ytE.ok === true && ytE.videoId === 'mv000000001', JSON.stringify(ytE));
+
+  /* 곡명이 제목에 없으면 엉뚱한 공식 영상 대신 검색 1위 폴백 */
+  mockYtSearch([
+    ytV('first000001', 'IU TV 브이로그', '이지금 [IU Official]', 'BADGE_STYLE_TYPE_VERIFIED_ARTIST'),
+    ytV('other000001', '완전 다른 노래 Official MV', '어떤 가수', 'BADGE_STYLE_TYPE_VERIFIED_ARTIST')
+  ]);
+  const ytF = await songinfo.youtube('IU', '없는곡제목');
+  check('yt no title match falls back to first result',
+    ytF.ok === true && ytF.videoId === 'first000001', JSON.stringify(ytF));
+
+  /* ytInitialData 가 깨져 있으면 예전처럼 첫 videoId 폴백 */
+  global.fetch = async function (url, opts) {
+    if (String(url).indexOf('youtube.com/results') > -1) {
+      return new Response('<html><script>var ytInitialData = {"broken":x,"videoId":"fall0000001",y</script>', { status: 200 });
+    }
+    return realFetchSI(url, opts);
+  };
+  const ytG = await songinfo.youtube('Nobody2', 'Nothing2');
+  check('yt broken ytInitialData → regex videoId fallback',
+    ytG.ok === true && ytG.videoId === 'fall0000001', JSON.stringify(ytG));
+
+  /* 캐시 — dk:ytq2 로 분리하고 채널명도 함께 기억 */
+  global.fetch = async function (url, opts) {
+    if (String(url).indexOf('youtube.com/results') > -1) throw new Error('offline'); /* 캐시가 없으면 새 검색 불가 */
+    return realFetchSI(url, opts);
+  };
+  const ytH = await songinfo.youtube('Adele', 'Hello');
+  check('yt cache hit keeps channel (dk:ytq2)',
+    ytH.cached === true && ytH.videoId === 'topic000001' && /- Topic$/.test(ytH.channel), JSON.stringify(ytH));
+  check('yt cache key dk:ytq2 separated from old dk:ytq',
+    Array.from(kv.keys()).some(function (k) { return String(k).indexOf('dk:ytq2:') === 0; }) &&
+    !Array.from(kv.keys()).some(function (k) { return String(k).indexOf('dk:ytq:') === 0; }), null);
+  global.fetch = realFetchSI;
+
   check('playlist modal wired', /id="plModal"/.test(idxBookSrc) && /function plmOpen\(/.test(appSrc) && /data-pl-yt=/.test(appSrc) &&
     /data-pl-lyr=/.test(appSrc) && /plm\.lyrNote/.test(appSrc), null);
   check('playlist modal i18n 15 keys × 10 languages', (i18nBookSrc.match(/'plm\.yt':/g) || []).length === 10 &&
