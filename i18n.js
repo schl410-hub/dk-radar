@@ -17680,6 +17680,104 @@
     Object.keys(V342[code]).forEach(function (k) { DICT[code][k] = V342[code][k]; });
   });
 
+  /* v3.44.0 — 기록실 A안(오늘의 질문 ↔ 자유 응원 분리) + 💬 오늘의 질문 배지 (10개국어) */
+  var V344 = {
+    ko: {
+      "fc.qLead": "원하는 보기를 누르면 바로 투표돼요 · 글 쓰기 없이 끝나요",
+      "fc.qSep": "오늘의 질문과 별개",
+      "fc.freeTo": "자유 응원 · {name}에게 남기기",
+      "fc.freeSub": "질문에 답하지 않아도 괜찮아요 · 자유롭게 응원 한마디를 남겨 보세요",
+      "fc.freePh": "오늘의 질문과 관계없이 자유롭게 적어 주세요 (300자)",
+      "fc.qBadge": "💬 오늘의 질문",
+      "fc.qBadgeNo": "💬 오늘의 질문 · Q{n}"
+    },
+    en: {
+      "fc.qLead": "Tap the option you want and your vote counts right away · nothing to write",
+      "fc.qSep": "Separate from today's question",
+      "fc.freeTo": "Free cheer · Write to {name}",
+      "fc.freeSub": "You don't have to answer the question · just leave a cheer in your own words",
+      "fc.freePh": "Write freely, whether or not it relates to today's question (300 characters)",
+      "fc.qBadge": "💬 Today's question",
+      "fc.qBadgeNo": "💬 Today's question · Q{n}"
+    },
+    ja: {
+      "fc.qLead": "選びたい項目を押すとすぐ投票できます · 文章を書かなくても完了",
+      "fc.qSep": "今日の質問とは別です",
+      "fc.freeTo": "自由応援 · {name}へ贈る",
+      "fc.freeSub": "質問に答えなくても大丈夫 · 自由に応援のひとことを残してください",
+      "fc.freePh": "今日の質問とは関係なく自由に書いてください（300文字）",
+      "fc.qBadge": "💬 今日の質問",
+      "fc.qBadgeNo": "💬 今日の質問 · Q{n}"
+    },
+    zh: {
+      "fc.qLead": "点选想要的选项就能立即投票 · 不用写任何内容",
+      "fc.qSep": "与今日问题分开",
+      "fc.freeTo": "自由应援 · 写给{name}",
+      "fc.freeSub": "不回答今日的问题也可以 · 自由留下一句应援吧",
+      "fc.freePh": "与今日问题无关，自由写下想说的话（300字）",
+      "fc.qBadge": "💬 今日问题",
+      "fc.qBadgeNo": "💬 今日问题 · Q{n}"
+    },
+    tw: {
+      "fc.qLead": "點選想要的選項就能立即投票 · 不用寫任何內容",
+      "fc.qSep": "與今日問題分開",
+      "fc.freeTo": "自由應援 · 寫給{name}",
+      "fc.freeSub": "不回答今日的問題也可以 · 自由留下一句應援吧",
+      "fc.freePh": "與今日問題無關，自由寫下想說的話（300字）",
+      "fc.qBadge": "💬 今日問題",
+      "fc.qBadgeNo": "💬 今日問題 · Q{n}"
+    },
+    vi: {
+      "fc.qLead": "Chạm vào lựa chọn bạn muốn là bình chọn ngay · không cần viết gì",
+      "fc.qSep": "Tách riêng với câu hỏi hôm nay",
+      "fc.freeTo": "Cổ vũ tự do · Gửi đến {name}",
+      "fc.freeSub": "Không trả lời câu hỏi cũng không sao · cứ để lại một lời cổ vũ tự do nhé",
+      "fc.freePh": "Viết tự do, không cần liên quan đến câu hỏi hôm nay (300 ký tự)",
+      "fc.qBadge": "💬 Câu hỏi hôm nay",
+      "fc.qBadgeNo": "💬 Câu hỏi hôm nay · Q{n}"
+    },
+    es: {
+      "fc.qLead": "Toca la opción que quieras y tu voto cuenta al instante · sin escribir nada",
+      "fc.qSep": "Aparte de la pregunta de hoy",
+      "fc.freeTo": "Ánimo libre · Escríbele a {name}",
+      "fc.freeSub": "No hace falta responder la pregunta · deja un mensaje de ánimo con libertad",
+      "fc.freePh": "Escribe con libertad, tenga o no que ver con la pregunta de hoy (300 caracteres)",
+      "fc.qBadge": "💬 Pregunta de hoy",
+      "fc.qBadgeNo": "💬 Pregunta de hoy · Q{n}"
+    },
+    pt: {
+      "fc.qLead": "Toque na opção que quiser e seu voto conta na hora · sem precisar escrever",
+      "fc.qSep": "Separado da pergunta de hoje",
+      "fc.freeTo": "Torcida livre · Escreva para {name}",
+      "fc.freeSub": "Não precisa responder à pergunta · deixe uma mensagem de apoio à vontade",
+      "fc.freePh": "Escreva à vontade, tenha ou não a ver com a pergunta de hoje (300 caracteres)",
+      "fc.qBadge": "💬 Pergunta de hoje",
+      "fc.qBadgeNo": "💬 Pergunta de hoje · Q{n}"
+    },
+    th: {
+      "fc.qLead": "แตะตัวเลือกที่ต้องการก็ลงคะแนนทันที · ไม่ต้องเขียนอะไร",
+      "fc.qSep": "แยกจากคำถามวันนี้",
+      "fc.freeTo": "กำลังใจอิสระ · เขียนถึง {name}",
+      "fc.freeSub": "ไม่ตอบคำถามก็ได้นะ · เขียนกำลังใจหนึ่งประโยคได้อย่างอิสระ",
+      "fc.freePh": "เขียนได้อย่างอิสระ ไม่ต้องเกี่ยวกับคำถามวันนี้ (300 ตัวอักษร)",
+      "fc.qBadge": "💬 คำถามวันนี้",
+      "fc.qBadgeNo": "💬 คำถามวันนี้ · Q{n}"
+    },
+    id: {
+      "fc.qLead": "Ketuk pilihan yang kamu mau dan suaramu langsung terhitung · tanpa perlu menulis",
+      "fc.qSep": "Terpisah dari pertanyaan hari ini",
+      "fc.freeTo": "Sorakan bebas · Tulis untuk {name}",
+      "fc.freeSub": "Tidak menjawab pertanyaan pun tidak apa-apa · tulis satu kalimat sorakan dengan bebas",
+      "fc.freePh": "Tulis dengan bebas, tidak harus terkait pertanyaan hari ini (300 karakter)",
+      "fc.qBadge": "💬 Pertanyaan hari ini",
+      "fc.qBadgeNo": "💬 Pertanyaan hari ini · Q{n}"
+    }
+  };
+  Object.keys(V344).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V344[code]).forEach(function (k) { DICT[code][k] = V344[code][k]; });
+  });
+
   /* ================= v3.43.0 — 10개국어 전수 검수 교정 =================
    *  · 오늘의 질문 50문항(줄기·칩 3·첫 문장 3)을 10개국어로 다시 씀 — 영어 중역으로 뜻이 틀린 곳
    *    (기타→guitar, 캐리→Carrie, 직관→intuition), 주어·인칭 오역, 성별 고정을 바로잡았습니다.
@@ -19831,7 +19929,9 @@
       "fc.qChipAria": "{label} · hôm nay {n}",
       "fc.qCount": "Q{n} / {total}",
       "fc.qOtherNote": "Chọn Khác thì bạn tự viết, không có câu mở đầu.",
-      "fc.qZeroNote": "Hãy để lại lời cổ vũ đầu tiên · chạm là tham gia ngay"
+      "fc.qZeroNote": "Hãy để lại lời cổ vũ đầu tiên · chạm là tham gia ngay",
+      "sv.o1.theme": "Giao diện · trang trí trang chủ",
+      "sv.o2.card": "Thẻ xác nhận X cho lời cổ vũ"
     },
     es: {
       "acct.alt": "Alt",
@@ -20556,7 +20656,8 @@
       "fc.qOtherNote": "Se escolher Outro, você escreve sem a frase inicial.",
       "fc.qZeroNote": "Deixe seu primeiro apoio · toque para participar na hora",
       "fc.sheetTitle": "Deixar uma mensagem",
-      "install.btn": "Instalar"
+      "install.btn": "Instalar",
+      "sv.trOk": "Dá para ler bem"
     },
     th: {
       "acct.alt": "สำรอง",

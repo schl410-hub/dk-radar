@@ -9554,7 +9554,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.43.0';
+  var FC_APP_VERSION = '3.44.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -9570,6 +9570,17 @@
   ];
   var FC_HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.4 4.6 13a4.9 4.9 0 0 1 7-6.9l.4.4.4-.4a4.9 4.9 0 0 1 7 6.9Z"/></svg>';
   var FC_ANON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.6" r="3.1" stroke="currentColor" stroke-width="1.8"/><path d="M6.2 19c.7-3 3-4.6 5.8-4.6s5.1 1.6 5.8 4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  /* v3.44.0 💬 오늘의 질문 배지 — 질문 칸으로 남긴 글에만 붙입니다.
+   *  지금은 글자만('💬 오늘의 질문') 보이고, 번호(Q5)까지 보이려면 이 값을 true 로 바꾸면 됩니다
+   *  (문구는 이미 10개국어로 들어가 있습니다 — fc.qBadgeNo). */
+  var FC_QBADGE_NO = false;
+  function fcQBadgeHTML(it) {
+    if (!it || !it.q) return '';
+    var no = Number(it.q.no) || 0;
+    var label = FC_QBADGE_NO && no ? T('fc.qBadgeNo', { n: no }) : T('fc.qBadge');
+    return '<span class="ann qb">' + esc(label) + '</span>';
+  }
 
   function fcDevice() {
     var d = store.get('dk.signal.device', '');
@@ -9611,7 +9622,7 @@
     if (!tx) return;
     tx.classList.toggle('is-song', !!on);
     if (tx.parentNode && tx.parentNode.classList) tx.parentNode.classList.toggle('is-song', !!on);
-    tx.innerHTML = on ? fcSongAsk(nameHTML) : T('fc.toName', { name: nameHTML });
+    tx.innerHTML = on ? fcSongAsk(nameHTML) : T('fc.freeTo', { name: nameHTML });
   }
 
   /* 서버 응답 — 실패해도 화면은 살아 있게(오류 문구만) */
@@ -9783,6 +9794,8 @@
     /* v3.41.0 🎵 앰버 배지 — 언어·생일 배지와 flex-wrap 한 줄에서 겹치지 않게 */
     if (fcKindOf(it) === 'song') ann += '<span class="ann song"><span class="em" aria-hidden="true">🎵</span>' + esc(T('fc.songBadge')) + '</span>';
     if (it.dupSong) ann += '<span class="ann dup">' + esc(T('fc.dupSong')) + '</span>';
+    /* v3.44.0 💬 오늘의 질문 — 질문 칸으로 남긴 글에만, 언어 배지 바로 앞 */
+    ann += fcQBadgeHTML(it);
     var lng = it.lang && it.lang !== lang() ? '<span class="lng">' + esc(fcLangLabel(it.lang)) + '</span>' : '';
 
     var hearts = Number(it.hearts) || 0;
@@ -10152,7 +10165,7 @@
       if (text !== document.activeElement) text.value = FC.draft.text;
       /* 모드를 바꿔도 쓰던 글은 자르지 않고, 상한만 바꿉니다(넘치면 붉게 안내 + 전송 잠금) */
       text.setAttribute('maxlength', String(max));
-      text.setAttribute('placeholder', T(FC.kind === 'song' ? 'fc.songPh' : (FC.chip === 4 ? 'fc.qEtcPh' : 'fc.textPh')));
+      text.setAttribute('placeholder', T(FC.kind === 'song' ? 'fc.songPh' : (FC.chip === 4 ? 'fc.qEtcPh' : 'fc.freePh')));
       text.setAttribute('aria-label', T(FC.kind === 'song' ? 'fc.songAria' : 'fc.textAria'));
       fcCount();
       fcAutoGrow(text);
@@ -10174,9 +10187,17 @@
     if (rxBox) rxBox.hidden = FC.kind === 'song';
     var qBox = $('#fcQ');
     if (qBox) qBox.hidden = FC.kind === 'song';
+    /* v3.44.0 A안 — 질문이 없는 노래 모드에서는 구분선도 숨기고, 자유 응원 카드 머리를 노래 질문으로 바꿉니다 */
+    var sepBox = $('#fcQSep');
+    if (sepBox) sepBox.hidden = FC.kind === 'song';
+    var freeBox = $('#fcFree');
+    if (freeBox) {
+      freeBox.classList.toggle('is-free', FC.kind !== 'song');
+      freeBox.classList.toggle('is-song', FC.kind === 'song');
+    }
     var send = $('#fcSend');
     if (send) {
-      send.disabled = FC.sending || fcOver();
+      send.disabled = FC.sending || fcOver() || !fcHasText();
       send.setAttribute('aria-label', T(FC.kind === 'song' ? 'fc.songSend' : 'fc.send'));
     }
     var msg = $('#fcMsg');
@@ -10255,7 +10276,12 @@
     var tx = $('#fcOvrTx');
     if (tx && over) tx.innerHTML = T('fc.over', { n: '<b>' + (n - max) + '</b>' });
     var send = $('#fcSend');
-    if (send) send.disabled = FC.sending || over;
+    if (send) send.disabled = FC.sending || over || !fcHasText();
+  }
+  /* v3.44.0 A안 — 자유 응원 입력이 비어 있으면 보내기 버튼은 회색 테두리만(글을 쓰기 시작하면 민트) */
+  function fcHasText() {
+    var t = $('#fcText');
+    return !!String(t ? t.value : FC.draft.text || '').trim();
   }
   function fcOver() {
     return FC.kind === 'song' && fcLen(FC.draft.text || '') > FC_SONG_MAX;
@@ -10302,7 +10328,9 @@
     FC.sending = true;
     FC.idem = 'p|' + fcDevice() + '|' + Date.now().toString(36) + '|' + Math.random().toString(36).slice(2, 8);
     fcSyncForm();
-    var usedChip = FC.chip || 0;
+    var usedChip = FC.chip === 4 ? 4 : 0;
+    /* v3.44.0 A안 — 자유 응원 칸에 쓴 글은 질문 배지를 달지 않습니다.
+     *  1~3 칩은 '투표'만 하고(글 없이 끝), 질문에 직접 쓴 ✏️ 기타(4)만 질문 글로 남깁니다. */
     fcPost({
       action: 'post',
       player: FC.player,
@@ -10678,6 +10706,12 @@
   document.addEventListener('input', function (e) {
     if (e.target.id === 'fcText') {
       FC.draft.text = e.target.value;
+      /* v3.44.0 A안 — 1~3 칩으로 투표한 뒤 자유 응원 칸에 글을 쓰기 시작하면 질문 연결을 비웁니다.
+       *  (기타(4)로 직접 쓴 글만 질문 배지 유지 → 아래는 4 일 때 손대지 않습니다.) */
+      if (FC.chip >= 1 && FC.chip <= 3) {
+        FC.chip = 0;
+        $$('#fcQHints .is-on').forEach(function (b) { b.classList.remove('is-on'); });
+      }
       fcCount();
       fcAutoGrow(e.target);
     } else if (e.target.id === 'fcNick') {

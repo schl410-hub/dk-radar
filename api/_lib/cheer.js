@@ -615,7 +615,10 @@ function publicItem(rec) {
     song: kind === 'song' && rec.song ? {
       artist: String(rec.song.artist || ''), title: String(rec.song.title || ''), reason: String(rec.song.reason || '')
     } : null,
-    dupSong: !!(kind === 'song' && rec.dupSong === true)
+    dupSong: !!(kind === 'song' && rec.dupSong === true),
+    /* v3.44.0 💬 오늘의 질문 배지 — 질문 칸(1~4)으로 남긴 글은 q 를 함께 내려 목록에서 구분합니다.
+     *  rec.q 는 v3.35.0 부터 저장돼 있어, 이미 있는 Q4 글도 Redis 쓰기 없이 그대로 소급됩니다. */
+    q: rec.q ? { date: String(rec.q.date || ''), no: Number(rec.q.no) || 0, chip: Number(rec.q.chip) || 0 } : null
   };
 }
 

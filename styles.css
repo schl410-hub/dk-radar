@@ -5367,6 +5367,11 @@ html[data-base="white"] .rec-tabs .rt.is-active { color: var(--ink); }
 }
 .cheer-send svg { width: 15px; height: 15px; }
 .cheer-send:disabled { opacity: .55; cursor: default; }
+/* v3.44.0 A안 — 자유 응원 입력 전에는 회색 테두리만, 글을 쓰면 민트로 채워짐 */
+#fcWrite .cheer-send:disabled {
+  background: transparent; border: 1px solid var(--line); color: var(--muted-2);
+  box-shadow: none; opacity: 1; cursor: default;
+}
 .fc-msg { margin-top: 7px; font-size: calc(10.3px * var(--fs)); font-weight: 700; line-height: 1.5; color: var(--accent); letter-spacing: -.01em; }
 .fc-msg.is-err { color: var(--lose); }
 
@@ -5704,6 +5709,28 @@ html[data-base="white"] .rx-btn.is-on .rx-n { background: rgba(255, 255, 255, .5
 }
 .q-chip:active { background: var(--accent-soft); border-color: var(--accent-line); }
 .q-note { margin-top: 7px; font-size: calc(10px * var(--fs)); font-weight: 700; color: var(--muted-2); letter-spacing: -.01em; line-height: 1.5; }
+/* v3.44.0 A안 — 질문 카드 부제(투표만으로 끝난다는 한 줄) */
+.q-lead { margin-top: 3px; font-size: calc(10px * var(--fs)); font-weight: 700; color: var(--muted-2); letter-spacing: -.01em; line-height: 1.5; word-break: keep-all; }
+
+/* v3.44.0 A안 — 오늘의 질문(투표)과 자유 응원(글) 사이 점선 + 중립 알약 */
+.fc-sep { display: flex; align-items: center; gap: 8px; margin: 11px 0 0; }
+.fc-sep::before, .fc-sep::after { content: ''; flex: 1 1 auto; border-top: 1px dashed var(--line); }
+.fc-sep span {
+  flex: none; font-size: calc(9.4px * var(--fs)); font-weight: 700; color: var(--muted-2);
+  background: var(--chip-bg); border: 1px solid var(--line-soft); border-radius: 999px;
+  padding: 2px 8px; letter-spacing: -.01em; white-space: nowrap;
+}
+.fc-sep[hidden] { display: none; }
+
+/* v3.44.0 A안 — 자유 응원 카드 머리(✍️ + 자유 응원 · {선수}에게 남기기 + 부제) */
+.cmp-ic { flex: none; font-size: calc(11px * var(--fs)); line-height: 1; }
+.cmp-sub { margin-top: 4px; font-size: calc(9.8px * var(--fs)); font-weight: 600; color: var(--muted-2); letter-spacing: -.01em; line-height: 1.5; word-break: keep-all; }
+.compose.is-free .cmp-av { display: none; }
+.compose.is-song .cmp-ic { display: none; }
+.compose.is-song .cmp-sub { display: none; }
+
+/* v3.44.0 💬 오늘의 질문 배지 — 질문 칸으로 남긴 글에만(민트) */
+.ann.qb { color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); }
 
 /* ---------- 익명 · 닉네임 한 줄 ---------- */
 .nick-line {

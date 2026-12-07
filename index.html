@@ -660,21 +660,27 @@
                 <span class="q-no" id="fcQNo"></span>
                 <span class="q-d" id="fcQDate"></span>
               </div>
+              <p class="q-lead" id="fcQLead" data-i18n="fc.qLead">원하는 보기를 누르면 바로 투표돼요 · 글 쓰기 없이 끝나요</p>
               <p class="q-t" id="fcQText"></p>
               <div class="q-hints" id="fcQHints" role="group" data-i18n-attr="aria-label:fc.qTitle"></div>
               <p class="q-voted" id="fcQVoted" role="status" aria-live="polite" hidden></p>
               <p class="q-note" id="fcQNote"></p>
             </div>
 
-            <div class="compose">
+            <!-- v3.44.0 A안 — 오늘의 질문(투표)과 자유 응원(글)을 점선 한 줄로 나눕니다 -->
+            <div class="fc-sep" id="fcQSep"><span data-i18n="fc.qSep">오늘의 질문과 별개</span></div>
+
+            <div class="compose is-free" id="fcFree">
               <div class="cmp-head">
+                <span class="cmp-ic" id="fcCmpIc" aria-hidden="true">✍️</span>
                 <span class="cmp-av" id="fcCmpAv" aria-hidden="true">도</span>
                 <span class="cmp-tx" id="fcCmpTx"></span>
                 <span class="cmp-cnt" id="fcCount">0 / 300</span>
               </div>
+              <p class="cmp-sub" id="fcCmpSub" data-i18n="fc.freeSub">질문에 답하지 않아도 괜찮아요 · 자유롭게 응원 한마디를 남겨 보세요</p>
 
               <div class="cheer-form">
-                <textarea id="fcText" class="fc-input" rows="1" maxlength="300" data-i18n-attr="placeholder:fc.textPh;aria-label:fc.textAria" placeholder="오늘의 응원 한마디를 남겨보세요 (300자까지)" aria-label="응원 내용"></textarea>
+                <textarea id="fcText" class="fc-input" rows="1" maxlength="300" data-i18n-attr="placeholder:fc.freePh;aria-label:fc.textAria" placeholder="오늘의 질문과 관계없이 자유롭게 적어 주세요 (300자)" aria-label="응원 내용"></textarea>
                 <button class="cheer-send" id="fcSend" type="button" data-i18n-attr="aria-label:fc.send" aria-label="응원 남기기">
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 12 20 4.6 15.1 20l-3.4-6.1L4.6 12Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
                 </button>

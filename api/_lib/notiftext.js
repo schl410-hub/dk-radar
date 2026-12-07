@@ -71,7 +71,7 @@ const TEXT = {
   ja: {
     altName: 'サブ',
     soloWin: '{name} · {champ} 勝利！({kda})',
-    soloLose: '{name} · {champ} 敗北（{kda}）',
+    soloLose: '{name} · {champ} 敗北！({kda})',
     soloBatchTitle: '{name} · ソロランク {n}試合',
     soloBatchBody: '新しく終わった {n}試合を確認してみてください。',
     officialNewTitle: 'DK 公式戦の新しい日程',
