@@ -11359,6 +11359,8 @@
   /* 선수 칩을 바꾸면 지금 보고 있는 칸 + 다른 칸의 다음 로드가 같은 선수를 따르게 */
   function facadeSelectPlayerForAll() {
     fcRenderPicks();
+    /* 다른 선수로 바뀌면 앞 선수의 미리듣기는 멈춥니다(곡 목록도 새로 받음) */
+    if (PL.playing || PL.cur > -1) { plPause(); PL.cur = -1; }
     if (FC.view === 'cheer') { fcSyncForm(); fcLoad(true); }
     if (FC.view === 'playlist') { PL.loaded = false; plLoad(true); }
     if (FC.view === 'book') { BK.loaded = false; bkLoad(true); }
