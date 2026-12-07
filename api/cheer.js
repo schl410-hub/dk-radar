@@ -24,6 +24,8 @@
  *                  storyPlayer=doran… 으로 입덕 계기만 좁힐 수 있습니다.
  *    ?admin=firstimp&player=all|doran…&status=all|active|hidden
  *                              → v3.51.3 03 첫인상 전체 목록(선수별·상태별 · 책에 담기·신고 숨김 표시)
+ *    ?admin=map&status=all|active|hidden&area=all|rollpark|office|etc&q=검색
+ *                              → v3.54.0 04 맛집 지도 전체 목록(예시 카드 포함·숨김 표시 · 관리자 화면·내보내기용)
  *    ?admin=daily&from=YYYY-MM-DD&to=YYYY-MM-DD&player=all|doran…&days=14
  *                              → v3.34.0 하루하루 질문·응원 기록(칸 비율·1초 응원·공개 글)
  *    ?admin=qmap&days=60       → 관리자 v2.9 질문 50개 반응 지도(질문별 응답+⚡ 합)
@@ -56,6 +58,7 @@
  *    { action:'story_book', id, player, include:true|false }       ← v3.48.0 책에 담기(내보내기 포함)
  *    { action:'fi_hide'|'fi_restore', id, player, reason }        ← v3.51.3 03 첫인상 숨김/복구
  *    { action:'fi_book', id, player, include:true|false }         ← v3.51.3 03 책에 담기(내보내기 포함)
+ *    { action:'map_hide'|'map_restore'|'map_delete', id, reason }  ← v3.54.0 04 맛집 카드 숨김/복구·삭제(예시 카드 제외)
  *
  * 검증은 api/_lib/cheer.js 한 곳에서 합니다 — 닉네임 10자·예약어, 본문 300자·링크/금칙어,
  * 1분 쿨다운(기기·IP), 신고 1인 1글 1회, 신고 3건 자동 임시 숨김, ⚡ 1초 응원 1일 1회/버튼,
@@ -329,6 +332,28 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    /* v3.54.0 관리자 — 04 맛집 지도 숨김/복구 · 삭제(PIN 확인 뒤에만) */
+    if (action === 'map_hide' || action === 'map_restore' || action === 'map_delete') {
+      if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      const del = action === 'map_delete';
+      const out = del
+        ? await cheer.mapAdminDelete(String(body.id || ''))
+        : await cheer.mapAdminHide({ id: body.id, hide: action === 'map_hide', reason: body.reason });
+      if (out.ok) {
+        const label = del ? '맛집 카드 삭제' : (out.hidden ? '맛집 카드 숨김' : '맛집 카드 복구');
+        const nm = out.item ? out.item.name : out.name;
+        try {
+          await adminlog.add({
+            kind: 'cheer', title: label + ' · ' + (nm || 'id ' + String(body.id || '')),
+            detail: [nm, out.item && out.item.spot, out.item && out.item.note].filter(Boolean).join(' · ') +
+              (out.already ? ' · 이미 그 상태' : ''),
+            tags: [del ? '삭제' : (out.hidden ? '숨김' : '복구')]
+          });
+        } catch (e) {}
+      }
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     /* v3.52.0 — 맛집 카드 '가볼래요' 토글(기기 1회) */
     if (action === 'mapheart') {
       const out = await cheer.mapLike(String(body.id || ''), deviceHash(req, body));
@@ -396,6 +421,11 @@ module.exports = async function handler(req, res) {
     /* v3.51.3 — 03 첫인상만 따로: 선수별·상태별(active|hidden|all) 전체 목록(관리자 화면·도구용) */
     if (q.admin === 'firstimp') {
       const out = await cheer.firstImpAdminList({ player: q.player, status: q.status });
+      return json(res, 200, out, cors);
+    }
+    /* v3.54.0 — 04 맛집 지도 전체 목록(상태·구역·검색) · 관리자 화면·내보내기용 */
+    if (q.admin === 'map') {
+      const out = await cheer.mapAdminList({ status: q.status, area: q.area, q: q.q });
       return json(res, 200, out, cors);
     }
     if (q.admin === 'daily') {

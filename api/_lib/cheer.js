@@ -2536,6 +2536,105 @@ async function mapLike(id, deviceHash) {
 /* 관리자 신고 검토함·복구/삭제가 쓰는 카드 조회(코너 이름은 map) */
 async function mapFind(id) { return mapRead(id); }
 
+/* ---------- v3.54.0 관리자 — 04 팬들이 모으는 맛집 지도 관리(목록·숨김/복구·삭제) ----------
+ *
+ *  · 목록: 상태 all|active|hidden · 구역 all|rollpark|office|etc · 검색 q(가게·메뉴·한 줄·닉네임)
+ *      예시 카드(MAP_SEED)도 함께 보여 주되 seed:true 로 표시해 숨김·삭제 대상에서 뺍니다.
+ *  · 숨김/복구: rec.status 'active' ↔ 'hidden'(hiddenBy 'operator') · 공개 수(mapc)도 함께 ±1
+ *      신고 3건 자동 숨김(report)은 기존 신고 검토함의 복구/삭제가 그대로 처리합니다.
+ *  · 삭제: 저장소(hash·zset)에서 완전히 지웁니다(공개 카드일 때만 공개 수 −1).
+ *  · 개인정보: 기기 해시(dev)는 관리자 응답에도 싣지 않습니다.
+ */
+function mapAdminItem(rec) {
+  const status = rec.status === 'hidden' || rec.status === 'deleted' ? rec.status : 'active';
+  const it = mapItem(rec);
+  it.status = status;
+  it.hiddenBy = rec.hiddenBy || null;
+  it.hiddenAt = rec.hiddenAt || null;
+  it.createdAt = rec.ts ? new Date(Number(rec.ts)).toISOString() : null;
+  return it;
+}
+
+async function mapAdminAll() {
+  const rows = await store.zrevrange(KEYS.map, 0, 499);
+  const ids = rows.map(function (r) { return r.member; });
+  if (!ids.length) return [];
+  const raws = await store.hmget(KEYS.mapH, ids);
+  const out = [];
+  raws.forEach(function (raw) {
+    if (!raw) return;
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch (e) { return; }
+    if (!rec) return;
+    out.push(mapAdminItem(rec));
+  });
+  out.sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
+  return out;
+}
+
+async function mapAdminList(input) {
+  const status = String((input && input.status) || 'all');
+  const area = String((input && input.area) || 'all');
+  const q = String((input && input.q) || '').trim().toLowerCase();
+  const stored = await mapAdminAll();
+  const seed = mapAdminItem(Object.assign({}, MAP_SEED));
+  seed.status = 'active';
+  const all = [seed].concat(stored);
+  const counts = { all: all.length, active: 0, hidden: 0, seed: 1, hearts: 0, areas: { rollpark: 0, office: 0, etc: 0 } };
+  all.forEach(function (x) {
+    if (x.status === 'active') {
+      counts.active++;
+      if (MAP_AREAS.indexOf(x.area) > -1) counts.areas[x.area]++;
+    } else if (x.status === 'hidden') counts.hidden++;
+    counts.hearts += Number(x.hearts) || 0;
+  });
+  let items = all;
+  if (status === 'active') items = items.filter(function (x) { return x.status === 'active'; });
+  else if (status === 'hidden') items = items.filter(function (x) { return x.status === 'hidden'; });
+  if (MAP_AREAS.indexOf(area) > -1) items = items.filter(function (x) { return x.area === area; });
+  if (q) {
+    items = items.filter(function (x) {
+      const hay = [x.name, x.spot, x.note, x.nick || '', (x.menus || []).join(' ')].join(' ').toLowerCase();
+      return hay.indexOf(q) > -1;
+    });
+  }
+  return { ok: true, status: status, area: area, q: q, items: items, counts: counts, total: all.length, snapshotAt: nowISO() };
+}
+
+/* 운영자 숨김/복구 — 공개 수(mapc)를 함께 맞춥니다. */
+async function mapAdminHide(input) {
+  const id = String(input.id || '');
+  if (!id) return { ok: false, error: 'id', status: 400 };
+  if (id === MAP_SEED.id) return { ok: false, error: 'seed', status: 403 };
+  const found = await mapRead(id);
+  if (!found) return { ok: false, error: 'not_found', status: 404 };
+  const rec = found.rec;
+  const wantHidden = input.hide !== false;
+  const wasHidden = rec.status === 'hidden';
+  if (wasHidden === wantHidden) return { ok: true, already: true, hidden: wasHidden, item: mapAdminItem(rec) };
+  rec.status = wantHidden ? 'hidden' : 'active';
+  rec.hiddenBy = wantHidden ? 'operator' : null;
+  rec.hiddenAt = wantHidden ? nowISO() : null;
+  if (input.reason) rec.hiddenReason = String(input.reason).slice(0, 120);
+  await store.hset(KEYS.mapH, rec.id, JSON.stringify(rec));
+  await bumpMapCount(rec.area, wantHidden ? -1 : 1);
+  return { ok: true, hidden: rec.status === 'hidden', item: mapAdminItem(rec) };
+}
+
+/* 완전 삭제 — 되돌릴 수 없습니다(관리자 화면은 확인 팝업 뒤에만 부릅니다). */
+async function mapAdminDelete(id) {
+  const want = String(id || '');
+  if (!want) return { ok: false, error: 'id', status: 400 };
+  if (want === MAP_SEED.id) return { ok: false, error: 'seed', status: 403 };
+  const found = await mapRead(want);
+  if (!found) return { ok: false, error: 'not_found', status: 404 };
+  const rec = found.rec;
+  if (rec.status === 'active') await bumpMapCount(rec.area, -1);
+  await store.hdel(KEYS.mapH, rec.id);
+  await store.zrem(KEYS.map, rec.id);
+  return { ok: true, id: rec.id, name: rec.name || '', area: rec.area || 'etc' };
+}
+
 /* ---------- v3.48.0 관리자 — 입덕 계기 관리(숨김·복구·책에 담기) ----------
  *
  *  · 운영자 숨김: rec.status 'active' ↔ 'hidden' (hiddenBy 'operator' · 숨긴 시각·사유 기록)
@@ -3035,5 +3134,6 @@ module.exports = {
   BPOLL_PLAYER_IDX, bpollPlayerOpts,
   /* v3.52.0 ④ 팬들이 모으는 맛집 지도 · 본문 실제 언어 판별 */
   MAP_AREAS, MAP_NAME_MAX, MAP_MENU_MAX, MAP_MENU_COUNT, MAP_NOTE_MAX, MAP_SEED,
-  mapState, mapRows, mapCounts, mapRead, mapFind, createMap, mapLike, mapItem, mapNameKey, guessLang
+  mapState, mapRows, mapCounts, mapRead, mapFind, createMap, mapLike, mapItem, mapNameKey, guessLang,
+  mapAdminList, mapAdminHide, mapAdminDelete
 };
