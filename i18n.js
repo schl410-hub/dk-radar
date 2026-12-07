@@ -22571,6 +22571,124 @@
     Object.keys(V349B[code]).forEach(function (k) { DICT[code][k] = V349B[code][k]; });
   });
 
+  /* ================= v3.49.1 — 가사 팝업 번역(10개국어) ================= */
+  var V3491 = {
+  ko: {
+    'plm.trShow': '번역 함께 보기',
+    'plm.trHide': '원문만 보기',
+    'plm.trLoading': '번역 중…',
+    'plm.trFail': '번역을 못 했어요 · 원문만 보여요',
+    'plm.trLimit': '오늘 번역을 많이 했어요 · 내일 다시 해볼게요',
+    'plm.trSame': '이미 화면 언어로 된 가사예요',
+    'plm.trPartial': '일부 구간은 원문 그대로 보여요',
+    'plm.trNote': '자동 번역 · 참고용',
+    'plm.trFrom': '원문 · {lang}'
+  },
+  en: {
+    'plm.trShow': 'Show translation',
+    'plm.trHide': 'Original only',
+    'plm.trLoading': 'Translating…',
+    'plm.trFail': "Couldn't translate · showing the original only",
+    'plm.trLimit': 'That is a lot of translating today · try again tomorrow',
+    'plm.trSame': 'These lyrics are already in your language',
+    'plm.trPartial': 'Some verses are shown in the original',
+    'plm.trNote': 'Machine translation · for reference',
+    'plm.trFrom': 'Original · {lang}'
+  },
+  ja: {
+    'plm.trShow': '翻訳も見る',
+    'plm.trHide': '原文だけ見る',
+    'plm.trLoading': '翻訳中…',
+    'plm.trFail': '翻訳できませんでした · 原文のみ表示',
+    'plm.trLimit': '今日は翻訳を多く使いました · 明日またお試しください',
+    'plm.trSame': '歌詞はすでに表示言語です',
+    'plm.trPartial': '一部の区間は原文のままです',
+    'plm.trNote': '自動翻訳 · 参考用',
+    'plm.trFrom': '原文 · {lang}'
+  },
+  zh: {
+    'plm.trShow': '同时看翻译',
+    'plm.trHide': '只看原文',
+    'plm.trLoading': '翻译中…',
+    'plm.trFail': '翻译失败 · 只显示原文',
+    'plm.trLimit': '今天翻译了很多 · 明天再试试',
+    'plm.trSame': '歌词已经是当前语言',
+    'plm.trPartial': '部分段落保留原文',
+    'plm.trNote': '机器翻译 · 仅供参考',
+    'plm.trFrom': '原文 · {lang}'
+  },
+  tw: {
+    'plm.trShow': '同時看翻譯',
+    'plm.trHide': '只看原文',
+    'plm.trLoading': '翻譯中…',
+    'plm.trFail': '翻譯失敗 · 只顯示原文',
+    'plm.trLimit': '今天翻譯了很多 · 明天再試試',
+    'plm.trSame': '歌詞已經是目前的語言',
+    'plm.trPartial': '部分段落保留原文',
+    'plm.trNote': '機器翻譯 · 僅供參考',
+    'plm.trFrom': '原文 · {lang}'
+  },
+  vi: {
+    'plm.trShow': 'Xem bản dịch',
+    'plm.trHide': 'Chỉ xem nguyên văn',
+    'plm.trLoading': 'Đang dịch…',
+    'plm.trFail': 'Không dịch được · chỉ hiển thị nguyên văn',
+    'plm.trLimit': 'Hôm nay đã dịch khá nhiều · mai thử lại nhé',
+    'plm.trSame': 'Lời bài hát đã ở ngôn ngữ của bạn',
+    'plm.trPartial': 'Một số đoạn vẫn giữ nguyên văn',
+    'plm.trNote': 'Dịch máy · chỉ để tham khảo',
+    'plm.trFrom': 'Nguyên văn · {lang}'
+  },
+  es: {
+    'plm.trShow': 'Ver traducción',
+    'plm.trHide': 'Solo el original',
+    'plm.trLoading': 'Traduciendo…',
+    'plm.trFail': 'No se pudo traducir · solo el original',
+    'plm.trLimit': 'Hoy ya tradujiste bastante · prueba mañana',
+    'plm.trSame': 'La letra ya está en tu idioma',
+    'plm.trPartial': 'Algunos versos se muestran en el original',
+    'plm.trNote': 'Traducción automática · solo como referencia',
+    'plm.trFrom': 'Original · {lang}'
+  },
+  pt: {
+    'plm.trShow': 'Ver tradução',
+    'plm.trHide': 'Só o original',
+    'plm.trLoading': 'Traduzindo…',
+    'plm.trFail': 'Não foi possível traduzir · apenas o original',
+    'plm.trLimit': 'Hoje você já traduziu bastante · tente amanhã',
+    'plm.trSame': 'A letra já está no seu idioma',
+    'plm.trPartial': 'Alguns versos aparecem no original',
+    'plm.trNote': 'Tradução automática · só para referência',
+    'plm.trFrom': 'Original · {lang}'
+  },
+  th: {
+    'plm.trShow': 'ดูคำแปลด้วย',
+    'plm.trHide': 'ดูแค่ต้นฉบับ',
+    'plm.trLoading': 'กำลังแปล…',
+    'plm.trFail': 'แปลไม่ได้ · แสดงเฉพาะต้นฉบับ',
+    'plm.trLimit': 'วันนี้แปลไปหลายเพลงแล้ว · พรุ่งนี้ลองใหม่นะ',
+    'plm.trSame': 'เนื้อเพลงเป็นภาษาที่คุณใช้อยู่แล้ว',
+    'plm.trPartial': 'บางท่อนยังเป็นต้นฉบับ',
+    'plm.trNote': 'แปลด้วยเครื่อง · ใช้เพื่ออ้างอิงเท่านั้น',
+    'plm.trFrom': 'ต้นฉบับ · {lang}'
+  },
+  id: {
+    'plm.trShow': 'Lihat terjemahan',
+    'plm.trHide': 'Hanya aslinya',
+    'plm.trLoading': 'Menerjemahkan…',
+    'plm.trFail': 'Gagal menerjemahkan · hanya menampilkan aslinya',
+    'plm.trLimit': 'Hari ini sudah banyak menerjemahkan · coba lagi besok',
+    'plm.trSame': 'Lirik ini sudah dalam bahasa Anda',
+    'plm.trPartial': 'Beberapa bagian tetap asli',
+    'plm.trNote': 'Terjemahan mesin · hanya untuk referensi',
+    'plm.trFrom': 'Asli · {lang}'
+  }
+  };
+  Object.keys(V3491).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3491[code]).forEach(function (k) { DICT[code][k] = V3491[code][k]; });
+  });
+
 
 
   /* 복수형 고르기 — en·es·pt 는 one/many 를 나눠 쓰고, 나머지 언어는 두 벌이 같은 문장입니다. */

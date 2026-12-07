@@ -26,6 +26,8 @@
  *    ?admin=stats              → 글 수 · 오늘 · 신고 대기 건수 (탭 배지)
  *
  *  POST (팬)
+ *    { action:'lyrtr', text, to }                              ← v3.49.1 가사 번역 { ok, text, detected, to, same, partial }
+ *        가사 원문·번역문을 저장하지 않고 응답으로만 돌려줍니다(기기 1일 30회 · 하루 전체 글자 상한).
  *    { action:'post', player, nick, text, lang, kind:'cheer'|'song', device, chip:1|2|3|4, qNo, idem }
  *    { action:'vote', ... }
  *    { action:'react', player, kind:'fight'|'miss'|'win'|'effort', device }   ← v3.33.0 ⚡ 1초 응원
@@ -52,6 +54,7 @@ const { json, header, readBody } = require('./_lib/http');
 const { corsHeaders, adminOk } = require('./_lib/adminauth');
 const cheer = require('./_lib/cheer');
 const songinfo = require('./_lib/songinfo');
+const store = require('./_lib/store');
 const adminlog = require('./_lib/adminlog');
 
 /* sendBeacon · fetch 모두 받도록 문자열 본문도 읽습니다. */
@@ -157,6 +160,24 @@ module.exports = async function handler(req, res) {
         } catch (e) {}
       }
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
+    /* v3.49.1 — 가사 팝업의 '번역 함께 보기'. 가사 전문은 저장하지 않고 번역문만 그때그때 돌려줍니다.
+     *  · 기기(IP) 1일 30회 · 하루 합계 45,000자까지만 (MyMemory 무료 한도 5만 자 보호)
+     *  · 같은 기기·같은 날짜 키는 24시간 TTL 이라 개인정보가 남지 않습니다. */
+    if (action === 'lyrtr') {
+      const text = String(body.text || '');
+      if (!text.trim() || text.length > 4200) return json(res, 400, { ok: false, error: 'text' }, cors);
+      const day = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+      let n = 0;
+      let used = 0;
+      try {
+        n = await store.incr('dk:cheer:ltr:' + day + ':' + ipHash(req), 86400);
+        used = await store.hincrby('dk:cheer:ltrc', day, text.length, 172800);
+      } catch (e) { /* 저장소를 못 읽으면 제한 없이 진행 */ }
+      if (n > 30 || used > 45000) return json(res, 429, { ok: false, error: 'limit' }, cors);
+      const out = await songinfo.translateLyrics(text, body.to);
+      return json(res, out.ok ? 200 : (out.status || 502), out, cors);
     }
 
     if (action === 'post') {

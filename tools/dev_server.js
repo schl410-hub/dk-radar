@@ -36,10 +36,20 @@ if (process.env.DK_E2E_TRANSLATE === '1') {
   const baseFetch = global.fetch;
   global.fetch = async function (url, opts) {
     const u = String(url);
-    if (u.indexOf('translate.googleapis.com') > -1 || u.indexOf('api.mymemory.translated.net') > -1) {
+    /* v3.49.1 — 가사 번역은 MyMemory 를 1차로 부릅니다(응답 모양이 다릅니다). */
+    if (u.indexOf('api.mymemory.translated.net') > -1) {
+      let q = '', tl = 'ko';
+      try { const p = new URL(u).searchParams; q = p.get('q') || ''; tl = (p.get('langpair') || 'ko|ko').split('|')[1]; } catch (e) {}
+      const body = JSON.stringify({
+        responseData: { translatedText: '[E2E ' + tl + '] ' + q, match: 1 },
+        responseStatus: 200, quotaFinished: false
+      });
+      return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (u.indexOf('translate.googleapis.com') > -1 || u.indexOf('clients5.google.com') > -1) {
       let q = '', tl = 'ko';
       try { const p = new URL(u).searchParams; q = p.get('q') || ''; tl = p.get('tl') || (p.get('langpair') || 'ko|ko').split('|')[1]; } catch (e) {}
-      const body = JSON.stringify([[[ '[E2E ' + tl + '] ' + q, q, null, null, 1 ]]]);
+      const body = JSON.stringify([[['[E2E ' + tl + '] ' + q, q, null, null, 1]]]);
       return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
     }
     return baseFetch(url, opts);

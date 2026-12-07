@@ -9889,7 +9889,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.49.0';
+  var FC_APP_VERSION = '3.49.1';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -11257,7 +11257,96 @@
    *  · 유튜브: 서버(/api/cheer?yt=1)가 찾은 videoId 를 임베드(자동재생). 못 찾으면 안내 + 유튜브 검색 링크.
    *  · 가사: 서버(/api/cheer?lyrics=1)가 LRCLIB 에서 받은 일반 텍스트. 없으면 안내 + 가사 검색 링크.
    *  · 받은 결과는 이 기기 메모리에만 둡니다(가사 전문을 저장하지 않음). */
-  var PLM = { mode: '', idx: -1, key: '', yt: {}, lyr: {}, req: 0 };
+  var PLM = { mode: '', idx: -1, key: '', yt: {}, lyr: {}, req: 0, tr: {}, trOn: false, note: '', plain: '' };
+
+  /* v3.49.1 가사 번역 — 화면 언어로 한 번만 번역해 이 기기 메모리에만 둡니다(새로고침하면 사라짐).
+   *  · 서버(POST /api/cheer {action:'lyrtr'})는 가사 전문을 저장하지 않고 번역문만 돌려줍니다.
+   *  · 원문·번역 모두 절(빈 줄) 경계로 나뉘어 오므로 줄마다 짝지어 원문 아래에 보여 줍니다. */
+  function plmLangName(code) {
+    var l = ((window.I18N && window.I18N.LANGS) || []).filter(function (x) { return x.code === code; })[0];
+    return l ? l.name : String(code || '').toUpperCase();
+  }
+  /* 같은 언어로 보이는 가사는 서버에 묻지 않고 바로 안내합니다(짧은 판별 · 서버와 같은 기준). */
+  function plmLooksLike(text, code) {
+    var s = String(text || '').replace(/\s+/g, '');
+    if (!s) return false;
+    function cnt(re) { var m = s.match(re); return m ? m.length : 0; }
+    if (code === 'ko') return cnt(/[\uAC00-\uD7A3]/g) / s.length > 0.12;
+    if (code === 'ja') return cnt(/[\u3040-\u30FF]/g) / s.length > 0.02;
+    if (code === 'th') return cnt(/[\u0E00-\u0E7F]/g) / s.length > 0.08;
+    if (code === 'zh' || code === 'tw') return cnt(/[\u4E00-\u9FFF]/g) / s.length > 0.12;
+    return false;
+  }
+  function plmTrKey() { return PLM.key + '|' + lang(); }
+  function plmTrState() {
+    var st = PLM.tr[plmTrKey()];
+    return st && st.to === lang() ? st : null;
+  }
+  function plmSetTr() {
+    var bar = $('#plmTrBar');
+    var btn = $('#plmTrBtn');
+    var txt = $('#plmTrBtnTxt');
+    var info = $('#plmTrInfo');
+    if (bar) bar.hidden = PLM.mode !== 'lyr' || !PLM.plain;
+    if (info) { info.textContent = PLM.note || ''; info.hidden = !PLM.note; }
+    if (!btn || !txt) return;
+    var st = plmTrState();
+    var busy = !!(PLM.trOn && st && st.state === 'loading');
+    btn.disabled = busy;
+    btn.classList.toggle('is-on', !!PLM.trOn);
+    btn.setAttribute('aria-pressed', PLM.trOn ? 'true' : 'false');
+    var label = busy ? T('plm.trLoading') : (PLM.trOn ? T('plm.trHide') : T('plm.trShow'));
+    txt.textContent = label;
+    btn.setAttribute('aria-label', label);
+  }
+  function plmSplit(text) {
+    var out = [], cur = [];
+    String(text || '').split('\n').forEach(function (ln) {
+      if (!ln.trim()) { if (cur.length) { out.push(cur); cur = []; } return; }
+      cur.push(ln);
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  function plmRenderBody() {
+    var body = $('#plmBody');
+    if (!body) return;
+    if (!PLM.plain) { body.textContent = ''; return; }
+    var st = PLM.trOn ? plmTrState() : null;
+    var tMap = {};
+    if (st && st.state === 'ok' && st.blocks) {
+      st.blocks.forEach(function (b) { tMap[b.i] = String(b.text || '').split('\n'); });
+    }
+    var html = '';
+    plmSplit(PLM.plain).forEach(function (lines, i) {
+      var tl = tMap[i] || null;
+      var perLine = !!(tl && tl.length === lines.length);
+      html += '<div class="plm-stanza">';
+      lines.forEach(function (ln, j) {
+        html += '<p class="plm-line">' + esc(ln) + '</p>';
+        if (perLine && tl[j] && tl[j].trim() && tl[j].trim() !== ln.trim()) {
+          html += '<p class="plm-tline">' + esc(tl[j]) + '</p>';
+        }
+      });
+      if (!perLine && tl && tl.length) {
+        html += '<p class="plm-tblock">' + esc(tl.join(' ')) + '</p>';
+      }
+      html += '</div>';
+    });
+    body.innerHTML = html;
+  }
+  function plmSetSrc() {
+    var src = $('#plmSrc');
+    if (!src) return;
+    var rec = PLM.lyr[PLM.key];
+    if (!rec || !rec.ok || !rec.found || !rec.plain) { src.textContent = ''; return; }
+    src.textContent = T('plm.lyrNote') + (PLM.trOn ? ' · ' + T('plm.trNote') : '');
+  }
+  function plmRenderAll() {
+    plmRenderBody();
+    plmSetTr();
+    plmSetSrc();
+  }
 
   function plmSetMsg(text, err) {
     var m = $('#plmMsg');
@@ -11286,8 +11375,12 @@
     if (wrap) wrap.hidden = true;
     var lyr = $('#plmLyr');
     if (lyr) lyr.hidden = true;
+    PLM.plain = '';
+    PLM.note = '';
+    PLM.mode = '';
     plmSetMsg('');
     plmSetOpen('');
+    plmSetTr();
   }
   function plmOpen(mode, idx) {
     var it = PL.items[idx];
@@ -11311,8 +11404,11 @@
     var lyr = $('#plmLyr');
     if (lyr) lyr.hidden = mode !== 'lyr';
     if (mode !== 'yt') { var f = $('#plmFrame'); if (f) f.src = 'about:blank'; }
+    PLM.plain = '';
+    PLM.note = '';
     var body = $('#plmBody');
     if (body) body.textContent = '';
+    plmSetTr();
     var src = $('#plmSrc');
     if (src) src.textContent = '';
     plmSetOpen('');
@@ -11352,6 +11448,58 @@
       })
       .catch(function () { PLM.yt[key] = ''; show(''); });
   }
+  /* 번역 요청 — 한 번 누르면 이 기기 메모리에만 담아 두고, 같은 곡·같은 언어는 다시 부르지 않습니다. */
+  function plmFetchTr() {
+    var plain = PLM.plain || '';
+    if (!plain) return;
+    var to = lang();
+    var k = plmTrKey();
+    var cur = PLM.tr[k];
+    if (cur && cur.state === 'ok' && cur.text) { plmRenderAll(); return; }
+    PLM.tr[k] = { state: 'loading', text: '', blocks: null, to: to, detected: '' };
+    PLM.note = '';
+    plmRenderAll();
+    fcPost({ action: 'lyrtr', text: plain, to: to })
+      .then(function (d) {
+        if (to !== lang()) return;      /* 그사이 언어를 바꿨으면 버립니다 */
+        if (d && d.ok && d.same) {
+          PLM.tr[k] = { state: 'same', text: '', blocks: null, to: to, detected: d.detected || '' };
+          PLM.trOn = false;
+          PLM.note = T('plm.trSame');
+        } else if (d && d.ok && d.text) {
+          PLM.tr[k] = { state: 'ok', text: d.text, blocks: d.blocks || null, to: to, detected: d.detected || '' };
+          PLM.note = d.partial ? T('plm.trPartial')
+            : (d.detected && d.detected !== to ? T('plm.trFrom', { lang: plmLangName(d.detected) }) : '');
+        } else {
+          PLM.tr[k] = { state: 'fail', text: '', blocks: null, to: to, detected: '' };
+          PLM.trOn = false;
+          PLM.note = (d && d.error === 'limit') ? T('plm.trLimit') : T('plm.trFail');
+        }
+        plmRenderAll();
+      })
+      .catch(function () {
+        PLM.tr[k] = { state: 'fail', text: '', blocks: null, to: to, detected: '' };
+        PLM.trOn = false;
+        PLM.note = T('plm.trFail');
+        plmRenderAll();
+      });
+  }
+  function plmTrToggle() {
+    if (!PLM.plain) return;
+    var st = plmTrState();
+    if (PLM.trOn) { PLM.trOn = false; PLM.note = ''; plmRenderAll(); return; }
+    if (st && st.state === 'ok' && st.text) { PLM.trOn = true; PLM.note = ''; plmRenderAll(); return; }
+    if (st && st.state === 'same') { PLM.note = T('plm.trSame'); plmRenderAll(); return; }
+    if (plmLooksLike(PLM.plain, lang())) {
+      PLM.tr[plmTrKey()] = { state: 'same', text: '', blocks: null, to: lang(), detected: lang() };
+      PLM.note = T('plm.trSame');
+      plmRenderAll();
+      return;
+    }
+    PLM.trOn = true;
+    plmFetchTr();
+  }
+
   function plmLoadLyrics(it, req) {
     var g = plSongOf(it) || {};
     var key = plKey(it);
@@ -11361,11 +11509,21 @@
         plmSetMsg('');
         var lyr = $('#plmLyr');
         if (lyr) { lyr.hidden = false; lyr.scrollTop = 0; }
-        var body = $('#plmBody');
-        if (body) body.textContent = d.plain;
-        var src = $('#plmSrc');
-        if (src) src.textContent = T('plm.lyrNote');
+        PLM.plain = String(d.plain);
+        PLM.note = '';
+        plmRenderAll();
         plmSetOpen('');
+        /* 앞서 번역을 켜 두셨으면 다음 곡도 바로 번역해 함께 보여 줍니다(기기 안에서만 기억). */
+        if (PLM.trOn) {
+          if (plmLooksLike(PLM.plain, lang())) {
+            PLM.trOn = false;
+            PLM.tr[plmTrKey()] = { state: 'same', text: '', blocks: null, to: lang(), detected: lang() };
+            PLM.note = T('plm.trSame');
+            plmRenderAll();
+          } else {
+            plmFetchTr();
+          }
+        }
       } else {
         var lyr2 = $('#plmLyr');
         if (lyr2) lyr2.hidden = true;
@@ -11759,6 +11917,7 @@
     if (plmYt) { plmOpen('yt', Number(plmYt.getAttribute('data-pl-yt'))); return; }
     var plmLyr = e.target.closest('[data-pl-lyr]');
     if (plmLyr) { plmOpen('lyr', Number(plmLyr.getAttribute('data-pl-lyr'))); return; }
+    if (e.target.closest('#plmTrBtn')) { plmTrToggle(); return; }
     if (e.target.closest('#plmClose') || e.target.closest('#plVeil')) { plmClose(); return; }
     if (e.target.closest('#plSend')) { plSend(); return; }
     if (e.target.closest('#plMore')) { plLoad(false); return; }
@@ -14217,6 +14376,8 @@
     if ($('#supPop') && !$('#supPop').hidden) renderSupPop();
     /* v3.41.0 — 번역은 화면 언어로 받으므로 언어를 바꾸면 번역 캐시를 비우고 다시 채웁니다 */
     FC.tr = {};
+    /* v3.49.1 — 가사 팝업이 열려 있으면 번역 버튼·번역문도 새 언어 기준으로 다시 그립니다 */
+    if ($('#plModal') && !$('#plModal').hidden) { PLM.trOn = false; PLM.note = ''; plmRenderAll(); }
     /* v3.46.0 — 팬 응원 3칸 중 지금 보고 있는 칸도 새 언어로 다시 그립니다(곡·앙케이트·이야기 목록) */
     if (FC.view === 'playlist' && PL.loaded) plRenderAll();
     if (FC.view === 'book' && BK.loaded) bkRenderAll();

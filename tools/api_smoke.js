@@ -2272,6 +2272,69 @@ async function main() {
     (i18nBookSrc.match(/'plm\.lyrNote':/g) || []).length === 10 && (i18nBookSrc.match(/'plm\.noEmbed':/g) || []).length === 10,
     (i18nBookSrc.match(/'plm\.yt':/g) || []).length);
 
+  /* --- 9a-6. v3.49.1 가사 팝업 번역 — 원문 언어 판별 · 절 단위 번역 · 저장하지 않음 --- */
+  const trKeys = ['plm.trShow', 'plm.trHide', 'plm.trLoading', 'plm.trFail', 'plm.trLimit', 'plm.trSame', 'plm.trPartial', 'plm.trNote', 'plm.trFrom'];
+  check('lyrics translation i18n 9 keys × 10 languages',
+    trKeys.every(function (k) { return (i18nBookSrc.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length === 10; }),
+    trKeys.map(function (k) { return k + ':' + (i18nBookSrc.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length; }).join(' '));
+  check('lyrics translation modal wired', /id="plmTrBar"/.test(idxBookSrc) && /id="plmTrBtn"/.test(idxBookSrc) &&
+    /function plmTrToggle\(/.test(appSrc) && /function plmFetchTr\(/.test(appSrc) && /action: 'lyrtr'/.test(appSrc),
+    null);
+  check('lyrics translation detect (10 langs)',
+    songinfo.detectLang('選べよ 変わりゆく時代を') === 'ja' && songinfo.detectLang('오늘도 비가 내리고') === 'ko' &&
+    songinfo.detectLang('Is this the real life? Is this just fantasy?') === 'en' &&
+    songinfo.detectLang('我们都在不断赶路忘记了出路') === 'zh' && songinfo.detectLang('我們都在不斷趕路忘記了出路') === 'tw' &&
+    songinfo.detectLang('ฝนตกอีกแล้วที่เดิมที่เก่า') === 'th' && songinfo.detectLang('Cơn mưa ngang qua phố vắng') === 'vi' &&
+    songinfo.detectLang('Mi corazón no aguanta más') === 'es' && songinfo.detectLang('Não sei por que você me deixou') === 'pt' &&
+    songinfo.detectLang('Aku masih menunggu kamu di sini') === 'id',
+    ['ja', 'ko', 'en', 'zh', 'tw', 'th', 'vi', 'es', 'pt', 'id'].map(function (c) { return c; }).join(','));
+
+  /* 실제 바깥 번역 API 대신 모양만 같은 응답(MyMemory)을 돌려줍니다. */
+  const LYRIC_JA = '選べよ 変わりゆく時代を\n割り切れなくとも この瞬間この舞台を\n\n錆びついた自転車を走らせて 君へと向かうのさ\n雨に濡れながら帰ろう';
+  let mmCalls = 0;
+  const realFetchLtr = global.fetch;
+  global.fetch = async function (url) {
+    const u = String(url);
+    if (u.indexOf('api.mymemory.translated.net') > -1) {
+      mmCalls++;
+      const q = new URL(u).searchParams.get('q') || '';
+      const out = q.split('\n').map(function (ln) { return '번역 ' + ln; }).join('\n');
+      return new Response(JSON.stringify({ responseData: { translatedText: out, match: 1 }, responseStatus: 200, quotaFinished: false }),
+        { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response('{}', { status: 429 });
+  };
+  const ltrOut = await songinfo.translateLyrics(LYRIC_JA, 'ko');
+  check('lyrics translation returns blocks per verse', ltrOut.ok === true && ltrOut.detected === 'ja' && ltrOut.partial === false &&
+    Array.isArray(ltrOut.blocks) && ltrOut.blocks.length === 2 && ltrOut.blocks[0].i === 0 && ltrOut.blocks[1].i === 1,
+    JSON.stringify({ ok: ltrOut.ok, n: ltrOut.blocks && ltrOut.blocks.length, d: ltrOut.detected }));
+  check('lyrics translation keeps line counts', ltrOut.blocks[0].text.split('\n').length === 2 && ltrOut.blocks[1].text.split('\n').length === 2,
+    JSON.stringify(ltrOut.blocks.map(function (b) { return b.text.split('\n').length; })));
+  check('lyrics translation same language → same:true, no api call', (await (async function () {
+    const before = mmCalls;
+    const same = await songinfo.translateLyrics('오늘도 비가 내리고\n너에게 가는 길에 서 있어', 'ko');
+    return same.ok === true && same.same === true && same.text === '' && mmCalls === before;
+  })()), null);
+  check('lyrics translation is never stored (no cache keys)', !Array.from(kv.keys()).some(function (k) {
+    const hit = kv.get(k);
+    return String(k).indexOf('dk:lyr') === 0 || String(k).indexOf('ltr') === 0 || (hit && String(hit.value || '').indexOf('번역 選べよ') > -1);
+  }), null);
+  global.fetch = realFetchLtr;
+
+  /* 엔드포인트(POST action:'lyrtr') — 성공 · 길이 제한 · 기기 하루 상한 */
+  const ltrPost = await fcPost({ action: 'lyrtr', text: LYRIC_JA, to: 'ko' }, { 'x-forwarded-for': nextIp() });
+  check('POST lyrtr ok', ltrPost.status === 200 && ltrPost.json.ok && ltrPost.json.detected === 'ja' && !!ltrPost.json.text,
+    ltrPost.status + ' ' + JSON.stringify(ltrPost.json && ltrPost.json.error));
+  const ltrNoText = await fcPost({ action: 'lyrtr', text: '', to: 'ko' }, { 'x-forwarded-for': nextIp() });
+  check('POST lyrtr rejects empty text', ltrNoText.status === 400 && ltrNoText.json.error === 'text', ltrNoText.status);
+  const ltrTooLong = await fcPost({ action: 'lyrtr', text: 'a'.repeat(4300), to: 'ko' }, { 'x-forwarded-for': nextIp() });
+  check('POST lyrtr rejects over-long text', ltrTooLong.status === 400 && ltrTooLong.json.error === 'text', ltrTooLong.status);
+  const limIp = '10.9.9.9';
+  const limDay = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  kv.set('dk:cheer:ltr:' + limDay + ':' + require('../api/_lib/cheer').hash('ip:' + limIp), { value: '30', exp: 0 });
+  const ltrLimit = await fcPost({ action: 'lyrtr', text: LYRIC_JA, to: 'ko' }, { 'x-forwarded-for': limIp });
+  check('POST lyrtr daily limit → 429 limit', ltrLimit.status === 429 && ltrLimit.json.error === 'limit', ltrLimit.status);
+
   /* --- 9a-2. v3.35.0 질문 칩 원탭 · 메시지북 안내 버전 · 사후 철회 --- */
   const q0 = (await fcGet('?brief=1&player=kanavi')).json.question;
   const v1 = await fcPost({ action: 'vote', player: 'kanavi', chip: 1, qNo: q0.no, dateKey: q0.date, device: 'v-dev-1', idem: 'vote-1' }, { 'x-forwarded-for': nextIp() });

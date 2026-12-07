@@ -6748,7 +6748,38 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
 }
 .plm-body {
   margin: 0; font-size: calc(12.5px * var(--fs)); line-height: 1.7; font-weight: 600;
-  color: var(--ink-2); white-space: pre-wrap; word-break: break-word;
+  color: var(--ink-2); word-break: break-word;
+}
+.plm-stanza { margin: 0 0 11px; }
+.plm-stanza:last-child { margin-bottom: 0; }
+.plm-line { margin: 0; }
+
+/* v3.49.1 — 가사 번역: 원문 줄 아래 작은 번역 줄 (원문은 그대로) */
+.plm-trbar { display: flex; align-items: center; gap: 8px; margin: 0 0 7px; }
+.plm-trbar[hidden] { display: none; }
+.plm-trinfo {
+  flex: 1 1 auto; min-width: 0; font-size: calc(10px * var(--fs)); font-weight: 700;
+  color: var(--muted-2); line-height: 1.35; word-break: keep-all;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.plm-trinfo[hidden] { display: none; }
+.plm-trbtn {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px;
+  border-radius: 999px; cursor: pointer; font-family: inherit;
+  font-size: calc(11px * var(--fs)); font-weight: 800; letter-spacing: -.01em;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+}
+.plm-trbtn .plm-trbtn-ic { font-size: calc(11.5px * var(--fs)); line-height: 1; }
+.plm-trbtn.is-on { color: var(--ink-2); background: var(--chip-bg); border-color: var(--line); }
+.plm-trbtn:disabled { opacity: .6; cursor: default; }
+.plm-tline {
+  margin: 1px 0 0; font-size: calc(11.4px * var(--fs)); line-height: 1.6; font-weight: 600;
+  color: var(--muted); word-break: break-word;
+}
+.plm-tblock {
+  margin: 6px 0 0; padding: 7px 9px 8px; border-radius: 9px;
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  font-size: calc(11.4px * var(--fs)); line-height: 1.6; color: var(--ink-2);
 }
 .plm-src { margin: 10px 0 0; font-size: calc(9.5px * var(--fs)); font-weight: 700; color: var(--muted-2); }
 .plm-msg { margin: 6px 0 10px; font-size: calc(12px * var(--fs)); line-height: 1.55; color: var(--muted); }
