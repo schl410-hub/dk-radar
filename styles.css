@@ -5726,6 +5726,8 @@ html[data-base="white"] .rx-btn.is-on .rx-n { background: rgba(255, 255, 255, .5
 .cmp-ic { flex: none; font-size: calc(11px * var(--fs)); line-height: 1; }
 .cmp-sub { margin-top: 4px; font-size: calc(9.8px * var(--fs)); font-weight: 600; color: var(--muted-2); letter-spacing: -.01em; line-height: 1.5; word-break: keep-all; }
 .compose.is-free .cmp-av { display: none; }
+/* v3.44.0 — 자유 응원 제목이 길어도(포르투갈어·인도네시아어 · 선수 이름) '남기기'가 잘리지 않게 두 줄 허용 */
+.compose.is-free .cmp-tx { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; }
 .compose.is-song .cmp-ic { display: none; }
 .compose.is-song .cmp-sub { display: none; }
 
