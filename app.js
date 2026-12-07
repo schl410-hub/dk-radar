@@ -9889,7 +9889,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.48.0';
+  var FC_APP_VERSION = '3.49.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -11124,8 +11124,8 @@
       '<div class="pl-acts">' +
         '<button class="pl-act' + (PL.cont ? ' is-on' : '') + '" type="button" data-pl-cont="1" aria-pressed="' + (PL.cont ? 'true' : 'false') + '">' +
           '<span>' + esc(T('pl.cont')) + '</span></button>' +
-        '<a class="pl-act" href="' + esc(plYtUrl(it)) + '" target="_blank" rel="noopener" data-pl-link="yt">' + PL_ICON_YT + '<span>' + esc(T('pl.yt')) + '</span></a>' +
-        '<a class="pl-act" href="' + esc(plLyricsUrl(it)) + '" target="_blank" rel="noopener" data-pl-link="lyr">' + PL_ICON_LYR + '<span>' + esc(T('pl.lyrics')) + '</span></a>' +
+        '<button class="pl-act" type="button" data-pl-yt="' + PL.cur + '">' + PL_ICON_YT + '<span>' + esc(T('pl.yt')) + '</span></button>' +
+        '<button class="pl-act" type="button" data-pl-lyr="' + PL.cur + '">' + PL_ICON_LYR + '<span>' + esc(T('pl.lyrics')) + '</span></button>' +
       '</div>' +
       (a && a.state === 'none' ? '<p class="pl-nopv">' + esc(T('pl.noPreview')) + '</p>' : '');
   }
@@ -11141,8 +11141,8 @@
         '<span class="pl-tx"><b>' + esc(g.title || '') + '</b><span>' + esc(sub) + '</span></span>' +
       '</button>' +
       '<span class="pl-x">' +
-        '<a class="pl-a" href="' + esc(plYtUrl(it)) + '" target="_blank" rel="noopener" data-pl-link="yt" aria-label="' + esc(T('pl.ytAria', { title: g.title || '' })) + '">' + PL_ICON_YT + '<span class="pl-a-txt" aria-hidden="true">' + esc(T('pl.ytShort')) + '</span></a>' +
-        '<a class="pl-a" href="' + esc(plLyricsUrl(it)) + '" target="_blank" rel="noopener" data-pl-link="lyr" aria-label="' + esc(T('pl.lyricsAria', { title: g.title || '' })) + '">' + PL_ICON_LYR + '<span class="pl-a-txt" aria-hidden="true">' + esc(T('pl.lyrShort')) + '</span></a>' +
+        '<button class="pl-a" type="button" data-pl-yt="' + i + '" aria-label="' + esc(T('pl.ytAria', { title: g.title || '' })) + '">' + PL_ICON_YT + '<span class="pl-a-txt" aria-hidden="true">' + esc(T('pl.ytShort')) + '</span></button>' +
+        '<button class="pl-a" type="button" data-pl-lyr="' + i + '" aria-label="' + esc(T('pl.lyricsAria', { title: g.title || '' })) + '">' + PL_ICON_LYR + '<span class="pl-a-txt" aria-hidden="true">' + esc(T('pl.lyrShort')) + '</span></button>' +
       '</span>' +
     '</li>';
   }
@@ -11250,6 +11250,133 @@
     if (i < 0) i = 0;
     if (i >= PL.items.length) i = PL.items.length - 1;
     plPlay(i);
+  }
+
+  /* ---------- v3.49.0 플레이리스트 팝업 — 유튜브(앱 안 재생) · 가사(LRCLIB) ----------
+   * 곡 카드의 유튜브/가사 버튼은 앱 밖으로 나가지 않고 이 모달에서 보여 줍니다.
+   *  · 유튜브: 서버(/api/cheer?yt=1)가 찾은 videoId 를 임베드(자동재생). 못 찾으면 안내 + 유튜브 검색 링크.
+   *  · 가사: 서버(/api/cheer?lyrics=1)가 LRCLIB 에서 받은 일반 텍스트. 없으면 안내 + 가사 검색 링크.
+   *  · 받은 결과는 이 기기 메모리에만 둡니다(가사 전문을 저장하지 않음). */
+  var PLM = { mode: '', idx: -1, key: '', yt: {}, lyr: {}, req: 0 };
+
+  function plmSetMsg(text, err) {
+    var m = $('#plmMsg');
+    if (!m) return;
+    m.hidden = !text;
+    m.textContent = text || '';
+    m.classList.toggle('is-err', !!err);
+  }
+  function plmSetOpen(href, label) {
+    var a = $('#plmOpen');
+    if (!a) return;
+    if (!href) { a.hidden = true; a.removeAttribute('href'); a.textContent = ''; return; }
+    a.hidden = false;
+    a.href = href;
+    a.textContent = label || '';
+  }
+  function plmClose() {
+    var m = $('#plModal');
+    if (!m || m.hidden) return;
+    PLM.req++;
+    m.hidden = true;
+    document.body.classList.remove('vp-locked');
+    var f = $('#plmFrame');
+    if (f) f.src = 'about:blank';
+    var wrap = $('#plmFrameWrap');
+    if (wrap) wrap.hidden = true;
+    var lyr = $('#plmLyr');
+    if (lyr) lyr.hidden = true;
+    plmSetMsg('');
+    plmSetOpen('');
+  }
+  function plmOpen(mode, idx) {
+    var it = PL.items[idx];
+    var modal = $('#plModal');
+    if (!it || !modal) return;
+    var g = plSongOf(it) || {};
+    PLM.mode = mode;
+    PLM.idx = idx;
+    PLM.key = plKey(it);
+    var req = ++PLM.req;
+    modal.hidden = false;
+    document.body.classList.add('vp-locked');
+    var kind = $('#plmKind');
+    if (kind) kind.textContent = T(mode === 'yt' ? 'plm.yt' : 'plm.lyrics');
+    var title = $('#plmTitle');
+    if (title) title.textContent = g.title || '';
+    var sub = $('#plmSub');
+    if (sub) sub.textContent = [g.artist, plNick(it)].filter(Boolean).join(' · ');
+    var wrap = $('#plmFrameWrap');
+    if (wrap) wrap.hidden = mode !== 'yt';
+    var lyr = $('#plmLyr');
+    if (lyr) lyr.hidden = mode !== 'lyr';
+    if (mode !== 'yt') { var f = $('#plmFrame'); if (f) f.src = 'about:blank'; }
+    var body = $('#plmBody');
+    if (body) body.textContent = '';
+    var src = $('#plmSrc');
+    if (src) src.textContent = '';
+    plmSetOpen('');
+    plmSetMsg(T(mode === 'yt' ? 'plm.ytLoading' : 'plm.lyrLoading'));
+    if (mode === 'yt') plmLoadYt(it, req); else plmLoadLyrics(it, req);
+    var close = $('#plmClose');
+    if (close) { try { close.focus(); } catch (e) {} }
+  }
+  function plmSongQuery(g) {
+    return fcQuery('?yt=1&artist=' + encodeURIComponent(g.artist || '') + '&title=' + encodeURIComponent(g.title || ''));
+  }
+  function plmLoadYt(it, req) {
+    var g = plSongOf(it) || {};
+    var key = plKey(it);
+    var show = function (videoId) {
+      if (req !== PLM.req) return;
+      if (videoId) {
+        plmSetMsg('');
+        var wrap = $('#plmFrameWrap');
+        if (wrap) wrap.hidden = false;
+        var f = $('#plmFrame');
+        if (f) f.src = 'https://www.youtube.com/embed/' + encodeURIComponent(videoId) + '?autoplay=1&rel=0&playsinline=1&modestbranding=1';
+        plmSetOpen('https://www.youtube.com/watch?v=' + encodeURIComponent(videoId), T('plm.openYt'));
+      } else {
+        var wrap2 = $('#plmFrameWrap');
+        if (wrap2) wrap2.hidden = true;
+        plmSetMsg(T('plm.ytFail') + ' · ' + T('plm.noEmbed'), true);
+        plmSetOpen(plYtUrl(it), T('plm.ytFailGo'));
+      }
+    };
+    if (PLM.yt[key] !== undefined) { show(PLM.yt[key]); return; }
+    fcFetch(plmSongQuery(g))
+      .then(function (d) {
+        var id = d && d.ok && d.videoId ? String(d.videoId) : '';
+        PLM.yt[key] = id;
+        show(id);
+      })
+      .catch(function () { PLM.yt[key] = ''; show(''); });
+  }
+  function plmLoadLyrics(it, req) {
+    var g = plSongOf(it) || {};
+    var key = plKey(it);
+    var show = function (d) {
+      if (req !== PLM.req) return;
+      if (d && d.ok && d.found && d.plain) {
+        plmSetMsg('');
+        var lyr = $('#plmLyr');
+        if (lyr) { lyr.hidden = false; lyr.scrollTop = 0; }
+        var body = $('#plmBody');
+        if (body) body.textContent = d.plain;
+        var src = $('#plmSrc');
+        if (src) src.textContent = T('plm.lyrNote');
+        plmSetOpen('');
+      } else {
+        var lyr2 = $('#plmLyr');
+        if (lyr2) lyr2.hidden = true;
+        plmSetMsg(T(d && d.instrumental ? 'plm.inst' : 'plm.lyrFail'), true);
+        plmSetOpen(plLyricsUrl(it), T('plm.lyrFailGo'));
+      }
+    };
+    if (PLM.lyr[key] !== undefined) { show(PLM.lyr[key]); return; }
+    fcFetch(fcQuery('?lyrics=1&artist=' + encodeURIComponent(g.artist || '') + '&title=' + encodeURIComponent(g.title || '')))
+      .then(function (d) { PLM.lyr[key] = d || null; show(d); })
+      .catch(function () { PLM.lyr[key] = null; show(null); });
   }
 
   /* ---------- 노래 추천 남기기 (같은 화면) ---------- */
@@ -11627,6 +11754,12 @@
     if (v) { fcSetView(v.getAttribute('data-fc-view')); return; }
 
     /* ---------- v3.46.0 ② 플레이리스트 ---------- */
+    /* v3.49.0 — 유튜브·가사는 앱 안 팝업으로 */
+    var plmYt = e.target.closest('[data-pl-yt]');
+    if (plmYt) { plmOpen('yt', Number(plmYt.getAttribute('data-pl-yt'))); return; }
+    var plmLyr = e.target.closest('[data-pl-lyr]');
+    if (plmLyr) { plmOpen('lyr', Number(plmLyr.getAttribute('data-pl-lyr'))); return; }
+    if (e.target.closest('#plmClose') || e.target.closest('#plVeil')) { plmClose(); return; }
     if (e.target.closest('#plSend')) { plSend(); return; }
     if (e.target.closest('#plMore')) { plLoad(false); return; }
     var plPlayBtn = e.target.closest('[data-pl-play]');
@@ -13583,7 +13716,11 @@
 
   /* ESC 로 플레이어를 닫습니다. */
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' || e.key === 'Esc') closePlayer();
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    /* v3.49.0 — 곡 팝업이 열려 있으면 그것부터 닫습니다. */
+    var plm = $('#plModal');
+    if (plm && !plm.hidden) { plmClose(); return; }
+    closePlayer();
   });
 
   function selectPlayer(key) {

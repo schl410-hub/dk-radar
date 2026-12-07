@@ -10,6 +10,8 @@
  *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 · 1초 응원 합계 · 기념일 태그 상태
  *    ?book=1&player=doran&device=…  → v3.46.0 메시지북 { stories, storyTotal, entries, total, poll{idx,counts,total,mine}, week }
  *    ?tr=1&text=…&to=ko        → 번역문 (실패해도 앱은 원문만 보여 줍니다)
+ *    ?yt=1&artist=…&title=…    → v3.49.0 플레이리스트 유튜브 팝업용 { videoId }
+ *    ?lyrics=1&artist=…&title=…→ v3.49.0 가사 팝업용 { found, plain } (LRCLIB · 저장하지 않음)
  *
  *  GET (관리자 · X-Admin-Pin)
  *    ?admin=reports&status=all|pending|hidden|done   → 신고 검토함 + 상태별 건수
@@ -49,6 +51,7 @@
 const { json, header, readBody } = require('./_lib/http');
 const { corsHeaders, adminOk } = require('./_lib/adminauth');
 const cheer = require('./_lib/cheer');
+const songinfo = require('./_lib/songinfo');
 const adminlog = require('./_lib/adminlog');
 
 /* sendBeacon · fetch 모두 받도록 문자열 본문도 읽습니다. */
@@ -259,6 +262,16 @@ module.exports = async function handler(req, res) {
   if (q.tr === '1' || q.tr === 'true') {
     const out = await cheer.translate(String(q.text || ''), String(q.to || 'ko'), String(q.from || ''));
     return json(res, out.ok ? 200 : 502, out, cors);
+  }
+
+  /* v3.49.0 — 플레이리스트 팝업: 유튜브 영상 찾기 · 가사(LRCLIB). 로그인·PIN 없이 쓰는 공개 조회입니다. */
+  if (q.yt === '1' || q.yt === 'true') {
+    const out = await songinfo.youtube(q.artist, q.title);
+    return json(res, out.ok ? 200 : (out.status || 404), out, cors);
+  }
+  if (q.lyrics === '1' || q.lyrics === 'true') {
+    const out = await songinfo.lyrics(q.artist, q.title);
+    return json(res, out.ok ? 200 : (out.status || 404), out, cors);
   }
 
   if (q.admin) {

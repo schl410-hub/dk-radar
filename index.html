@@ -1126,6 +1126,32 @@
   </div>
 </div>
 
+<!-- v3.49.0 플레이리스트 팝업 — 유튜브(앱 안 재생) · 가사(LRCLIB) -->
+<div class="vp-modal pl-modal" id="plModal" hidden>
+  <div class="vp-veil" id="plVeil"></div>
+  <div class="vp-dialog pl-dialog" role="dialog" aria-modal="true" aria-labelledby="plmTitle" aria-describedby="plmSub">
+    <div class="vp-head">
+      <button class="vp-close" id="plmClose" type="button" aria-label="닫기" data-i18n-attr="aria-label:plm.close">✕</button>
+      <span class="vp-mode"><span id="plmKind">—</span></span>
+    </div>
+    <div class="plm-frame" id="plmFrameWrap" hidden>
+      <iframe id="plmFrame" title="YouTube player" src="about:blank" loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+    <div class="plm-lyr" id="plmLyr" hidden>
+      <p class="plm-body" id="plmBody"></p>
+    </div>
+    <p class="plm-src" id="plmSrc"></p>
+    <p class="plm-msg" id="plmMsg" hidden></p>
+    <div class="vp-info">
+      <h3 class="vp-title" id="plmTitle"></h3>
+      <p class="vp-meta" id="plmSub"></p>
+    </div>
+    <a class="vp-open" id="plmOpen" href="#" target="_blank" rel="noopener" hidden></a>
+  </div>
+</div>
+
 <!-- 앱 설치 가이드: 기기·브라우저·인앱 브라우저에 맞춰 순서를 바꿔 보여줍니다 -->
 <div class="lg-modal" id="installModal" hidden>
   <div class="lg-veil" id="installVeil"></div>

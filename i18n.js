@@ -22375,6 +22375,185 @@
     Object.keys(V347[code]).forEach(function (k) { DICT[code][k] = V347[code][k]; });
   });
 
+  /* ================= v3.49.0 — 플레이리스트 유튜브·가사 팝업(10개국어) ================= */
+  var V349 = {
+  ko: {
+    'plm.yt': '유튜브로 듣기',
+    'plm.lyrics': '가사',
+    'plm.ytLoading': '유튜브 영상을 찾는 중…',
+    'plm.lyrLoading': '가사를 불러오는 중…',
+    'plm.ytFail': '이 곡의 유튜브 영상을 찾지 못했어요.',
+    'plm.lyrFail': '이 곡의 가사를 찾지 못했어요.',
+    'plm.inst': '연주곡이라 가사가 없어요.',
+    'plm.ytFailGo': '유튜브에서 검색 ↗',
+    'plm.lyrFailGo': '가사 검색 ↗',
+    'plm.close': '닫기',
+    'plm.lyrNote': '가사 출처 · LRCLIB 커뮤니티 가사 DB',
+    'plm.openYt': 'YouTube에서 열기 ↗',
+    'plm.noEmbed': '영상이 안 나오면 YouTube에서 열어 주세요.',
+    'pl.yt': '유튜브로 듣기',
+    'pl.lyrics': '가사 보기'
+  },
+  en: {
+    'plm.yt': 'Listen on YouTube',
+    'plm.lyrics': 'Lyrics',
+    'plm.ytLoading': 'Finding the YouTube video…',
+    'plm.lyrLoading': 'Loading lyrics…',
+    'plm.ytFail': 'Couldn\'t find a YouTube video for this song.',
+    'plm.lyrFail': 'Couldn\'t find lyrics for this song.',
+    'plm.inst': 'This is an instrumental track.',
+    'plm.ytFailGo': 'Search on YouTube ↗',
+    'plm.lyrFailGo': 'Search lyrics ↗',
+    'plm.close': 'Close',
+    'plm.lyrNote': 'Lyrics source · LRCLIB community database',
+    'plm.openYt': 'Open on YouTube ↗',
+    'plm.noEmbed': 'If the video won\'t play, open it on YouTube.',
+    'pl.yt': 'Listen on YouTube',
+    'pl.lyrics': 'View lyrics'
+  },
+  ja: {
+    'plm.yt': 'YouTubeで聴く',
+    'plm.lyrics': '歌詞',
+    'plm.ytLoading': 'YouTube動画を探しています…',
+    'plm.lyrLoading': '歌詞を読み込み中…',
+    'plm.ytFail': 'この曲のYouTube動画が見つかりませんでした。',
+    'plm.lyrFail': 'この曲の歌詞が見つかりませんでした。',
+    'plm.inst': 'インストゥルメンタル曲のため歌詞がありません。',
+    'plm.ytFailGo': 'YouTubeで検索 ↗',
+    'plm.lyrFailGo': '歌詞を検索 ↗',
+    'plm.close': '閉じる',
+    'plm.lyrNote': '歌詞提供 · LRCLIB コミュニティ歌詞DB',
+    'plm.openYt': 'YouTubeで開く ↗',
+    'plm.noEmbed': '動画が再生されない場合はYouTubeで開いてください。',
+    'pl.yt': 'YouTubeで聴く',
+    'pl.lyrics': '歌詞を見る'
+  },
+  zh: {
+    'plm.yt': '在 YouTube 收听',
+    'plm.lyrics': '歌词',
+    'plm.ytLoading': '正在查找 YouTube 视频…',
+    'plm.lyrLoading': '正在加载歌词…',
+    'plm.ytFail': '找不到这首歌的 YouTube 视频。',
+    'plm.lyrFail': '找不到这首歌的歌词。',
+    'plm.inst': '这是纯音乐，没有歌词。',
+    'plm.ytFailGo': '在 YouTube 搜索 ↗',
+    'plm.lyrFailGo': '搜索歌词 ↗',
+    'plm.close': '关闭',
+    'plm.lyrNote': '歌词来源 · LRCLIB 社区歌词库',
+    'plm.openYt': '在 YouTube 打开 ↗',
+    'plm.noEmbed': '视频无法播放时请在 YouTube 打开。',
+    'pl.yt': '在 YouTube 收听',
+    'pl.lyrics': '查看歌词'
+  },
+  tw: {
+    'plm.yt': '在 YouTube 收聽',
+    'plm.lyrics': '歌詞',
+    'plm.ytLoading': '正在尋找 YouTube 影片…',
+    'plm.lyrLoading': '正在載入歌詞…',
+    'plm.ytFail': '找不到這首歌的 YouTube 影片。',
+    'plm.lyrFail': '找不到這首歌的歌詞。',
+    'plm.inst': '這是純音樂，沒有歌詞。',
+    'plm.ytFailGo': '在 YouTube 搜尋 ↗',
+    'plm.lyrFailGo': '搜尋歌詞 ↗',
+    'plm.close': '關閉',
+    'plm.lyrNote': '歌詞來源 · LRCLIB 社群歌詞庫',
+    'plm.openYt': '在 YouTube 開啟 ↗',
+    'plm.noEmbed': '影片無法播放時請在 YouTube 開啟。',
+    'pl.yt': '在 YouTube 收聽',
+    'pl.lyrics': '查看歌詞'
+  },
+  vi: {
+    'plm.yt': 'Nghe trên YouTube',
+    'plm.lyrics': 'Lời bài hát',
+    'plm.ytLoading': 'Đang tìm video YouTube…',
+    'plm.lyrLoading': 'Đang tải lời bài hát…',
+    'plm.ytFail': 'Không tìm thấy video YouTube cho bài này.',
+    'plm.lyrFail': 'Không tìm thấy lời bài hát này.',
+    'plm.inst': 'Đây là bản không lời nên không có lời bài hát.',
+    'plm.ytFailGo': 'Tìm trên YouTube ↗',
+    'plm.lyrFailGo': 'Tìm lời bài hát ↗',
+    'plm.close': 'Đóng',
+    'plm.lyrNote': 'Nguồn lời · cơ sở dữ liệu LRCLIB',
+    'plm.openYt': 'Mở trên YouTube ↗',
+    'plm.noEmbed': 'Nếu video không phát, hãy mở trên YouTube.',
+    'pl.yt': 'Nghe trên YouTube',
+    'pl.lyrics': 'Xem lời bài hát'
+  },
+  es: {
+    'plm.yt': 'Escuchar en YouTube',
+    'plm.lyrics': 'Letra',
+    'plm.ytLoading': 'Buscando el vídeo de YouTube…',
+    'plm.lyrLoading': 'Cargando la letra…',
+    'plm.ytFail': 'No encontré un vídeo de YouTube para esta canción.',
+    'plm.lyrFail': 'No encontré la letra de esta canción.',
+    'plm.inst': 'Es una pista instrumental, sin letra.',
+    'plm.ytFailGo': 'Buscar en YouTube ↗',
+    'plm.lyrFailGo': 'Buscar la letra ↗',
+    'plm.close': 'Cerrar',
+    'plm.lyrNote': 'Fuente de la letra · base comunitaria LRCLIB',
+    'plm.openYt': 'Abrir en YouTube ↗',
+    'plm.noEmbed': 'Si el vídeo no se reproduce, ábrelo en YouTube.',
+    'pl.yt': 'Escuchar en YouTube',
+    'pl.lyrics': 'Ver la letra'
+  },
+  pt: {
+    'plm.yt': 'Ouvir no YouTube',
+    'plm.lyrics': 'Letra',
+    'plm.ytLoading': 'Procurando o vídeo no YouTube…',
+    'plm.lyrLoading': 'Carregando a letra…',
+    'plm.ytFail': 'Não encontrei um vídeo no YouTube para esta música.',
+    'plm.lyrFail': 'Não encontrei a letra desta música.',
+    'plm.inst': 'É uma faixa instrumental, sem letra.',
+    'plm.ytFailGo': 'Pesquisar no YouTube ↗',
+    'plm.lyrFailGo': 'Pesquisar a letra ↗',
+    'plm.close': 'Fechar',
+    'plm.lyrNote': 'Fonte da letra · base comunitária LRCLIB',
+    'plm.openYt': 'Abrir no YouTube ↗',
+    'plm.noEmbed': 'Se o vídeo não tocar, abra no YouTube.',
+    'pl.yt': 'Ouvir no YouTube',
+    'pl.lyrics': 'Ver a letra'
+  },
+  th: {
+    'plm.yt': 'ฟังบน YouTube',
+    'plm.lyrics': 'เนื้อเพลง',
+    'plm.ytLoading': 'กำลังค้นหาวิดีโอ YouTube…',
+    'plm.lyrLoading': 'กำลังโหลดเนื้อเพลง…',
+    'plm.ytFail': 'ไม่พบวิดีโอ YouTube ของเพลงนี้',
+    'plm.lyrFail': 'ไม่พบเนื้อเพลงของเพลงนี้',
+    'plm.inst': 'เพลงบรรเลงจึงไม่มีเนื้อเพลง',
+    'plm.ytFailGo': 'ค้นหาใน YouTube ↗',
+    'plm.lyrFailGo': 'ค้นหาเนื้อเพลง ↗',
+    'plm.close': 'ปิด',
+    'plm.lyrNote': 'ที่มาของเนื้อเพลง · ฐานข้อมูล LRCLIB',
+    'plm.openYt': 'เปิดใน YouTube ↗',
+    'plm.noEmbed': 'ถ้าวิดีโอไม่เล่น กรุณาเปิดใน YouTube',
+    'pl.yt': 'ฟังบน YouTube',
+    'pl.lyrics': 'ดูเนื้อเพลง'
+  },
+  id: {
+    'plm.yt': 'Dengarkan di YouTube',
+    'plm.lyrics': 'Lirik',
+    'plm.ytLoading': 'Mencari video YouTube…',
+    'plm.lyrLoading': 'Memuat lirik…',
+    'plm.ytFail': 'Video YouTube untuk lagu ini tidak ditemukan.',
+    'plm.lyrFail': 'Lirik lagu ini tidak ditemukan.',
+    'plm.inst': 'Ini lagu instrumental, tanpa lirik.',
+    'plm.ytFailGo': 'Cari di YouTube ↗',
+    'plm.lyrFailGo': 'Cari lirik ↗',
+    'plm.close': 'Tutup',
+    'plm.lyrNote': 'Sumber lirik · basis data komunitas LRCLIB',
+    'plm.openYt': 'Buka di YouTube ↗',
+    'plm.noEmbed': 'Jika video tidak diputar, buka di YouTube.',
+    'pl.yt': 'Dengarkan di YouTube',
+    'pl.lyrics': 'Lihat lirik'
+  }
+  };
+  Object.keys(V349).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V349[code]).forEach(function (k) { DICT[code][k] = V349[code][k]; });
+  });
+
+
   /* 복수형 고르기 — en·es·pt 는 one/many 를 나눠 쓰고, 나머지 언어는 두 벌이 같은 문장입니다. */
   function pluralKey(base, n) {
     var one = n === 1;

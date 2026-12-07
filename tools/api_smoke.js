@@ -2230,6 +2230,48 @@ async function main() {
   check('book entries auto-translate wired', /function bkTrNeeded\(/.test(appSrc) && /function bkAutoTr\(/.test(appSrc) &&
     /bk-tr/.test(appSrc) && /bkAutoTr\(\);/.test(appSrc), null);
 
+  /* --- 9a-5. v3.49.0 플레이리스트 팝업 — 유튜브 videoId · 가사(LRCLIB) --- */
+  const songinfo = require('../api/_lib/songinfo');
+  const realFetchSI = global.fetch;
+  global.fetch = async function (url) {
+    const u = String(url);
+    if (u.indexOf('youtube.com/results') > -1) {
+      return new Response('x,"videoId":"dQw4w9WgXcQ",y,"videoId":"dQw4w9WgXcQ",z', { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+    if (u.indexOf('lrclib.net/api/get') > -1) {
+      return new Response(JSON.stringify({ plainLyrics: 'first line\nsecond line', syncedLyrics: '[00:01.00] first line', instrumental: false, trackName: 'T', artistName: 'A' }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (u.indexOf('lrclib.net/api/search') > -1) {
+      return new Response(JSON.stringify([{ trackName: 'T', artistName: 'A', plainLyrics: 'search line' }]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return realFetchSI(url);
+  };
+  const ytHit = await songinfo.youtube('Some Artist', 'Some Song');
+  check('songinfo youtube extracts videoId', ytHit.ok === true && ytHit.videoId === 'dQw4w9WgXcQ', JSON.stringify(ytHit));
+  const lyHit = await songinfo.lyrics('Some Artist', 'Some Song');
+  check('songinfo lyrics returns plain text', lyHit.ok === true && lyHit.found === true && /first line/.test(lyHit.plain) && lyHit.source === 'lrclib',
+    JSON.stringify({ ok: lyHit.ok, found: lyHit.found, src: lyHit.source }));
+  check('songinfo lyrics is not cached in Redis', !Array.from(kv.keys()).some(function (k) { return k.indexOf('dk:lyr') === 0; }), null);
+  const ytNoQuery = await songinfo.youtube('', '');
+  check('songinfo youtube needs query', ytNoQuery.ok === false && ytNoQuery.error === 'query', JSON.stringify(ytNoQuery));
+  global.fetch = async function (url) {
+    const u = String(url);
+    if (u.indexOf('youtube.com/results') > -1) return new Response('no ids here', { status: 200 });
+    if (u.indexOf('lrclib.net/api/get') > -1) return new Response('{}', { status: 404 });
+    if (u.indexOf('lrclib.net/api/search') > -1) return new Response('[]', { status: 200 });
+    return realFetchSI(url);
+  };
+  const ytNone = await songinfo.youtube('Nobody', 'Nothing');
+  check('songinfo youtube not found → 404 shape', ytNone.ok === false && ytNone.error === 'yt_not_found', JSON.stringify(ytNone));
+  const lyNone = await songinfo.lyrics('Nobody', 'Nothing');
+  check('songinfo lyrics not found → found:false', lyNone.ok === true && lyNone.found === false, JSON.stringify(lyNone));
+  global.fetch = realFetchSI;
+  check('playlist modal wired', /id="plModal"/.test(idxBookSrc) && /function plmOpen\(/.test(appSrc) && /data-pl-yt=/.test(appSrc) &&
+    /data-pl-lyr=/.test(appSrc) && /plm\.lyrNote/.test(appSrc), null);
+  check('playlist modal i18n 15 keys × 10 languages', (i18nBookSrc.match(/'plm\.yt':/g) || []).length === 10 &&
+    (i18nBookSrc.match(/'plm\.lyrNote':/g) || []).length === 10 && (i18nBookSrc.match(/'plm\.noEmbed':/g) || []).length === 10,
+    (i18nBookSrc.match(/'plm\.yt':/g) || []).length);
+
   /* --- 9a-2. v3.35.0 질문 칩 원탭 · 메시지북 안내 버전 · 사후 철회 --- */
   const q0 = (await fcGet('?brief=1&player=kanavi')).json.question;
   const v1 = await fcPost({ action: 'vote', player: 'kanavi', chip: 1, qNo: q0.no, dateKey: q0.date, device: 'v-dev-1', idem: 'vote-1' }, { 'x-forwarded-for': nextIp() });
