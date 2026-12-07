@@ -122,12 +122,38 @@ const KEYS = {
   /* v3.35.0 원탭 참여 · 멱등키 */
   qvote: function (date) { return 'dk:cheer:qv:' + date; },
   qvoteMine: function (date, dev) { return 'dk:cheer:qvm:' + date + ':' + dev; },
-  postIdem: function (h) { return 'dk:cheer:pid:' + h; }
+  postIdem: function (h) { return 'dk:cheer:pid:' + h; },
+  /* v3.46.0 메시지북 — 입덕 계기 · 이번 주 팬 앙케이트 */
+  story: function (p) { return 'dk:cheer:story:' + p; },
+  storyH: function (p) { return 'dk:cheer:storyh:' + p; },
+  bpoll: function (week) { return 'dk:cheer:bpoll:' + week; },
+  bpollMine: function (week, dev) { return 'dk:cheer:bpollm:' + week + ':' + dev; }
 };
 
 /* ---------- 작은 도우미 ---------- */
 
 function nowISO() { return new Date().toISOString(); }
+
+/* v3.46.0 주차 키 — KST 기준 월요일에 바뀌는 'YYYY-Www' (팬 앙케이트가 매주 월요일 0시에 새로) */
+function weekKey(ms) {
+  const kst = new Date((ms || Date.now()) + 9 * 3600 * 1000);
+  const d = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()));
+  const day = d.getUTCDay() || 7;                 /* 월=1 … 일=7 */
+  d.setUTCDate(d.getUTCDate() + 4 - day);          /* 그 주 목요일 = ISO 주차 기준일 */
+  const y = d.getUTCFullYear();
+  const yday = Math.floor((d - Date.UTC(y, 0, 1)) / 86400000) + 1;
+  const wk = Math.ceil((yday) / 7);
+  return y + '-W' + (wk < 10 ? '0' : '') + wk;
+}
+
+/* 이번 주 팬 앙케이트 — 질문·보기 문구는 앱(i18n 'bk.p{n}q'·'bk.p{n}o1~4')이 그리고,
+ *  서버는 '몇 번째 질문인지'와 표 수만 셉니다. 주차로 2문항을 돌립니다. */
+const BPOLL_COUNT = 2;
+function bpollIdx(ms) {
+  const k = weekKey(ms);
+  const n = Number(String(k).slice(-2)) || 1;
+  return ((n - 1) % BPOLL_COUNT) + 1;
+}
 
 /* KST 날짜 (YYYY-MM-DD) */
 function kstDate(ms) {
@@ -1642,6 +1668,179 @@ async function translate(text, to, from, ms) {
   return { ok: true, text: out, cached: false, to: target };
 }
 
+
+/* =====================================================================
+ * v3.46.0 메시지북 — ① 입덕 계기 · ② 이번 주 팬 앙케이트 · 책에 담긴 한마디
+ *
+ *  · 책에 담긴 한마디: 응원 게시판에서 메시지북 수록 6조건(bookEligible)을 통과한 공개 글만
+ *    읽어 옵니다. 새 저장소를 만들지 않아 관리자 내보내기(bookList)와 숫자가 어긋나지 않습니다.
+ *  · 입덕 계기: 응원과 같은 검증(닉네임 10자·금칙어·링크·300자)을 쓰되 저장소는 따로 둡니다.
+ *      dk:cheer:story:{선수}   ZSET  id → 작성 시각
+ *      dk:cheer:storyh:{선수}  HASH  id → 글 JSON
+ *    쿨다운은 응원과 분리('dk:cheer:scd:*')해 응원을 쓰고 바로 이어 쓰는 것을 막지 않습니다.
+ *  · 이번 주 팬 앙케이트: 질문·보기 문구는 앱이 10개국어로 그리고 서버는 표만 셉니다.
+ *      dk:cheer:bpoll:{YYYY-Www}      HASH  칸(1~4) → 표 수
+ *      dk:cheer:bpollm:{주}:{기기해시}  HASH  chip → 고른 칸 (기기 1주 1표 · 바꿀 수 있음)
+ * ===================================================================== */
+const STORY_PAGE_MAX = 40;
+const BOOK_SCAN = 300;
+
+function storyItem(rec) {
+  return {
+    id: rec.id,
+    nick: rec.nick || null,
+    text: rec.text,
+    ts: rec.ts,
+    lang: rec.lang || 'ko'
+  };
+}
+
+async function createStory(input) {
+  const player = String(input.player || '');
+  if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
+  const nick = checkNick(input.nick);
+  if (!nick.ok) return { ok: false, error: nick.error, status: 400 };
+  const body = checkText(input.text, 'cheer');
+  if (!body.ok) return { ok: false, error: body.error, status: 400, max: body.max };
+
+  const deviceHash = input.deviceHash || hash('anon-device');
+  const ipHash = input.ipHash || hash('anon-ip');
+  const ipGot = await store.setNX('dk:cheer:scd:i:' + ipHash, '1', COOLDOWN_SEC);
+  if (!ipGot) return { ok: false, error: 'cooldown', status: 429, retry: COOLDOWN_SEC };
+  const devGot = await store.setNX('dk:cheer:scd:d:' + deviceHash, '1', COOLDOWN_SEC);
+  if (!devGot) return { ok: false, error: 'cooldown', status: 429, retry: COOLDOWN_SEC };
+
+  const rec = {
+    id: crypto.randomBytes(8).toString('hex'),
+    player: player,
+    nick: nick.nick,
+    text: body.text,
+    lang: normLang(input.lang),
+    ts: Date.now(),
+    status: 'active',
+    dev: deviceHash
+  };
+  await store.hset(KEYS.storyH(player), rec.id, JSON.stringify(rec));
+  await store.zadd(KEYS.story(player), rec.ts, rec.id);
+  /* 개수는 해시 카운터로 따로 셉니다(ZCARD 를 쓰지 않아 메모리 저장소에서도 동작) */
+  try { await store.hincrby('dk:cheer:storyc', player, 1); } catch (e) {}
+  const total = await storyTotal(player);
+  return { ok: true, item: storyItem(rec), storyTotal: total };
+}
+
+async function storyList(player, limit) {
+  const rows = await store.zrevrange(KEYS.story(player), 0, Math.max(0, Math.min(49, (limit || 20) - 1)));
+  const ids = rows.map(function (r) { return r.member; });
+  if (!ids.length) return [];
+  const raws = await store.hmget(KEYS.storyH(player), ids);
+  const out = [];
+  raws.forEach(function (raw) {
+    if (!raw) return;
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch (e) { return; }
+    if (!rec || rec.status !== 'active' || rec.player !== player) return;
+    out.push(storyItem(rec));
+  });
+  return out;
+}
+
+async function storyTotal(player) {
+  try {
+    const raw = await store.hgetall('dk:cheer:storyc');
+    return Math.max(0, Number(raw && raw[player]) || 0);
+  } catch (e) { return 0; }
+}
+
+/* 이번 주 팬 앙케이트 — 표 수 · 내가 고른 칸 */
+async function bpollState(deviceHash, ms) {
+  const week = weekKey(ms);
+  let raw = {};
+  try { raw = await store.hgetall(KEYS.bpoll(week)); } catch (e) { raw = {}; }
+  const counts = [0, 0, 0, 0];
+  Object.keys(raw || {}).forEach(function (k) {
+    const i = Number(k) - 1;
+    if (i >= 0 && i < 4) counts[i] = Math.max(0, Number(raw[k]) || 0);
+  });
+  let mine = 0;
+  if (deviceHash) {
+    try { mine = Number(await store.hget(KEYS.bpollMine(week, deviceHash), 'chip')) || 0; } catch (e) { mine = 0; }
+  }
+  const total = counts.reduce(function (a, b) { return a + b; }, 0);
+  return { week: week, idx: bpollIdx(ms), counts: counts, total: total, mine: mine };
+}
+
+async function bpollVote(input) {
+  const chip = Number(input.chip);
+  if (!(chip >= 1 && chip <= 4)) return { ok: false, error: 'chip', status: 400 };
+  const deviceHash = input.deviceHash || hash('anon-device');
+  const week = weekKey();
+  const mineKey = KEYS.bpollMine(week, deviceHash);
+  let prev = 0;
+  try { prev = Number(await store.hget(mineKey, 'chip')) || 0; } catch (e) { prev = 0; }
+  if (prev !== chip) {
+    await store.hincrby(KEYS.bpoll(week), String(chip), 1);
+    if (prev >= 1 && prev <= 4) await store.hincrby(KEYS.bpoll(week), String(prev), -1);
+    await store.hset(mineKey, 'chip', String(chip));
+    /* 이 기기의 표 기록은 8일 뒤 자동 삭제(다음 주에 새 키) — Redis 일 때만 TTL 을 겁니다 */
+    if (store.durable && store.durable()) {
+      try { await store.cmd(['EXPIRE', mineKey, String(8 * 86400)]); } catch (e) {}
+    }
+  }
+  const poll = await bpollState(deviceHash);
+  return { ok: true, poll: poll };
+}
+
+/* 책에 담긴 한마디 — 이 선수의 공개 글 중 메시지북 수록 조건을 통과한 것만(최신순) */
+async function bookEntries(player, limit) {
+  const rows = await store.zrevrange(KEYS.fresh(player), 0, BOOK_SCAN - 1);
+  const ids = rows.map(function (r) { return r.member; });
+  if (!ids.length) return [];
+  const raws = await store.hmget(KEYS.rec(player), ids);
+  const out = [];
+  raws.forEach(function (raw) {
+    if (!raw || out.length >= (limit || 30)) return;
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch (e) { return; }
+    if (!rec || rec.player !== player) return;
+    if (!bookEligible(rec)) return;
+    out.push({
+      id: rec.id,
+      player: player,
+      nick: rec.nick || null,
+      text: rec.text,
+      ts: rec.ts,
+      lang: rec.lang || 'ko',
+      kind: normKind(rec.kind),
+      song: rec.kind === 'song' && rec.song ? rec.song : null,
+      bookType: rec.bookConsent && BOOK_TYPES.indexOf(rec.bookType) > -1 ? rec.bookType : null
+    });
+  });
+  return out;
+}
+
+/* 메시지북 첫 화면 — 입덕 계기 · 이번 주 팬 앙케이트 · 책에 담긴 한마디 */
+async function bookPage(input) {
+  const player = String(input.player || '');
+  if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
+  const limit = Math.max(1, Math.min(STORY_PAGE_MAX, Number(input.limit) || 30));
+  const [stories, entries, stTotal, poll] = await Promise.all([
+    storyList(player, 20),
+    bookEntries(player, limit),
+    storyTotal(player),
+    bpollState(input.deviceHash)
+  ]);
+  return {
+    ok: true,
+    player: player,
+    week: poll.week,
+    poll: { idx: poll.idx, counts: poll.counts, total: poll.total, mine: poll.mine },
+    stories: stories,
+    storyTotal: stTotal,
+    entries: entries,
+    total: entries.length
+  };
+}
+
 module.exports = {
   PLAYERS, PLAYER_NAME, LANGS, BOOK_TYPES, REASONS, REACT_KINDS,
   NICK_MAX, TEXT_MAX, DETAIL_MAX, PAGE, PAGE_MAX, COOLDOWN_SEC, REPORT_HIDE_AT,
@@ -1653,5 +1852,7 @@ module.exports = {
   create, page, counts, heart, report, reportList, resolve, bookList, daily, qmap, songTop, translate,
   vote, authorUpdate, opExclude,
   normKind, parseSong, normSongKey, SONG_MAX, KINDS,
-  publicItem
+  publicItem,
+  /* v3.46.0 메시지북 · 플레이리스트 */
+  weekKey, bpollIdx, createStory, storyList, storyTotal, bpollState, bpollVote, bookEntries, bookPage
 };

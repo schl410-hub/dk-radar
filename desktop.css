@@ -488,17 +488,63 @@
   .fan-item:not(.is-feat) .fan-yt { display: block; }
   .fan-tt { font-size: calc(12.2px * var(--fs)); }
 
-  /* ---------- v3.32.0 기록실 FAN CHEER — 작성 영역 · 목록 2열 ---------- */
+  /* ---------- v3.32.0 기록실 FAN CHEER — 작성 영역 · 목록 2열 ----------
+   * v3.46.0 팬 응원 단독 탭: 작성:피드를 5:7 로 넓혀 피드를 넉넉하게 (클로드 보완점) */
   #recCheer .fc-card {
     display: grid;
-    grid-template-columns: minmax(0, 402px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     grid-template-areas: "head head" "write feed";
-    column-gap: 18px;
+    column-gap: 20px;
     align-items: start;
   }
   #recCheer .fc-head { grid-area: head; }
   #recCheer .write { grid-area: write; }
   #recCheer .fc-feed { grid-area: feed; min-width: 0; }
   #recCheer .fc-feed .fc-div { margin-top: 0; padding-top: 0; border-top: 0; }
-  #recCheer .rec-tabs { margin: 13px 16px 0; }
+
+  /* ---------- v3.46.0 팬 응원 단독 탭 · 3칸 서브 목록 (PC) ---------- */
+  /* 알약 바는 콘텐츠 폭에 맞춰 가운데 — 좌우 2단 카드와 중심선이 어긋나지 않게 */
+  .fc-pills { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .fc-pillhint { max-width: 760px; margin-left: auto; margin-right: auto; text-align: center; }
+  .fc-who { display: flex; align-items: center; gap: 18px; }
+  .fc-who .pick-head { flex: 0 0 232px; }
+  .fc-who .mem-pick { flex: 1 1 auto; margin-top: 0; }
+  .fc-pane .panel-head, .fc-ph { padding-top: 22px; }
+
+  /* 플레이리스트: 플레이어(좌) · 곡 목록(우) 2열 */
+  #fcPanePlaylist .pl-card {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    grid-template-areas: "head head" "hero feed" "write feed" "note feed";
+    column-gap: 20px; align-items: start;
+  }
+  #fcPanePlaylist .pl-card > .card-head { grid-area: head; }
+  #fcPanePlaylist .pl-hero { grid-area: hero; margin-top: 12px; }
+  #fcPanePlaylist .pl-feed { grid-area: feed; min-width: 0; margin-top: 12px; }
+  #fcPanePlaylist .pl-feed .fc-div { margin-top: 0; padding-top: 0; border-top: 0; }
+  #fcPanePlaylist .pl-write { grid-area: write; margin-top: 14px; }
+  #fcPanePlaylist .pl-card > .note { grid-area: note; }
+  #fcPanePlaylist .pl-art { width: 78px; height: 78px; border-radius: 16px; }
+  .pl-row { padding: 8px 0; }
+  .pl-hit { gap: 11px; }
+  .pl-th { width: 42px; height: 42px; }
+  .pl-a {
+    width: auto; height: 30px; padding: 0 9px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .pl-a .pl-a-txt { display: inline; }
+  .pl-a svg { width: 11px; height: 11px; }
+
+  /* 메시지북: 표지 + 코너 4칸 한 줄 · 입덕 계기/앙케이트 2열 */
+  .bk-cover { padding: 22px 22px 18px; }
+  .bk-title { font-size: calc(24px * var(--fs)); }
+  .bk-chips { max-width: 520px; }
+  .bk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+  .bk-corner { min-height: 104px; padding: 12px 13px 11px; }
+  .bk-cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 16px; align-items: start; }
+  .bk-sec .bk-write textarea { min-height: 62px; }
+  .bk-story p { font-size: calc(12.2px * var(--fs)); }
+  /* 책에 담긴 한마디는 PC에서 2열 — 한 줄이 너무 길어 읽기 어려운 것을 막습니다 */
+  .bk-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; }
+  .bk-item:nth-child(2) { border-top: 0; padding-top: 9px; }
 }

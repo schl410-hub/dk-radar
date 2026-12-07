@@ -8,6 +8,7 @@
  *    ?brief=1&player=doran&device=…&lang=en → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
  *        v3.36.0 — latest.tr · latest.lang (앱 언어와 다를 때만 tr)
  *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 · 1초 응원 합계 · 기념일 태그 상태
+ *    ?book=1&player=doran&device=…  → v3.46.0 메시지북 { stories, storyTotal, entries, total, poll{idx,counts,total,mine}, week }
  *    ?tr=1&text=…&to=ko        → 번역문 (실패해도 앱은 원문만 보여 줍니다)
  *
  *  GET (관리자 · X-Admin-Pin)
@@ -23,6 +24,8 @@
  *    { action:'post', player, nick, text, lang, kind:'cheer'|'song', device, chip:1|2|3|4, qNo, idem }
  *    { action:'vote', ... }
  *    { action:'react', player, kind:'fight'|'miss'|'win'|'effort', device }   ← v3.33.0 ⚡ 1초 응원
+ *    { action:'story', player, nick, text, lang, device }        ← v3.46.0 메시지북 ① 입덕 계기
+ *    { action:'bpoll', player, chip:1|2|3|4, device }           ← v3.46.0 메시지북 ② 이번 주 팬 앙케이트
  *    { action:'heart', player, id, device }
  *    { action:'report', player, id, reason, detail, device }
  *
@@ -168,6 +171,28 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    /* v3.46.0 메시지북 — ① 입덕 계기 (응원과 같은 검증 · 다른 선수가 아니라 이 선수 책에) */
+    if (action === 'story') {
+      const out = await cheer.createStory({
+        player: body.player,
+        nick: body.nick,
+        text: body.text,
+        lang: body.lang,
+        deviceHash: deviceHash(req, body),
+        ipHash: ipHash(req)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
+    /* v3.46.0 메시지북 — ② 이번 주 팬 앙케이트 (기기 1주 1표 · 바꿀 수 있음) */
+    if (action === 'bpoll') {
+      const out = await cheer.bpollVote({
+        chip: body.chip,
+        deviceHash: deviceHash(req, body)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     if (action === 'heart') {
       const out = await cheer.heart(String(body.player || ''), String(body.id || ''), deviceHash(req, body));
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
@@ -231,6 +256,16 @@ module.exports = async function handler(req, res) {
       return json(res, 200, { ok: true, counts: counts, reports: reports.counts }, cors);
     }
     return json(res, 400, { ok: false, error: 'admin_view' }, cors);
+  }
+
+  /* v3.46.0 메시지북 — 입덕 계기 · 이번 주 팬 앙케이트 · 책에 담긴 한마디 */
+  if (q.book === '1' || q.book === 'true') {
+    const out = await cheer.bookPage({
+      player: q.player,
+      limit: q.limit,
+      deviceHash: queryDeviceHash(req, q)
+    });
+    return json(res, out.ok ? 200 : (out.status || 400), out, cors);
   }
 
   if (q.counts === '1' || q.counts === 'true') {

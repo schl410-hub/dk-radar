@@ -477,6 +477,7 @@ if (process.env.DK_SEED === '1') {
         await store.zadd('dk:cheer:hot:' + player, 0, rec.id);
         await store.hincrby('dk:cheer:counts', player, 1);
         await store.hincrby('dk:cheer:t:' + cheer.kstDate(ts), player, 1, 3 * 86400);
+        if (rec.kind === 'song') await store.hincrby('dk:cheer:songc', player, 1);
         if (chip) {
           await store.hincrby('dk:cheer:qh:' + day, player + ':' + chip, 1);
           await store.hset('dk:cheer:qsnap:' + day, player, JSON.stringify({ no: q.no, key: q.key, ko: qlib.koOf(q.no, cheer.PLAYER_NAME[player], day), at: new Date().toISOString() }));

@@ -106,6 +106,10 @@
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 10h17M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         <span data-i18n="tab.official">캘린더</span>
       </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="cheer">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M4.4 5.2h15.2v9.6H11l-4.3 3.5v-3.5H4.4V5.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.4 8.6c.5-1 1.9-1 2.4 0 .5-1 1.9-1 2.4 0 .4.9-.2 1.8-.7 2.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <span data-i18n="tab.cheer">팬 응원</span>
+      </button>
       <button class="tab" role="tab" aria-selected="false" data-tab="video">
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><rect x="3.2" y="5.6" width="17.6" height="12.8" rx="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M10.3 9.4v5.2l4.3-2.6-4.3-2.6Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>
         <span data-i18n="tab.video">영상</span>
@@ -590,18 +594,6 @@
         <p class="panel-sub" data-i18n="records.sub">2026 시즌 기록과 5인에게 쌓인 팬 응원을 한곳에서 봐요</p>
       </div>
 
-      <!-- v3.32.0 기록실 2단 전환: 시즌 기록 | 팬 응원 FAN CHEER -->
-      <div class="rec-tabs" id="recTabs" role="tablist" data-i18n-attr="aria-label:rec.tabAria" aria-label="기록실 안 선택">
-        <button class="rt is-active" type="button" role="tab" aria-selected="true" data-rec-view="season">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19.5V13M9.3 19.5V8.5M14.7 19.5v-7M20 19.5V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <span data-i18n="rec.tabSeason">시즌 기록</span>
-        </button>
-        <button class="rt" type="button" role="tab" aria-selected="false" data-rec-view="cheer">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 5.4h14.8v9.8H11l-4.2 3.4v-3.4H4.6V5.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.2 8.9h7.6M8.2 11.8h4.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <span data-i18n="rec.tabCheer">팬 응원</span> <em>FAN CHEER</em>
-        </button>
-      </div>
-
       <div id="recSeason">
         <div class="pills pills-flat" id="pillsRecords" role="tablist" aria-label="선수 선택"></div>
         <section class="card">
@@ -619,11 +611,46 @@
         <footer class="foot"><p data-i18n="foot.records">2026 시즌 대회 기록은 KO.LOL 공개 데이터를 옮겼어요.</p></footer>
       </div>
 
-      <!-- 팬 응원 FAN CHEER — 서버 공용 게시판 (v3.32.0) -->
-      <div id="recCheer" hidden>
+      <!-- v3.46.0 팬 응원이 단독 탭으로 — 기록실에서는 새 탭으로 안내 -->
+      <button class="tab-link" id="recordsCheerLink" type="button" data-tab="cheer"><span data-i18n="records.cheerLink">팬 응원 · 플레이리스트 · 메시지북은 팬 응원 탭에서</span><span class="tl-go" aria-hidden="true">›</span></button>
+    </section>
+    <!-- ================= 팬 응원 (v3.46.0 · 단독 탭 + 3칸 서브 목록) =================
+         응원·질문 | 플레이리스트 | 메시지북 — 3칸 모두 같은 선수 선택을 씁니다. -->
+    <section class="panel" id="panel-cheer" role="tabpanel" data-i18n-attr="aria-label:tab.cheer" aria-label="팬 응원" hidden>
+      <div class="panel-head fc-ph">
+        <div class="eyebrow">FAN CHEER</div>
+        <h2 class="panel-title"><span data-i18n="fc.panelTitle">팬 응원</span> <em class="fc-badge">FAN CHEER</em></h2>
+        <p class="panel-sub" data-i18n="fc.panelSub">응원·질문, 팬 추천 플레이리스트, 메시지북을 한곳에서 만나요</p>
+      </div>
+
+      <!-- 3칸 공통 · 응원할 선수 -->
+      <section class="card fc-who" aria-labelledby="fcWhoTitle">
+        <div class="pick-head">
+          <b id="fcWhoTitle" data-i18n="fc.pickHead">누구에게 남길까요?</b>
+          <span data-i18n="fc.pickSub">선수를 고르면 응원과 아래 목록이 같이 바뀌어요</span>
+        </div>
+        <div class="mem-pick" id="fcPick" role="radiogroup" data-i18n-attr="aria-label:fc.pickAria" aria-label="응원할 선수 선택"></div>
+      </section>
+
+      <!-- 3칸 알약 바 — 이모지 없이 13px nowrap · 작은 숫자 배지 (390px 칸당 ~115px) -->
+      <div class="fc-pills" id="fcTabs" role="tablist" data-i18n-attr="aria-label:fc.tabsAria" aria-label="팬 응원 코너">
+        <button class="fp is-on" type="button" role="tab" aria-selected="true" data-fc-view="cheer">
+          <span class="fp-t" data-i18n="fc.tabCheer">응원·질문</span><b class="fp-n" id="fcTabCheerN">0</b>
+        </button>
+        <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="playlist">
+          <span class="fp-t" data-i18n="fc.tabPlaylist">플레이리스트</span><b class="fp-n" id="fcTabPlN">0</b>
+        </button>
+        <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="book">
+          <span class="fp-t" data-i18n="fc.tabBook">메시지북</span><b class="fp-n" id="fcTabBkN" hidden>0</b>
+        </button>
+      </div>
+      <p class="fc-pillhint" data-i18n="fc.pillHint">배지 숫자는 이 선수에게 온 공개 글 수예요</p>
+
+      <div class="fc-pane" id="fcPaneCheer">
+        <div id="recCheer">
         <section class="card fc-card" aria-labelledby="fcTitle">
           <div class="card-head fc-head">
-            <div class="card-title" id="fcTitle"><span data-i18n="fc.title">선수별 한 줄 응원</span> <em class="fc-badge">FAN CHEER</em>
+            <div class="card-title" id="fcTitle"><span data-i18n="fc.tabCheer">응원·질문</span> <em class="fc-badge">FAN CHEER</em>
               <small id="fcMeta"></small>
             </div>
             <span class="fc-total" id="fcTotal" aria-hidden="true"></span>
@@ -633,13 +660,6 @@
           <p class="fc-notice" id="fcNotice" role="status" aria-live="polite" hidden></p>
 
           <div class="write" id="fcWrite">
-            <div class="pick-head">
-              <b data-i18n="fc.pickHead">누구에게 남길까요?</b>
-              <span data-i18n="fc.pickSub">선수를 고르면 응원과 아래 목록이 같이 바뀌어요</span>
-            </div>
-
-            <div class="mem-pick" id="fcPick" role="radiogroup" data-i18n-attr="aria-label:fc.pickAria" aria-label="응원할 선수 선택"></div>
-
             <!-- v3.41.0 💬 응원 / 🎵 노래 추천 모드 — 노래 모드에서 ⚡ 1초 응원·💬 오늘의 질문은 숨김 -->
             <div class="songmode" id="fcMode" role="tablist" data-i18n-attr="aria-label:fc.modeAria" aria-label="응원 종류">
               <button class="sm is-on" type="button" role="tab" aria-selected="true" data-fc-kind="cheer"><span class="em" aria-hidden="true">💬</span><span data-i18n="fc.modeCheer">응원</span></button>
@@ -748,8 +768,146 @@
           </div>
         </section>
         <footer class="foot"><p data-i18n="fc.foot">응원은 모두가 함께 보는 공용 게시판이에요 · 신고가 쌓이면 운영자가 확인 후 처리해요</p></footer>
+        </div>
+      </div>
+
+      <!-- ② 플레이리스트 — 팬들이 🎵 노래 추천으로 올린 곡 (v3.46.0 · Apple iTunes 30초 미리듣기) -->
+      <div class="fc-pane" id="fcPanePlaylist" hidden>
+        <section class="card pl-card" aria-labelledby="plTitle">
+          <div class="card-head pl-head">
+            <div class="card-title" id="plTitle"><span data-i18n="pl.title">팬 추천 플레이리스트</span> <em class="fc-badge">PLAYLIST</em>
+              <small id="plMeta"></small>
+            </div>
+            <span class="fc-total" id="plTotal" aria-hidden="true"></span>
+          </div>
+
+          <!-- 지금 재생 — 곡 행을 누르면 여기서 30초 미리듣기가 흐릅니다(끝나면 다음 곡으로 이어 듣기) -->
+          <div class="pl-hero" id="plHero" aria-live="polite"></div>
+
+          <div class="pl-feed">
+            <div class="fc-div pl-div">
+              <span class="fc-where" id="plWhere"></span>
+              <span class="pl-src" data-i18n="pl.src">표지 · 30초 미리듣기 Apple iTunes</span>
+            </div>
+            <ul class="pl-list" id="plList"></ul>
+            <p class="pl-empty" id="plEmpty" hidden></p>
+            <button class="more-btn" id="plMore" type="button" hidden></button>
+          </div>
+          <p class="note" data-i18n="pl.note">곡을 누르면 30초 미리듣기가 이어서 재생돼요 · 곡 전체는 유튜브에서, 가사는 가사 검색에서 확인해요</p>
+
+        <!-- 노래 추천 남기기 — 같은 화면에서 곡을 보며 씁니다 (PC는 왼쪽 열 아래) -->
+        <section class="pl-write" aria-labelledby="plWriteTitle">
+          <div class="card-head">
+            <div class="card-title" id="plWriteTitle"><span data-i18n="pl.writeTitle">노래 추천 남기기</span> <em class="fc-badge">🎵 SONG</em>
+              <small data-i18n="pl.writeSub">가수 - 곡명 · 이유 (60자)</small>
+            </div>
+            <span class="cmp-cnt" id="plCount">0 / 60</span>
+          </div>
+          <div class="cheer-form">
+            <textarea id="plText" class="fc-input" rows="1" maxlength="60" data-i18n-attr="placeholder:pl.writePh;aria-label:pl.writeAria" placeholder="예) 아이유 - 밤편지 · 새벽에 듣고 싶어서" aria-label="노래 추천"></textarea>
+            <button class="cheer-send" id="plSend" type="button" data-i18n-attr="aria-label:pl.sendAria;title:pl.send" aria-label="추천 남기기" title="추천 남기기">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 12 20 4.6 15.1 20l-3.4-6.1L4.6 12Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <p class="fc-msg" id="plMsg" role="status" aria-live="polite" hidden></p>
+        </section>
+        </section>
+
+        <footer class="foot"><p data-i18n="pl.foot">30초 미리듣기는 Apple iTunes 무료 API로 재생해요 · 곡 전체는 유튜브에서 들어 주세요</p></footer>
+      </div>
+
+      <!-- ③ 메시지북 — 다섯 명에게 담긴 책 (v3.46.0 · 입덕 계기 · 이번 주 팬 앙케이트 열림) -->
+      <div class="fc-pane" id="fcPaneBook" hidden>
+        <section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle">
+          <div class="bk-vol">MESSAGE BOOK · VOL.1</div>
+          <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 명에게 담긴 책</h3>
+          <p class="bk-sub" id="bkCoverSub"></p>
+          <div class="bk-chips" id="bkChips" role="group" data-i18n-attr="aria-label:bk.coverAria" aria-label="메시지북"></div>
+        </section>
+
+        <!-- 코너 4칸 — 01·02 는 지금 참여, 03·04 는 준비 중(오픈 예정 안내) -->
+        <div class="bk-grid">
+          <button class="bk-corner is-open" type="button" data-bk-go="story">
+            <span class="bc-no">01</span>
+            <b data-i18n="bk.storyTitle">입덕 계기</b>
+            <span data-i18n="bk.storySub">좋아하게 된 순간을 남겨 주세요</span>
+            <em data-i18n="bk.storyOpen">참여하기</em>
+          </button>
+          <button class="bk-corner is-open" type="button" data-bk-go="poll">
+            <span class="bc-no">02</span>
+            <b data-i18n="bk.pollTitle">이번 주 팬 앙케이트</b>
+            <span data-i18n="bk.pollSub">한 표로 마음을 보여 주세요</span>
+            <em data-i18n="bk.pollOpen">참여 열기</em>
+          </button>
+          <div class="bk-corner is-soon">
+            <span class="bc-no">03</span>
+            <b data-i18n="bk.foodTitle">맛집 지도</b>
+            <span data-i18n="bk.foodSub">다섯 명이 갈 맛집</span>
+            <em data-i18n="bk.soon">준비 중</em>
+          </div>
+          <div class="bk-corner is-soon">
+            <span class="bc-no">04</span>
+            <b data-i18n="bk.tmiTitle">TMI 역질문</b>
+            <span data-i18n="bk.tmiSub">팬이 묻는 역질문</span>
+            <em data-i18n="bk.soon">준비 중</em>
+          </div>
+        </div>
+        <p class="bk-soonnote"><span aria-hidden="true">ⓘ</span> <span data-i18n="bk.soonNote">준비 중 코너는 다음 업데이트에서 열려요 · 열리면 이 화면에서 알려 드릴게요</span></p>
+
+        <div class="bk-cols">
+        <!-- 01 입덕 계기 — 팬이 쓴 이야기 (서버 공용 · 신고·금칙어 동일) -->
+        <section class="card bk-sec" id="bkStorySec" aria-labelledby="bkStoryTitle">
+          <div class="card-head">
+            <div class="card-title" id="bkStoryTitle"><em class="bk-no">01</em> <span data-i18n="bk.storyTitle">입덕 계기</span>
+              <small data-i18n="bk.storySub">좋아하게 된 순간을 남겨 주세요</small>
+            </div>
+            <span class="fc-total" id="bkStoryTotal" aria-hidden="true"></span>
+          </div>
+          <div class="bk-write">
+            <textarea id="bkText" rows="2" maxlength="300" data-i18n-attr="placeholder:bk.storyPh;aria-label:bk.storyPh" placeholder="예) 2024 스프링 결승 중계를 보다가 팬이 됐어요"></textarea>
+            <div class="bk-wrow">
+              <input id="bkNick" type="text" maxlength="10" autocomplete="off" data-i18n-attr="placeholder:bk.nickPh;aria-label:bk.nickPh" placeholder="닉네임 (선택 · 최대 10자)">
+              <span class="cmp-cnt" id="bkCount">0 / 300</span>
+              <button class="bk-send" id="bkSend" type="button" data-i18n="bk.storySend">남기기</button>
+            </div>
+            <p class="fc-msg" id="bkMsg" role="status" aria-live="polite" hidden></p>
+          </div>
+          <ul class="bk-story-list" id="bkStoryList"></ul>
+          <p class="pl-empty" id="bkStoryEmpty" hidden></p>
+          <button class="more-btn" id="bkStoryMore" type="button" hidden></button>
+        </section>
+
+        <!-- 02 이번 주 팬 앙케이트 — 매주 월요일 0시에 새 질문 -->
+        <section class="card bk-sec" id="bkPollSec" aria-labelledby="bkPollTitle">
+          <div class="card-head">
+            <div class="card-title" id="bkPollTitle"><em class="bk-no">02</em> <span data-i18n="bk.pollTitle">이번 주 팬 앙케이트</span>
+              <small id="bkPollMeta"></small>
+            </div>
+            <span class="fc-total" id="bkPollTotal" aria-hidden="true"></span>
+          </div>
+          <p class="bk-q" id="bkPollQ"></p>
+          <div class="bk-opts" id="bkOpts" role="group" data-i18n-attr="aria-label:bk.pollTitle"></div>
+          <p class="q-voted" id="bkPollNote" role="status" aria-live="polite" hidden></p>
+        </section>
+        </div>
+
+        <!-- 책에 담긴 한마디 — 메시지북 수록 조건을 통과한 공개 글만 -->
+        <section class="card bk-sec" id="bkEntrySec" aria-labelledby="bkEntryTitle">
+          <div class="card-head">
+            <div class="card-title" id="bkEntryTitle"><span data-i18n="bk.entries">책에 담긴 한마디</span>
+              <small data-i18n="bk.entriesSub">공개에 동의한 응원만 담겨요</small>
+            </div>
+            <span class="fc-total" id="bkEntryTotal" aria-hidden="true"></span>
+          </div>
+          <ul class="bk-list" id="bkList"></ul>
+          <p class="pl-empty" id="bkEmpty" hidden></p>
+          <button class="more-btn" id="bkMore" type="button" hidden></button>
+        </section>
+
+        <footer class="foot"><p data-i18n="bk.foot">메시지북은 공개 응원 중 수록에 동의한 글만 담아요 · 내 글은 응원·질문 탭의 내 카드에서 빼거나 삭제할 수 있어요</p></footer>
       </div>
     </section>
+
   </main>
 </div>
 

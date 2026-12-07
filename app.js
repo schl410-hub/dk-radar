@@ -9674,7 +9674,8 @@
    * v3.33.0: ⚡ 1초 응원(글 응원과 분리 집계) · 💬 오늘의 질문 + 힌트 칩 ·
    *            홈 MY PICK 아래 컴팩트 배너 · 서포트 팝업 💌 CTA · 익명/닉네임 한 줄 */
   var FC = {
-    view: 'season',            /* season | cheer */
+    /* v3.46.0 — 팬 응원 단독 탭의 3칸: cheer(응원·질문) | playlist(플레이리스트) | book(메시지북) */
+    view: 'cheer',
     player: 'doran',
     sort: 'new',
     items: [],
@@ -9711,7 +9712,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.45.0';
+  var FC_APP_VERSION = '3.46.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -9812,21 +9813,45 @@
     return qs + (qs.indexOf('?') > -1 ? '&' : '?') + 'device=' + encodeURIComponent(fcDevice());
   }
 
-  /* ---------- 화면 전환 ---------- */
-  function fcSetView(view) {
-    FC.view = view === 'cheer' ? 'cheer' : 'season';
-    var season = $('#recSeason');
-    var cheer = $('#recCheer');
-    if (season) season.hidden = FC.view !== 'season';
-    if (cheer) cheer.hidden = FC.view !== 'cheer';
-    $$('#recTabs .rt').forEach(function (b) {
-      var on = b.getAttribute('data-rec-view') === FC.view;
-      b.classList.toggle('is-active', on);
+  /* ---------- 화면 전환 (v3.46.0 3칸: 응원·질문 | 플레이리스트 | 메시지북) ---------- */
+  var FC_VIEW_KEY = 'dk.signal.cheerView';
+  var FC_VIEWS = ['cheer', 'playlist', 'book'];
+  var FC_PANES = ['cheer', 'playlist', 'book'];
+  function fcNormView(v) {
+    var x = String(v || '');
+    /* 기록실 안 '팬 응원'으로 들어오던 예전 상태·딥링크 호환 */
+    if (x === 'season' || x === 'records') return 'cheer';
+    return FC_VIEWS.indexOf(x) > -1 ? x : 'cheer';
+  }
+  function fcSetView(view, opts) {
+    FC.view = fcNormView(view);
+    FC_PANES.forEach(function (v) {
+      var el = $('#fcPane' + v.charAt(0).toUpperCase() + v.slice(1));
+      if (el) el.hidden = FC.view !== v;
+    });
+    $$('#fcTabs .fp').forEach(function (b) {
+      var on = b.getAttribute('data-fc-view') === FC.view;
+      b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', String(on));
     });
+    /* 마지막으로 보던 칸을 기기에 기억 — 팬 응원 탭을 다시 열면 그 칸으로 */
+    try { store.set(FC_VIEW_KEY, FC.view); } catch (e) {}
     if (FC.view === 'cheer') {
       if (!FC.loaded) fcLoad(true);
       else fcRenderMeta();
+    } else if (FC.view === 'playlist') {
+      if (!PL.loaded) plLoad(true);
+      else plRenderAll();
+    } else if (FC.view === 'book') {
+      if (!BK.player || BK.player !== FC.player) { BK.loaded = false; }
+      if (!BK.loaded) bkLoad(true);
+      else bkRenderAll();
+    }
+    if (opts && opts.scroll) {
+      setTimeout(function () {
+        var host = $('#fcTabs');
+        if (host) { try { host.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
+      }, 60);
     }
   }
 
@@ -9936,6 +9961,7 @@
       empty.textContent = FC.err ? T(FC.err)
         : (FC.kindFilter === 'song' ? T('fc.emptySong', { name: fcPlayerName(FC.player) }) : T('fc.empty', { name: fcPlayerName(FC.player) }));
     }
+    fcRenderTabCounts();
   }
 
   function fcItemHTML(it) {
@@ -10408,9 +10434,10 @@
 
   function fcRenderFanCheer() {
     if (!$('#recCheer')) return;
-    /* 시즌 기록 화면에서는 목록을 그리지 않고, 팬 응원으로 들어올 때만 불러옵니다. */
+    /* v3.46.0 — 다른 칸(플레이리스트·메시지북)에서는 응원 목록을 다시 그리지 않습니다. */
+    if (state.tab !== 'cheer') { fcRenderTabCounts(); return; }
     fcSyncForm();
-    if (FC.view !== 'cheer') return;
+    if (FC.view !== 'cheer') { fcRenderTabCounts(); return; }
     fcRenderPicks();
     fcRenderMeta();
     fcRenderList();
@@ -10696,10 +10723,715 @@
       });
   }
 
+  /* =====================================================================
+   * v3.46.0 ② 플레이리스트 — 팬들이 🎵 노래 추천으로 올린 곡
+   *
+   *  · 곡 목록은 기존 /api/cheer?kind=song 을 그대로 씁니다(같은 게시판 · 같은 신고·숨김 규칙).
+   *  · 앨범 표지·30초 미리듣기는 Apple iTunes 무료 Search API(공개·키 없음)에서 곡마다 한 번만 받아
+   *    이 기기에 30일 캐시합니다(localStorage). 한 번에 1곡씩 순서대로 부르고, 실패하면 표지 없이 둡니다.
+   *  · 역할 분리(클로드 보완점): 곡 행/카드 터치 = 앱 안 30초 미리듣기(끝나면 다음 곡으로 이어 듣기),
+   *    유튜브 = '유튜브 듣기 ↗' 링크, 가사 = '가사 검색 ↗' 외부 링크(가사 전문은 앱에 담지 않습니다).
+   * ===================================================================== */
+  var PL = {
+    player: '', items: [], total: 0, offset: 0, loaded: false, loading: false, err: '',
+    cur: -1, audio: null, playing: false, cont: true, pos: 0, dur: 30,
+    art: {},            /* 곡키 → { art, preview, ms, state: 'loading'|'ok'|'none' } */
+    queue: [], busy: false, seq: 0,
+    write: { sending: false, msg: '', err: '' }
+  };
+  var PL_PAGE = 20;
+  var PL_ART_KEY = 'dk.signal.itunes.v1';
+  var PL_ART_TTL = 30 * 86400000;    /* 30일 */
+  var PL_ART_MAX = 240;              /* 캐시 최대 곡 수 */
+
+  function plKey(it) {
+    return String(it && it.song ? (it.song.artist + '|' + it.song.title) : '').toLowerCase();
+  }
+  function plSongOf(it) { return (it && it.song) || null; }
+  function plYtUrl(it) {
+    var g = plSongOf(it) || {};
+    return 'https://www.youtube.com/results?search_query=' +
+      encodeURIComponent([g.artist, g.title].filter(Boolean).join(' '));
+  }
+  function plLyricsUrl(it) {
+    var g = plSongOf(it) || {};
+    return 'https://www.google.com/search?q=' +
+      encodeURIComponent([g.artist, g.title].filter(Boolean).join(' ') + ' 가사 lyrics');
+  }
+  function plNick(it) { return it && it.nick ? it.nick : T('fc.anon'); }
+
+  /* ---------- iTunes 표지·미리듣기 캐시 ---------- */
+  function plArtStore() {
+    try {
+      var raw = store.get(PL_ART_KEY, '{}');
+      var o = JSON.parse(raw);
+      return o && typeof o === 'object' ? o : {};
+    } catch (e) { return {}; }
+  }
+  function plArtSave(map) {
+    var keys = Object.keys(map);
+    if (keys.length > PL_ART_MAX) {
+      keys.sort(function (a, b) { return (map[a].at || 0) - (map[b].at || 0); });
+      keys.slice(0, keys.length - PL_ART_MAX).forEach(function (k) { delete map[k]; });
+    }
+    try { store.set(PL_ART_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function plArtGet(it) {
+    var k = plKey(it);
+    if (!k) return null;
+    if (Object.prototype.hasOwnProperty.call(PL.art, k)) return PL.art[k];
+    var map = plArtStore();
+    var hit = map[k];
+    if (hit && Date.now() - (hit.at || 0) < PL_ART_TTL) {
+      PL.art[k] = { art: hit.art || '', preview: hit.preview || '', ms: hit.ms || 0, state: hit.preview ? 'ok' : 'none' };
+      return PL.art[k];
+    }
+    return null;
+  }
+  /* 제목·가수 비교용 — 괄호·기호를 지우고 소문자로 */
+  function plNormIntl(s) {
+    return String(s || '').toLowerCase()
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+      .replace(/[^0-9a-z가-힣ぁ-んァ-ヶ一-龥\s]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function plScore(res, song) {
+    var rt = plNormIntl(res.trackName), ra = plNormIntl(res.artistName);
+    var tt = plNormIntl(song.title), ta = plNormIntl(song.artist);
+    var s = 0;
+    if (!rt || !tt) return -1;
+    if (rt === tt) s += 6;
+    else if (rt.indexOf(tt) > -1 || tt.indexOf(rt) > -1) s += 3;
+    if (ra && ta) {
+      if (ra === ta) s += 4;
+      else if (ra.indexOf(ta) > -1 || ta.indexOf(ra) > -1) s += 2;
+    }
+    return s;
+  }
+  function plLookupOne(it) {
+    var song = plSongOf(it);
+    if (!song || !song.title) return Promise.resolve(null);
+    var k = plKey(it);
+    var term = [song.artist, song.title].filter(Boolean).join(' ');
+    var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
+      '&entity=song&limit=6&country=US';
+    return fetch(url, { cache: 'force-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var list = (d && d.results) || [];
+        var best = null, bestScore = -1;
+        list.forEach(function (res) {
+          var sc = plScore(res, song);
+          if (sc > bestScore) { bestScore = sc; best = res; }
+        });
+        /* 3점 미만이면 다른 곡일 수 있어 표지·미리듣기를 붙이지 않습니다. */
+        var ok = best && bestScore >= 3;
+        var out = {
+          art: ok && best.artworkUrl100 ? String(best.artworkUrl100).replace('/100x100bb', '/300x300bb') : '',
+          preview: ok && best.previewUrl ? String(best.previewUrl) : '',
+          ms: ok ? Number(best.trackTimeMillis) || 0 : 0
+        };
+        var map = plArtStore();
+        if (k) { map[k] = { art: out.art, preview: out.preview, ms: out.ms, at: Date.now() }; plArtSave(map); }
+        PL.art[k] = { art: out.art, preview: out.preview, ms: out.ms, state: out.preview ? 'ok' : 'none' };
+        return PL.art[k];
+      })
+      .catch(function () {
+        PL.art[k] = { art: '', preview: '', ms: 0, state: 'none' };
+        return PL.art[k];
+      });
+  }
+  /* 한 번에 한 곡씩 — iTunes 는 분당 호출 수가 정해져 있어 몰아 부르지 않습니다. */
+  function plQueueArt(items) {
+    (items || []).forEach(function (it) {
+      var k = plKey(it);
+      if (!k || plArtGet(it)) return;
+      if (PL.queue.indexOf(it) > -1) return;
+      PL.queue.push(it);
+    });
+    plDrainArt();
+  }
+  function plDrainArt() {
+    if (PL.busy || !PL.queue.length) return;
+    var it = PL.queue.shift();
+    if (!plSongOf(it) || plArtGet(it)) { plDrainArt(); return; }
+    PL.busy = true;
+    PL.art[plKey(it)] = { art: '', preview: '', ms: 0, state: 'loading' };
+    plLookupOne(it).then(function () {
+      PL.busy = false;
+      if (FC.view === 'playlist') plRenderAll();
+      setTimeout(plDrainArt, 220);
+    });
+  }
+
+  /* ---------- 불러오기 ---------- */
+  function plLoad(reset) {
+    if (PL.loading) return;
+    PL.player = FC.player;
+    if (!canUseApi()) {
+      PL.loaded = true; PL.err = 'fc.errLoad';
+      plRenderAll();
+      return;
+    }
+    PL.loading = true;
+    if (reset) { PL.items = []; PL.offset = 0; }
+    var seq = ++PL.seq;
+    fcFetch(fcQuery('?player=' + encodeURIComponent(FC.player) + '&kind=song&sort=new&offset=' + PL.offset + '&limit=' + PL_PAGE))
+      .then(function (d) {
+        if (seq !== PL.seq) return;
+        PL.loading = false;
+        PL.loaded = true;
+        if (!d || !d.ok) { PL.err = 'fc.errLoad'; plRenderAll(); return; }
+        PL.err = '';
+        PL.items = reset ? (d.items || []) : PL.items.concat(d.items || []);
+        PL.offset = PL.items.length;
+        /* 서버 songTotal 은 같은 곡 24시간 중복을 빼고 세므로, 지금 받은 행보다 작을 수 있습니다.
+         * 화면 숫자가 목록보다 작아 보이지 않게 둘 중 큰 값을 씁니다. */
+        PL.total = Math.max(Number(d.songTotal || d.total) || 0, PL.items.length);
+        if (d.counts) FC.counts = d.counts;
+        plRenderAll();
+        plQueueArt(PL.items.slice(0, 10));
+      })
+      .catch(function () {
+        if (seq !== PL.seq) return;
+        PL.loading = false; PL.loaded = true; PL.err = 'fc.errLoad';
+        plRenderAll();
+      });
+  }
+
+  /* ---------- 그리기 ---------- */
+  function plFmt(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+  }
+  function plArtHTML(it, cls) {
+    var a = plArtGet(it);
+    var inner = a && a.art
+      ? '<img src="' + esc(a.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+      : '<span aria-hidden="true">♪</span>';
+    return '<span class="' + (cls || 'pl-art') + '">' + inner + '<i class="pl-eq" aria-hidden="true">' + PL_ICON_PAUSE + '</i></span>';
+  }
+  var PL_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19 12 8 5.2Z"/></svg>';
+  var PL_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>';
+  var PL_ICON_PREV = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.4h2.2v13.2H7zM19 5.4v13.2L10 12l9-6.6Z"/></svg>';
+  var PL_ICON_NEXT = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.8 5.4H17v13.2h-2.2zM5 5.4v13.2L14 12 5 5.4Z"/></svg>';
+  var PL_ICON_YT = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 7.5a2.5 2.5 0 0 0-1.8-1.8C18.1 5.3 12 5.3 12 5.3s-6.1 0-7.6.4A2.5 2.5 0 0 0 2.6 7.5 26 26 0 0 0 2.2 12c0 1.6.1 3.1.4 4.5a2.5 2.5 0 0 0 1.8 1.8c1.5.4 7.6.4 7.6.4s6.1 0 7.6-.4a2.5 2.5 0 0 0 1.8-1.8c.3-1.4.4-2.9.4-4.5s-.1-3.1-.4-4.5ZM10 15.2V8.8l5.2 3.2L10 15.2Z"/></svg>';
+  var PL_ICON_LYR = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.6 17.2V6.4l8.2-1.6v9.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.6" cy="17.4" r="2.1" stroke="currentColor" stroke-width="1.8"/><circle cx="15.8" cy="15.6" r="2.1" stroke="currentColor" stroke-width="1.8"/></svg>';
+
+  function plRenderHero() {
+    var host = $('#plHero');
+    if (!host) return;
+    var it = PL.cur > -1 ? PL.items[PL.cur] : null;
+    if (!it) {
+      host.innerHTML =
+        '<div class="pl-idle"><span class="pl-idle-ic" aria-hidden="true">' + PL_ICON_PLAY + '</span>' +
+        '<span>' + esc(T('pl.idle')) + '</span></div>';
+      return;
+    }
+    var g = plSongOf(it) || { artist: '', title: '', reason: '' };
+    var a = plArtGet(it);
+    var pct = PL.dur > 0 ? Math.min(100, (PL.pos / PL.dur) * 100) : 0;
+    host.innerHTML =
+      '<div class="pl-now">' +
+        plArtHTML(it) +
+        '<div class="pl-info"><b>' + esc(g.title || '') + '</b><span>' + esc(g.artist || '') +
+          (g.reason ? ' · ' + esc(g.reason) : '') + '</span></div>' +
+        '<div class="pl-ctrl">' +
+          '<button class="pl-rw" type="button" data-pl-step="-1" aria-label="' + esc(T('pl.prev')) + '">' + PL_ICON_PREV + '</button>' +
+          '<button class="pl-pp" type="button" data-pl-toggle="1" aria-label="' + esc(PL.playing ? T('pl.pause') : T('pl.play')) + '">' + (PL.playing ? PL_ICON_PAUSE : PL_ICON_PLAY) + '</button>' +
+          '<button class="pl-rw" type="button" data-pl-step="1" aria-label="' + esc(T('pl.next')) + '">' + PL_ICON_NEXT + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pl-time"><span class="pl-bar"><i style="width:' + pct.toFixed(1) + '%"></i></span>' +
+        '<b>' + plFmt(PL.pos) + ' / ' + plFmt(PL.dur) + '</b></div>' +
+      '<div class="pl-acts">' +
+        '<button class="pl-act' + (PL.cont ? ' is-on' : '') + '" type="button" data-pl-cont="1" aria-pressed="' + (PL.cont ? 'true' : 'false') + '">' +
+          '<span>' + esc(T('pl.cont')) + '</span></button>' +
+        '<a class="pl-act" href="' + esc(plYtUrl(it)) + '" target="_blank" rel="noopener" data-pl-link="yt">' + PL_ICON_YT + '<span>' + esc(T('pl.yt')) + '</span></a>' +
+        '<a class="pl-act" href="' + esc(plLyricsUrl(it)) + '" target="_blank" rel="noopener" data-pl-link="lyr">' + PL_ICON_LYR + '<span>' + esc(T('pl.lyrics')) + '</span></a>' +
+      '</div>' +
+      (a && a.state === 'none' ? '<p class="pl-nopv">' + esc(T('pl.noPreview')) + '</p>' : '');
+  }
+  function plRowHTML(it, i) {
+    var g = plSongOf(it) || { artist: '', title: '', reason: '' };
+    var on = i === PL.cur;
+    var sub = [g.artist, it.reason || g.reason, plNick(it)].filter(Boolean).join(' · ');
+    return '<li class="pl-row' + (on ? ' is-on' : '') + '" data-pl-row="' + i + '">' +
+      '<button class="pl-hit" type="button" data-pl-play="' + i + '" aria-label="' + esc(T('pl.playAria', { title: g.title || '', name: plNick(it) })) + '">' +
+        '<span class="pl-th">' + (plArtGet(it) && plArtGet(it).art
+          ? '<img src="' + esc(plArtGet(it).art) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+          : '<span aria-hidden="true">♪</span>') + '<i class="pl-eq" aria-hidden="true">' + PL_ICON_PAUSE + '</i></span>' +
+        '<span class="pl-tx"><b>' + esc(g.title || '') + '</b><span>' + esc(sub) + '</span></span>' +
+      '</button>' +
+      '<span class="pl-x">' +
+        '<a class="pl-a" href="' + esc(plYtUrl(it)) + '" target="_blank" rel="noopener" data-pl-link="yt" aria-label="' + esc(T('pl.ytAria', { title: g.title || '' })) + '">' + PL_ICON_YT + '<span class="pl-a-txt" aria-hidden="true">' + esc(T('pl.ytShort')) + '</span></a>' +
+        '<a class="pl-a" href="' + esc(plLyricsUrl(it)) + '" target="_blank" rel="noopener" data-pl-link="lyr" aria-label="' + esc(T('pl.lyricsAria', { title: g.title || '' })) + '">' + PL_ICON_LYR + '<span class="pl-a-txt" aria-hidden="true">' + esc(T('pl.lyrShort')) + '</span></a>' +
+      '</span>' +
+    '</li>';
+  }
+  function plRenderAll() {
+    var list = $('#plList');
+    var meta = $('#plMeta');
+    if (meta) meta.innerHTML = T('pl.meta', { n: '<b>' + fcNum(PL.total) + '</b>' });
+    var total = $('#plTotal');
+    if (total) {
+      total.textContent = T('pl.count', { n: fcNum(PL.total) });
+      total.title = T('pl.countAria', { n: fcNum(PL.total) });
+    }
+    var where = $('#plWhere');
+    if (where) where.innerHTML = T('pl.where', { name: esc(fcPlayerName(FC.player)) })
+      .replace('{n}', '<b>' + fcNum(PL.total) + '</b>');
+    if (list) list.innerHTML = PL.items.map(plRowHTML).join('');
+    var empty = $('#plEmpty');
+    if (empty) {
+      empty.hidden = !(PL.loaded && !PL.items.length);
+      empty.textContent = PL.err ? T(PL.err) : T('pl.empty', { name: fcPlayerName(FC.player) });
+    }
+    var more = $('#plMore');
+    var rest = Math.max(0, PL.total - PL.items.length);
+    if (more) {
+      more.hidden = rest <= 0;
+      more.innerHTML = '<span>' + esc(T('pl.more')) + ' (' + fcNum(rest) + ')</span>' +
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    plRenderHero();
+    plCount();
+    fcRenderTabCounts();
+  }
+
+  /* ---------- 재생 (30초 미리듣기 + 이어 듣기) ---------- */
+  function plAudio() {
+    if (PL.audio) return PL.audio;
+    var a = new Audio();
+    a.preload = 'none';
+    a.addEventListener('timeupdate', function () {
+      PL.pos = a.currentTime || 0;
+      var hero = $('#plHero');
+      if (!hero) return;
+      var bar = hero.querySelector('.pl-bar i');
+      var tm = hero.querySelector('.pl-time b');
+      if (bar) bar.style.width = (PL.dur > 0 ? Math.min(100, (PL.pos / PL.dur) * 100) : 0).toFixed(1) + '%';
+      if (tm) tm.textContent = plFmt(PL.pos) + ' / ' + plFmt(PL.dur);
+    });
+    a.addEventListener('ended', function () {
+      if (PL.cont && PL.cur > -1 && PL.cur + 1 < PL.items.length) plPlay(PL.cur + 1);
+      else plPause();
+    });
+    a.addEventListener('error', function () {
+      PL.playing = false;
+      plRenderHero();
+    });
+    PL.audio = a;
+    return a;
+  }
+  function plPlay(i) {
+    var it = PL.items[i];
+    if (!it) return;
+    var a = plAudio();
+    PL.cur = i;
+    var info = plArtGet(it);
+    if (!info) {
+      /* 아직 표지를 못 받았으면 받은 뒤 재생 */
+      PL.art[plKey(it)] = { art: '', preview: '', ms: 0, state: 'loading' };
+      plRenderAll();
+      plLookupOne(it).then(function () { plPlay(i); });
+      return;
+    }
+    if (!info.preview) {
+      PL.playing = false;
+      PL.pos = 0;
+      PL.dur = 30;
+      plRenderAll();
+      var m = $('#plMsg');
+      if (m) { m.hidden = false; m.textContent = T('pl.noPreview'); m.classList.add('is-err'); }
+      return;
+    }
+    PL.dur = 30;
+    PL.pos = 0;
+    try {
+      a.src = info.preview;
+      a.currentTime = 0;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { PL.playing = false; plRenderHero(); });
+      PL.playing = true;
+    } catch (e) { PL.playing = false; }
+    plRenderAll();
+  }
+  function plPause() {
+    var a = plAudio();
+    try { a.pause(); } catch (e) {}
+    PL.playing = false;
+    plRenderHero();
+  }
+  function plToggle() {
+    if (PL.cur < 0) { if (PL.items.length) plPlay(0); return; }
+    if (PL.playing) plPause(); else plPlay(PL.cur);
+  }
+  function plStep(d) {
+    if (!PL.items.length) return;
+    var i = PL.cur < 0 ? 0 : PL.cur + d;
+    if (i < 0) i = 0;
+    if (i >= PL.items.length) i = PL.items.length - 1;
+    plPlay(i);
+  }
+
+  /* ---------- 노래 추천 남기기 (같은 화면) ---------- */
+  function plCount() {
+    var t = $('#plText');
+    var el = $('#plCount');
+    if (!t || !el) return;
+    var n = fcLen(t.value || '');
+    el.textContent = n + ' / ' + FC_SONG_MAX;
+    el.classList.toggle('is-hot', n >= Math.ceil(FC_SONG_MAX * 0.9) && n <= FC_SONG_MAX);
+    el.classList.toggle('is-over', n > FC_SONG_MAX);
+    var b = $('#plSend');
+    if (b) b.disabled = PL.write.sending || !String(t.value || '').trim() || n > FC_SONG_MAX;
+  }
+  function plMsg(text, err) {
+    var m = $('#plMsg');
+    if (!m) return;
+    m.hidden = !text;
+    m.textContent = text || '';
+    m.classList.toggle('is-err', !!err);
+  }
+  function plSend() {
+    if (PL.write.sending) return;
+    var t = $('#plText');
+    var text = (t ? t.value : '').trim();
+    if (!text) { if (t) t.focus(); return; }
+    if (fcLen(text) > FC_SONG_MAX) { plMsg(T('fc.errSongLength'), true); return; }
+    PL.write.sending = true;
+    plCount();
+    plMsg('');
+    fcPost({ action: 'post', player: FC.player, text: text, kind: 'song', lang: lang() })
+      .then(function (d) {
+        PL.write.sending = false;
+        if (!d || !d.ok) {
+          plMsg(d && d.error ? fcErrText(d.error) : T('fc.errSend'), true);
+          plCount();
+          return;
+        }
+        if (d.editToken) fcRememberMine(d.item.id, d.editToken);
+        if (t) t.value = '';
+        if (d.counts) FC.counts = d.counts;
+        PL.items.unshift(d.item);
+        PL.total = Number(FC.counts && FC.counts.songByPlayer ? FC.counts.songByPlayer[FC.player] : PL.total + 1) || PL.total + 1;
+        plRenderAll();
+        plQueueArt([d.item]);
+        plMsg(d.dupSong ? T('pl.dupSong') : T('pl.sent'));
+        fcRenderTabCounts();
+        setTimeout(function () { plMsg(''); }, 5000);
+      })
+      .catch(function () {
+        PL.write.sending = false;
+        plMsg(T('fc.errSend'), true);
+        plCount();
+      });
+  }
+
+  /* =====================================================================
+   * v3.46.0 ③ 메시지북 — 다섯 명에게 담긴 책
+   *
+   *  · '책에 담긴 한마디'는 응원 게시판에서 메시지북 수록 조건(6조건)을 통과한 공개 글만 내려받습니다
+   *    (서버 GET /api/cheer?book=1 · 동의·신고 숨김·운영자/작성자 제외 규칙 그대로).
+   *  · 01 입덕 계기 = 팬이 쓴 짧은 이야기(서버 공용 · 같은 금칙어·1분 쿨다운)
+   *  · 02 이번 주 팬 앙케이트 = 매주 월요일(KST)에 질문이 바뀌는 4지선다 · 기기 1주 1표(바꿀 수 있음)
+   *  · 03·04(맛집 지도·TMI 역질문)는 '준비 중'으로만 표기하고 오픈 예정 안내를 함께 보여 줍니다.
+   * ===================================================================== */
+  var BK = {
+    player: '', loaded: false, loading: false, err: '',
+    entries: [], total: 0, stories: [], storyTotal: 0,
+    poll: { idx: 1, counts: [0, 0, 0, 0], total: 0, mine: 0 },
+    week: '', showStory: 4, showEntry: 5,
+    sending: false, voting: false, msg: '', msgErr: false, seq: 0
+  };
+  var BK_TEXT_MAX = 300;
+
+  function bkNote(text, err) {
+    var m = $('#bkMsg');
+    if (!m) return;
+    m.hidden = !text;
+    m.textContent = text || '';
+    m.classList.toggle('is-err', !!err);
+  }
+  function bkCount() {
+    var t = $('#bkText');
+    var el = $('#bkCount');
+    if (!t || !el) return;
+    var n = fcLen(t.value || '');
+    el.textContent = n + ' / ' + BK_TEXT_MAX;
+    el.classList.toggle('is-over', n > BK_TEXT_MAX);
+    var b = $('#bkSend');
+    if (b) b.disabled = BK.sending || !String(t.value || '').trim() || n > BK_TEXT_MAX;
+  }
+
+  function bkLoad(reset) {
+    if (BK.loading) return;
+    if (!canUseApi()) {
+      BK.loaded = true; BK.err = 'fc.errLoad'; bkRenderAll(); return;
+    }
+    BK.player = FC.player;
+    BK.loading = true;
+    if (reset) { BK.stories = []; BK.entries = []; }
+    var seq = ++BK.seq;
+    fcFetch(fcQuery('?book=1&player=' + encodeURIComponent(FC.player)))
+      .then(function (d) {
+        if (seq !== BK.seq) return;
+        BK.loading = false;
+        BK.loaded = true;
+        if (!d || !d.ok) { BK.err = 'fc.errLoad'; bkRenderAll(); return; }
+        BK.err = '';
+        BK.stories = d.stories || [];
+        BK.storyTotal = Number(d.storyTotal) || BK.stories.length;
+        BK.entries = d.entries || [];
+        BK.total = Number(d.total) || BK.entries.length;
+        BK.week = d.week || '';
+        BK.poll = d.poll || BK.poll;
+        bkRenderAll();
+      })
+      .catch(function () {
+        if (seq !== BK.seq) return;
+        BK.loading = false; BK.loaded = true; BK.err = 'fc.errLoad';
+        bkRenderAll();
+      });
+  }
+
+  /* ---------- 그리기 ---------- */
+  function bkPollKeys() {
+    var idx = Number(BK.poll && BK.poll.idx) || 1;
+    return {
+      q: 'bk.p' + idx + 'q',
+      o: ['bk.p' + idx + 'o1', 'bk.p' + idx + 'o2', 'bk.p' + idx + 'o3', 'bk.p' + idx + 'o4']
+    };
+  }
+  function bkRenderCover() {
+    var sub = $('#bkCoverSub');
+    if (sub) sub.textContent = T('bk.coverSub', { name: fcPlayerName(FC.player), n: fcNum(BK.total) });
+    var chips = $('#bkChips');
+    if (chips) {
+      chips.innerHTML = PLAYERS.map(function (p) {
+        var on = p.key === FC.player;
+        return '<button class="bc' + (on ? ' is-on' : '') + '" type="button" data-bk-player="' + p.key + '" ' +
+          'aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<i aria-hidden="true">' + esc(pAvatar(p)) + '</i><b>' + esc(pName(p)) + '</b></button>';
+      }).join('');
+    }
+  }
+  function bkRenderStories() {
+    var list = $('#bkStoryList');
+    var total = $('#bkStoryTotal');
+    if (total) total.textContent = T('bk.storyCount', { n: fcNum(BK.storyTotal) });
+    if (list) {
+      list.innerHTML = BK.stories.slice(0, BK.showStory).map(function (it) {
+        var nick = it.nick ? esc(it.nick) : esc(T('fc.anon'));
+        var av = it.nick ? esc(Array.from(it.nick)[0] || '?') : '·';
+        return '<li class="bk-story"><div class="bs-top"><i aria-hidden="true">' + av + '</i>' + nick +
+          '<em>' + esc(relTime(Number(it.ts) || Date.now())) + '</em></div>' +
+          '<p>' + esc(it.text).replace(/\n/g, '<br>') + '</p></li>';
+      }).join('');
+    }
+    var empty = $('#bkStoryEmpty');
+    if (empty) { empty.hidden = !(BK.loaded && !BK.stories.length); empty.textContent = T('bk.storyEmpty'); }
+    var more = $('#bkStoryMore');
+    if (more) {
+      var rest = Math.max(0, BK.stories.length - BK.showStory);
+      more.hidden = rest <= 0;
+      more.innerHTML = '<span>' + esc(T('bk.more')) + ' (' + fcNum(rest) + ')</span>' +
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+  }
+  function bkRenderPoll() {
+    var keys = bkPollKeys();
+    var q = $('#bkPollQ');
+    if (q) q.textContent = T(keys.q);
+    var meta = $('#bkPollMeta');
+    if (meta) meta.textContent = T('bk.pollWeek');
+    var total = $('#bkPollTotal');
+    if (total) total.textContent = T('bk.pollTotal', { n: fcNum(BK.poll && BK.poll.total) });
+    var host = $('#bkOpts');
+    if (host) {
+      var counts = (BK.poll && BK.poll.counts) || [0, 0, 0, 0];
+      var sum = counts.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+      host.innerHTML = keys.o.map(function (k, i) {
+        var n = Number(counts[i]) || 0;
+        var on = Number(BK.poll && BK.poll.mine) === i + 1;
+        var pct = sum > 0 ? (n / sum) * 100 : 0;
+        return '<button class="bk-opt' + (on ? ' is-on' : '') + '" type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" ' +
+          'data-bk-opt="' + (i + 1) + '">' +
+          '<span class="bo-bar" style="width:' + pct.toFixed(1) + '%" aria-hidden="true"></span>' +
+          '<span class="bo-t">' + (on ? '✓ ' : '') + esc(T(k)) + '</span>' +
+          '<span class="bo-n">' + fcNum(n) + '</span></button>';
+      }).join('');
+    }
+    var note = $('#bkPollNote');
+    if (note) {
+      var mine = Number(BK.poll && BK.poll.mine) || 0;
+      note.hidden = !mine;
+      note.textContent = mine ? T('bk.pollDone') : '';
+    }
+  }
+  function bkRenderEntries() {
+    var list = $('#bkList');
+    var total = $('#bkEntryTotal');
+    if (total) total.textContent = T('bk.entryCount', { n: fcNum(BK.total) });
+    if (list) {
+      list.innerHTML = BK.entries.slice(0, BK.showEntry).map(function (it) {
+        var nick = it.nick ? esc(it.nick) : esc(T('fc.anon'));
+        var tag = it.bookType === 'birthday' ? T('fc.bookBirthday') : it.bookType === 'debut' ? T('fc.bookDebut') : '';
+        return '<li class="bk-item"><div class="bi-top"><b>' + nick + '</b>' +
+          (it.player && it.player !== FC.player ? '<span>' + esc(fcPlayerName(it.player)) + '</span>' : '') +
+          (tag ? '<em>' + esc(tag) + '</em>' : '') + '</div>' +
+          '<p>' + esc(it.text).replace(/\n/g, '<br>') + '</p></li>';
+      }).join('');
+    }
+    var empty = $('#bkEmpty');
+    if (empty) { empty.hidden = !(BK.loaded && !BK.entries.length); empty.textContent = T('bk.entryEmpty'); }
+    var more = $('#bkMore');
+    if (more) {
+      var rest = Math.max(0, BK.entries.length - BK.showEntry);
+      more.hidden = rest <= 0;
+      more.innerHTML = '<span>' + esc(T('bk.more')) + ' (' + fcNum(rest) + ')</span>' +
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+  }
+  function bkRenderAll() {
+    bkRenderCover();
+    bkRenderStories();
+    bkRenderPoll();
+    bkRenderEntries();
+    bkCount();
+    fcRenderTabCounts();
+  }
+
+  /* ---------- 01 입덕 계기 남기기 ---------- */
+  function bkSend() {
+    if (BK.sending) return;
+    var t = $('#bkText');
+    var nk = $('#bkNick');
+    var text = (t ? t.value : '').trim();
+    var nick = (nk ? nk.value : '').trim();
+    if (!text) { if (t) t.focus(); return; }
+    if (fcLen(text) > BK_TEXT_MAX) { bkNote(T('fc.errLength'), true); return; }
+    BK.sending = true;
+    bkCount();
+    bkNote('');
+    fcPost({ action: 'story', player: FC.player, nick: nick, text: text, lang: lang() })
+      .then(function (d) {
+        BK.sending = false;
+        if (!d || !d.ok) {
+          bkNote(d && d.error ? fcErrText(d.error) : T('fc.errSend'), true);
+          bkCount();
+          return;
+        }
+        if (t) t.value = '';
+        BK.stories.unshift(d.item);
+        BK.storyTotal = Number(d.storyTotal) || BK.storyTotal + 1;
+        bkRenderStories();
+        bkCount();
+        bkNote(T('bk.storyDone'));
+        setTimeout(function () { bkNote(''); }, 5000);
+      })
+      .catch(function () {
+        BK.sending = false;
+        bkNote(T('fc.errSend'), true);
+        bkCount();
+      });
+  }
+
+  /* ---------- 02 이번 주 팬 앙케이트 ---------- */
+  function bkVote(chip) {
+    if (BK.voting) return;
+    if (Number(chip) === Number(BK.poll && BK.poll.mine)) return;   /* 내 선택을 다시 누르면 그대로 */
+    BK.voting = true;
+    fcPost({ action: 'bpoll', player: FC.player, chip: Number(chip) })
+      .then(function (d) {
+        BK.voting = false;
+        if (!d || !d.ok) { bkNote(d && d.error ? fcErrText(d.error) : T('fc.errSend'), true); return; }
+        BK.poll = d.poll || BK.poll;
+        bkRenderPoll();
+      })
+      .catch(function () {
+        BK.voting = false;
+        bkNote(T('fc.errSend'), true);
+      });
+  }
+
+  /* 선수 칩을 바꾸면 지금 보고 있는 칸 + 다른 칸의 다음 로드가 같은 선수를 따르게 */
+  function facadeSelectPlayerForAll() {
+    fcRenderPicks();
+    if (FC.view === 'cheer') { fcSyncForm(); fcLoad(true); }
+    if (FC.view === 'playlist') { PL.loaded = false; plLoad(true); }
+    if (FC.view === 'book') { BK.loaded = false; bkLoad(true); }
+    fcRenderTabCounts();
+  }
+
+  /* ---------- 3칸 배지 (이 선수에게 온 공개 글 수) ---------- */
+  function fcRenderTabCounts() {
+    var el = $('#fcTabCheerN');
+    var n1 = FC.counts && FC.counts.players ? Number(FC.counts.players[FC.player]) || 0 : 0;
+    if (el) el.textContent = fcNum(n1);
+    var el2 = $('#fcTabPlN');
+    var n2 = FC.counts && FC.counts.songByPlayer ? Number(FC.counts.songByPlayer[FC.player]) || 0
+      : Number(PL.total) || 0;
+    if (el2) el2.textContent = fcNum(n2);
+    var el3 = $('#fcTabBkN');
+    if (el3) {
+      /* 메시지북 숫자는 그 칸을 열어 실제로 센 뒤에만 보여 줍니다(서버 스캔 비용 절약) */
+      var known = BK.loaded && BK.player === FC.player;
+      el3.hidden = !known;
+      if (known) el3.textContent = fcNum(BK.total);
+    }
+  }
+
   /* ---------- 이벤트 ---------- */
   document.addEventListener('click', function (e) {
-    var v = e.target.closest('[data-rec-view]');
-    if (v) { fcSetView(v.getAttribute('data-rec-view')); return; }
+    var v = e.target.closest('[data-fc-view]');
+    if (v) { fcSetView(v.getAttribute('data-fc-view')); return; }
+
+    /* ---------- v3.46.0 ② 플레이리스트 ---------- */
+    if (e.target.closest('#plSend')) { plSend(); return; }
+    if (e.target.closest('#plMore')) { plLoad(false); return; }
+    var plPlayBtn = e.target.closest('[data-pl-play]');
+    if (plPlayBtn) {
+      var pi = Number(plPlayBtn.getAttribute('data-pl-play'));
+      if (pi === PL.cur && PL.playing) plPause(); else plPlay(pi);
+      return;
+    }
+    if (e.target.closest('[data-pl-toggle]')) { plToggle(); return; }
+    var plStepBtn = e.target.closest('[data-pl-step]');
+    if (plStepBtn) { plStep(Number(plStepBtn.getAttribute('data-pl-step')) || 1); return; }
+    if (e.target.closest('[data-pl-cont]')) {
+      PL.cont = !PL.cont;
+      plRenderHero();
+      return;
+    }
+
+    /* ---------- v3.46.0 ③ 메시지북 ---------- */
+    var bkPick = e.target.closest('[data-bk-player]');
+    if (bkPick) {
+      var bkey = bkPick.getAttribute('data-bk-player');
+      if (bkey && bkey !== FC.player) {
+        FC.player = bkey;
+        FC.loaded = false;
+        FC.tr = {};
+        fcResetForPlayer();
+        facadeSelectPlayerForAll();
+      }
+      return;
+    }
+    var bkGo = e.target.closest('[data-bk-go]');
+    if (bkGo) {
+      var sec = bkGo.getAttribute('data-bk-go') === 'poll' ? $('#bkPollSec') : $('#bkStorySec');
+      if (sec) { try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }
+      var focusEl = bkGo.getAttribute('data-bk-go') === 'poll' ? $('#bkOpts') : $('#bkText');
+      if (focusEl && focusEl.focus) setTimeout(function () { try { focusEl.focus({ preventScroll: true }); } catch (err) {} }, 320);
+      return;
+    }
+    if (e.target.closest('#bkSend')) { bkSend(); return; }
+    if (e.target.closest('#bkStoryMore')) { BK.showStory += 10; bkRenderStories(); return; }
+    if (e.target.closest('#bkMore')) { BK.showEntry += 10; bkRenderEntries(); return; }
+    var bkOpt = e.target.closest('[data-bk-opt]');
+    if (bkOpt) { bkVote(Number(bkOpt.getAttribute('data-bk-opt')) || 0); return; }
 
     var pick = e.target.closest('[data-fc-player]');
     if (pick) {
@@ -10709,10 +11441,12 @@
         FC.loaded = false;
         FC.tr = {};
         fcResetForPlayer();      /* v3.33.0 — ⚡수·힌트 채움·안내 바·기념일 태그·동의 초기화 */
-        fcSetView('cheer');
+        /* v3.46.0 — 3칸 모두 같은 선수를 봅니다: 플레이리스트·메시지북도 함께 초기화 */
+        fcSetView(FC.view);
         fcRenderPicks();
-        fcSyncForm();
-        fcLoad(true);
+        if (FC.view === 'cheer') { fcSyncForm(); fcLoad(true); }
+        if (FC.view === 'playlist') { PL.loaded = false; plLoad(true); }
+        if (FC.view === 'book') { BK.loaded = false; bkLoad(true); }
       }
       return;
     }
@@ -10861,6 +11595,8 @@
   });
 
   document.addEventListener('input', function (e) {
+    if (e.target.id === 'plText') { plCount(); return; }
+    if (e.target.id === 'bkText') { bkCount(); return; }
     if (e.target.id === 'fcText') {
       FC.draft.text = e.target.value;
       /* v3.44.0 A안 — 1~3 칩으로 투표한 뒤 자유 응원 칸에 글을 쓰기 시작하면 질문 연결을 비웁니다.
@@ -10907,7 +11643,8 @@
       /* 팝업에서 왔으면 안내 바만 싣습니다(메시지북은 안내 + 사후 철회) */
       if (o.notice !== undefined) FC.notice = o.notice;
     }
-    switchTab('records');
+    /* v3.46.0 — 기록실이 아니라 새 '팬 응원' 탭으로 이동합니다(예전 딥링크도 같은 곳). */
+    switchTab('cheer');
     fcSetView('cheer');
     fcRenderPicks();
     fcSyncForm();
@@ -12626,7 +13363,11 @@
       p.hidden = !on;
     });
     /* keepScroll: 홈 카드에서 경기로그의 인게임 섹션으로 바로 내려갈 때는 맨 위로 올리지 않습니다. */
-    if (name === 'records' && FC.view === 'cheer' && !FC.loaded) fcLoad(true);
+    /* v3.46.0 — 팬 응원은 단독 탭. 들어올 때 마지막으로 보던 칸(기기 저장)을 그립니다. */
+    if (name === 'cheer') {
+      var sv = store.get(FC_VIEW_KEY, '');
+      fcSetView(sv || 'cheer');
+    }
     if (opts && opts.keepScroll) return;
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
   }
@@ -13076,6 +13817,9 @@
     if ($('#supPop') && !$('#supPop').hidden) renderSupPop();
     /* v3.41.0 — 번역은 화면 언어로 받으므로 언어를 바꾸면 번역 캐시를 비우고 다시 채웁니다 */
     FC.tr = {};
+    /* v3.46.0 — 팬 응원 3칸 중 지금 보고 있는 칸도 새 언어로 다시 그립니다(곡·앙케이트·이야기 목록) */
+    if (FC.view === 'playlist' && PL.loaded) plRenderAll();
+    if (FC.view === 'book' && BK.loaded) bkRenderAll();
     if (canUseApi() && !LIVE.offline) refreshLive();
   });
 
@@ -13121,7 +13865,13 @@
   try {
     var params = new URLSearchParams(location.search);
     var initial = params.get('tab');
-    if (initial && ['feed', 'official', 'video', 'solo', 'records'].indexOf(initial) > -1) switchTab(initial);
+    /* v3.46.0 — 기록실 안 팬 응원으로 오던 예전 링크/알림도 새 탭으로 이어받습니다. */
+    if ((initial === 'records' || initial === 'cheer') && (params.get('cheer') === '1' || params.get('sub') || initial === 'cheer')) {
+      initial = 'cheer';
+    }
+    if (initial && ['feed', 'official', 'cheer', 'video', 'solo', 'records'].indexOf(initial) > -1) switchTab(initial);
+    var sub = params.get('sub') || params.get('cheer');
+    if (initial === 'cheer' && sub && sub !== '1' && FC_VIEWS.indexOf(sub) > -1) fcSetView(sub);
     var startWho = params.get('player');
     if (startWho) {
       for (var pi = 0; pi < PLAYERS.length; pi++) {
