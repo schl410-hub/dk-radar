@@ -14,6 +14,9 @@
  *  GET (관리자 · X-Admin-Pin)
  *    ?admin=reports&status=all|pending|hidden|done   → 신고 검토함 + 상태별 건수
  *    ?admin=book&player=all|doran…&type=all|general|birthday|debut → 메시지북 내보내기 데이터
+ *        v3.48.0 — 같은 응답에 stories(입덕 계기 전체 목록: 숨김·책에 담기 상태) · storyTotal ·
+ *                  poll(이번 주·지난 주차 앙케이트 집계 · 선수별 표)를 함께 내려줍니다.
+ *                  storyPlayer=doran… 으로 입덕 계기만 좁힐 수 있습니다.
  *    ?admin=daily&from=YYYY-MM-DD&to=YYYY-MM-DD&player=all|doran…&days=14
  *                              → v3.34.0 하루하루 질문·응원 기록(칸 비율·1초 응원·공개 글)
  *    ?admin=qmap&days=60       → 관리자 v2.9 질문 50개 반응 지도(질문별 응답+⚡ 합)
@@ -35,6 +38,8 @@
  *  POST (관리자 · X-Admin-Pin)
  *    { action:'restore'|'delete', id }
  *    { action:'opexclude', id, exclude:true|false }   ← v2.8 운영자 수동 제외/복구
+ *    { action:'story_hide'|'story_restore', id, player, reason }   ← v3.48.0 입덕 계기 운영자 숨김/복구
+ *    { action:'story_book', id, player, include:true|false }       ← v3.48.0 책에 담기(내보내기 포함)
  *
  * 검증은 api/_lib/cheer.js 한 곳에서 합니다 — 닉네임 10자·예약어, 본문 300자·링크/금칙어,
  * 1분 쿨다운(기기·IP), 신고 1인 1글 1회, 신고 3건 자동 임시 숨김, ⚡ 1초 응원 1일 1회/버튼,
@@ -126,6 +131,31 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    /* v3.48.0 관리자 — 01 입덕 계기 숨김/복구(hide 아님! 기존 응원 restore 와 구분) · 책에 담기 */
+    if (action === 'story_hide' || action === 'story_restore' || action === 'hide' || action === 'story_book') {
+      if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      const bookAction = action === 'story_book';
+      const hideAction = action === 'story_hide' || action === 'hide';
+      const out = bookAction
+        ? await cheer.storyBookToggle({ id: body.id, player: body.player, include: body.include !== false })
+        : await cheer.storyHide({ id: body.id, player: body.player, hide: hideAction, reason: body.reason });
+      if (out.ok && out.item) {
+        const who = out.item.nick || '익명';
+        const label = bookAction
+          ? (out.item.bookInclude ? '입덕 계기 책에 담기' : '입덕 계기 책에서 빼기')
+          : (out.hidden ? '입덕 계기 숨김' : '입덕 계기 복구');
+        try {
+          await adminlog.add({
+            kind: 'cheer', title: label + ' · ' + who,
+            detail: (out.item.text ? '"' + out.item.text + '"' : 'id ' + String(out.item.id || '')) +
+              ' · ' + (out.item.player || '') + (out.already ? ' · 이미 그 상태' : ''),
+            tags: [bookAction ? (out.item.bookInclude ? '담기' : '빼기') : (out.hidden ? '숨김' : '복구')]
+          });
+        } catch (e) {}
+      }
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     if (action === 'post') {
       const out = await cheer.create({
         player: body.player,
@@ -184,9 +214,11 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
-    /* v3.46.0 메시지북 — ② 이번 주 팬 앙케이트 (기기 1주 1표 · 바꿀 수 있음) */
+    /* v3.46.0 메시지북 — ② 이번 주 팬 앙케이트 (기기 1주 1표 · 바꿀 수 있음)
+     *  v3.48.0 — 앱이 고른 선수(player)를 함께 받아 선수별 표를 셉니다. */
     if (action === 'bpoll') {
       const out = await cheer.bpollVote({
+        player: body.player,
         chip: body.chip,
         deviceHash: deviceHash(req, body)
       });
@@ -236,7 +268,8 @@ module.exports = async function handler(req, res) {
       return json(res, 200, out, cors);
     }
     if (q.admin === 'book') {
-      const out = await cheer.bookList({ player: q.player, type: q.type, all: q.all });
+      /* v3.48.0 — 이 응답에 01 입덕 계기(stories·storyTotal) · 02 팬 앙케이트(poll)가 함께 내려갑니다. */
+      const out = await cheer.bookList({ player: q.player, type: q.type, all: q.all, storyPlayer: q.storyPlayer });
       return json(res, 200, out, cors);
     }
     if (q.admin === 'daily') {

@@ -6727,3 +6727,8 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
 .bk-item .bi-top b { color: var(--ink-2); font-weight: 800; }
 .bk-item .bi-top em { font-style: normal; font-size: calc(9px * var(--fs)); font-weight: 800; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 999px; padding: 0 6px; }
 .bk-item p { margin-top: 4px; font-size: calc(11.6px * var(--fs)); font-weight: 600; line-height: 1.6; color: var(--ink-2); word-break: break-word; }
+
+/* v3.48.0 — 책에 담길 한마디의 자동 번역(원문 아래 · 원문 보존) */
+.bk-item .tr-box.bk-tr { margin-top: 5px; padding: 6px 8px 7px; border-radius: 9px; }
+.bk-item .tr-box.bk-tr .tr-t { margin-top: 2px; font-size: calc(11px * var(--fs)); line-height: 1.55; }
+.bk-tr-wait { margin-top: 4px; font-size: calc(10px * var(--fs)); font-weight: 700; color: var(--muted-2); }

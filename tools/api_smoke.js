@@ -2122,6 +2122,114 @@ async function main() {
   const bookKanavi = await fcGet('?admin=book&player=kanavi&type=all', { 'x-admin-pin': PIN2 });
   check('cheer book filter by player', bookKanavi.json.total === 0, bookKanavi.json.total);
 
+  /* --- 9a-3. v3.48.0 입덕 계기 관리(숨김·복구·책에 담기) · 앙케이트 선수별 집계 --- */
+  const stNoPin = await fcGet('?admin=book&player=all&type=all&all=1');
+  check('story admin list needs PIN', stNoPin.status === 401 && stNoPin.json.error === 'pin_required', stNoPin.status);
+
+  /* 입덕 계기 두 편 — 기기·IP·쿨다운 키가 응원과 분리되어 바로 이어 쓸 수 있어야 합니다. */
+  const st1 = await fcPost({ action: 'story', player: 'doran', nick: '도토리단', text: '도란 선수 솔로랭크 방송으로 입덕했어요.', lang: 'ko', device: 'st-dev-1' }, { 'x-forwarded-for': nextIp() });
+  check('story post ok', st1.status === 200 && st1.json.ok && st1.json.item && st1.json.storyTotal === 1, st1.status + ' ' + JSON.stringify(st1.json && st1.json.error));
+  const st1id = st1.json.item && st1.json.item.id;
+  const st2 = await fcPost({ action: 'story', player: 'doran', nick: 'NightTide', text: 'I came for the solo queue streams and stayed for the team.', lang: 'en', device: 'st-dev-2' }, { 'x-forwarded-for': nextIp() });
+  check('story second post ok', st2.status === 200 && st2.json.storyTotal === 2, st2.status + ' ' + JSON.stringify(st2.json && st2.json.storyTotal));
+  const st2id = st2.json.item && st2.json.item.id;
+  const st3 = await fcPost({ action: 'story', player: 'smash', nick: '小鹿', text: '第一次看比赛就是 Smash 上场的那天。', lang: 'zh', device: 'st-dev-3' }, { 'x-forwarded-for': nextIp() });
+  check('story other player ok', st3.status === 200 && st3.json.storyTotal === 1, st3.status);
+  const st3id = st3.json.item && st3.json.item.id;
+
+  const bookSt = await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 });
+  check('admin book carries stories · storyTotal · poll', Array.isArray(bookSt.json.stories) && bookSt.json.stories.length === 3 &&
+    bookSt.json.storyTotal === 3 && !!bookSt.json.poll && Array.isArray(bookSt.json.poll.weeks), JSON.stringify({ n: bookSt.json.stories && bookSt.json.stories.length, t: bookSt.json.storyTotal }));
+  const bookStItem = (bookSt.json.stories || []).filter(function (x) { return x.id === st2id; })[0];
+  check('admin story fields', !!bookStItem && bookStItem.player === 'doran' && bookStItem.nick === 'NightTide' &&
+    bookStItem.lang === 'en' && bookStItem.status === 'active' && bookStItem.bookInclude === true &&
+    /^\d{4}-\d{2}-\d{2}T/.test(bookStItem.createdAt || '') && !('dev' in bookStItem), JSON.stringify(bookStItem));
+  check('admin story list carries tr slot', bookStItem && bookStItem.tr === null, bookStItem && bookStItem.tr);
+  const stPlayer = await fcGet('?admin=book&player=all&type=all&all=1&storyPlayer=smash', { 'x-admin-pin': PIN2 });
+  check('admin story storyPlayer filter', stPlayer.json.stories.length === 1 && stPlayer.json.stories[0].id === st3id, stPlayer.json.stories.length);
+
+  /* 숨김 — 앱 공개 목록(book=1)과 공개 편수에서 동시에 빠져야 합니다. */
+  const hide = await fcPost({ action: 'story_hide', id: st2id, player: 'doran' }, { 'x-admin-pin': PIN2 });
+  check('story hide ok', hide.status === 200 && hide.json.ok && hide.json.hidden === true && hide.json.item.status === 'hidden' && hide.json.storyTotal === 1,
+    hide.status + ' ' + JSON.stringify(hide.json && hide.json.item));
+  check('story hide records operator + time', hide.json.item.hiddenBy === 'operator' && !!hide.json.item.hiddenAt && hide.json.item.bookInclude === false,
+    JSON.stringify(hide.json.item));
+  const pubAfterHide = await fcGet('?book=1&player=doran');
+  check('hidden story leaves public list', pubAfterHide.json.ok && pubAfterHide.json.stories.length === 1 && pubAfterHide.json.stories.every(function (s) { return s.id !== st2id; }) && pubAfterHide.json.storyTotal === 1,
+    JSON.stringify({ n: pubAfterHide.json.stories.length, t: pubAfterHide.json.storyTotal }));
+  const hideAgain = await fcPost({ action: 'story_hide', id: st2id, player: 'doran' }, { 'x-admin-pin': PIN2 });
+  check('story hide is idempotent (count stays)', hideAgain.json.ok && hideAgain.json.already === true && hideAgain.json.storyTotal === 1, JSON.stringify(hideAgain.json));
+  const noPinHide = await fcPost({ action: 'story_hide', id: st2id, player: 'doran' });
+  check('story hide needs PIN', noPinHide.status === 401, noPinHide.status);
+
+  /* 책에 담기 토글 — 숨김 글이 아닌 글에서만 의미가 있으니 복구 뒤 확인합니다. */
+  const restoreSt = await fcPost({ action: 'story_restore', id: st2id, player: 'doran' }, { 'x-admin-pin': PIN2 });
+  check('story restore ok', restoreSt.status === 200 && restoreSt.json.hidden === false && restoreSt.json.item.status === 'active' && restoreSt.json.storyTotal === 2,
+    JSON.stringify({ h: restoreSt.json.hidden, t: restoreSt.json.storyTotal }));
+  const pubAfterRestore = await fcGet('?book=1&player=doran');
+  check('restored story returns to app', pubAfterRestore.json.stories.length === 2 && pubAfterRestore.json.storyTotal === 2, pubAfterRestore.json.stories.length);
+
+  const unbook = await fcPost({ action: 'story_book', id: st1id, player: 'doran', include: false }, { 'x-admin-pin': PIN2 });
+  check('story book toggle off', unbook.status === 200 && unbook.json.item.bookInclude === false && unbook.json.item.status === 'active', JSON.stringify(unbook.json.item));
+  const bookOff = await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 });
+  const offItem = (bookOff.json.stories || []).filter(function (x) { return x.id === st1id; })[0];
+  check('book toggle reflected in admin list', !!offItem && offItem.bookInclude === false && bookOff.json.storyScanner.excluded === 1, JSON.stringify(bookOff.json.storyScanner));
+  const rebook = await fcPost({ action: 'story_book', id: st1id, player: 'doran', include: true }, { 'x-admin-pin': PIN2 });
+  check('story book toggle back on', rebook.json.item.bookInclude === true, JSON.stringify(rebook.json.item));
+  const bookMissing = await fcPost({ action: 'story_book', id: 'nope-nope', include: false }, { 'x-admin-pin': PIN2 });
+  check('story book unknown id → 404', bookMissing.status === 404 && bookMissing.json.error === 'not_found', bookMissing.status);
+
+  /* 이번 주 팬 앙케이트 — 선수 칸까지 함께 저장되고, 칸·선수를 바꿔도 합계가 어긋나지 않아야 합니다. */
+  const pv1 = await fcPost({ action: 'bpoll', player: 'doran', chip: 2, device: 'poll-dev-1' }, { 'x-forwarded-for': nextIp() });
+  check('bpoll vote with player counted', pv1.status === 200 && pv1.json.ok && pv1.json.counted === true && pv1.json.player === 'doran' &&
+    pv1.json.poll.counts[1] === 1 && pv1.json.poll.mine === 2, JSON.stringify(pv1.json && pv1.json.poll));
+  const pv2 = await fcPost({ action: 'bpoll', player: 'doran', chip: 2, device: 'poll-dev-2' }, { 'x-forwarded-for': nextIp() });
+  const pv3 = await fcPost({ action: 'bpoll', player: 'smash', chip: 1, device: 'poll-dev-3' }, { 'x-forwarded-for': nextIp() });
+  check('bpoll three votes', pv3.json.poll.total === 3 && pv3.json.poll.counts[1] === 2 && pv3.json.poll.counts[0] === 1, JSON.stringify(pv3.json.poll));
+  /* 같은 기기가 칸만 바꾸면 이전 칸 −1 · 새 칸 +1 */
+  const pvMove = await fcPost({ action: 'bpoll', player: 'doran', chip: 4, device: 'poll-dev-1' }, { 'x-forwarded-for': nextIp() });
+  check('bpoll chip change moves the vote', pvMove.json.poll.total === 3 && pvMove.json.poll.counts[1] === 1 && pvMove.json.poll.counts[3] === 1,
+    JSON.stringify(pvMove.json.poll.counts));
+  /* 같은 기기가 선수만 바꿔도 선수별 표가 따라 움직입니다. */
+  const pvWho = await fcPost({ action: 'bpoll', player: 'kanavi', chip: 4, device: 'poll-dev-1' }, { 'x-forwarded-for': nextIp() });
+  check('bpoll player change moves the vote', pvWho.json.poll.total === 3 && pvWho.json.poll.counts[3] === 1, JSON.stringify(pvWho.json.poll.counts));
+
+  const pollAdmin = (await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 })).json.poll;
+  check('poll admin current week shape', !!pollAdmin && /^\d{4}-W\d{2}$/.test(pollAdmin.week) && pollAdmin.idx >= 1 && pollAdmin.idx <= 2 &&
+    pollAdmin.total === 3 && pollAdmin.weeks.length >= 3 && pollAdmin.weeks[0].current === true, JSON.stringify({ w: pollAdmin.week, i: pollAdmin.idx, t: pollAdmin.total, n: pollAdmin.weeks.length }));
+  check('poll admin per-player totals', pollAdmin.players.doran.total === 1 && pollAdmin.players.doran.counts[1] === 1 &&
+    pollAdmin.players.smash.total === 1 && pollAdmin.players.smash.counts[0] === 1 && pollAdmin.players.kanavi.total === 1 &&
+    pollAdmin.players.kanavi.counts[3] === 1 && pollAdmin.assignedTotal === 3 && pollAdmin.unassigned.total === 0,
+    JSON.stringify({ d: pollAdmin.players.doran, s: pollAdmin.players.smash, k: pollAdmin.players.kanavi, u: pollAdmin.unassigned }));
+  check('poll admin player top answer', pollAdmin.players.doran.top === 2 && pollAdmin.players.doran.topPct === 100, JSON.stringify(pollAdmin.players.doran));
+  check('poll admin week labels', /^\d{4}-\d{2}-\d{2}$/.test(pollAdmin.weeks[0].from) && /^\d{4}-\d{2}-\d{2}$/.test(pollAdmin.weeks[0].to) &&
+    pollAdmin.weeks[0].from < pollAdmin.weeks[0].to, pollAdmin.weeks[0].from + '~' + pollAdmin.weeks[0].to);
+
+  /* 옛 앱(선수 칸 없이 보낸 표)은 합계에만 들어가고 선수별에서는 '미지정'으로 남습니다. */
+  const pvLegacy = await fcPost({ action: 'bpoll', chip: 2, device: 'poll-dev-9' }, { 'x-forwarded-for': nextIp() });
+  check('legacy bpoll without player still counts', pvLegacy.json.ok && pvLegacy.json.player === null && pvLegacy.json.poll.total === 4, JSON.stringify(pvLegacy.json && pvLegacy.json.poll));
+  const pollAdmin2 = (await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 })).json.poll;
+  check('poll admin unassigned = total − players', pollAdmin2.unassigned.total === 1 && pollAdmin2.unassigned.counts[1] === 1 && pollAdmin2.assignedTotal === 3,
+    JSON.stringify(pollAdmin2.unassigned));
+  /* 서버 헬퍼 단위 검증 — 주차·주 시작일·문항 번호 */
+  const cheerNow = require('../api/_lib/cheer');
+  check('bpoll week helpers', cheerNow.bpollIdxOfWeek('2026-W50') === 2 && cheerNow.bpollIdxOfWeek('2026-W49') === 1 &&
+    cheerNow.weekStart('2026-W50') === '2026-12-07' && cheerNow.weekEnd('2026-W50') === '2026-12-13',
+    cheerNow.weekStart('2026-W50') + '~' + cheerNow.weekEnd('2026-W50'));
+
+  /* --- 9a-4. v3.48.0 메시지북 문구·번역(책에 담길 한마디) --- */
+  const i18nBookSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+  const idxBookSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  check('i18n bk.entriesSub in 10 languages', (i18nBookSrc.match(/'bk\.entriesSub':/g) || []).length === 10,
+    (i18nBookSrc.match(/'bk\.entriesSub':/g) || []).length);
+  check('i18n bk.foot in 10 languages', (i18nBookSrc.match(/'bk\.foot':/g) || []).length === 10,
+    (i18nBookSrc.match(/'bk\.foot':/g) || []).length);
+  check('messagebook wording drops consent (10 langs)', !/공개에 동의한|수록에 동의한/.test(i18nBookSrc) && !/공개에 동의한|수록에 동의한/.test(idxBookSrc), null);
+  check('book caption uses new wording', /공개로 남긴 응원이 담겨요/.test(i18nBookSrc) && /공개로 남긴 응원이 담겨요/.test(idxBookSrc), null);
+  check('book foot uses new wording', /메시지북에는 공개된 응원이 담겨요/.test(i18nBookSrc), null);
+  check('book entries auto-translate wired', /function bkTrNeeded\(/.test(appSrc) && /function bkAutoTr\(/.test(appSrc) &&
+    /bk-tr/.test(appSrc) && /bkAutoTr\(\);/.test(appSrc), null);
+
   /* --- 9a-2. v3.35.0 질문 칩 원탭 · 메시지북 안내 버전 · 사후 철회 --- */
   const q0 = (await fcGet('?brief=1&player=kanavi')).json.question;
   const v1 = await fcPost({ action: 'vote', player: 'kanavi', chip: 1, qNo: q0.no, dateKey: q0.date, device: 'v-dev-1', idem: 'vote-1' }, { 'x-forwarded-for': nextIp() });

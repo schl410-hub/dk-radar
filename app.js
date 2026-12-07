@@ -9889,7 +9889,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.47.0';
+  var FC_APP_VERSION = '3.48.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -11320,7 +11320,9 @@
     entries: [], total: 0, stories: [], storyTotal: 0,
     poll: { idx: 1, counts: [0, 0, 0, 0], total: 0, mine: 0 },
     week: '', showStory: 4, showEntry: 5,
-    sending: false, voting: false, msg: '', msgErr: false, seq: 0
+    sending: false, voting: false, msg: '', msgErr: false, seq: 0,
+    /* v3.48.0 — 책에 담길 한마디도 원문 아래에 번역을 자동으로 펼칩니다(화면 언어가 글 언어와 다를 때) */
+    tr: {}
   };
   var BK_TEXT_MAX = 300;
 
@@ -11447,6 +11449,53 @@
       note.textContent = mine ? T('bk.pollDone') : '';
     }
   }
+  /* ---------- v3.48.0 책에 담길 한마디 번역 자동 펼침 ----------
+   * 응원 목록과 같은 규칙입니다 — 화면 언어(lang())와 글 언어가 다를 때만, 원문은 그대로 두고
+   * 원문 아래에 🌐 번역을 기본으로 보여 줍니다(서버 24시간 캐시 재사용 · 한 번에 최대 6건). */
+  function bkTrNeeded(it) {
+    return !!(it && it.lang && it.lang !== lang());
+  }
+  function bkTrOf(it) {
+    var t = it ? BK.tr[it.id] : null;
+    return t && t.to === lang() ? t : null;
+  }
+  function bkFetchTr(it) {
+    if (!bkTrNeeded(it)) return Promise.resolve();
+    var id = it.id;
+    var to = lang();
+    var cur = BK.tr[id];
+    /* 같은 언어로 이미 받았거나(성공·실패) 받는 중이면 다시 부르지 않습니다(실패 반복 방지). */
+    if (cur && cur.to === to) return Promise.resolve();
+    BK.tr[id] = { state: 'loading', text: '', to: to };
+    bkRenderEntries();
+    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(it.text))
+      .then(function (d) {
+        if (lang() !== to) return;   /* 그사이 언어를 바꿨으면 버립니다 */
+        BK.tr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', to: to };
+        bkRenderEntries();
+      })
+      .catch(function () {
+        BK.tr[id] = { state: 'fail', text: '', to: to };
+        bkRenderEntries();
+      });
+  }
+  function bkAutoTr() {
+    var queue = [];
+    (BK.entries || []).slice(0, BK.showEntry).forEach(function (it) {
+      if (queue.length >= 6) return;
+      if (!bkTrNeeded(it)) return;
+      if (bkTrOf(it)) return;
+      queue.push(it);
+    });
+    if (!queue.length) return;
+    var k = 0;
+    var pump = function () {
+      if (k >= queue.length) return;
+      bkFetchTr(queue[k++]).then(pump, pump);
+    };
+    setTimeout(pump, 120);
+  }
+
   function bkRenderEntries() {
     var list = $('#bkList');
     var total = $('#bkEntryTotal');
@@ -11455,11 +11504,21 @@
       list.innerHTML = BK.entries.slice(0, BK.showEntry).map(function (it) {
         var nick = it.nick ? esc(it.nick) : esc(T('fc.anon'));
         var tag = it.bookType === 'birthday' ? T('fc.bookBirthday') : it.bookType === 'debut' ? T('fc.bookDebut') : '';
+        var tr = bkTrOf(it);
+        var trBox = '';
+        if (bkTrNeeded(it) && tr && tr.state === 'ok' && tr.text) {
+          trBox = '<div class="tr-box is-auto bk-tr"><span class="tr-k">' + esc(T('fc.trLabel', { lang: fcLangLabel(lang()) })) +
+            ' <em>· ' + esc(T('fc.trAuto')) + '</em></span><p class="tr-t">' + fcText(tr.text) + '</p></div>';
+        } else if (bkTrNeeded(it) && tr && tr.state === 'loading') {
+          trBox = '<p class="bk-tr-wait">🌐 ' + esc(T('fc.trLoading')) + '</p>';
+        }
         return '<li class="bk-item"><div class="bi-top"><b>' + nick + '</b>' +
           (it.player && it.player !== FC.player ? '<span>' + esc(fcPlayerName(it.player)) + '</span>' : '') +
           (tag ? '<em>' + esc(tag) + '</em>' : '') + '</div>' +
-          '<p>' + esc(it.text).replace(/\n/g, '<br>') + '</p></li>';
+          '<p>' + esc(it.text).replace(/\n/g, '<br>') + '</p>' + trBox + '</li>';
       }).join('');
+      /* v3.48.0 — 외국어 글은 원문 아래 번역을 자동으로 채웁니다(원문 보존). */
+      bkAutoTr();
     }
     var empty = $('#bkEmpty');
     if (empty) { empty.hidden = !(BK.loaded && !BK.entries.length); empty.textContent = T('bk.entryEmpty'); }
