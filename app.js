@@ -1001,6 +1001,7 @@
     myPick = key;
     store.set(MYPICK_KEY, key);
     state.player = key;
+    chbFollowMypick();   /* v3.42.0 — 최애를 바꾸면 홈 응원 카드도 새 최애로 돌아갑니다 */
     renderAll();
     toast(T('pick.toastNew', { name: pName(p), obj: lang() === 'ko' ? objParticle(p.nameKo) : '' }));
   }
@@ -10747,6 +10748,8 @@
   function chbKey(k, lg) { return String(k || '') + '|' + String(lg || ''); }
   function chbCached(k) { return CHB.cache[chbKey(k, lang())] || null; }
   function chbClear() { CHB.data = null; CHB.cache = {}; }
+  /* 최애(MY PICK)가 바뀌면 카드 안에서 보던 선수를 놓고 새 최애를 보여 줍니다 */
+  function chbFollowMypick() { CHB.view = ''; }
 
   /* 5인 칩은 한 칸이 60px 남짓이라 긴 이름은 줄임 — 기록실 달력 배지와 같은 규칙(일본어는 라틴 표기). */
   function chbPickHTML() {
