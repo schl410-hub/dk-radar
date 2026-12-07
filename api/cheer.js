@@ -22,6 +22,8 @@
  *        v3.48.0 — 같은 응답에 stories(입덕 계기 전체 목록: 숨김·책에 담기 상태) · storyTotal ·
  *                  poll(이번 주·지난 주차 앙케이트 집계 · 선수별 표)를 함께 내려줍니다.
  *                  storyPlayer=doran… 으로 입덕 계기만 좁힐 수 있습니다.
+ *    ?admin=firstimp&player=all|doran…&status=all|active|hidden
+ *                              → v3.51.3 03 첫인상 전체 목록(선수별·상태별 · 책에 담기·신고 숨김 표시)
  *    ?admin=daily&from=YYYY-MM-DD&to=YYYY-MM-DD&player=all|doran…&days=14
  *                              → v3.34.0 하루하루 질문·응원 기록(칸 비율·1초 응원·공개 글)
  *    ?admin=qmap&days=60       → 관리자 v2.9 질문 50개 반응 지도(질문별 응답+⚡ 합)
@@ -363,6 +365,11 @@ module.exports = async function handler(req, res) {
       /* v3.48.0 — 이 응답에 01 입덕 계기(stories·storyTotal) · 02 팬 앙케이트(poll)가 함께 내려갑니다.
        *  v3.51.3 — 03 첫인상 vs 현인상(firstImp·firstImpCounts)도 함께 내려갑니다. */
       const out = await cheer.bookList({ player: q.player, type: q.type, all: q.all, storyPlayer: q.storyPlayer, fiPlayer: q.fiPlayer });
+      return json(res, 200, out, cors);
+    }
+    /* v3.51.3 — 03 첫인상만 따로: 선수별·상태별(active|hidden|all) 전체 목록(관리자 화면·도구용) */
+    if (q.admin === 'firstimp') {
+      const out = await cheer.firstImpAdminList({ player: q.player, status: q.status });
       return json(res, 200, out, cors);
     }
     if (q.admin === 'daily') {

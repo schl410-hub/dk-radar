@@ -2338,6 +2338,14 @@ async function main() {
     JSON.stringify(bookAdminFi.firstImpCounts));
   const fiBookOn = await fcPost({ action: 'fi_book', player: 'doran', id: fiId, include: true }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
   check('03 book toggle on again', fiBookOn.json.ok && fiBookOn.json.item.bookInclude === true, JSON.stringify(fiBookOn.json));
+  const fiAdminAll = (await fcGet('?admin=firstimp&player=all&status=all', { 'x-admin-pin': PIN2 })).json;
+  check('admin=firstimp lists every pair by player and status', fiAdminAll.ok && fiAdminAll.items.length === 2 &&
+    fiAdminAll.counts.active === 2 && fiAdminAll.counts.hidden === 0 && fiAdminAll.items[0].before &&
+    typeof fiAdminAll.items[0].bookInclude === 'boolean', JSON.stringify(fiAdminAll.counts));
+  const fiAdminDoran = (await fcGet('?admin=firstimp&player=doran&status=all', { 'x-admin-pin': PIN2 })).json;
+  check('admin=firstimp player filter', fiAdminDoran.items.length === 1 && fiAdminDoran.items[0].player === 'doran', fiAdminDoran.items.length);
+  const fiAdminNoPin = await fcGet('?admin=firstimp&player=all&status=all', {});
+  check('admin=firstimp needs PIN', fiAdminNoPin.status === 401, fiAdminNoPin.status);
   const fiDelResolve = await fcPost({ action: 'delete', id: fiId }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
   check('report box delete removes a 03 pair', fiDelResolve.json.ok && fiDelResolve.json.section === 'firstimp', JSON.stringify(fiDelResolve.json));
   const fiAfterDel = await fcGet('?book=1&player=doran&device=fi-viewer2', {});
