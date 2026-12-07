@@ -2161,10 +2161,12 @@
     var sub = T('an.subAll'), right = '';
     if (anniView === 'debut') {
       sub = T('an.subDebut');
-      right = '<span class="hc-tag">' + esc(T('an.count', { n: list.filter(function (a) { return a.debut; }).length })) + '</span>';
+      var nDebut = list.filter(function (a) { return a.debut; }).length;
+      right = '<span class="hc-tag">' + esc(T(pk('an.count', nDebut), { n: nDebut })) + '</span>';
     } else if (anniView === 'birthday') {
       sub = T('an.subBirth');
-      right = '<span class="hc-tag">' + esc(T('an.count', { n: list.filter(function (a) { return a.birthday; }).length })) + '</span>';
+      var nBday = list.filter(function (a) { return a.birthday; }).length;
+      right = '<span class="hc-tag">' + esc(T(pk('an.count', nBday), { n: nBday })) + '</span>';
     } else if (nk) {
       right = '<span class="hc-tag is-next">' + esc(T('an.next', { name: pName(nk.a.p), dday: ddayText(nk.days) })) + '</span>';
     }
@@ -2518,12 +2520,16 @@
   function nfUnread(list) {
     return (list || nfEntries()).filter(nfIsNew).length;
   }
-  /* {n} 이 들어가는 문구는 언어별 복수형 키를 고릅니다(en·es·pt 만 one/many 가 다름). */
+  /* {n} 이 들어가는 문구는 언어별 복수형 키를 고릅니다(en·es·pt 만 one/many 가 다름).
+   * v3.50.0 — i18n.js 의 pluralKey(같은 규칙)를 그대로 쓰고, 여기서는 그것을 감싸기만 합니다. */
   function nfPluralKey(base, n) {
+    if (window.I18N && I18N.pluralKey) return I18N.pluralKey(base, n);
     var one = n === 1;
     try { one = new Intl.PluralRules(window.I18N.lang).select(n) === 'one'; } catch (e) {}
     return base + (one ? 'One' : 'Many');
   }
+  /* v3.50.0 — 플레이리스트·메시지북·캘린더처럼 {n} 이 들어가는 일반 문구도 같은 규칙을 씁니다. */
+  function pk(base, n) { return nfPluralKey(base, n); }
 
   /* 모드 배지: Riot queueId 키(solo·flex·aram·arena·normal…)와 알림 종류를 10개국어 문구로 */
   var NF_MODE = {
@@ -2869,7 +2875,12 @@
     var head = $('#notifHub .nf-head');
     if (!head || $('#notifHub').hidden) return;
     head.classList.remove('is-2row');
-    if (head.scrollWidth > head.clientWidth + 1) head.classList.add('is-2row');
+    /* v3.50.0 — 제목이 `ellipsis` 라 헤더가 넘치는 일이 없어(그래서 늘 안 켜졌습니다),
+     * 제목이 잘렸는지(t.scrollWidth > t.clientWidth)를 먼저 신호로 씁니다.
+     * 두 버튼이 둘째 줄로 내려가면 제목 줄이 넓어지고, 그래도 길면 두 줄까지 접힙니다. */
+    var title = $('#nfTitle');
+    var clipped = !!title && title.scrollWidth > title.clientWidth + 1;
+    if (clipped || head.scrollWidth > head.clientWidth + 1) head.classList.add('is-2row');
   }
 
   function openNotifHub() {
@@ -4019,7 +4030,7 @@
     if (titleEl) titleEl.textContent = window.I18N.dayLabel(selDate);
     var day = events.filter(function (ev) { return ev.startDate <= selDate && ev.endDate >= selDate; });
     day.sort(function (a, b) { return (CAL_ORDER[a.cat] || 0) - (CAL_ORDER[b.cat] || 0); });
-    if (countEl) countEl.textContent = T('cal.dayCount', { n: day.length });
+    if (countEl) countEl.textContent = T(pk('cal.dayCount', day.length), { n: day.length });
     if (!listEl) return;
     listEl.innerHTML = calDayItemsHTML(day, selDate);
   }
@@ -4040,7 +4051,7 @@
     day.sort(function (a, b) { return (CAL_ORDER[a.cat] || 0) - (CAL_ORDER[b.cat] || 0); });
     var title = $('#calSheetTitle'), sub = $('#calSheetSub'), list = $('#calSheetList');
     if (title) title.textContent = window.I18N.dayLabel(sel);
-    if (sub) sub.textContent = T('cal.dayCount', { n: day.length });
+    if (sub) sub.textContent = T(pk('cal.dayCount', day.length), { n: day.length });
     if (list) list.innerHTML = calDayItemsHTML(day, sel);
     host.hidden = false;
     document.body.classList.add('is-sheet');
@@ -9444,7 +9455,7 @@
     var list = mtList();
     if (!list.length) return '';
     var cur = mtCurrentId();
-    var head = '<div class="om-pool-hd"><b>' + esc(T('mt.poolTitle')) + '</b><span>' + esc(T('mt.poolCount', { n: list.length })) + '</span></div>';
+    var head = '<div class="om-pool-hd"><b>' + esc(T('mt.poolTitle')) + '</b><span>' + esc(T(pk('mt.poolCount', list.length), { n: list.length })) + '</span></div>';
     var cards = list.map(function (g) {
       var opp = g.opponent || {};
       var oppLabel = mtTeamLabel(opp.code, opp.name);
@@ -9889,7 +9900,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.49.2';
+  var FC_APP_VERSION = '3.50.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -10108,7 +10119,8 @@
     var total = $('#fcTotal');
     if (total) {
       total.innerHTML = FC_BUBBLE + fcNum(FC.counts ? FC.counts.total : 0);
-      total.title = T('fc.totalAria', { n: fcNum(FC.counts ? FC.counts.total : 0) });
+      var nTotal = Number(FC.counts ? FC.counts.total : 0) || 0;
+      total.title = T(pk('fc.totalAria', nTotal), { n: fcNum(nTotal) });
     }
     var where = $('#fcWhere');
     if (where) {
@@ -11149,20 +11161,28 @@
   function plRenderAll() {
     var list = $('#plList');
     var meta = $('#plMeta');
-    if (meta) meta.innerHTML = T('pl.meta', { n: '<b>' + fcNum(PL.total) + '</b>' });
+    var pn = Number(PL.total) || 0;
+    if (meta) meta.innerHTML = T(pk('pl.meta', pn), { n: '<b>' + fcNum(pn) + '</b>' });
     var total = $('#plTotal');
     if (total) {
-      total.textContent = T('pl.count', { n: fcNum(PL.total) });
-      total.title = T('pl.countAria', { n: fcNum(PL.total) });
+      total.textContent = T(pk('pl.count', pn), { n: fcNum(pn) });
+      total.title = T(pk('pl.countAria', pn), { n: fcNum(pn) });
     }
     var where = $('#plWhere');
-    if (where) where.innerHTML = T('pl.where', { name: esc(fcPlayerName(FC.player)) })
-      .replace('{n}', '<b>' + fcNum(PL.total) + '</b>');
+    if (where) where.innerHTML = T(pk('pl.where', pn), { name: esc(fcPlayerName(FC.player)) })
+      .replace('{n}', '<b>' + fcNum(pn) + '</b>');
     if (list) list.innerHTML = PL.items.map(plRowHTML).join('');
     var empty = $('#plEmpty');
     if (empty) {
       empty.hidden = !(PL.loaded && !PL.items.length);
       empty.textContent = PL.err ? T(PL.err) : T('pl.empty', { name: fcPlayerName(FC.player) });
+    }
+    /* v3.50.0 — PC 2열에서 곡이 적을 때 오른쪽 아래가 크게 비던 자리를 안내 자리로 채웁니다(모바일은 숨김). */
+    var few = $('#plFew');
+    if (few) {
+      var shortList = PL.loaded && PL.items.length > 0 && PL.items.length < 4;
+      few.hidden = !shortList;
+      if (shortList) few.textContent = T('pl.fewHint', { name: fcPlayerName(FC.player) });
     }
     var more = $('#plMore');
     var rest = Math.max(0, PL.total - PL.items.length);
@@ -11602,12 +11622,10 @@
    * ===================================================================== */
   var BK = {
     player: '', loaded: false, loading: false, err: '',
-    entries: [], total: 0, stories: [], storyTotal: 0,
+    stories: [], storyTotal: 0,
     poll: { idx: 1, counts: [0, 0, 0, 0], total: 0, mine: 0 },
-    week: '', showStory: 4, showEntry: 5,
-    sending: false, voting: false, msg: '', msgErr: false, seq: 0,
-    /* v3.48.0 — 책에 담길 한마디도 원문 아래에 번역을 자동으로 펼칩니다(화면 언어가 글 언어와 다를 때) */
-    tr: {}
+    week: '', showStory: 4,
+    sending: false, voting: false, msg: '', msgErr: false, seq: 0
   };
   var BK_TEXT_MAX = 300;
 
@@ -11636,7 +11654,7 @@
     }
     BK.player = FC.player;
     BK.loading = true;
-    if (reset) { BK.stories = []; BK.entries = []; }
+    if (reset) { BK.stories = []; }
     var seq = ++BK.seq;
     fcFetch(fcQuery('?book=1&player=' + encodeURIComponent(FC.player)))
       .then(function (d) {
@@ -11647,8 +11665,6 @@
         BK.err = '';
         BK.stories = d.stories || [];
         BK.storyTotal = Number(d.storyTotal) || BK.stories.length;
-        BK.entries = d.entries || [];
-        BK.total = Number(d.total) || BK.entries.length;
         BK.week = d.week || '';
         BK.poll = d.poll || BK.poll;
         bkRenderAll();
@@ -11670,7 +11686,7 @@
   }
   function bkRenderCover() {
     var sub = $('#bkCoverSub');
-    if (sub) sub.textContent = T('bk.coverSub', { name: fcPlayerName(FC.player), n: fcNum(BK.total) });
+    if (sub) sub.textContent = T('bk.coverSub', { name: fcPlayerName(FC.player) });
     var chips = $('#bkChips');
     if (chips) {
       chips.innerHTML = PLAYERS.map(function (p) {
@@ -11684,7 +11700,7 @@
   function bkRenderStories() {
     var list = $('#bkStoryList');
     var total = $('#bkStoryTotal');
-    if (total) total.textContent = T('bk.storyCount', { n: fcNum(BK.storyTotal) });
+    if (total) total.textContent = T(pk('bk.storyCount', Number(BK.storyTotal) || 0), { n: fcNum(BK.storyTotal) });
     if (list) {
       list.innerHTML = BK.stories.slice(0, BK.showStory).map(function (it) {
         var nick = it.nick ? esc(it.nick) : esc(T('fc.anon'));
@@ -11734,92 +11750,10 @@
       note.textContent = mine ? T('bk.pollDone') : '';
     }
   }
-  /* ---------- v3.48.0 책에 담길 한마디 번역 자동 펼침 ----------
-   * 응원 목록과 같은 규칙입니다 — 화면 언어(lang())와 글 언어가 다를 때만, 원문은 그대로 두고
-   * 원문 아래에 🌐 번역을 기본으로 보여 줍니다(서버 24시간 캐시 재사용 · 한 번에 최대 6건). */
-  function bkTrNeeded(it) {
-    return !!(it && it.lang && it.lang !== lang());
-  }
-  function bkTrOf(it) {
-    var t = it ? BK.tr[it.id] : null;
-    return t && t.to === lang() ? t : null;
-  }
-  function bkFetchTr(it) {
-    if (!bkTrNeeded(it)) return Promise.resolve();
-    var id = it.id;
-    var to = lang();
-    var cur = BK.tr[id];
-    /* 같은 언어로 이미 받았거나(성공·실패) 받는 중이면 다시 부르지 않습니다(실패 반복 방지). */
-    if (cur && cur.to === to) return Promise.resolve();
-    BK.tr[id] = { state: 'loading', text: '', to: to };
-    bkRenderEntries();
-    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(it.text))
-      .then(function (d) {
-        if (lang() !== to) return;   /* 그사이 언어를 바꿨으면 버립니다 */
-        BK.tr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', to: to };
-        bkRenderEntries();
-      })
-      .catch(function () {
-        BK.tr[id] = { state: 'fail', text: '', to: to };
-        bkRenderEntries();
-      });
-  }
-  function bkAutoTr() {
-    var queue = [];
-    (BK.entries || []).slice(0, BK.showEntry).forEach(function (it) {
-      if (queue.length >= 6) return;
-      if (!bkTrNeeded(it)) return;
-      if (bkTrOf(it)) return;
-      queue.push(it);
-    });
-    if (!queue.length) return;
-    var k = 0;
-    var pump = function () {
-      if (k >= queue.length) return;
-      bkFetchTr(queue[k++]).then(pump, pump);
-    };
-    setTimeout(pump, 120);
-  }
-
-  function bkRenderEntries() {
-    var list = $('#bkList');
-    var total = $('#bkEntryTotal');
-    if (total) total.textContent = T('bk.entryCount', { n: fcNum(BK.total) });
-    if (list) {
-      list.innerHTML = BK.entries.slice(0, BK.showEntry).map(function (it) {
-        var nick = it.nick ? esc(it.nick) : esc(T('fc.anon'));
-        var tag = it.bookType === 'birthday' ? T('fc.bookBirthday') : it.bookType === 'debut' ? T('fc.bookDebut') : '';
-        var tr = bkTrOf(it);
-        var trBox = '';
-        if (bkTrNeeded(it) && tr && tr.state === 'ok' && tr.text) {
-          trBox = '<div class="tr-box is-auto bk-tr"><span class="tr-k">' + esc(T('fc.trLabel', { lang: fcLangLabel(lang()) })) +
-            ' <em>· ' + esc(T('fc.trAuto')) + '</em></span><p class="tr-t">' + fcText(tr.text) + '</p></div>';
-        } else if (bkTrNeeded(it) && tr && tr.state === 'loading') {
-          trBox = '<p class="bk-tr-wait">🌐 ' + esc(T('fc.trLoading')) + '</p>';
-        }
-        return '<li class="bk-item"><div class="bi-top"><b>' + nick + '</b>' +
-          (it.player && it.player !== FC.player ? '<span>' + esc(fcPlayerName(it.player)) + '</span>' : '') +
-          (tag ? '<em>' + esc(tag) + '</em>' : '') + '</div>' +
-          '<p>' + esc(it.text).replace(/\n/g, '<br>') + '</p>' + trBox + '</li>';
-      }).join('');
-      /* v3.48.0 — 외국어 글은 원문 아래 번역을 자동으로 채웁니다(원문 보존). */
-      bkAutoTr();
-    }
-    var empty = $('#bkEmpty');
-    if (empty) { empty.hidden = !(BK.loaded && !BK.entries.length); empty.textContent = T('bk.entryEmpty'); }
-    var more = $('#bkMore');
-    if (more) {
-      var rest = Math.max(0, BK.entries.length - BK.showEntry);
-      more.hidden = rest <= 0;
-      more.innerHTML = '<span>' + esc(T('bk.more')) + ' (' + fcNum(rest) + ')</span>' +
-        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    }
-  }
   function bkRenderAll() {
     bkRenderCover();
     bkRenderStories();
     bkRenderPoll();
-    bkRenderEntries();
     bkCount();
     fcRenderTabCounts();
   }
@@ -11897,13 +11831,7 @@
     var n2 = FC.counts && FC.counts.songByPlayer ? Number(FC.counts.songByPlayer[FC.player]) || 0
       : Number(PL.total) || 0;
     if (el2) el2.textContent = fcNum(n2);
-    var el3 = $('#fcTabBkN');
-    if (el3) {
-      /* 메시지북 숫자는 그 칸을 열어 실제로 센 뒤에만 보여 줍니다(서버 스캔 비용 절약) */
-      var known = BK.loaded && BK.player === FC.player;
-      el3.hidden = !known;
-      if (known) el3.textContent = fcNum(BK.total);
-    }
+    /* v3.50.0 — 메시지북 탭 배지는 없앴습니다(책에 담길 한마디 섹션 제거 · 응원 칸 숫자와 중복) */
   }
 
   /* ---------- 이벤트 ---------- */
@@ -11959,7 +11887,6 @@
     }
     if (e.target.closest('#bkSend')) { bkSend(); return; }
     if (e.target.closest('#bkStoryMore')) { BK.showStory += 10; bkRenderStories(); return; }
-    if (e.target.closest('#bkMore')) { BK.showEntry += 10; bkRenderEntries(); return; }
     var bkOpt = e.target.closest('[data-bk-opt]');
     if (bkOpt) { bkVote(Number(bkOpt.getAttribute('data-bk-opt')) || 0); return; }
 

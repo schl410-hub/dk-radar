@@ -641,7 +641,7 @@
           <span class="fp-t" data-i18n="fc.tabPlaylist">플레이리스트</span><b class="fp-n" id="fcTabPlN">0</b>
         </button>
         <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="book">
-          <span class="fp-t" data-i18n="fc.tabBook">메시지북</span><b class="fp-n" id="fcTabBkN" hidden>0</b>
+          <span class="fp-t" data-i18n="fc.tabBook">메시지북</span>
         </button>
       </div>
       <p class="fc-pillhint" data-i18n="fc.pillHint">배지 숫자는 이 선수에게 온 공개 글 수예요</p>
@@ -792,6 +792,8 @@
             <ul class="pl-list" id="plList"></ul>
             <p class="pl-empty" id="plEmpty" hidden></p>
             <button class="more-btn" id="plMore" type="button" hidden></button>
+            <!-- v3.50.0 — PC 2열에서 곡이 적을 때 비던 자리를 안내로 채웁니다(모바일 숨김) -->
+            <p class="pl-few" id="plFew" hidden></p>
           </div>
           <p class="note" data-i18n="pl.note">곡을 누르면 30초 미리듣기가 이어서 재생돼요 · 곡 전체는 유튜브에서, 가사는 가사 검색에서 확인해요</p>
 
@@ -813,14 +815,13 @@
         </section>
         </section>
 
-        <footer class="foot"><p data-i18n="pl.foot">30초 미리듣기는 Apple iTunes 무료 API로 재생해요 · 곡 전체는 유튜브에서 들어 주세요</p></footer>
       </div>
 
-      <!-- ③ 메시지북 — 다섯 명에게 담긴 책 (v3.46.0 · 입덕 계기 · 이번 주 팬 앙케이트 열림) -->
+      <!-- ③ 메시지북 — 다섯 명에게 담길 책 (v3.46.0 · 입덕 계기 · 이번 주 팬 앙케이트 열림) -->
       <div class="fc-pane" id="fcPaneBook" hidden>
         <section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle">
           <div class="bk-vol">MESSAGE BOOK · VOL.1</div>
-          <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 명에게 담긴 책</h3>
+          <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 명에게 담길 책</h3>
           <p class="bk-sub" id="bkCoverSub"></p>
           <div class="bk-chips" id="bkChips" role="group" data-i18n-attr="aria-label:bk.coverAria" aria-label="메시지북"></div>
         </section>
@@ -865,9 +866,10 @@
           </div>
           <div class="bk-write">
             <textarea id="bkText" rows="2" maxlength="300" data-i18n-attr="placeholder:bk.storyPh;aria-label:bk.storyPh" placeholder="예) 2024 스프링 결승 중계를 보다가 팬이 됐어요"></textarea>
+            <!-- v3.50.0 — 300자 본문 카운터는 닉네임(10자) 칸이 아니라 본문 바로 아래에 -->
+            <p class="bk-cntrow"><span class="cmp-cnt" id="bkCount">0 / 300</span></p>
             <div class="bk-wrow">
               <input id="bkNick" type="text" maxlength="10" autocomplete="off" data-i18n-attr="placeholder:bk.nickPh;aria-label:bk.nickPh" placeholder="닉네임 (선택 · 최대 10자)">
-              <span class="cmp-cnt" id="bkCount">0 / 300</span>
               <button class="bk-send" id="bkSend" type="button" data-i18n="bk.storySend">남기기</button>
             </div>
             <p class="fc-msg" id="bkMsg" role="status" aria-live="polite" hidden></p>
@@ -890,19 +892,6 @@
           <p class="q-voted" id="bkPollNote" role="status" aria-live="polite" hidden></p>
         </section>
         </div>
-
-        <!-- 책에 담긴 한마디 — 메시지북 수록 조건을 통과한 공개 글만 -->
-        <section class="card bk-sec" id="bkEntrySec" aria-labelledby="bkEntryTitle">
-          <div class="card-head">
-            <div class="card-title" id="bkEntryTitle"><span data-i18n="bk.entries">책에 담긴 한마디</span>
-              <small data-i18n="bk.entriesSub">공개로 남긴 응원이 담겨요</small>
-            </div>
-            <span class="fc-total" id="bkEntryTotal" aria-hidden="true"></span>
-          </div>
-          <ul class="bk-list" id="bkList"></ul>
-          <p class="pl-empty" id="bkEmpty" hidden></p>
-          <button class="more-btn" id="bkMore" type="button" hidden></button>
-        </section>
 
         <footer class="foot"><p data-i18n="bk.foot">메시지북에는 공개된 응원이 담겨요 · 내 글은 응원·질문 탭의 내 카드에서 빼거나 삭제할 수 있어요</p></footer>
       </div>

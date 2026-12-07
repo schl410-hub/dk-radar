@@ -4647,7 +4647,7 @@ html[data-base="white"] .nf-bell { background: var(--accent-soft); border-color:
   border: 1px solid var(--accent-line);
 }
 .nf-hico svg { width: 17px; height: 17px; }
-.nf-ht { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.nf-ht { flex: 1 1 auto; min-width: 96px; display: flex; align-items: center; gap: 6px; }
 .nf-ht .lg-title {
   flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: calc(15.7px * var(--fs)); font-weight: 900; letter-spacing: -.03em;
@@ -4687,9 +4687,18 @@ html[data-base="white"] .nf-bell { background: var(--accent-soft); border-color:
 @container (max-width: 430px) {
   .nf-new { display: none !important; }
 }
-/* 실측으로 넘칠 때만(언어별 라벨 폭이 다름) 두 버튼을 둘째 줄로 — app.js nfFitHead */
+/* 실측으로 넘칠 때만(언어별 라벨 폭이 다름) 두 버튼을 둘째 줄로 — app.js nfFitHead
+ * v3.50.0 — 제목이 ellipsis 로 먼저 줄어들어 판정이 안 되던 문제를 고치면서,
+ * 두 줄이 된 상태에서는 제목이 말줄임(…)으로 잘리지 않고 두 줄까지 접히게 했습니다. */
 .nf-head.is-2row { flex-wrap: wrap; row-gap: 6px; padding-bottom: 2px; }
 .nf-head.is-2row .nf-acts { display: flex; order: 9; flex: 1 0 100%; gap: 6px; justify-content: flex-end; }
+.nf-head.is-2row .nf-ht { align-items: flex-start; }
+.nf-head.is-2row .nf-ht .lg-title {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  line-height: 1.22; word-break: keep-all;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.nf-head.is-2row .nf-new { margin-top: 1px; }
 @container (max-width: 470px) {
   html[data-fs="big"] .nf-new { display: none !important; }
 }
@@ -5511,7 +5520,9 @@ html[data-base="white"] .rec-tabs .rt.is-active { color: var(--ink); }
   color: var(--ink-2); background: var(--chip-bg); border: 1px solid var(--line);
 }
 .mp-nm {
-  max-width: 100%; font-size: calc(10.6px * var(--fs)); font-weight: 800; letter-spacing: -.03em;
+  /* v3.50.0 — 390px 5칸(칩 폭 58px)에서 'ShowMaker' 가 'ShowMa…' 로 잘리던 문제:
+   * 글자를 9.9px 로 조금 줄이고 자간을 더 좁혀 라틴 이름이 통째로 들어가게 했습니다. */
+  max-width: 100%; font-size: calc(9.9px * var(--fs)); font-weight: 800; letter-spacing: -.045em;
   color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   display: inline-flex; align-items: center; gap: 1px;
 }
@@ -5816,7 +5827,8 @@ html[data-base="white"] .ann.debut { color: #85621C; background: rgba(200, 150, 
 .fc-report .fc-msg { margin-top: 8px; }
 
 @media (max-width: 359px) {
-  .mp-nm { font-size: calc(10px * var(--fs)); }
+  /* v3.50.0 — 360px 폭에서도 'ShowMaker' 가 잘리지 않게(칩 폭 약 52px) */
+  .mp-nm { font-size: calc(9.3px * var(--fs)); letter-spacing: -.05em; }
   .mp-ct { font-size: calc(8.6px * var(--fs)); }
   .book-types .bt { font-size: calc(9px * var(--fs)); }
 }
@@ -5874,9 +5886,16 @@ html[data-base="white"] .ann.debut { color: #85621C; background: rgba(200, 150, 
   margin-top: 9px; padding: 9px 10px 10px; border-radius: 14px;
   background: var(--chip-bg); border: 1px solid var(--line-soft);
 }
-.rx-head { display: flex; align-items: center; gap: 6px; }
-.rx-t { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; }
-.rx-t b { font-size: calc(11.8px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.025em; }
+.rx-head { display: flex; align-items: flex-start; gap: 6px; }
+/* v3.50.0 — 포르투갈어·스페인어처럼 제목이 길면 제목이 두 줄로 접히며 부제와 뒤엉키던 문제:
+ * 제목은 한 줄(nowrap), 부제는 늘 둘째 줄로 내려 언어와 상관없이 같은 모양이 됩니다. */
+.rx-t { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.rx-t b {
+  font-size: calc(11.8px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.025em;
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.rx-t em { flex: 0 0 100%; }
+.rx-today { margin-top: 1px; }
 .rx-t em { font-style: normal; font-size: calc(10px * var(--fs)); font-weight: 700; color: var(--muted-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rx-today {
   flex: none; font-size: calc(10px * var(--fs)); font-weight: 800; color: var(--accent);
@@ -5896,6 +5915,8 @@ html[data-base="white"] .ann.debut { color: #85621C; background: rgba(200, 150, 
   /* v3.43.0 — 스페인어 'Te echo de menos' 같은 긴 문구가 …로 잘리던 문제: 두 줄까지 쓰고 칩 높이는 내용에 맞춥니다. */
   line-height: 1.22; white-space: normal; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  /* v3.50.0 — 1줄·2줄 라벨이 섞여도 칩 높이와 숫자 위치가 같도록 두 줄 높이를 늘 잡아 둡니다. */
+  min-height: calc(2 * 1.22em);
 }
 .rx-btn .rx-n {
   flex: none; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
@@ -6600,6 +6621,10 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
 .pl-write .cmp-cnt.is-hot { color: #FFB45C; }
 .pl-write .cmp-cnt.is-over { color: #FF5D5D; }
 
+/* v3.50.0 — PC 2열에서 곡이 적을 때 오른쪽 아래가 비던 자리 (모바일은 숨김 · desktop.css) */
+.pl-few { display: none; }
+.pl-few[hidden] { display: none !important; }
+
 /* ---------- ③ 메시지북 ---------- */
 .bk-cover {
   position: relative; overflow: hidden;
@@ -6625,14 +6650,14 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
 .bk-chips { display: flex; gap: 6px; margin-top: 12px; }
 .bk-chips .bc {
   flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 7px 2px 6px; border-radius: 12px; background: var(--chip-bg); border: 1px solid var(--line-soft);
+  padding: 7px 1px 6px; border-radius: 12px; background: var(--chip-bg); border: 1px solid var(--line-soft);
 }
 .bk-chips .bc i {
   width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
   font-style: normal; font-size: calc(11px * var(--fs)); font-weight: 800; color: var(--ink-2);
   background: var(--chip-bg); border: 1px solid var(--line);
 }
-.bk-chips .bc b { max-width: 100%; font-size: calc(9.4px * var(--fs)); font-weight: 800; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-chips .bc b { max-width: 100%; font-size: calc(9px * var(--fs)); font-weight: 800; letter-spacing: -.045em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-chips .bc.is-on { border-color: var(--accent-line); background: var(--accent-soft); }
 .bk-chips .bc.is-on i { color: var(--accent); border-color: var(--accent-line); }
 
@@ -6676,7 +6701,10 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
   -webkit-appearance: none; appearance: none;
 }
 .bk-write textarea:focus { outline: none; border-color: var(--accent-line); }
-.bk-wrow { display: flex; align-items: center; gap: 7px; margin-top: 7px; }
+.bk-cntrow { display: flex; justify-content: flex-end; margin-top: 5px; }
+.bk-cntrow .cmp-cnt { font-size: calc(9.8px * var(--fs)); font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bk-cntrow .cmp-cnt.is-over { color: #FF5D5D; }
+.bk-wrow { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
 .bk-wrow input {
   flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 10px; border-radius: 10px;
   font-family: inherit; font-size: calc(10.6px * var(--fs)); font-weight: 700; color: var(--ink);

@@ -2217,18 +2217,22 @@ async function main() {
     cheerNow.weekStart('2026-W50') === '2026-12-07' && cheerNow.weekEnd('2026-W50') === '2026-12-13',
     cheerNow.weekStart('2026-W50') + '~' + cheerNow.weekEnd('2026-W50'));
 
-  /* --- 9a-4. v3.48.0 메시지북 문구·번역(책에 담길 한마디) --- */
+  /* --- 9a-4. v3.50.0 메시지북 — '책에 담길 한마디' 섹션 제거 · 문구 정리 --- */
   const i18nBookSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
   const idxBookSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  check('i18n bk.entriesSub in 10 languages', (i18nBookSrc.match(/'bk\.entriesSub':/g) || []).length === 10,
-    (i18nBookSrc.match(/'bk\.entriesSub':/g) || []).length);
+  check('messagebook entries section removed (html · app · i18n)', !/id="bkEntrySec"/.test(idxBookSrc) &&
+    !/function bkRenderEntries\(/.test(appSrc) && !/'bk\.entriesSub':/.test(i18nBookSrc) &&
+    !/'bk\.entryCount':/.test(i18nBookSrc), null);
+  check('book request no longer reads entries in the server page', !/entries: entries/.test(
+    fs.readFileSync(path.join(root, 'api/_lib/cheer.js'), 'utf8')) &&
+    !/total: entries\.length/.test(fs.readFileSync(path.join(root, 'api/_lib/cheer.js'), 'utf8')), null);
   check('i18n bk.foot in 10 languages', (i18nBookSrc.match(/'bk\.foot':/g) || []).length === 10,
     (i18nBookSrc.match(/'bk\.foot':/g) || []).length);
-  check('messagebook wording drops consent (10 langs)', !/공개에 동의한|수록에 동의한/.test(i18nBookSrc) && !/공개에 동의한|수록에 동의한/.test(idxBookSrc), null);
-  check('book caption uses new wording', /공개로 남긴 응원이 담겨요/.test(i18nBookSrc) && /공개로 남긴 응원이 담겨요/.test(idxBookSrc), null);
-  check('book foot uses new wording', /메시지북에는 공개된 응원이 담겨요/.test(i18nBookSrc), null);
-  check('book entries auto-translate wired', /function bkTrNeeded\(/.test(appSrc) && /function bkAutoTr\(/.test(appSrc) &&
-    /bk-tr/.test(appSrc) && /bkAutoTr\(\);/.test(appSrc), null);
+  check('book cover title uses 담길 (html + i18n)', /다섯 명에게 담길 책/.test(idxBookSrc) && !/다섯 명에게 담긴 책/.test(idxBookSrc), null);
+  check('book cover subtitle drops the count (no {n})', /'bk\.coverSub': '\{name\}에게 담길 책'/.test(i18nBookSrc) &&
+    !/'bk\.coverSub': '[^']*\{n\}/.test(i18nBookSrc), null);
+  check('messagebook wording drops consent (10 langs)', !/공개에 동의한|수록에 동의한|숨김 처리된 글은 제외돼요 · 동의는/.test(i18nBookSrc) && !/공개에 동의한|수록에 동의한/.test(idxBookSrc), null);
+  check('book tab badge removed', !/id="fcTabBkN"/.test(idxBookSrc) && !/fcTabBkN/.test(appSrc), null);
 
   /* --- 9a-5. v3.49.0 플레이리스트 팝업 — 유튜브 videoId · 가사(LRCLIB) --- */
   const songinfo = require('../api/_lib/songinfo');

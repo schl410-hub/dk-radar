@@ -2048,7 +2048,9 @@ async function bpollVote(input) {
   return { ok: true, poll: poll, player: player || null, counted: !same };
 }
 
-/* 책에 담긴 한마디 — 이 선수의 공개 글 중 메시지북 수록 조건을 통과한 것만(최신순) */
+/* 책에 담긴 한마디 — 관리자 내보내기(bookList)에서만 씁니다.
+ * v3.50.0 — 앱 메시지북 탭에서 이 목록 섹션을 없애, bookPage 는 더 이상 부르지 않습니다
+ * (책을 열 때마다 zrevrange+hmget 으로 최대 60건을 훑던 Redis 명령이 사라집니다). */
 async function bookEntries(player, limit) {
   const rows = await store.zrevrange(KEYS.fresh(player), 0, BOOK_SCAN - 1);
   const ids = rows.map(function (r) { return r.member; });
@@ -2076,14 +2078,14 @@ async function bookEntries(player, limit) {
   return out;
 }
 
-/* 메시지북 첫 화면 — 입덕 계기 · 이번 주 팬 앙케이트 · 책에 담긴 한마디 */
+/* 메시지북 첫 화면 — 입덕 계기 · 이번 주 팬 앙케이트
+ * v3.50.0 — '책에 담길 한마디' 섹션을 앱에서 빼면서 entries/total 조회를 생략합니다
+ * (책을 열 때마다 돌던 zrevrange+hmget 제거 → Upstash 명령 수 절약). */
 async function bookPage(input) {
   const player = String(input.player || '');
   if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
-  const limit = Math.max(1, Math.min(STORY_PAGE_MAX, Number(input.limit) || 30));
-  const [stories, entries, stTotal, poll] = await Promise.all([
+  const [stories, stTotal, poll] = await Promise.all([
     storyList(player, 20),
-    bookEntries(player, limit),
     storyTotal(player),
     bpollState(input.deviceHash)
   ]);
@@ -2093,9 +2095,7 @@ async function bookPage(input) {
     week: poll.week,
     poll: { idx: poll.idx, counts: poll.counts, total: poll.total, mine: poll.mine },
     stories: stories,
-    storyTotal: stTotal,
-    entries: entries,
-    total: entries.length
+    storyTotal: stTotal
   };
 }
 

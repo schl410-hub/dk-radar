@@ -325,11 +325,10 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { ok: false, error: 'admin_view' }, cors);
   }
 
-  /* v3.46.0 메시지북 — 입덕 계기 · 이번 주 팬 앙케이트 · 책에 담긴 한마디 */
+  /* v3.46.0 메시지북 — 입덕 계기 · 이번 주 팬 앙케이트 (v3.50.0: 책에 담길 한마디 조회 제거) */
   if (q.book === '1' || q.book === 'true') {
     const out = await cheer.bookPage({
       player: q.player,
-      limit: q.limit,
       deviceHash: queryDeviceHash(req, q)
     });
     return json(res, out.ok ? 200 : (out.status || 400), out, cors);

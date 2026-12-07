@@ -524,6 +524,14 @@
   #fcPanePlaylist .pl-feed .fc-div { margin-top: 0; padding-top: 0; border-top: 0; }
   #fcPanePlaylist .pl-write { grid-area: write; margin-top: 14px; }
   #fcPanePlaylist .pl-card > .note { grid-area: note; }
+  /* v3.50.0 — 곡이 1~3개일 때 오른쪽 아래가 크게 비어 보이던 자리를 안내로 채웁니다 */
+  #fcPanePlaylist .pl-feed .pl-few {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    min-height: 132px; margin-top: 10px; padding: 14px;
+    border: 1px dashed var(--line); border-radius: 14px;
+    font-size: calc(11px * var(--fs)); font-weight: 700; line-height: 1.55;
+    color: var(--muted-2); word-break: keep-all;
+  }
   #fcPanePlaylist .pl-art { width: 78px; height: 78px; border-radius: 16px; }
   .pl-row { padding: 8px 0; }
   .pl-hit { gap: 11px; }
@@ -538,13 +546,13 @@
   /* 메시지북: 표지 + 코너 4칸 한 줄 · 입덕 계기/앙케이트 2열 */
   .bk-cover { padding: 22px 22px 18px; }
   .bk-title { font-size: calc(24px * var(--fs)); }
-  .bk-chips { max-width: 520px; }
+  /* v3.50.0 — 1,179px 카드에서 칩 5개가 왼쪽 600px만 차지하던 문제: 카드 폭을 나눠 쓰고
+   * 칩 하나가 지나치게 넓어지지 않게만 막습니다. */
+  .bk-chips { max-width: none; justify-content: center; }
+  .bk-chips .bc { max-width: 210px; }
   .bk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
   .bk-corner { min-height: 104px; padding: 12px 13px 11px; }
   .bk-cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 16px; align-items: start; }
   .bk-sec .bk-write textarea { min-height: 62px; }
   .bk-story p { font-size: calc(12.2px * var(--fs)); }
-  /* 책에 담긴 한마디는 PC에서 2열 — 한 줄이 너무 길어 읽기 어려운 것을 막습니다 */
-  .bk-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; }
-  .bk-item:nth-child(2) { border-top: 0; padding-top: 9px; }
 }
