@@ -407,6 +407,53 @@ if (process.env.DK_ALT_FAKE === '1') {
   };
 }
 
+/* DK_NOTIF_FIXTURE=many — v3.47.0 지난 알림(숨김·비우기·복구) e2e 용: 3일치 · 5인 · 여러 종류 15건.
+ * 실제 서버에는 없는 테스트 도구입니다(로컬 dev_server 전용). */
+function manyNotif() {
+  const P = ['doran', 'kanavi', 'showmaker', 'smash', 'delight'];
+  const NAME = { doran: '도란', kanavi: '카나비', showmaker: '쇼메이커', smash: '스매쉬', delight: '딜라이트' };
+  const out = [];
+  const mins = [6, 22, 48, 96, 140, 210, 320, 700, 1180, 1500, 1900, 2600, 2900, 3400, 4100];
+  mins.forEach(function (m, i) {
+    const p = P[i % 5];
+    const slot = i % 4;
+    const at = new Date(Date.now() - m * 60000).toISOString();
+    if (slot === 0) {
+      out.push({ id: 'ig-' + i, at: at, kind: 'ingame', player: p,
+        mode: i % 8 === 0 ? 'aram' : 'solo', champ: ['Viktor', 'Corki', 'Azir', 'Jinx', 'Lulu'][i % 5],
+        title: '🔴 ' + NAME[p] + ' · 빅토르 · 솔로랭크 게임 시작!', body: '솔로랭크 · ' + NAME[p], url: './?tab=feed&player=' + p });
+    } else if (slot === 1) {
+      out.push({ id: 'solo-' + i, at: at, kind: 'solo', player: p, mode: 'solo',
+        champ: ['Corki', 'Azir', 'Jinx'][i % 3], kda: '6/5/6', win: i % 8 === 1,
+        title: '🏁 ' + NAME[p] + ' · 코르키 승리! (6/5/6)', body: '솔로랭크', url: './?tab=solo&player=' + p });
+    } else if (slot === 2) {
+      out.push({ id: 'live-' + i, at: at, kind: 'live', player: p,
+        title: '📺 ' + NAME[p] + ' 선수가 방송을 시작했어요', body: 'SOOP', url: './?tab=feed&player=' + p });
+    } else {
+      out.push({ id: 'notice-' + i, at: at, kind: 'notice', player: p,
+        title: '📢 ' + NAME[p] + ' 선수 새 방송국 공지가 등록됐어요', body: 'SOOP 공지', url: './?tab=official' });
+    }
+  });
+  return out;
+}
+if (process.env.DK_NOTIF_FIXTURE === 'many') {
+  const realConfig = HANDLERS['/api/config'];
+  HANDLERS['/api/config'] = function (req, res) {
+    const realEnd = res.end.bind(res);
+    res.end = function (body) {
+      let out = body;
+      if (typeof body === 'string' && body.charAt(0) === '{') {
+        try {
+          const d = JSON.parse(body);
+          if (d && d.ok) { d.notifRecent = manyNotif(); out = JSON.stringify(d); }
+        } catch (e) { out = body; }
+      }
+      return realEnd(out);
+    };
+    return realConfig(req, res);
+  };
+}
+
 /* DK_SEED=1 — 로컬 E2E 용 날짜 지정 시드. 실제 서버에는 없는 테스트 도구입니다.
  *  POST /__seed  { items:[{ player, nick, text, date, chip, consent, bookType }] }
  *  운영 데이터에 쓰지 않도록 반드시 DK_SEED=1 로만 열립니다(메모리 저장소). */

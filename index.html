@@ -963,7 +963,15 @@
         <b class="lg-title" id="nfTitle" data-i18n="nf.title">지난 알림</b>
         <span class="nf-new" id="nfNew" hidden></span>
       </span>
+      <!-- 좁은 폭(≤430px)에서는 이 두 버튼만 아래 줄로 내려가 헤더 겹침을 막습니다(10개국어) -->
+      <span class="nf-acts">
       <button class="nf-read" id="nfReadAll" type="button" data-i18n="nf.readAll">전체 읽음</button>
+      <!-- v3.47.0 지난 알림 비우기(숨기기) — 휴지통 대신 눈 감김 글리프로 '삭제' 오해 방지 -->
+      <button class="nf-clear" id="nfClearAll" type="button" data-i18n-attr="aria-label:nf.hideAll" aria-label="전체 비우기">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.6 6.2c.46-.07.93-.1 1.4-.1 4.6 0 8.1 3.4 9.3 5.1.2.3.2.6 0 .9-.5.7-1.6 2.1-3.2 3.2M6.3 7.9C4.5 9.2 3.4 10.9 2.7 11.9c-.2.3-.2.6 0 .9C4 14.5 7.4 17.9 12 17.9c1.7 0 3.3-.5 4.6-1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.9 10.1a3 3 0 0 0 4.1 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span id="nfClearLabel" data-i18n="nf.hideAll">전체 비우기</span>
+      </button>
+      </span>
       <button class="lg-close" id="nfClose" type="button" data-i18n-attr="aria-label:ingame.close" aria-label="닫기">✕</button>
     </div>
     <p class="nf-sub" id="nfSub"></p>
@@ -971,10 +979,24 @@
     <p class="nf-line" id="nfLine"></p>
     <div class="nf-list" id="nfList"></div>
     <p class="nf-empty" id="nfEmpty" hidden>
-      <b data-i18n="nf.empty">최근 7일 동안 받은 알림이 없어요</b>
-      <span data-i18n="nf.emptySub">알림을 켜 두면 새 소식이 여기에 쌓여요.</span>
+      <b id="nfEmptyT" data-i18n="nf.empty">최근 7일 동안 받은 알림이 없어요</b>
+      <span id="nfEmptySub" data-i18n="nf.emptySub">알림을 켜 두면 새 소식이 여기에 쌓여요.</span>
     </p>
+    <!-- 숨긴 직후 5초 토스트 — 되돌리기 · 연속 숨김은 합산 -->
+    <div class="nf-toast" id="nfToast" role="status" aria-live="polite" hidden>
+      <span class="nf-toast-msg">
+        <b class="nf-toast-text" id="nfToastText"></b>
+        <span class="nf-toast-sub" data-i18n="nf.toastLocal">이 기기에서만 숨겨져요</span>
+      </span>
+      <button class="nf-toast-undo" id="nfToastUndo" type="button" data-i18n="nf.undo">되돌리기</button>
+    </div>
     <div class="nf-foot">
+      <!-- v3.47.0 복구 진입점 상시 노출 — 5초 토스트가 사라져도 숨긴 알림을 되살립니다 -->
+      <button class="nf-restore" id="nfRestore" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.7 12.3c.7-1 2-2.7 3.6-4C8.1 6.8 10 6.1 12 6.1s3.9.7 5.7 2.2c1.6 1.3 2.9 3 3.6 4 .2.3.2.6 0 .9-.7 1-2 2.7-3.6 4-1.8 1.5-3.7 2.2-5.7 2.2s-3.9-.7-5.7-2.2c-1.6-1.3-2.9-3-3.6-4a.8.8 0 0 1 0-.9Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span id="nfRestoreLabel"></span>
+      </button>
+      <span class="nf-hint" id="nfHint" data-i18n="nf.hint" hidden>× 를 누르면 이 기기에서만 숨겨져요</span>
       <button class="nf-set" id="nfSettings" type="button" data-i18n="nf.settings">알림 설정</button>
     </div>
   </div>

@@ -2421,9 +2421,27 @@
   var NF_READ_IDS = 'dk.signal.notif.readIds';
   var NF_LOCAL = 'dk.signal.notif.local';   /* 앱을 열어 둔 동안 도착한 푸시(SW → postMessage) */
   var NF_CACHE = 'dk.signal.notif.cache';   /* 마지막으로 받은 서버 목록(오프라인 대비) */
+  /* v3.47.0 — 이 기기에서만 숨긴 알림 id. 서버 notifRecent 는 팬 공용 데이터라 손대지 않고
+   * 목록에서만 빼서 그립니다(새로고침·다른 기기·다른 팬 화면은 그대로). */
+  var NF_HIDDEN = 'dk.signal.notif.hidden';
   var NF_PAGE = 15;                          /* 한 번에 보여 주는 건수 · 더보기로 15건씩 이어 붙임 */
   var NF_KEEP_DAYS = 30;                     /* 서버 보관 기간과 맞춥니다(오프라인 캐시 정리 기준) */
+  var NF_HIDDEN_MAX = 400;                   /* 숨긴 id 상한 — 무한히 쌓이지 않게 */
   var notifState = { player: 'all', limit: NF_PAGE };
+  var nfHiddenIds = null;   /* 이 기기에서 숨긴 id(메모리 사본 · localStorage 를 못 쓰는 브라우저의 폴백) */
+  var nfUndoIds = [];       /* 마지막으로 숨긴 묶음 — 토스트 「되돌리기」가 되살립니다 */
+  var nfUndoTimer = null;   /* 5초 타이머 · 연속 숨김은 합산하고 타이머를 다시 셉니다 */
+
+  /* localStorage 에는 JSON 으로 저장하지만, 예전에 콤마로 이어 저장된 값도 읽어 줍니다. */
+  function nfArr(key) {
+    var raw = store.get(key, null);
+    if (raw == null) return [];
+    if (Array.isArray(raw)) return raw.slice();
+    var s = String(raw);
+    if (!s) return [];
+    try { var p = JSON.parse(s); if (Array.isArray(p)) return p; } catch (e) {}
+    return s.split(',').filter(function (x) { return x && x !== '[object Object]'; });
+  }
 
   function nfTime(iso) {
     var d = new Date(iso);
@@ -2441,18 +2459,15 @@
   function nfServerList() {
     var out = [];
     if (LIVE.config && Array.isArray(LIVE.config.notifRecent)) out = LIVE.config.notifRecent.slice();
-    else {
-      var cached = store.get(NF_CACHE, []);
-      out = Array.isArray(cached) ? cached.slice() : [];
-    }
-    if (out.length) store.set(NF_CACHE, out.slice(0, 120));
+    else out = nfArr(NF_CACHE).filter(function (e) { return e && e.id && e.at; });
+    if (out.length) store.set(NF_CACHE, JSON.stringify(out.slice(0, 120)));
     return out;
   }
 
-  function nfEntries() {
+  function nfAll() {
     var seen = {};
     var all = [];
-    nfServerList().concat(store.get(NF_LOCAL, []) || []).forEach(function (e) {
+    nfServerList().concat(nfArr(NF_LOCAL)).forEach(function (e) {
       if (!e || !e.at || !e.id || seen[e.id]) return;
       seen[e.id] = true;
       all.push(e);
@@ -2463,9 +2478,38 @@
     return all.filter(function (e) { return Date.parse(e.at) >= cut; });
   }
 
+  /* v3.47.0 — 숨긴 알림 id: 읽기·저장·정리 */
+  function nfHiddenLoad() {
+    if (nfHiddenIds) return nfHiddenIds;
+    nfHiddenIds = nfArr(NF_HIDDEN).filter(function (x) { return typeof x === 'string' && x; });
+    return nfHiddenIds;
+  }
+  function nfHiddenSave() {
+    while (nfHiddenIds.length > NF_HIDDEN_MAX) nfHiddenIds.shift();
+    store.set(NF_HIDDEN, JSON.stringify(nfHiddenIds));
+  }
+  /* 서버 목록(30일·120건)에서 이미 사라진 id 는 함께 정리합니다.
+   * 목록을 한 건도 못 받은 순간(오프라인 첫 진입 등)에는 지우지 않습니다 — 숨김 기록을 잃지 않게. */
+  function nfHiddenPrune(all) {
+    var h = nfHiddenLoad();
+    if (!h.length || !all || !all.length) return h;
+    var alive = {};
+    all.forEach(function (e) { alive[e.id] = 1; });
+    var keep = h.filter(function (id) { return alive[id]; });
+    if (keep.length !== h.length) { nfHiddenIds = keep; nfHiddenSave(); }
+    return nfHiddenIds;
+  }
+  /* 숨기기 전 전체(all)와 지금 보이는 목록(list), 숨긴 id(hidden)를 한 번에 */
+  function nfSplit() {
+    var all = nfAll();
+    var hidden = nfHiddenPrune(all);
+    var list = hidden.length ? all.filter(function (e) { return hidden.indexOf(e.id) < 0; }) : all;
+    return { all: all, list: list, hidden: hidden };
+  }
+  function nfEntries() { return nfSplit().list; }
+
   function nfReadIds() {
-    var v = store.get(NF_READ_IDS, []);
-    return Array.isArray(v) ? v : [];
+    return nfArr(NF_READ_IDS);
   }
   function nfIsNew(e) {
     if (nfReadIds().indexOf(e.id) > -1) return false;
@@ -2473,6 +2517,12 @@
   }
   function nfUnread(list) {
     return (list || nfEntries()).filter(nfIsNew).length;
+  }
+  /* {n} 이 들어가는 문구는 언어별 복수형 키를 고릅니다(en·es·pt 만 one/many 가 다름). */
+  function nfPluralKey(base, n) {
+    var one = n === 1;
+    try { one = new Intl.PluralRules(window.I18N.lang).select(n) === 'one'; } catch (e) {}
+    return base + (one ? 'One' : 'Many');
   }
 
   /* 모드 배지: Riot queueId 키(solo·flex·aram·arena·normal…)와 알림 종류를 10개국어 문구로 */
@@ -2608,8 +2658,72 @@
     }
   }
 
+  /* v3.47.0 — 숨기기 · 되돌리기 · 다시 보기 */
+  function nfHideIds(ids) {
+    var h = nfHiddenLoad();
+    var added = [];
+    (ids || []).forEach(function (id) {
+      if (id && h.indexOf(id) < 0) { h.push(id); added.push(id); }
+    });
+    if (!added.length) return 0;
+    nfHiddenIds = h;
+    nfHiddenSave();
+    /* 연속으로 숨기면 한 묶음으로 합산하고 토스트 타이머를 다시 셉니다 */
+    nfUndoIds = nfUndoIds.concat(added);
+    renderNotifHub();
+    nfToastShow();
+    return added.length;
+  }
+  function nfHideOne(id) { nfHideIds([id]); }
+  function nfHideShown() {
+    var list = nfSplit().list;
+    var shown = notifState.player === 'all' ? list
+      : list.filter(function (e) { return e.player === notifState.player; });
+    if (!shown.length) return;
+    nfHideIds(shown.map(function (e) { return e.id; }));
+  }
+  function nfToastShow() {
+    var host = $('#nfToast');
+    if (!host) return;
+    var t = $('#nfToastText');
+    var n = nfUndoIds.length;
+    if (t) {
+      t.textContent = T(nfPluralKey('nf.hidN', n), { n: n });
+      var sub = t.parentElement && t.parentElement.querySelector('.nf-toast-sub');
+      if (sub) sub.textContent = T('nf.toastLocal');
+    }
+    host.hidden = false;
+    clearTimeout(nfUndoTimer);
+    nfUndoTimer = setTimeout(nfToastHide, 5000);
+  }
+  function nfToastHide() {
+    clearTimeout(nfUndoTimer);
+    nfUndoTimer = null;
+    nfUndoIds = [];
+    var host = $('#nfToast');
+    if (host) host.hidden = true;
+  }
+  function nfUndoNow() {
+    if (!nfUndoIds.length) return;
+    var gone = nfUndoIds;
+    nfHiddenIds = nfHiddenLoad().filter(function (id) { return gone.indexOf(id) < 0; });
+    nfHiddenSave();
+    nfToastHide();
+    renderNotifHub();
+  }
+  function nfRestoreAll() {
+    var n = nfHiddenLoad().length;
+    if (!n) return;
+    nfHiddenIds = [];
+    nfHiddenSave();
+    nfToastHide();
+    renderNotifHub();
+    toast(T(nfPluralKey('nf.restored', n), { n: n }));
+  }
+
   function renderNotifHub() {
-    var list = nfEntries();
+    var parts = nfSplit();
+    var list = parts.list;
     var host = $('#nfList');
     var chips = $('#nfChips');
     if (!host || !chips) return;
@@ -2628,6 +2742,10 @@
       }).join('');
 
     var shown = notifState.player === 'all' ? list : list.filter(function (e) { return e.player === notifState.player; });
+    /* 이 필터 안에서 숨긴 건수 — 빈 화면을 「알림 없음」과 「숨겨서 없음」으로 나눕니다 */
+    var hiddenInScope = notifState.player === 'all' ? parts.hidden.length
+      : parts.all.filter(function (e) { return e.player === notifState.player && parts.hidden.indexOf(e.id) > -1; }).length;
+
     /* 15건씩 보여 주고 「더보기」로 이어 그립니다 (필터를 바꾸면 처음 15건으로 돌아감). */
     if (!(notifState.limit > 0)) notifState.limit = NF_PAGE;
     var visible = shown.slice(0, notifState.limit);
@@ -2654,9 +2772,16 @@
         : esc(T('nf.total', { n: shown.length }));
     }
     var empty = $('#nfEmpty');
-    if (empty) empty.hidden = shown.length > 0;
+    if (empty) {
+      empty.hidden = shown.length > 0;
+      if (!shown.length) {
+        var et = $('#nfEmptyT'), esub = $('#nfEmptySub');
+        if (et) et.textContent = T(hiddenInScope ? 'nf.emptyHidden' : 'nf.empty');
+        if (esub) esub.textContent = T(hiddenInScope ? 'nf.emptyHiddenSub' : 'nf.emptySub');
+      }
+    }
 
-    /* 날짜별 타임라인 */
+    /* 날짜별 타임라인 — 숨긴 알림은 목록에서 빠지므로 하루치를 다 숨기면 날짜 줄도 함께 사라집니다 */
     var html = '';
     var lastDay = '';
     visible.forEach(function (e) {
@@ -2670,24 +2795,32 @@
       var b = nfBadge(e);
       var p = nfPlayerOf(e);
       var isNew = nfIsNew(e);
-      html += '<button class="nf-item' + (isNew ? ' is-new' : '') + '" type="button" data-nf-go="' + esc(e.id) + '">' +
-        '<span class="nf-ic" aria-hidden="true">' + b.icon + '</span>' +
-        '<span class="nf-body">' +
-          '<span class="nf-tags"><span class="nf-tag ' + b.cls + '">' + esc(T(b.key)) + '</span>' +
-            (p ? '<span class="nf-who">' + esc(pName(p)) + '</span>' : '') +
-            (e.champ ? '<span class="nf-who">' + esc(champText(e.champ)) + '</span>' : '') +
-            /* 부계정으로 뛴 판만 계정 배지를 붙입니다(본계정은 이름 그대로 — 목록을 깔끔하게) */
-            (e.acct && e.acct.role === 'alt' ? acctTagHTML({ role: 'alt', riotId: e.acct.riotId }, 'is-row') : '') +
+      /* 카드 전체가 버튼이면 안쪽 × 버튼과 중첩되므로, div 행 + (이동 버튼 / 숨기기 버튼) 형제 구조로 그립니다. */
+      html += '<div class="nf-item' + (isNew ? ' is-new' : '') + '">' +
+        '<button class="nf-open" type="button" data-nf-go="' + esc(e.id) + '">' +
+          '<span class="nf-ic" aria-hidden="true">' + b.icon + '</span>' +
+          '<span class="nf-body">' +
+            '<span class="nf-tags"><span class="nf-tag ' + b.cls + '">' + esc(T(b.key)) + '</span>' +
+              (p ? '<span class="nf-who">' + esc(pName(p)) + '</span>' : '') +
+              (e.champ ? '<span class="nf-who">' + esc(champText(e.champ)) + '</span>' : '') +
+              /* 부계정으로 뛴 판만 계정 배지를 붙입니다(본계정은 이름 그대로 — 목록을 깔끔하게) */
+              (e.acct && e.acct.role === 'alt' ? acctTagHTML({ role: 'alt', riotId: e.acct.riotId }, 'is-row') : '') +
+            '</span>' +
+            '<span class="nf-title">' + esc(nfTitle(e)) + '</span>' +
+            ((e.pros && e.pros.length) ? '<span class="nf-pros">' + e.pros.slice(0, 3).map(function (pr) {
+              return '<span class="nf-pro' + (pr.ally ? ' is-with' : '') + '">' +
+                (pr.ally ? '🤝 with ' : '⚔️ vs ') + esc(pr.name) + '</span>';
+            }).join('') + '</span>' : '') +
+            '<span class="nf-time">' + esc(nfWhen(e)) + '</span>' +
           '</span>' +
-          '<span class="nf-title">' + esc(nfTitle(e)) + '</span>' +
-          ((e.pros && e.pros.length) ? '<span class="nf-pros">' + e.pros.slice(0, 3).map(function (pr) {
-            return '<span class="nf-pro' + (pr.ally ? ' is-with' : '') + '">' +
-              (pr.ally ? '🤝 with ' : '⚔️ vs ') + esc(pr.name) + '</span>';
-          }).join('') + '</span>' : '') +
-          '<span class="nf-time">' + esc(nfWhen(e)) + '</span>' +
-        '</span>' +
-        '<span class="nf-go">' + esc(nfAction(e)) + ' →</span>' +
-      '</button>';
+          '<span class="nf-go">' + esc(nfAction(e)) + ' →</span>' +
+        '</button>' +
+        '<button class="nf-hide" type="button" data-nf-hide="' + esc(e.id) + '" aria-label="' + esc(T('nf.hideAria', { title: nfTitle(e) })) + '" title="' + esc(T('nf.hide')) + '">' +
+          '<span class="nf-hide-dot" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" fill="none"><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.6 6.2c.46-.07.93-.1 1.4-.1 4.6 0 8.1 3.4 9.3 5.1.2.3.2.6 0 .9-.5.7-1.6 2.1-3.2 3.2M6.3 7.9C4.5 9.2 3.4 10.9 2.7 11.9c-.2.3-.2.6 0 .9C4 14.5 7.4 17.9 12 17.9c1.7 0 3.3-.5 4.6-1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.9 10.1a3 3 0 0 0 4.1 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
+          '</span>' +
+        '</button>' +
+      '</div>';
     });
     /* 목록 끝 — 이전 알림이 더 있으면 더보기, 다 봤으면 안내 한 줄 */
     if (hasMore) {
@@ -2697,7 +2830,46 @@
       html += '<p class="nf-end">' + esc(T('nf.moreEnd')) + '</p>';
     }
     host.innerHTML = html;
+
+    /* 목록이 비었으면 스크롤 영역을 접어 빈 상태 안내가 바로 아래에 오게 합니다 */
+    host.hidden = shown.length === 0;
+
+    /* 머리말 버튼 — 필터가 걸려 있으면 「현재 목록 비우기」로 범위를 숨기지 않고 그대로 말합니다. */
+    var readBtn = $('#nfReadAll');
+    if (readBtn) readBtn.disabled = unread < 1;
+    var clearBtn = $('#nfClearAll');
+    if (clearBtn) {
+      var clearLabel = $('#nfClearLabel');
+      var ck = notifState.player === 'all' ? 'nf.hideAll' : 'nf.hideShown';
+      if (clearLabel) clearLabel.textContent = T(ck);
+      clearBtn.disabled = shown.length < 1;
+      clearBtn.setAttribute('aria-label', T(ck));
+    }
+    /* 복구 진입점 — 토스트 5초가 지나도 숨긴 알림을 되살릴 수 있게 상시 노출 */
+    var restore = $('#nfRestore');
+    if (restore) {
+      var hn = parts.hidden.length;
+      restore.hidden = hn < 1;
+      var rl = $('#nfRestoreLabel');
+      if (rl) rl.textContent = T(nfPluralKey('nf.restore', hn), { n: hn });
+    }
+    /* 처음 숨기기 전 한 번만 보여 주는 안내(숨긴 뒤에는 위 「다시 보기」가 그 자리를 대신합니다) */
+    var hint = $('#nfHint');
+    if (hint) hint.hidden = !(parts.hidden.length === 0 && shown.length > 0);
+    /* 토스트가 떠 있는 동안 언어가 바뀌면 문구만 맞춰 줍니다(타이머는 그대로) */
+    var toastText = $('#nfToastText');
+    if (toastText && nfUndoIds.length) toastText.textContent = T(nfPluralKey('nf.hidN', nfUndoIds.length), { n: nfUndoIds.length });
+    nfFitHead();
     renderNotifBell();
+  }
+
+  /* v3.47.0 — 머리말 한 줄에 다 들어가지 않는 언어(인도네시아어·포르투갈어 등)는
+   * 전체 읽음·비우기 두 버튼만 둘째 줄로 내립니다. 들어가면 시안대로 한 줄을 유지합니다. */
+  function nfFitHead() {
+    var head = $('#notifHub .nf-head');
+    if (!head || $('#notifHub').hidden) return;
+    head.classList.remove('is-2row');
+    if (head.scrollWidth > head.clientWidth + 1) head.classList.add('is-2row');
   }
 
   function openNotifHub() {
@@ -2708,6 +2880,7 @@
     var bell = $('#notifBell');
     if (bell) bell.classList.add('is-on');
     notifState.limit = NF_PAGE;   /* 다시 열면 최근 15건부터 */
+    nfToastHide();                /* 지난번에 떠 있던 토스트는 닫고 시작 */
     renderNotifHub();
     var close = $('#nfClose');
     if (close) { try { close.focus({ preventScroll: true }); } catch (e) {} }
@@ -2715,6 +2888,7 @@
   function closeNotifHub() {
     var host = $('#notifHub');
     if (host) host.hidden = true;
+    nfToastHide();                /* 시트를 닫으면 토스트·되돌리기 묶음도 함께 정리(복구는 「다시 보기」) */
     document.body.classList.remove('is-sheet');
     var bell = $('#notifBell');
     if (bell) bell.classList.remove('is-on');
@@ -9712,7 +9886,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.46.0';
+  var FC_APP_VERSION = '3.47.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;
@@ -12797,6 +12971,9 @@
     renderCheerBanner();
     renderNotify();
     renderNotifBell();
+    /* 지난 알림 시트를 열어 둔 채 언어를 바꾸면 목록·문구도 바로 새 언어로 */
+    var nfOpenHub = $('#notifHub');
+    if (nfOpenHub && !nfOpenHub.hidden) renderNotifHub();
     renderSurveyBanner();
   }
 
@@ -12841,6 +13018,12 @@
     if (e.target.closest('#notifBell')) { openNotifHub(); return; }
     if (e.target.closest('#nfClose, #notifHubVeil')) { closeNotifHub(); return; }
     if (e.target.closest('#nfReadAll')) { nfMarkAllRead(); return; }
+    /* v3.47.0 — 개별 숨김(×) · 전체/현재 목록 비우기 · 되돌리기 · 숨긴 알림 다시 보기 */
+    var nfHideBtn = e.target.closest('[data-nf-hide]');
+    if (nfHideBtn) { nfHideOne(nfHideBtn.getAttribute('data-nf-hide')); return; }
+    if (e.target.closest('#nfClearAll')) { nfHideShown(); return; }
+    if (e.target.closest('#nfToastUndo')) { nfUndoNow(); return; }
+    if (e.target.closest('#nfRestore')) { nfRestoreAll(); return; }
     if (e.target.closest('#nfSettings')) { closeNotifHub(); openAlertSheet(); return; }
     var nfChipBtn = e.target.closest('[data-nf-player]');
     if (nfChipBtn) {
@@ -13353,12 +13536,28 @@
     }, 30);
   }
 
+  /* v3.47.0 — 주소창의 탭을 지금 보는 탭과 맞춥니다.
+   * 푸시·공유 링크로 들어온 ?tab=… ?sub=… ?cheer=… ?player=… 는 한 번만 적용하고 지우고,
+   * 지금 탭만 남깁니다(홈은 tab 없음). 새로고침해도 옛 알림의 탭에 묶이지 않습니다. */
+  function syncUrlTab(name) {
+    try {
+      var sp = new URLSearchParams(location.search);
+      var before = sp.toString();
+      ['sub', 'cheer', 'player'].forEach(function (k) { sp.delete(k); });
+      if (!name || name === 'feed') sp.delete('tab');
+      else sp.set('tab', name);
+      var next = sp.toString();
+      if (next !== before) history.replaceState(null, '', location.pathname + (next ? '?' + next : '') + location.hash);
+    } catch (e) {}
+  }
+
   function switchTab(name, opts) {
     state.tab = name;    $$('.tab').forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
       t.classList.toggle('is-active', on);
       t.setAttribute('aria-selected', String(on));
     });
+    syncUrlTab(name);
     $$('.panel').forEach(function (p) {
       var on = p.id === 'panel-' + name;
       p.classList.toggle('is-active', on);
@@ -13864,6 +14063,12 @@
     if (!document.hidden && !livePollTimer) scheduleLivePoll();
   });
 
+  /* 창 폭이 바뀌면 지난 알림 머리말도 한 줄/두 줄을 다시 정합니다 */
+  window.addEventListener('resize', function () {
+    var hub = $('#notifHub');
+    if (hub && !hub.hidden) nfFitHead();
+  });
+
   try {
     var params = new URLSearchParams(location.search);
     var initial = params.get('tab');
@@ -13884,6 +14089,8 @@
         if (PLAYERS[pi].key === startWho) { selectPlayer(startWho); break; }
       }
     }
+    /* 한 번 적용한 딥링크 파라미터는 주소에서 지웁니다 — 새로고침해도 지금 탭 그대로 (v3.47.0) */
+    syncUrlTab(state.tab);
     var langParam = params.get('lang');
     if (langParam && window.I18N.LANGS.some(function (l) { return l.code === langParam; }) && langParam !== lang()) {
       window.I18N.setLang(langParam);

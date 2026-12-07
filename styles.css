@@ -4648,7 +4648,10 @@ html[data-base="white"] .nf-bell { background: var(--accent-soft); border-color:
 }
 .nf-hico svg { width: 17px; height: 17px; }
 .nf-ht { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
-.nf-ht .lg-title { flex: none; font-size: calc(15.7px * var(--fs)); font-weight: 900; letter-spacing: -.03em; }
+.nf-ht .lg-title {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: calc(15.7px * var(--fs)); font-weight: 900; letter-spacing: -.03em;
+}
 .nf-new {
   flex: none; padding: 2px 7px; border-radius: 999px;
   font-size: calc(8.6px * var(--fs)); font-weight: 900; letter-spacing: .02em;
@@ -4662,6 +4665,34 @@ html[data-base="white"] .nf-bell { background: var(--accent-soft); border-color:
   cursor: pointer;
 }
 .nf-read:active { transform: scale(.96); }
+/* v3.47.0 지난 알림 비우기(숨기기) — 헤더 안에서 줄바꿈·늘어남 없이 */
+.nf-clear {
+  flex: none; white-space: nowrap;
+  height: 26px; padding: 0 9px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: inherit; font-size: calc(10px * var(--fs)); font-weight: 800;
+  color: var(--ink-2); background: transparent; border: 1px dashed var(--line);
+  cursor: pointer;
+}
+.nf-clear svg { width: 12px; height: 12px; flex: none; }
+.nf-clear:active { transform: scale(.96); }
+.nf-read[disabled], .nf-clear[disabled] { opacity: .40; cursor: default; }
+.nf-read, .nf-clear { white-space: nowrap; flex-shrink: 0; }
+/* 헤더 동작 2개(전체 읽음 · 비우기)는 넓은 화면에서 한 줄, 좁은 화면(≤430px)에서는 둘째 줄로.
+ * 10개국어 라벨 폭이 제각각(인도네시아어 · 포르투갈어가 가장 깁니다)이라 폭 기준으로 나눕니다. */
+.nf-acts { display: contents; }
+.nf-modal .nf-sheet { container-type: inline-size; }
+/* 좁은 시트(360·390px)에서는 헤더 넘침을 막으려고 상단 NEW 배지를 숨깁니다.
+ * 바로 아래 안내줄이 「새 알림 N개」를 이미 말하고 있어 정보 손실이 없습니다. */
+@container (max-width: 430px) {
+  .nf-new { display: none !important; }
+}
+/* 실측으로 넘칠 때만(언어별 라벨 폭이 다름) 두 버튼을 둘째 줄로 — app.js nfFitHead */
+.nf-head.is-2row { flex-wrap: wrap; row-gap: 6px; padding-bottom: 2px; }
+.nf-head.is-2row .nf-acts { display: flex; order: 9; flex: 1 0 100%; gap: 6px; justify-content: flex-end; }
+@container (max-width: 470px) {
+  html[data-fs="big"] .nf-new { display: none !important; }
+}
 .nf-modal .lg-close { width: 26px; height: 26px; }
 .nf-sub {
   margin: 6px 14px 0; font-size: calc(10px * var(--fs)); line-height: 1.5; color: var(--muted);
@@ -4709,16 +4740,38 @@ html[data-base="white"] .nf-bell { background: var(--accent-soft); border-color:
   padding: 1px 5px; border-radius: 999px;
   color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
 }
+/* v3.47.0 — 행은 div, 안쪽은 (이동 버튼 / 숨기기 버튼) 형제 구조(중첩 버튼 금지) */
 .nf-item {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 8px 8px 8px 6px; margin-bottom: 4px;
-  border-radius: 12px; text-align: left; font-family: inherit;
-  background: transparent; border: 1px solid transparent; cursor: pointer;
+  display: flex; align-items: stretch; width: 100%;
+  margin-bottom: 4px; border-radius: 12px;
+  background: transparent; border: 1px solid transparent;
 }
 .nf-item + .nf-item { border-top-color: var(--line-soft); }
 .nf-item:hover { background: var(--chip-bg); }
-.nf-item:active { transform: scale(.995); }
 .nf-item.is-new { background: linear-gradient(120deg, var(--accent-soft), transparent 72%); }
+.nf-open {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 2px 8px 6px;
+  border-radius: 12px; border: 0; background: transparent; color: inherit;
+  text-align: left; font-family: inherit; cursor: pointer;
+}
+.nf-open:active { transform: scale(.995); }
+/* × 숨기기 — 보이는 원 26px, 실제 터치 영역 44×44 */
+.nf-hide {
+  flex: none; width: 44px; min-height: 44px; align-self: center;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; background: transparent; cursor: pointer;
+}
+.nf-hide-dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted-2); background: var(--chip-bg); border: 1px solid var(--line);
+  transition: color .12s ease, transform .12s ease;
+}
+.nf-hide svg { width: 13px; height: 13px; }
+.nf-hide:hover .nf-hide-dot { color: var(--ink-2); }
+.nf-hide:active .nf-hide-dot { transform: scale(.92); }
 .nf-ic {
   flex: none; width: 32px; height: 32px; border-radius: 10px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -4763,12 +4816,53 @@ html[data-base="white"] .nf-tag.is-solo { color: var(--accent); border-color: va
 .nf-empty b { font-size: calc(10.6px * var(--fs)); font-weight: 800; color: var(--ink-2); }
 .nf-empty span { font-size: calc(9px * var(--fs)); color: var(--muted-2); }
 .nf-foot {
-  flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 0 14px; padding: 9px 0 2px;
   border-top: 1px solid var(--line-soft);
   font-size: calc(8.6px * var(--fs)); color: var(--muted-2);
 }
 .nf-foot > span { flex: 1 1 auto; min-width: 0; }
+/* 숨긴 알림 다시 보기 · 첫 숨김 전 힌트 (v3.47.0) */
+.nf-restore {
+  flex: 0 1 auto; min-width: 0; height: 26px; padding: 0 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: inherit; font-size: calc(9px * var(--fs)); font-weight: 800; white-space: nowrap;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+  cursor: pointer; overflow: hidden;
+}
+.nf-restore svg { width: 12px; height: 12px; flex: none; }
+.nf-restore span { overflow: hidden; text-overflow: ellipsis; }
+.nf-restore:active { transform: scale(.96); }
+.nf-restore[hidden], .nf-hint[hidden] { display: none; }
+.nf-hint {
+  flex: 1 1 auto; min-width: 0;
+  font-size: calc(8.6px * var(--fs)); line-height: 1.35; color: var(--muted-2);
+}
+/* 숨긴 직후 5초 토스트 — 아래줄(알림 설정) 위에 한 줄로 들어가 목록·빈 상태를 가리지 않습니다 */
+.nf-toast {
+  flex: 0 0 auto; margin: 8px 14px 0;
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px 9px 13px; border-radius: 13px; z-index: 3; position: relative; box-sizing: border-box; min-width: 0; max-width: 100%;
+  background: var(--banner-bg); border: 1px solid var(--banner-line);
+  box-shadow: 0 16px 34px -16px rgba(0, 0, 0, .62);
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  animation: nfToastIn .18s ease-out;
+}
+.nf-toast[hidden] { display: none; }
+@keyframes nfToastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.nf-toast-msg { min-width: 0; }
+.nf-toast-text, .nf-toast-sub { overflow-wrap: anywhere; }
+.nf-toast-msg { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.nf-toast-text { font-size: calc(11px * var(--fs)); font-weight: 900; letter-spacing: -.01em; }
+.nf-toast-sub, .nf-toast-local { font-size: calc(8.6px * var(--fs)); font-weight: 700; color: var(--muted); }
+.nf-toast-undo {
+  flex: none; height: 28px; padding: 0 11px; border-radius: 999px;
+  font-family: inherit; font-size: calc(10px * var(--fs)); font-weight: 900; white-space: nowrap;
+  color: var(--accent-on); background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+  border: 0; cursor: pointer;
+}
+.nf-toast-undo:active { transform: scale(.95); }
 /* 목록 끝 「이전 알림 더보기」 · 모두 본 뒤 안내 */
 .nf-more-wrap { display: flex; justify-content: center; padding: 10px 0 6px; }
 .nf-more {
@@ -4804,7 +4898,10 @@ html[data-base="white"] .nf-tag.is-solo { color: var(--accent); border-color: va
   .nf-chip { height: 32px; min-height: 32px; font-size: calc(11px * var(--fs)); padding: 0 13px; }
   .nf-line { margin: 3px 18px 0; font-size: calc(10.3px * var(--fs)); }
   .nf-list { padding: 4px 18px 12px; }
-  .nf-item { padding: 10px 10px 10px 8px; }
+  .nf-open { padding: 10px 2px 10px 8px; }
+  .nf-clear { font-size: calc(10.3px * var(--fs)); height: 28px; padding: 0 10px; }
+  .nf-restore { height: 28px; font-size: calc(10px * var(--fs)); }
+  .nf-toast { left: 18px; right: 18px; }
   .nf-title { font-size: calc(11.8px * var(--fs)); }
   .nf-who { font-size: calc(10px * var(--fs)); }
   .nf-time { font-size: calc(9px * var(--fs)); }
