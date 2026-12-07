@@ -168,7 +168,7 @@ const PLAYERS = [
       { event: { ko: 'LCK Cup 2026', en: 'LCK Cup 2026', ja: 'LCKカップ 2026', zh: '2026 LCK 杯', tw: '2026 LCK 盃', 'vi': 'LCK Cup 2026'}, result: '', set: { w: 14, l: 9 } },
       { event: { ko: 'EWC 2026', en: 'EWC 2026', ja: 'EWC 2026', zh: 'EWC 2026', tw: 'EWC 2026', 'vi': 'EWC 2026'}, result: '', set: { w: 7, l: 5 } }
     ],
-    worlds: { stageKey: 'SEMI', line: { ko: 'BLG에 1:3 패배', en: 'Lost 1–3 to BLG', ja: 'BLGに1-3で敗退', zh: '1:3 负于 BLG', tw: '1:3 負於 BLG', 'vi': 'Thua BLG 1-3'}, date: { ko: '2026. 11. 09', en: 'Nov 9, 2026', ja: '2026年11月9日', zh: '2026年11月9日', tw: '2026年11月9日', 'vi': '09/11/2026'} }
+    worlds: { stageKey: 'SEMI', line: { ko: 'BLG에 1:3 패배', en: 'Lost 1–3 to BLG', ja: 'BLGに1-3で敗退', zh: '1:3 负于 BLG', tw: '1:3 負於 BLG', 'vi': 'Thua BLG 1-3', es: 'Derrota 1–3 ante BLG', pt: 'Derrota por 1–3 para a BLG', th: 'แพ้ BLG 1-3', id: 'Kalah 1–3 dari BLG'}, date: { ko: '2026. 11. 09', en: 'Nov 9, 2026', ja: '2026年11月9日', zh: '2026年11月9日', tw: '2026年11月9日', 'vi': '09/11/2026'} }
   },
   {
     key: 'kanavi',
@@ -262,7 +262,7 @@ const PLAYERS = [
       { event: { ko: 'KeSPA Cup 2026', en: 'KeSPA Cup 2026', ja: 'KeSPAカップ 2026', zh: '2026 KeSPA 杯', tw: '2026 KeSPA 盃', 'vi': 'KeSPA Cup 2026'}, result: '', set: { w: 5, l: 3 } },
       { event: { ko: 'LCK Cup 2026', en: 'LCK Cup 2026', ja: 'LCKカップ 2026', zh: '2026 LCK 杯', tw: '2026 LCK 盃', 'vi': 'LCK Cup 2026'}, result: '', set: { w: 5, l: 9 } }
     ],
-    worlds: { stageKey: 'R5', line: { ko: 'BLG에 0:2 패배', en: 'Lost 0–2 to BLG', ja: 'BLGに0-2で敗退', zh: '0:2 负于 BLG', tw: '0:2 負於 BLG', 'vi': 'Thua BLG 0-2'}, date: { ko: '2026. 11. 01', en: 'Nov 1, 2026', ja: '2026年11月1日', zh: '2026年11月1日', tw: '2026年11月1日', 'vi': '01/11/2026'} }
+    worlds: { stageKey: 'R5', line: { ko: 'BLG에 0:2 패배', en: 'Lost 0–2 to BLG', ja: 'BLGに0-2で敗退', zh: '0:2 负于 BLG', tw: '0:2 負於 BLG', 'vi': 'Thua BLG 0-2', es: 'Derrota 0–2 ante BLG', pt: 'Derrota por 0–2 para a BLG', th: 'แพ้ BLG 0-2', id: 'Kalah 0–2 dari BLG'}, date: { ko: '2026. 11. 01', en: 'Nov 1, 2026', ja: '2026年11月1日', zh: '2026年11月1日', tw: '2026年11月1日', 'vi': '01/11/2026'} }
   },
   {
     key: 'showmaker',
@@ -361,7 +361,7 @@ const PLAYERS = [
       { event: { ko: 'LCK Cup 2026', en: 'LCK Cup 2026', ja: 'LCKカップ 2026', zh: '2026 LCK 杯', tw: '2026 LCK 盃', 'vi': 'LCK Cup 2026'}, result: '', set: { w: 18, l: 17 } },
       { event: { ko: 'LCK 2026 정규 3-4라운드', en: 'LCK 2026 Rounds 3–4', ja: 'LCK 2026 レギュラー 3-4', zh: 'LCK 2026 常规赛 第3-4轮', tw: 'LCK 2026 例行賽 第3-4輪', 'vi': 'LCK 2026 vòng 3-4'}, result: '', set: { w: 11, l: 8 } }
     ],
-    worlds: { stageKey: 'QF', line: { ko: 'BLG에 0:3 패배', en: 'Lost 0–3 to BLG', ja: 'BLGに0-3で敗退', zh: '0:3 负于 BLG', tw: '0:3 負於 BLG', 'vi': 'Thua BLG 0-3'}, date: { ko: '2026. 11. 06', en: 'Nov 6, 2026', ja: '2026年11月6日', zh: '2026年11月6日', tw: '2026年11月6日', 'vi': '06/11/2026'} }
+    worlds: { stageKey: 'QF', line: { ko: 'BLG에 0:3 패배', en: 'Lost 0–3 to BLG', ja: 'BLGに0-3で敗退', zh: '0:3 负于 BLG', tw: '0:3 負於 BLG', 'vi': 'Thua BLG 0-3', es: 'Derrota 0–3 ante BLG', pt: 'Derrota por 0–3 para a BLG', th: 'แพ้ BLG 0-3', id: 'Kalah 0–3 dari BLG'}, date: { ko: '2026. 11. 06', en: 'Nov 6, 2026', ja: '2026年11月6日', zh: '2026年11月6日', tw: '2026年11月6日', 'vi': '06/11/2026'} }
   },
   {
     key: 'smash',
@@ -444,7 +444,7 @@ const PLAYERS = [
       { event: { ko: 'LCK Cup 2026', en: 'LCK Cup 2026', ja: 'LCKカップ 2026', zh: '2026 LCK 杯', tw: '2026 LCK 盃', 'vi': 'LCK Cup 2026'}, result: '', set: { w: 18, l: 17 } },
       { event: { ko: 'LCK 2026 정규 3-4라운드', en: 'LCK 2026 Rounds 3–4', ja: 'LCK 2026 レギュラー 3-4', zh: 'LCK 2026 常规赛 第3-4轮', tw: 'LCK 2026 例行賽 第3-4輪', 'vi': 'LCK 2026 vòng 3-4'}, result: '', set: { w: 11, l: 8 } }
     ],
-    worlds: { stageKey: 'QF', line: { ko: 'BLG에 0:3 패배', en: 'Lost 0–3 to BLG', ja: 'BLGに0-3で敗退', zh: '0:3 负于 BLG', tw: '0:3 負於 BLG', 'vi': 'Thua BLG 0-3'}, date: { ko: '2026. 11. 06', en: 'Nov 6, 2026', ja: '2026年11月6日', zh: '2026年11月6日', tw: '2026年11月6日', 'vi': '06/11/2026'} }
+    worlds: { stageKey: 'QF', line: { ko: 'BLG에 0:3 패배', en: 'Lost 0–3 to BLG', ja: 'BLGに0-3で敗退', zh: '0:3 负于 BLG', tw: '0:3 負於 BLG', 'vi': 'Thua BLG 0-3', es: 'Derrota 0–3 ante BLG', pt: 'Derrota por 0–3 para a BLG', th: 'แพ้ BLG 0-3', id: 'Kalah 0–3 dari BLG'}, date: { ko: '2026. 11. 06', en: 'Nov 6, 2026', ja: '2026年11月6日', zh: '2026年11月6日', tw: '2026年11月6日', 'vi': '06/11/2026'} }
   },
   {
     key: 'delight',
@@ -538,7 +538,7 @@ const PLAYERS = [
       { event: { ko: 'KeSPA Cup 2026', en: 'KeSPA Cup 2026', ja: 'KeSPAカップ 2026', zh: '2026 KeSPA 杯', tw: '2026 KeSPA 盃', 'vi': 'KeSPA Cup 2026'}, result: '', set: { w: 5, l: 3 } },
       { event: { ko: 'LCK Cup 2026', en: 'LCK Cup 2026', ja: 'LCKカップ 2026', zh: '2026 LCK 杯', tw: '2026 LCK 盃', 'vi': 'LCK Cup 2026'}, result: '', set: { w: 5, l: 9 } }
     ],
-    worlds: { stageKey: 'R5', line: { ko: 'BLG에 0:2 패배', en: 'Lost 0–2 to BLG', ja: 'BLGに0-2で敗退', zh: '0:2 负于 BLG', tw: '0:2 負於 BLG', 'vi': 'Thua BLG 0-2'}, date: { ko: '2026. 11. 01', en: 'Nov 1, 2026', ja: '2026年11月1日', zh: '2026年11月1日', tw: '2026年11月1日', 'vi': '01/11/2026'} }
+    worlds: { stageKey: 'R5', line: { ko: 'BLG에 0:2 패배', en: 'Lost 0–2 to BLG', ja: 'BLGに0-2で敗退', zh: '0:2 负于 BLG', tw: '0:2 負於 BLG', 'vi': 'Thua BLG 0-2', es: 'Derrota 0–2 ante BLG', pt: 'Derrota por 0–2 para a BLG', th: 'แพ้ BLG 0-2', id: 'Kalah 0–2 dari BLG'}, date: { ko: '2026. 11. 01', en: 'Nov 1, 2026', ja: '2026年11月1日', zh: '2026年11月1日', tw: '2026年11月1日', 'vi': '01/11/2026'} }
   }
 ];
 

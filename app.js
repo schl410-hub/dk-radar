@@ -9479,7 +9479,12 @@
     var who = $('#recordsWho');
     if (who) who.textContent = T('records.who', { name: pName(p) });
     var profile = $('#recordsProfile');
-    if (profile) profile.innerHTML = recordsProfileHTML(p);
+    if (profile) {
+      profile.innerHTML = recordsProfileHTML(p);
+      /* v3.43.0 — 정적 aria-label 은 {name} 을 치환하지 못해 그대로 보였습니다. 선수 이름으로 직접 채웁니다. */
+      profile.setAttribute('aria-label', T('records.profileAria', { name: pName(p) }));
+      profile.removeAttribute('data-i18n-attr');
+    }
     var list = $('#recordsList');
     if (list) {
       list.innerHTML = p.records.map(function (r) {
@@ -9549,7 +9554,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.42.0';
+  var FC_APP_VERSION = '3.43.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;

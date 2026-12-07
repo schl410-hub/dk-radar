@@ -301,6 +301,14 @@ html, body { margin: 0; padding: 0; }
  * 경기·전적 숫자를 읽기 어려워집니다. 숫자는 아라비아 숫자로 통일합니다. */
 html[lang="th"] body { word-break: normal; line-break: auto; font-feature-settings: "locl" 0; }
 
+/* v3.43.0 — 일본어·중국어(간체·번체)는 단어 사이 띄어쓰기가 없어, body 의 keep-all(한국어용)을
+ * 그대로 두면 문장이 줄바꿈되지 않고 오른쪽으로 삐져나가 글자가 잘립니다.
+ * ja/zh/tw 에서는 글자 단위 줄바꿈을 허용합니다. (한국어 keep-all 유지) */
+html[lang="ja"] body, html[lang="zh-CN"] body, html[lang="zh-TW"] body { word-break: normal; line-break: strict; }
+html[lang="ja"] body *:not(input):not(textarea):not(select),
+html[lang="zh-CN"] body *:not(input):not(textarea):not(select),
+html[lang="zh-TW"] body *:not(input):not(textarea):not(select) { word-break: normal; }
+
 body {
   /* Pretendard 다음에 태국어(Noto Sans Thai)를 두어, 태국 글리프만 이 글꼴로 대체합니다. */
   font-family: 'Pretendard', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
@@ -1132,14 +1140,16 @@ table.matches { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .rec-result.is-empty { background: none; padding: 0; }
 .rec-set { font-size: calc(10.6px * var(--fs)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .worlds-list { margin-top: 10px; }
+/* v3.43.0 — 이름·단계 칸을 고정 62px/52px 로 두면 스페인어 Semifinales·일본어 이름이
+ * 옆 칸 글자와 겹쳐 보였습니다. 내용에 맞춰 늘어나고, 넘치면 말줄임으로 잘라 겹침을 없앱니다. */
 .worlds-row {
-  display: grid; grid-template-columns: 62px 52px 1fr; align-items: center; gap: 6px;
+  display: grid; grid-template-columns: minmax(0, auto) minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 6px;
   padding: 8px 0; border-top: 1px solid var(--line-soft);
 }
 .worlds-row:first-child { border-top: 0; }
-.w-name { font-size: calc(11.3px * var(--fs)); font-weight: 800; }
-.w-stage { font-size: calc(10px * var(--fs)); font-weight: 700; color: var(--accent); }
-.w-line { font-size: calc(10.3px * var(--fs)); color: var(--muted); }
+.w-name { min-width: 0; font-size: calc(11.3px * var(--fs)); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-stage { min-width: 0; font-size: calc(10px * var(--fs)); font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-line { min-width: 0; font-size: calc(10.3px * var(--fs)); color: var(--muted); overflow-wrap: anywhere; }
 
 /* ---------- 푸시 배너 ---------- */
 .push-banner[hidden] { display: none; }
@@ -4843,7 +4853,7 @@ html[data-base="white"] .sup-row .hv-d { background: rgba(255, 158, 190, .28); c
 
 /* 경기로그 '계정' 줄 */
 .acct-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 7px 0 2px; }
-.acct-lead { font-size: calc(9px * var(--fs)); font-weight: 900; letter-spacing: .10em; color: var(--muted-2); text-transform: uppercase; }
+.acct-lead { flex: none; white-space: nowrap; font-size: calc(9px * var(--fs)); font-weight: 900; letter-spacing: .10em; color: var(--muted-2); text-transform: uppercase; }
 .acct-chip {
   display: inline-flex; align-items: center; gap: 4px; flex: none; cursor: pointer;
   height: 24px; padding: 0 10px; border-radius: 999px;
@@ -4872,10 +4882,15 @@ html[data-base="white"] .sup-row .hv-d { background: rgba(255, 158, 190, .28); c
 #soloAcctRow {
   flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
   -webkit-overflow-scrolling: touch; padding-bottom: 2px; gap: 6px;
+  /* v3.43.0 — 왼쪽 끝 칩의 첫 글자가 잘려 보이지 않게: 시작 정렬 + 좌우 여백 확보 */
+  justify-content: flex-start; padding-left: 1px; padding-right: 2px;
+  scroll-padding-inline: 10px;
 }
 #soloAcctRow::-webkit-scrollbar { display: none; }
 .acct-chips { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
-.acct-chip.is-filter { height: 27px; font-size: calc(10.3px * var(--fs)); gap: 4px; padding: 0 9px; }
+.acct-chip.is-filter { height: 27px; font-size: calc(10.3px * var(--fs)); gap: 4px; padding: 0 12px; }
+/* v3.43.0 — 라운드 끝에 닿아 '대' 같은 글자의 첫 획이 깎여 보이던 문제: 라벨 앞에 여유를 준다 */
+.acct-chip .acct-role, .acct-tag .acct-role { padding-inline-start: 1px; }
 .acct-chip.is-filter .acct-n {
   font-style: normal; font-size: calc(9px * var(--fs)); font-weight: 900; min-width: 15px; height: 15px; padding: 0 4px;
   border-radius: 8px; background: rgba(255, 255, 255, .07); color: var(--muted-2);
