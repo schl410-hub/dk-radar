@@ -141,9 +141,9 @@ async def open_records(pg, lang_code):
           document.querySelectorAll('.lg-modal').forEach(m => { m.hidden = true; m.style.display = 'none'; });
         }""")
         await pg.wait_for_timeout(200)
-    await pg.click('.tab[data-tab="records"]')
+    await pg.click('.tab[data-tab="cheer"]')
     await pg.wait_for_timeout(300)
-    await pg.click('#recTabs .rt[data-rec-view="cheer"]')
+    await pg.click('[data-fc-view="cheer"]')
     await pg.wait_for_timeout(1200)
 
 

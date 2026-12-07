@@ -166,10 +166,10 @@ async def open_cheer(pg, lang_code="ko"):
     await pg.goto(BASE + "/?lang=" + lang_code, wait_until="networkidle", timeout=60000)
     await pg.wait_for_timeout(1200)
     await dismiss_popups(pg)
-    await pg.click('.tab[data-tab="records"]')
+    await pg.click('.tab[data-tab="cheer"]')
     await pg.wait_for_timeout(400)
     await dismiss_popups(pg)
-    await pg.click('#recTabs .rt[data-rec-view="cheer"]')
+    await pg.click('[data-fc-view="cheer"]')
     await pg.wait_for_timeout(1600)
     # 자동 번역이 붙을 시간
     await pg.wait_for_timeout(1200)
