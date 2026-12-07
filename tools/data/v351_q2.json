@@ -1,0 +1,652 @@
+{
+  "questions": [
+    {
+      "n": 25, "tag": "A",
+      "t": {
+        "ko": "{name} 옆에서 사진을 찍는다면 포즈는?",
+        "en": "A photo next to {name} — which pose?",
+        "ja": "{name}の隣で写真を撮るならポーズは？",
+        "zh": "在 {name} 旁边拍照，你摆什么姿势？",
+        "tw": "在 {name} 旁邊拍照，你擺什麼姿勢？",
+        "vi": "Chụp ảnh cạnh {name}, bạn tạo dáng gì?",
+        "es": "Foto junto a {name}: ¿qué pose pones?",
+        "pt": "Foto ao lado do {name}: qual pose?",
+        "th": "ถ้าได้ถ่ายรูปข้าง {name} จะโพสต์ท่าไหน?",
+        "id": "Foto di samping {name}, pose apa?"
+      },
+      "c": {
+        "ko": ["✌️ 브이", "🫶 하트", "👍 엄지척"],
+        "en": ["✌️ Peace sign", "🫶 Finger heart", "👍 Thumbs up"],
+        "ja": ["✌️ ピース", "🫶 指ハート", "👍 サムズアップ"],
+        "zh": ["✌️ 比耶", "🫶 比心", "👍 点赞"],
+        "tw": ["✌️ 比耶", "🫶 比心", "👍 讚"],
+        "vi": ["✌️ Chữ V", "🫶 Trái tim tay", "👍 Giơ ngón cái"],
+        "es": ["✌️ Dos dedos", "🫶 Corazón con dedos", "👍 Pulgar arriba"],
+        "pt": ["✌️ Dois dedos", "🫶 Coração com a mão", "👍 Joinha"],
+        "th": ["✌️ ชูสองนิ้ว", "🫶 ทำมือรูปหัวใจ", "👍 ชูนิ้วโป้ง"],
+        "id": ["✌️ Dua jari", "🫶 Hati tangan", "👍 Jempol"]
+      }
+    },
+    {
+      "n": 26, "tag": "A",
+      "t": {
+        "ko": "경기 없는 날, {name}{neun} 뭘 하고 있을까요?",
+        "en": "On a day with no match, what is {name} up to?",
+        "ja": "試合がない日、{name}は何をしてるだろう？",
+        "zh": "没有比赛的日子，{name} 在做什么呢？",
+        "tw": "沒有比賽的日子，{name} 在做什麼呢？",
+        "vi": "Ngày không thi đấu, {name} đang làm gì nhỉ?",
+        "es": "Sin partido, ¿qué estará haciendo {name}?",
+        "pt": "Sem jogo, o que o {name} está fazendo?",
+        "th": "วันไม่มีแข่ง {name} น่าจะทำอะไรอยู่?",
+        "id": "Hari tanpa tanding, {name} lagi ngapain ya?"
+      },
+      "c": {
+        "ko": ["🍱 맛있는 거 챙겨 먹기", "🌙 새벽 연습", "🎮 푹 쉬며 충전"],
+        "en": ["🍱 Eating something good", "🌙 Late-night practice", "🎮 Resting and recharging"],
+        "ja": ["🍱 おいしいものを食べる", "🌙 深夜の練習", "🎮 ゆっくり充電"],
+        "zh": ["🍱 好好吃一顿", "🌙 凌晨还在练", "🎮 休息充电"],
+        "tw": ["🍱 好好吃一頓", "🌙 凌晨還在練", "🎮 休息充電"],
+        "vi": ["🍱 Ăn món ngon", "🌙 Luyện tập khuya", "🎮 Nghỉ ngơi sạc pin"],
+        "es": ["🍱 Comiendo rico", "🌙 Entrenando de noche", "🎮 Descansando y recargando"],
+        "pt": ["🍱 Comendo algo bom", "🌙 Treinando de madrugada", "🎮 Descansando e recarregando"],
+        "th": ["🍱 กินของอร่อย", "🌙 ซ้อมตอนดึก", "🎮 พักผ่อนชาร์จพลัง"],
+        "id": ["🍱 Makan enak", "🌙 Latihan tengah malam", "🎮 Rebahan isi energi"]
+      }
+    },
+    {
+      "n": 27, "tag": "A",
+      "t": {
+        "ko": "{name}에게 하루를 선물할 수 있다면?",
+        "en": "A day off you could gift to {name}?",
+        "ja": "{name}に1日プレゼントできるなら？",
+        "zh": "能送 {name} 一天的话，你会送？",
+        "tw": "能送 {name} 一天的話，你會送？",
+        "vi": "Tặng {name} một ngày, bạn chọn?",
+        "es": "Un día para regalarle a {name}:",
+        "pt": "Um dia de presente para o {name}:",
+        "th": "ถ้าให้ของขวัญเป็นหนึ่งวันกับ {name}?",
+        "id": "Satu hari untuk {name}, kamu pilih?"
+      },
+      "c": {
+        "ko": ["🛌 아무것도 안 하는 날", "🍲 맛집 투어", "✈️ 여유로운 여행"],
+        "en": ["🛌 Nothing-to-do day", "🍲 Food tour", "✈️ A slow trip"],
+        "ja": ["🛌 何もしない休日", "🍲 おいしいお店めぐり", "✈️ のんびり旅行"],
+        "zh": ["🛌 什么都不做的一天", "🍲 美食探店", "✈️ 悠闲旅行"],
+        "tw": ["🛌 什麼都不做的一天", "🍲 美食踩點", "✈️ 悠閒旅行"],
+        "vi": ["🛌 Ngày không làm gì", "🍲 Tour ăn ngon", "✈️ Chuyến đi thư thả"],
+        "es": ["🛌 Sin hacer nada", "🍲 Ruta de comida", "✈️ Un viaje tranquilo"],
+        "pt": ["🛌 Sem fazer nada", "🍲 Tour gastronômico", "✈️ Viagem tranquila"],
+        "th": ["🛌 วันว่างไม่ทำอะไร", "🍲 ตะลุยกินร้านอร่อย", "✈️ เที่ยวแบบชิล ๆ"],
+        "id": ["🛌 Bebas tanpa agenda", "🍲 Jalan-jalan kuliner", "✈️ Liburan santai"]
+      }
+    },
+    {
+      "n": 28, "tag": "A",
+      "t": {
+        "ko": "{name} 옆자리에 앉게 된다면, 첫마디는?",
+        "en": "You get the seat next to {name} — your first words?",
+        "ja": "{name}の隣に座れたら、最初のひとことは？",
+        "zh": "能坐在 {name} 旁边，你的第一句话是？",
+        "tw": "能坐在 {name} 旁邊，你的第一句話是？",
+        "vi": "Được ngồi cạnh {name}, câu đầu tiên của bạn?",
+        "es": "Te sientas al lado de {name}: ¿qué dices primero?",
+        "pt": "Sentando ao lado do {name}: primeiras palavras?",
+        "th": "ถ้าได้นั่งข้าง {name} คำแรกจะพูดว่า?",
+        "id": "Duduk di sebelah {name}, kalimat pertamamu?"
+      },
+      "c": {
+        "ko": ["🍚 밥 먹었어요?", "😊 항상 응원하고 있어요", "✍️ 사인 부탁드려요"],
+        "en": ["🍚 Have you eaten?", "😊 I'm always cheering for you", "✍️ Can I get an autograph?"],
+        "ja": ["🍚 ごはん食べた？", "😊 いつも応援してます", "✍️ サインお願いします"],
+        "zh": ["🍚 吃饭了吗？", "😊 我一直在支持你", "✍️ 能给我签个名吗？"],
+        "tw": ["🍚 吃飯了嗎？", "😊 我一直在支持你", "✍️ 可以幫我簽名嗎？"],
+        "vi": ["🍚 Ăn cơm chưa?", "😊 Mình luôn cổ vũ bạn", "✍️ Cho mình xin chữ ký"],
+        "es": ["🍚 ¿Ya comiste?", "😊 Siempre te animo", "✍️ ¿Me firmas?"],
+        "pt": ["🍚 Já comeu?", "😊 Sempre torço por você", "✍️ Me dá um autógrafo?"],
+        "th": ["🍚 กินข้าวหรือยัง?", "😊 เชียร์อยู่เสมอเลย", "✍️ ขอลายเซ็นหน่อย"],
+        "id": ["🍚 Sudah makan?", "😊 Aku selalu dukung kamu", "✍️ Minta tanda tangan dong"]
+      }
+    },
+    {
+      "n": 29, "tag": "A",
+      "t": {
+        "ko": "{name}의 가장 기억에 남는 순간은?",
+        "en": "Your most memorable {name} moment?",
+        "ja": "{name}の一番記憶に残る瞬間は？",
+        "zh": "{name} 最让你难忘的瞬间是？",
+        "tw": "{name} 最讓你難忘的瞬間是？",
+        "vi": "Khoảnh khắc về {name} bạn nhớ nhất?",
+        "es": "Tu recuerdo más imborrable de {name}:",
+        "pt": "Sua lembrança mais marcante do {name}:",
+        "th": "ความทรงจำเกี่ยวกับ {name} ที่ฝังใจที่สุด?",
+        "id": "Momen {name} yang paling kamu ingat?"
+      },
+      "c": {
+        "ko": ["🏆 우승 세리머니", "🎤 인터뷰 미소", "🖥️ 방송에서 웃을 때"],
+        "en": ["🏆 Trophy celebration", "🎤 That interview smile", "🖥️ A laugh on stream"],
+        "ja": ["🏆 優勝セレモニー", "🎤 インタビューの笑顔", "🖥️ 配信で笑ったとき"],
+        "zh": ["🏆 夺冠庆典", "🎤 采访时的笑容", "🖥️ 直播里笑的样子"],
+        "tw": ["🏆 奪冠慶典", "🎤 採訪時的笑容", "🖥️ 直播裡笑的樣子"],
+        "vi": ["🏆 Lễ vô địch", "🎤 Nụ cười trong phỏng vấn", "🖥️ Lúc cười trên sóng"],
+        "es": ["🏆 La celebración del título", "🎤 Su sonrisa en la entrevista", "🖥️ Su risa en el stream"],
+        "pt": ["🏆 A festa do título", "🎤 O sorriso na entrevista", "🖥️ A risada na live"],
+        "th": ["🏆 ฉลองแชมป์", "🎤 รอยยิ้มในสัมภาษณ์", "🖥️ ตอนหัวเราะในไลฟ์"],
+        "id": ["🏆 Selebrasi juara", "🎤 Senyum di wawancara", "🖥️ Ketawa di siaran"]
+      }
+    },
+    {
+      "n": 30, "tag": "A",
+      "t": {
+        "ko": "내가 {name}에게 고맙다고 말하고 싶은 이유는?",
+        "en": "Why do you want to thank {name}?",
+        "ja": "{name}にありがとうと言いたい理由は？",
+        "zh": "想对 {name} 说谢谢的理由是？",
+        "tw": "想對 {name} 說謝謝的理由是？",
+        "vi": "Lý do bạn muốn cảm ơn {name}?",
+        "es": "¿Por qué quieres darle las gracias a {name}?",
+        "pt": "Por que você quer agradecer ao {name}?",
+        "th": "เหตุผลที่อยากขอบคุณ {name}?",
+        "id": "Alasan kamu ingin berterima kasih ke {name}?"
+      },
+      "c": {
+        "ko": ["🔋 일상에 큰 힘이 돼 줘서", "😊 볼 때마다 기분 좋아져서", "🩵 늘 열심히 해 줘서"],
+        "en": ["🔋 You power my days", "😊 You lift my mood", "🩵 You always give your all"],
+        "ja": ["🔋 毎日の力になってくれる", "😊 見るたびに嬉しくなる", "🩵 いつも全力でいてくれる"],
+        "zh": ["🔋 给我的日常很大力量", "😊 每次看到心情都变好", "🩵 一直那么努力"],
+        "tw": ["🔋 給我的日常很大力量", "😊 每次看到心情都變好", "🩵 一直那麼努力"],
+        "vi": ["🔋 Tiếp sức cho mình mỗi ngày", "😊 Nhìn là thấy vui", "🩵 Luôn cố gắng hết mình"],
+        "es": ["🔋 Me das fuerza a diario", "😊 Me alegras cada vez", "🩵 Siempre lo das todo"],
+        "pt": ["🔋 Me dá força todo dia", "😊 Me alegra sempre", "🩵 Sempre se dedica ao máximo"],
+        "th": ["🔋 เป็นแรงใจให้ทุกวัน", "😊 เห็นแล้วอารมณ์ดีทุกครั้ง", "🩵 พยายามเต็มที่เสมอ"],
+        "id": ["🔋 Jadi tenaga tiap hari", "😊 Lihatnya bikin senang", "🩵 Selalu kasih yang terbaik"]
+      }
+    },
+    {
+      "n": 31, "tag": "S",
+      "t": {
+        "ko": "경기 시작 전 내 심박수는?",
+        "en": "Your heart rate before a match starts?",
+        "ja": "試合開始前の心拍数は？",
+        "zh": "比赛开始前你的心率是？",
+        "tw": "比賽開始前你的心率是？",
+        "vi": "Nhịp tim của bạn trước khi trận đấu bắt đầu?",
+        "es": "Tu pulso antes de que empiece el partido:",
+        "pt": "Seu batimento antes do jogo começar:",
+        "th": "หัวใจเต้นแรงแค่ไหนก่อนเกมเริ่ม?",
+        "id": "Detak jantungmu sebelum pertandingan mulai?"
+      },
+      "c": {
+        "ko": ["💓 60 · 침착해요", "💓 100 · 조금 떨려요", "💥 150+ · 손이 떨려요"],
+        "en": ["💓 60 · Calm", "💓 100 · A bit nervous", "💥 150+ · Hands shaking"],
+        "ja": ["💓 60・落ち着いてる", "💓 100・少しドキドキ", "💥 150+・手が震える"],
+        "zh": ["💓 60 · 很淡定", "💓 100 · 有点紧张", "💥 150+ · 手都在抖"],
+        "tw": ["💓 60 · 很淡定", "💓 100 · 有點緊張", "💥 150+ · 手都在抖"],
+        "vi": ["💓 60 · Bình tĩnh", "💓 100 · Hơi run", "💥 150+ · Tay run luôn"],
+        "es": ["💓 60 · Tranquilo", "💓 100 · Algo nervioso", "💥 150+ · Me tiemblan las manos"],
+        "pt": ["💓 60 · Calmo", "💓 100 · Um pouco tenso", "💥 150+ · Mão tremendo"],
+        "th": ["💓 60 · นิ่งสนิท", "💓 100 · ตื่นเต้นนิดหน่อย", "💥 150+ · มือสั่น"],
+        "id": ["💓 60 · Tenang", "💓 100 · Sedikit deg-degan", "💥 150+ · Tangan gemetar"]
+      }
+    },
+    {
+      "n": 32, "tag": "S",
+      "t": {
+        "ko": "경기 날 {name}에게 제일 바라는 건?",
+        "en": "What do you wish most for {name} on match day?",
+        "ja": "試合日に{name}に一番願うことは？",
+        "zh": "比赛日你最希望 {name}？",
+        "tw": "比賽日你最希望 {name}？",
+        "vi": "Điều bạn mong nhất cho {name} ngày thi đấu?",
+        "es": "Tu deseo para {name} en día de partido:",
+        "pt": "Seu desejo para o {name} em dia de jogo:",
+        "th": "วันแข่งอยากให้ {name} มีอะไรที่สุด?",
+        "id": "Paling kamu harapkan untuk {name} di hari tanding?"
+      },
+      "c": {
+        "ko": ["🍀 행운", "🍗 든든한 식사", "😴 푹 잔 컨디션"],
+        "en": ["🍀 A bit of luck", "🍗 A full stomach", "😴 Good sleep"],
+        "ja": ["🍀 運", "🍗 しっかりごはん", "😴 ぐっすり睡眠"],
+        "zh": ["🍀 有点好运", "🍗 吃得很饱", "😴 睡得很好"],
+        "tw": ["🍀 有點好運", "🍗 吃得很飽", "😴 睡得很好"],
+        "vi": ["🍀 Chút may mắn", "🍗 Ăn no đủ", "😴 Ngủ đủ giấc"],
+        "es": ["🍀 Un poco de suerte", "🍗 Buena comida", "😴 Buen descanso"],
+        "pt": ["🍀 Um pouco de sorte", "🍗 Comida reforçada", "😴 Noite bem dormida"],
+        "th": ["🍀 โชคสักนิด", "🍗 กินอิ่ม ๆ", "😴 นอนหลับเต็มที่"],
+        "id": ["🍀 Sedikit keberuntungan", "🍗 Makan kenyang", "😴 Tidur nyenyak"]
+      }
+    },
+    {
+      "n": 33, "tag": "S",
+      "t": {
+        "ko": "경기 볼 때 어떤 그림으로 보고 싶나요?",
+        "en": "How do you want the match to play out?",
+        "ja": "試合はどんな展開で見たい？",
+        "zh": "看比赛时，你想要哪种剧本？",
+        "tw": "看比賽時，你想要哪種劇本？",
+        "vi": "Bạn muốn trận đấu diễn ra thế nào?",
+        "es": "¿Cómo quieres que se vea el partido?",
+        "pt": "Como você quer ver o jogo?",
+        "th": "อยากดูเกมแบบไหน?",
+        "id": "Pengin nonton pertandingan dengan gambaran apa?"
+      },
+      "c": {
+        "ko": ["⚡ 깔끔한 완승", "🔥 손에 땀 쥐는 풀세트", "🏆 결과만 이기면 최고"],
+        "en": ["⚡ A clean sweep", "🔥 A nail-biting full series", "🏆 Just win, that's enough"],
+        "ja": ["⚡ きれいな圧勝", "🔥 手に汗握るフルセット", "🏆 勝てば最高"],
+        "zh": ["⚡ 干脆利落的完胜", "🔥 手心冒汗的拉满五局", "🏆 结果赢了就行"],
+        "tw": ["⚡ 乾脆的完勝", "🔥 手心冒汗的打好打滿", "🏆 結果贏了就好"],
+        "vi": ["⚡ Thắng gọn", "🔥 Nghẹt thở đến ván cuối", "🏆 Thắng là đủ"],
+        "es": ["⚡ Un 2-0 limpio", "🔥 Una serie de infarto", "🏆 Con ganar me basta"],
+        "pt": ["⚡ Um 2-0 tranquilo", "🔥 Uma série de tirar o fôlego", "🏆 Ganhar já basta"],
+        "th": ["⚡ ชนะขาดลอย", "🔥 สูสีถึงเกมสุดท้าย", "🏆 ขอให้ชนะพอ"],
+        "id": ["⚡ Menang bersih", "🔥 Seri penuh ketegangan", "🏆 Menang aja cukup"]
+      }
+    },
+    {
+      "n": 34, "tag": "S",
+      "t": {
+        "ko": "경기 날 {name}에게 보내는 한 줄 응원은?",
+        "en": "Your one-line cheer for {name} on match day?",
+        "ja": "試合日の{name}へのひとこと応援は？",
+        "zh": "比赛日给 {name} 的一句话应援？",
+        "tw": "比賽日給 {name} 的一句話應援？",
+        "vi": "Một câu cổ vũ cho {name} ngày thi đấu?",
+        "es": "Tu ánimo en una línea para {name}:",
+        "pt": "Sua torcida em uma linha para o {name}:",
+        "th": "คำเชียร์ {name} หนึ่งบรรทัดในวันแข่ง?",
+        "id": "Sorakan satu baris untuk {name} di hari tanding?"
+      },
+      "c": {
+        "ko": ["🩵 언제나 믿는다", "🎯 하던 대로만 해", "🤝 끝까지 같이 가자"],
+        "en": ["🩵 Always trust you", "🎯 Just do your thing", "🤝 With you to the end"],
+        "ja": ["🩵 いつも信じてる", "🎯 いつも通りでいい", "🤝 最後まで一緒に行こう"],
+        "zh": ["🩵 我一直相信你", "🎯 照平常那样就好", "🤝 一起走到最后"],
+        "tw": ["🩵 我一直相信你", "🎯 照平常那樣就好", "🤝 一起走到最後"],
+        "vi": ["🩵 Luôn tin bạn", "🎯 Cứ làm như mọi khi", "🤝 Đi cùng đến cuối"],
+        "es": ["🩵 Siempre confío en ti", "🎯 Haz lo tuyo y ya", "🤝 Vamos hasta el final"],
+        "pt": ["🩵 Sempre confio em você", "🎯 Faz o de sempre", "🤝 Vamos até o fim"],
+        "th": ["🩵 เชื่อใจเสมอ", "🎯 ทำแบบที่เคยทำก็พอ", "🤝 ไปด้วยกันจนจบ"],
+        "id": ["🩵 Selalu percaya", "🎯 Lakukan seperti biasa", "🤝 Bareng sampai akhir"]
+      }
+    },
+    {
+      "n": 35, "tag": "S",
+      "t": {
+        "ko": "경기 보다가 내가 제일 많이 하는 반응은?",
+        "en": "Your most frequent reaction while watching?",
+        "ja": "試合を見てて一番よく出る反応は？",
+        "zh": "看比赛时你最常出现的反应是？",
+        "tw": "看比賽時你最常出現的反應是？",
+        "vi": "Phản ứng thường xuyên nhất khi xem trận?",
+        "es": "Tu reacción más habitual viendo partidos:",
+        "pt": "Sua reação mais comum vendo jogo:",
+        "th": "ตอนดูแข่งคุณมักทำอะไรที่สุด?",
+        "id": "Reaksi paling sering saat nonton?"
+      },
+      "c": {
+        "ko": ["🙌 박수치며 환호해요", "😂 웃음이 나요", "🤐 숨 참고 봐요"],
+        "en": ["🙌 Clapping and shouting", "😂 Laughing out loud", "🤐 Holding my breath"],
+        "ja": ["🙌 拍手して叫ぶ", "😂 笑っちゃう", "🤐 息を止めて見る"],
+        "zh": ["🙌 鼓掌欢呼", "😂 忍不住笑", "🤐 憋着气看"],
+        "tw": ["🙌 拍手歡呼", "😂 忍不住笑", "🤐 憋氣看"],
+        "vi": ["🙌 Vỗ tay hét lên", "😂 Bật cười", "🤐 Nín thở xem"],
+        "es": ["🙌 Aplaudir y gritar", "😂 Reírme solo", "🤐 Aguantar la respiración"],
+        "pt": ["🙌 Bater palma e gritar", "😂 Rir sozinho", "🤐 Prender a respiração"],
+        "th": ["🙌 ปรบมือแล้วตะโกน", "😂 หัวเราะออกมา", "🤐 กลั้นหายใจดู"],
+        "id": ["🙌 Tepuk tangan dan teriak", "😂 Ketawa sendiri", "🤐 Tahan napas"]
+      }
+    },
+    {
+      "n": 36, "tag": "S",
+      "t": {
+        "ko": "이번 주 {name} 응원은 얼마나 했나요?",
+        "en": "How much did you cheer for {name} this week?",
+        "ja": "今週は{name}をどのくらい応援した？",
+        "zh": "这个星期为 {name} 应援了多少？",
+        "tw": "這個星期為 {name} 應援了多少？",
+        "vi": "Tuần này bạn cổ vũ {name} được bao nhiêu?",
+        "es": "¿Cuánto animaste a {name} esta semana?",
+        "pt": "Quanto você torceu pelo {name} nesta semana?",
+        "th": "สัปดาห์นี้เชียร์ {name} ไปแค่ไหน?",
+        "id": "Seberapa banyak kamu menyemangati {name} minggu ini?"
+      },
+      "c": {
+        "ko": ["📅 매일 했어요", "🏟️ 경기 날마다", "🩵 지금 하러 왔어요"],
+        "en": ["📅 Every day", "🏟️ Every match day", "🩵 Here to do it now"],
+        "ja": ["📅 毎日した", "🏟️ 試合のたびに", "🩵 今しに来たところ"],
+        "zh": ["📅 每天都应援", "🏟️ 每个比赛日", "🩵 现在就是来应援的"],
+        "tw": ["📅 每天都應援", "🏟️ 每個比賽日", "🩵 現在就是來應援的"],
+        "vi": ["📅 Ngày nào cũng cổ vũ", "🏟️ Mỗi ngày thi đấu", "🩵 Vừa ghé để cổ vũ đây"],
+        "es": ["📅 Todos los días", "🏟️ Cada día de partido", "🩵 Vengo ahora mismo"],
+        "pt": ["📅 Todo dia", "🏟️ Todo dia de jogo", "🩵 Vim agora"],
+        "th": ["📅 ทุกวันเลย", "🏟️ ทุกวันแข่ง", "🩵 เพิ่งแวะมาเชียร์นี่แหละ"],
+        "id": ["📅 Tiap hari", "🏟️ Tiap hari tanding", "🩵 Baru mau sekarang"]
+      }
+    },
+    {
+      "n": 37, "tag": "S",
+      "t": {
+        "ko": "오늘 이기면 나는 뭘 하나요?",
+        "en": "If we win today, what do you do?",
+        "ja": "今日勝ったら何する？",
+        "zh": "今天赢了你会做什么？",
+        "tw": "今天贏了你會做什麼？",
+        "vi": "Hôm nay thắng thì bạn làm gì?",
+        "es": "Si ganamos hoy, ¿qué haces?",
+        "pt": "Se ganharmos hoje, você faz o quê?",
+        "th": "ถ้าวันนี้ชนะ จะทำอะไร?",
+        "id": "Kalau menang hari ini, kamu ngapain?"
+      },
+      "c": {
+        "ko": ["🍗 치킨 시키기", "🛍️ 굿즈 구경", "😴 기분 좋게 숙면"],
+        "en": ["🍗 Order chicken", "🛍️ Browse merch", "😴 Sleep like a baby"],
+        "ja": ["🍗 チキン頼む", "🛍️ グッズを見る", "😴 気持ちよく寝る"],
+        "zh": ["🍗 点炸鸡", "🛍️ 逛周边", "😴 心满意足地睡"],
+        "tw": ["🍗 叫炸雞", "🛍️ 逛周邊", "😴 心滿意足地睡"],
+        "vi": ["🍗 Gọi gà rán", "🛍️ Ngắm đồ merch", "😴 Ngủ ngon lành"],
+        "es": ["🍗 Pido pollo", "🛍️ Miro merch", "😴 Duermo como un lirón"],
+        "pt": ["🍗 Pede frango", "🛍️ Olha os produtos", "😴 Dorme tranquilo"],
+        "th": ["🍗 สั่งไก่ทอด", "🛍️ ดูของที่ระลึก", "😴 นอนหลับสบาย"],
+        "id": ["🍗 Pesan ayam", "🛍️ Lihat merchandise", "😴 Tidur nyenyak"]
+      }
+    },
+    {
+      "n": 38, "tag": "S",
+      "t": {
+        "ko": "경기장에 간다면 꼭 챙기는 건?",
+        "en": "What's in your bag for the stadium?",
+        "ja": "会場に持って行くなら必ず持つものは？",
+        "zh": "去现场一定会带的是？",
+        "tw": "去現場一定會帶的是？",
+        "vi": "Đi sân thì nhất định mang gì?",
+        "es": "Si vas al estadio, ¿qué no puede faltar?",
+        "pt": "Se for ao estádio, o que não pode faltar?",
+        "th": "ถ้าไปดูที่สนาม จะต้องพกอะไรไป?",
+        "id": "Kalau ke stadion, apa yang wajib dibawa?"
+      },
+      "c": {
+        "ko": ["🪧 치어풀", "📷 카메라", "🧸 인형·키링"],
+        "en": ["🪧 Cheer sign", "📷 Camera", "🧸 Plush or keyring"],
+        "ja": ["🪧 応援ボード", "📷 カメラ", "🧸 ぬいぐるみ・キーホルダー"],
+        "zh": ["🪧 应援牌", "📷 相机", "🧸 娃娃·挂件"],
+        "tw": ["🪧 應援牌", "📷 相機", "🧸 玩偶·吊飾"],
+        "vi": ["🪧 Bảng cổ vũ", "📷 Máy ảnh", "🧸 Thú bông·móc khóa"],
+        "es": ["🪧 Cartel de ánimo", "📷 Cámara", "🧸 Peluche o llavero"],
+        "pt": ["🪧 Cartaz de torcida", "📷 Câmera", "🧸 Pelúcia ou chaveiro"],
+        "th": ["🪧 ป้ายเชียร์", "📷 กล้อง", "🧸 ตุ๊กตาหรือพวงกุญแจ"],
+        "id": ["🪧 Poster dukungan", "📷 Kamera", "🧸 Boneka atau gantungan"]
+      }
+    },
+    {
+      "n": 39, "tag": "S",
+      "t": {
+        "ko": "오늘 {name} 플레이 중 제일 기대되는 건?",
+        "en": "What are you looking forward to in {name}'s play today?",
+        "ja": "今日の{name}で一番楽しみなのは？",
+        "zh": "今天最期待 {name} 的什么表现？",
+        "tw": "今天最期待 {name} 的什麼表現？",
+        "vi": "Hôm nay bạn mong chờ gì ở {name}?",
+        "es": "Lo que esperas ver de {name} hoy:",
+        "pt": "O que você espera ver do {name} hoje:",
+        "th": "วันนี้อยากเห็น {name} ทำอะไรที่สุด?",
+        "id": "Yang paling kamu tunggu dari {name} hari ini?"
+      },
+      "c": {
+        "ko": ["⚔️ 초반 기싸움", "🌪️ 한타 판단", "🧠 후반 운영"],
+        "en": ["⚔️ Early lane mind games", "🌪️ Teamfight calls", "🧠 Late-game macro"],
+        "ja": ["⚔️ 序盤の駆け引き", "🌪️ 集団戦の判断", "🧠 終盤のマクロ"],
+        "zh": ["⚔️ 前期对线博弈", "🌪️ 团战判断", "🧠 后期运营"],
+        "tw": ["⚔️ 前期對線博弈", "🌪️ 團戰判斷", "🧠 後期營運"],
+        "vi": ["⚔️ Đấu trí đầu trận", "🌪️ Xử lý giao tranh", "🧠 Vận hành cuối trận"],
+        "es": ["⚔️ Duelo en línea temprano", "🌪️ Lectura de teamfights", "🧠 Macro de late game"],
+        "pt": ["⚔️ Duelo no início", "🌪️ Leitura de luta", "🧠 Macro no fim de jogo"],
+        "th": ["⚔️ เกมแลนช่วงต้น", "🌪️ การตัดสินในทีมไฟต์", "🧠 การวางเกมช่วงท้าย"],
+        "id": ["⚔️ Duel awal laning", "🌪️ Keputusan teamfight", "🧠 Makro late game"]
+      }
+    },
+    {
+      "n": 40, "tag": "O",
+      "t": {
+        "ko": "비시즌에 {name} 소식은 어디서 찾나요?",
+        "en": "Where do you look for {name} news in the off-season?",
+        "ja": "オフシーズン、{name}の情報はどこで探す？",
+        "zh": "休赛期你从哪里找 {name} 的消息？",
+        "tw": "休賽期你從哪裡找 {name} 的消息？",
+        "vi": "Mùa nghỉ bạn tìm tin {name} ở đâu?",
+        "es": "¿Dónde buscas noticias de {name} fuera de temporada?",
+        "pt": "Onde você busca notícias do {name} na entressafra?",
+        "th": "ช่วงปิดฤดูกาลตามข่าว {name} ที่ไหน?",
+        "id": "Cari kabar {name} di masa jeda dari mana?"
+      },
+      "c": {
+        "ko": ["🐦 X 새로고침", "📺 방송 대기", "🩵 앱 알림"],
+        "en": ["🐦 Refreshing X", "📺 Waiting for a stream", "🩵 App alerts"],
+        "ja": ["🐦 Xを更新", "📺 配信を待つ", "🩵 アプリの通知"],
+        "zh": ["🐦 刷 X", "📺 等开播", "🩵 App 通知"],
+        "tw": ["🐦 刷 X", "📺 等開播", "🩵 App 通知"],
+        "vi": ["🐦 Refresh X", "📺 Chờ lên sóng", "🩵 Thông báo app"],
+        "es": ["🐦 Refresco X", "📺 Espero un stream", "🩵 Avisos de la app"],
+        "pt": ["🐦 Atualizo o X", "📺 Espero a live", "🩵 Avisos do app"],
+        "th": ["🐦 รีเฟรช X", "📺 รอเปิดไลฟ์", "🩵 แจ้งเตือนในแอป"],
+        "id": ["🐦 Refresh X", "📺 Nunggu siaran", "🩵 Notif aplikasi"]
+      }
+    },
+    {
+      "n": 41, "tag": "O",
+      "t": {
+        "ko": "경기 없는 비시즌, 내 하루는?",
+        "en": "An off-season day with no match — what do you do?",
+        "ja": "試合のないオフ、一日は？",
+        "zh": "没有比赛的休赛期，你的一天？",
+        "tw": "沒有比賽的休賽期，你的一天？",
+        "vi": "Mùa nghỉ không có trận, một ngày của bạn?",
+        "es": "Un día de descanso sin partido:",
+        "pt": "Um dia de entressafra, sem jogo:",
+        "th": "ช่วงปิดฤดูกาลแบบไม่มีแข่ง วันหนึ่งของคุณ?",
+        "id": "Hari masa jeda tanpa tanding, kamu?"
+      },
+      "c": {
+        "ko": ["🥱 심심해요", "🎮 다른 게임", "📺 다시보기 정주행"],
+        "en": ["🥱 Feels empty", "🎮 Play another game", "📺 VOD marathon"],
+        "ja": ["🥱 暇で仕方ない", "🎮 別のゲーム", "📺 アーカイブ一気見"],
+        "zh": ["🥱 有点无聊", "🎮 玩别的游戏", "📺 刷录播"],
+        "tw": ["🥱 有點無聊", "🎮 玩別的遊戲", "📺 刷重播"],
+        "vi": ["🥱 Thấy chán", "🎮 Chơi game khác", "📺 Cày lại VOD"],
+        "es": ["🥱 Me aburro", "🎮 Juego a otra cosa", "📺 Maratón de repeticiones"],
+        "pt": ["🥱 Fico entediado", "🎮 Jogo outra coisa", "📺 Maratona de VOD"],
+        "th": ["🥱 เบื่อ ๆ", "🎮 เล่นเกมอื่น", "📺 ดูย้อนหลังรวดเดียว"],
+        "id": ["🥱 Bosen", "🎮 Main game lain", "📺 Marathon VOD"]
+      }
+    },
+    {
+      "n": 42, "tag": "O",
+      "t": {
+        "ko": "새 시즌 개막 전, {name} 영상 중 다시 챙겨 볼 건?",
+        "en": "Before the new season, which {name} video do you rewatch?",
+        "ja": "新シーズン前に見返す{name}の動画は？",
+        "zh": "新赛季开始前，你会重温 {name} 的哪个视频？",
+        "tw": "新賽季開始前，你會重看 {name} 的哪種影片？",
+        "vi": "Trước mùa mới, xem lại video nào về {name}?",
+        "es": "Antes de la temporada, ¿qué vídeo de {name} repites?",
+        "pt": "Antes da temporada, qual vídeo do {name} você reassiste?",
+        "th": "ก่อนซีซั่นใหม่ จะย้อนดูคลิป {name} แบบไหน?",
+        "id": "Sebelum musim baru, video {name} mana yang ditonton ulang?"
+      },
+      "c": {
+        "ko": ["🎬 명장면 모음", "🎙️ 인터뷰·비하인드", "📺 공식 유튜브 콘텐츠"],
+        "en": ["🎬 Best-moment reels", "🎙️ Interviews & behinds", "📺 Official YouTube"],
+        "ja": ["🎬 名場面まとめ", "🎙️ インタビュー・舞台裏", "📺 公式YouTube"],
+        "zh": ["🎬 名场面合集", "🎙️ 采访·花絮", "📺 官方 YouTube 内容"],
+        "tw": ["🎬 名場面合集", "🎙️ 採訪·花絮", "📺 官方 YouTube"],
+        "vi": ["🎬 Tổng hợp khoảnh khắc", "🎙️ Phỏng vấn·hậu trường", "📺 Kênh YouTube chính thức"],
+        "es": ["🎬 Recopilatorio de jugadas", "🎙️ Entrevistas y extras", "📺 YouTube oficial"],
+        "pt": ["🎬 Compilado de jogadas", "🎙️ Entrevistas e bastidores", "📺 YouTube oficial"],
+        "th": ["🎬 รวมไฮไลต์", "🎙️ สัมภาษณ์·เบื้องหลัง", "📺 ยูทูบทางการ"],
+        "id": ["🎬 Kompilasi momen", "🎙️ Wawancara & behind", "📺 YouTube resmi"]
+      }
+    },
+    {
+      "n": 43, "tag": "O",
+      "t": {
+        "ko": "새 시즌 시작 전에 내가 미리 준비해 두는 것은?",
+        "en": "What do you get ready before a new season starts?",
+        "ja": "新シーズン前に準備しておくことは？",
+        "zh": "新赛季开始前你会先准备好？",
+        "tw": "新賽季開始前你會先準備好？",
+        "vi": "Trước mùa mới bạn chuẩn bị sẵn gì?",
+        "es": "¿Qué preparas antes de que empiece la temporada?",
+        "pt": "O que você prepara antes da temporada começar?",
+        "th": "ก่อนซีซั่นใหม่เตรียมอะไรไว้บ้าง?",
+        "id": "Apa yang kamu siapkan sebelum musim baru?"
+      },
+      "c": {
+        "ko": ["⏰ 알림 켜 두기", "👕 응원용품 정리", "📅 일정 체크"],
+        "en": ["⏰ Turn alerts on", "👕 Sort my gear", "📅 Check the schedule"],
+        "ja": ["⏰ 通知をオンに", "👕 応援グッズを整理", "📅 日程をチェック"],
+        "zh": ["⏰ 打开通知", "👕 整理应援物", "📅 查看赛程"],
+        "tw": ["⏰ 開啟通知", "👕 整理應援物", "📅 查看賽程"],
+        "vi": ["⏰ Bật thông báo", "👕 Sắp lại đồ cổ vũ", "📅 Xem lịch thi đấu"],
+        "es": ["⏰ Activo los avisos", "👕 Ordeno mis cosas", "📅 Reviso el calendario"],
+        "pt": ["⏰ Ligo os avisos", "👕 Organizo meus itens", "📅 Confiro a tabela"],
+        "th": ["⏰ เปิดแจ้งเตือน", "👕 จัดของเชียร์", "📅 เช็กตารางแข่ง"],
+        "id": ["⏰ Nyalakan notifikasi", "👕 Rapikan perlengkapan", "📅 Cek jadwal"]
+      }
+    },
+    {
+      "n": 44, "tag": "O",
+      "t": {
+        "ko": "연말 {name}에게 남길 한 줄은?",
+        "en": "One line for {name} at year's end?",
+        "ja": "年末の{name}へのひとことは？",
+        "zh": "年末想对 {name} 说的一句话？",
+        "tw": "年末想對 {name} 說的一句話？",
+        "vi": "Một câu gửi {name} cuối năm?",
+        "es": "Una línea para {name} al cerrar el año:",
+        "pt": "Uma linha para o {name} no fim do ano:",
+        "th": "ส่งท้ายปีถึง {name} หนึ่งบรรทัด?",
+        "id": "Satu baris untuk {name} di akhir tahun?"
+      },
+      "c": {
+        "ko": ["🎄 메리 크리스마스", "🎁 내년에도 같이 가요", "🩵 한 해 고생했어요"],
+        "en": ["🎄 Merry Christmas", "🎁 Let's go again next year", "🩵 Thanks for this year"],
+        "ja": ["🎄 メリークリスマス", "🎁 来年も一緒に", "🩵 一年おつかれさま"],
+        "zh": ["🎄 圣诞快乐", "🎁 明年也一起走", "🩵 这一年辛苦了"],
+        "tw": ["🎄 聖誕快樂", "🎁 明年也一起走", "🩵 這一年辛苦了"],
+        "vi": ["🎄 Giáng sinh vui vẻ", "🎁 Năm sau đi tiếp nhé", "🩵 Cả năm vất vả rồi"],
+        "es": ["🎄 Feliz Navidad", "🎁 El año que viene, otra vez", "🩵 Gracias por este año"],
+        "pt": ["🎄 Feliz Natal", "🎁 Ano que vem tem mais", "🩵 Obrigado por este ano"],
+        "th": ["🎄 เมอร์รี่คริสต์มาส", "🎁 ปีหน้าไปด้วยกันอีก", "🩵 ปีนี้เหนื่อยแล้วนะ"],
+        "id": ["🎄 Selamat Natal", "🎁 Tahun depan bareng lagi", "🩵 Terima kasih tahun ini"]
+      }
+    },
+    {
+      "n": 45, "tag": "O",
+      "t": {
+        "ko": "2027 시즌 {name}에게 바라는 건?",
+        "en": "Your wish for {name} in 2027?",
+        "ja": "2027シーズンの{name}に願うことは？",
+        "zh": "2027 赛季你对 {name} 的期待是？",
+        "tw": "2027 賽季你對 {name} 的期待是？",
+        "vi": "Điều bạn mong cho {name} mùa 2027?",
+        "es": "Tu deseo para {name} en 2027:",
+        "pt": "Seu desejo para o {name} em 2027:",
+        "th": "อยากให้ {name} เป็นยังไงในซีซั่น 2027?",
+        "id": "Harapanmu untuk {name} di 2027?"
+      },
+      "c": {
+        "ko": ["🏆 우승", "🧘 아프지 않기", "😊 웃는 날 많기"],
+        "en": ["🏆 A title", "🧘 Stay healthy", "😊 More smiling days"],
+        "ja": ["🏆 優勝", "🧘 ケガなしで", "😊 笑う日がたくさん"],
+        "zh": ["🏆 冠军", "🧘 不要受伤", "😊 多些开心的日子"],
+        "tw": ["🏆 冠軍", "🧘 不要受傷", "😊 多些開心的日子"],
+        "vi": ["🏆 Vô địch", "🧘 Không chấn thương", "😊 Nhiều ngày vui"],
+        "es": ["🏆 El título", "🧘 Sin lesiones", "😊 Más días felices"],
+        "pt": ["🏆 O título", "🧘 Sem lesão", "😊 Mais dias de sorriso"],
+        "th": ["🏆 แชมป์", "🧘 ไม่มีอาการบาดเจ็บ", "😊 ได้ยิ้มบ่อย ๆ"],
+        "id": ["🏆 Juara", "🧘 Bebas cedera", "😊 Lebih banyak senyum"]
+      }
+    },
+    {
+      "n": 46, "tag": "O",
+      "t": {
+        "ko": "새 시즌 {name} 첫 경기는 어디서 볼까요?",
+        "en": "Where will you watch {name}'s first match of the new season?",
+        "ja": "新シーズンの{name}初戦はどこで見る？",
+        "zh": "新赛季 {name} 的第一场比赛在哪看？",
+        "tw": "新賽季 {name} 的第一場比賽在哪看？",
+        "vi": "Trận đầu mùa của {name} xem ở đâu?",
+        "es": "¿Dónde verás el primer partido de {name}?",
+        "pt": "Onde vai assistir ao primeiro jogo do {name}?",
+        "th": "นัดแรกของ {name} ในซีซั่นใหม่จะดูที่ไหน?",
+        "id": "Nonton laga pertama {name} musim baru di mana?"
+      },
+      "c": {
+        "ko": ["🏟️ 직관", "🏠 집관", "👥 친구랑 같이"],
+        "en": ["🏟️ In the stands", "🏠 From home", "👥 With a friend"],
+        "ja": ["🏟️ 会場で", "🏠 家で", "👥 友だちと"],
+        "zh": ["🏟️ 去现场", "🏠 在家看", "👥 和朋友一起"],
+        "tw": ["🏟️ 去現場", "🏠 在家看", "👥 和朋友一起"],
+        "vi": ["🏟️ Ra sân", "🏠 Ở nhà", "👥 Cùng bạn bè"],
+        "es": ["🏟️ En el estadio", "🏠 En casa", "👥 Con amigos"],
+        "pt": ["🏟️ No estádio", "🏠 Em casa", "👥 Com amigos"],
+        "th": ["🏟️ ไปเชียร์ที่สนาม", "🏠 ดูที่บ้าน", "👥 ดูกับเพื่อน"],
+        "id": ["🏟️ Langsung ke stadion", "🏠 Di rumah", "👥 Bareng teman"]
+      }
+    },
+    {
+      "n": 47, "tag": "O",
+      "t": {
+        "ko": "새 5인이 모인 첫 단체 사진을 본다면 내 첫 반응은?",
+        "en": "Seeing the first group shot of the new five — your reaction?",
+        "ja": "新しい5人の初めての集合写真を見たら？",
+        "zh": "看到新五人的第一张合照，你的第一反应是？",
+        "tw": "看到新五人的第一張合照，你的第一反應是？",
+        "vi": "Thấy ảnh nhóm đầu tiên của 5 người mới, bạn phản ứng sao?",
+        "es": "La primera foto de los cinco nuevos — tu reacción:",
+        "pt": "A primeira foto dos cinco novos — sua reação:",
+        "th": "เห็นภาพกลุ่มแรกของห้าคนใหม่ จะรู้สึกยังไง?",
+        "id": "Lihat foto grup pertama lima pemain baru, reaksimu?"
+      },
+      "c": {
+        "ko": ["😭 울컥할 듯", "🔥 벌써 기대됨", "😳 낯설지만 설렘"],
+        "en": ["😭 Might tear up", "🔥 Already hyped", "😳 New, but exciting"],
+        "ja": ["😭 泣きそう", "🔥 もう楽しみ", "😳 不思議だけどワクワク"],
+        "zh": ["😭 有点想哭", "🔥 已经开始期待", "😳 有点陌生但很心动"],
+        "tw": ["😭 有點想哭", "🔥 已經開始期待", "😳 有點陌生但很心動"],
+        "vi": ["😭 Xúc động muốn khóc", "🔥 Đã thấy háo hức", "😳 Lạ mà thú vị"],
+        "es": ["😭 Se me hace un nudo", "🔥 Ya tengo hype", "😳 Raro pero ilusionante"],
+        "pt": ["😭 Vou querer chorar", "🔥 Já estou animado", "😳 Estranho mas empolgante"],
+        "th": ["😭 น้ำตาคลอ", "🔥 ตื่นเต้นตั้งแต่ตอนนี้", "😳 แปลก ๆ แต่ใจเต้น"],
+        "id": ["😭 Pengin nangis", "🔥 Udah hype duluan", "😳 Aneh tapi bikin deg-degan"]
+      }
+    },
+    {
+      "n": 48, "tag": "O",
+      "t": {
+        "ko": "올해 {name} 덕질을 마친 나에게 해 주고 싶은 말은?",
+        "en": "What would you say to yourself after a year as a {name} fan?",
+        "ja": "今年の{name}活を終えた自分にかけたい言葉は？",
+        "zh": "想对追完这一年 {name} 的自己说什么？",
+        "tw": "想對追完這一年 {name} 的自己說什麼？",
+        "vi": "Nói gì với chính mình sau một năm làm fan {name}?",
+        "es": "¿Qué le dirías a tu yo fan de {name} tras un año?",
+        "pt": "O que você diria a si mesmo após um ano de fã do {name}?",
+        "th": "อยากบอกตัวเองที่เชียร์ {name} มาทั้งปีว่าอะไร?",
+        "id": "Mau bilang apa ke dirimu setelah setahun jadi fans {name}?"
+      },
+      "c": {
+        "ko": ["👏 올 한 해도 고생했어", "🩵 내년에도 같이 가자", "🌰 여기까지 잘 왔다"],
+        "en": ["👏 You did well this year", "🩵 Same again next year", "🌰 We made it here"],
+        "ja": ["👏 今年もおつかれ", "🩵 来年も一緒に", "🌰 ここまでよく来た"],
+        "zh": ["👏 这一年也辛苦了", "🩵 明年也一起走", "🌰 能走到这里很好了"],
+        "tw": ["👏 這一年也辛苦了", "🩵 明年也一起走", "🌰 能走到這裡很好了"],
+        "vi": ["👏 Cả năm qua giỏi rồi", "🩵 Năm sau đi tiếp nhé", "🌰 Đi được tới đây rồi"],
+        "es": ["👏 Lo hiciste bien este año", "🩵 El año que viene, otra vez", "🌰 Llegamos hasta aquí"],
+        "pt": ["👏 Você foi bem este ano", "🩵 Ano que vem tem mais", "🌰 Chegamos até aqui"],
+        "th": ["👏 ปีนี้ก็ทำได้ดี", "🩵 ปีหน้าไปด้วยกันอีก", "🌰 มาถึงตรงนี้ได้แล้วนะ"],
+        "id": ["👏 Kamu hebat tahun ini", "🩵 Tahun depan bareng lagi", "🌰 Sampai di sini sudah bagus"]
+      }
+    }
+  ]
+}

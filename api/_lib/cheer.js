@@ -133,7 +133,11 @@ const KEYS = {
   story: function (p) { return 'dk:cheer:story:' + p; },
   storyH: function (p) { return 'dk:cheer:storyh:' + p; },
   bpoll: function (week) { return 'dk:cheer:bpoll:' + week; },
-  bpollMine: function (week, dev) { return 'dk:cheer:bpollm:' + week + ':' + dev; }
+  bpollMine: function (week, dev) { return 'dk:cheer:bpollm:' + week + ':' + dev; },
+  /* v3.51.0 메시지북 ③ 첫인상 vs 현인상 */
+  fi: function (p) { return 'dk:cheer:fi:' + p; },
+  fiH: function (p) { return 'dk:cheer:fih:' + p; },
+  fiHeart: function (dev) { return 'dk:cheer:fiheart:' + dev; }
 };
 
 /* ---------- 작은 도우미 ---------- */
@@ -152,9 +156,16 @@ function weekKey(ms) {
   return y + '-W' + (wk < 10 ? '0' : '') + wk;
 }
 
-/* 이번 주 팬 앙케이트 — 질문·보기 문구는 앱(i18n 'bk.p{n}q'·'bk.p{n}o1~4')이 그리고,
- *  서버는 '몇 번째 질문인지'와 표 수만 셉니다. 주차로 2문항을 돌립니다. */
-const BPOLL_COUNT = 2;
+/* 이번 주 팬 앙케이트 — 질문·보기 문구는 앱(i18n 'bk.p{n}q'·'bk.p{n}o1~5')이 그리고,
+ *  서버는 '몇 번째 질문인지'와 표 수만 셉니다. 주차로 5문항(5안)을 돌립니다.
+ *  v3.51.0 — 보기 수가 문항마다 다릅니다(P5 는 선수 5명 = 5보기). 표는 숫자 칸(1~5)에 그대로 쌓여
+ *  예전 데이터(1~4 칸)도 그대로 읽힙니다. */
+const BPOLL_COUNT = 5;
+const BPOLL_OPTS = [4, 4, 4, 4, 5];
+function bpollOpts(idx) {
+  const n = Number(idx) || 1;
+  return BPOLL_OPTS[n - 1] || 4;
+}
 function bpollIdx(ms) {
   const k = weekKey(ms);
   const n = Number(String(k).slice(-2)) || 1;
@@ -1854,6 +1865,181 @@ async function storyTotal(player) {
   } catch (e) { return 0; }
 }
 
+/* ---------- v3.51.0 메시지북 ③ 첫인상 vs 현인상 ----------
+ *
+ *  "처음 봤을 땐 ___ → 지금은 ___" 한 쌍(각 40자)을 남깁니다. 입덕 계기와 같은 검증·다른 저장소:
+ *      dk:cheer:fi:{선수}      ZSET  id → 작성 시각
+ *      dk:cheer:fih:{선수}     HASH  id → 글 JSON
+ *      dk:cheer:fic            HASH  선수 → 공개 편수 (앱·관리자의 'N쌍')
+ *      dk:cheer:fiheart:{기기}  HASH  id → 1 (하트 중복 방지 · 90일)
+ *  쿨다운은 'dk:cheer:ficd:*' 로 따로 두어 응원·입덕 계기를 쓰고 바로 이어 쓰는 것을 막지 않습니다.
+ */
+const FI_MAX = 40;
+const FI_PAGE_MAX = 40;
+
+/* 한 줄 입력 — 줄바꿈은 공백으로, 링크·금칙어·길이는 응원과 같은 규칙입니다. */
+function checkLine(raw, max) {
+  const s = clean(raw).replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  if (!s) return { ok: false, error: 'empty' };
+  if (len(s) > max) return { ok: false, error: 'length', max: max };
+  for (let i = 0; i < LINK_PATTERNS.length; i++) {
+    if (LINK_PATTERNS[i].test(s)) return { ok: false, error: 'link' };
+  }
+  if (hasBannedWord(s)) return { ok: false, error: 'word' };
+  return { ok: true, text: s };
+}
+
+function fiItem(rec) {
+  return {
+    id: rec.id,
+    player: rec.player,
+    nick: rec.nick || null,
+    before: rec.before,
+    after: rec.after,
+    ts: rec.ts,
+    hearts: Math.max(0, Number(rec.hearts) || 0),
+    lang: rec.lang || 'ko'
+  };
+}
+
+async function createFirstImp(input) {
+  const player = String(input.player || '');
+  if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
+  const nick = checkNick(input.nick);
+  if (!nick.ok) return { ok: false, error: nick.error, status: 400 };
+  const before = checkLine(input.before, FI_MAX);
+  if (!before.ok) return { ok: false, error: before.error === 'empty' ? 'empty_before' : before.error, status: 400, max: FI_MAX };
+  const after = checkLine(input.after, FI_MAX);
+  if (!after.ok) return { ok: false, error: after.error === 'empty' ? 'empty_after' : after.error, status: 400, max: FI_MAX };
+
+  const deviceHash = input.deviceHash || hash('anon-device');
+  const ipHash = input.ipHash || hash('anon-ip');
+  const ipGot = await store.setNX('dk:cheer:ficd:i:' + ipHash, '1', COOLDOWN_SEC);
+  if (!ipGot) return { ok: false, error: 'cooldown', status: 429, retry: COOLDOWN_SEC };
+  const devGot = await store.setNX('dk:cheer:ficd:d:' + deviceHash, '1', COOLDOWN_SEC);
+  if (!devGot) return { ok: false, error: 'cooldown', status: 429, retry: COOLDOWN_SEC };
+
+  const rec = {
+    id: crypto.randomBytes(8).toString('hex'),
+    player: player,
+    nick: nick.nick,
+    before: before.text,
+    after: after.text,
+    lang: normLang(input.lang),
+    ts: Date.now(),
+    hearts: 0,
+    status: 'active',
+    dev: deviceHash
+  };
+  await store.hset(KEYS.fiH(player), rec.id, JSON.stringify(rec));
+  await store.zadd(KEYS.fi(player), rec.ts, rec.id);
+  try { await store.hincrby('dk:cheer:fic', player, 1); } catch (e) {}
+  const total = await firstImpTotal(player);
+  return { ok: true, item: fiItem(rec), firstImpTotal: total };
+}
+
+async function firstImpList(player, limit) {
+  const rows = await store.zrevrange(KEYS.fi(player), 0, Math.max(0, Math.min(FI_PAGE_MAX - 1, (limit || 20) - 1)));
+  const ids = rows.map(function (r) { return r.member; });
+  if (!ids.length) return [];
+  const raws = await store.hmget(KEYS.fiH(player), ids);
+  const out = [];
+  raws.forEach(function (raw) {
+    if (!raw) return;
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch (e) { return; }
+    if (!rec || rec.status !== 'active' || rec.player !== player) return;
+    out.push(fiItem(rec));
+  });
+  return out;
+}
+
+/* 다섯 명을 한 피드로 — 시각 내림차순(섹션 03 의 '전체' 칩) */
+async function firstImpAll(limit) {
+  const n = Math.max(1, Math.min(FI_PAGE_MAX, limit || 20));
+  const lists = await Promise.all(PLAYERS.map(function (p) { return firstImpList(p, n); }));
+  const out = [];
+  lists.forEach(function (l) { l.forEach(function (it) { out.push(it); }); });
+  out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  return out.slice(0, n);
+}
+
+async function firstImpTotal(player) {
+  try {
+    const raw = await store.hgetall('dk:cheer:fic');
+    return Math.max(0, Number(raw && raw[player]) || 0);
+  } catch (e) { return 0; }
+}
+
+/* 섹션 03 한 번에 — 최근 N쌍(전체) · 선수별 편수 · 내가 하트한 id */
+async function firstImpState(deviceHash, limit) {
+  const items = await firstImpAll(limit || 20);
+  const counts = {};
+  let all = 0;
+  try {
+    const raw = await store.hgetall('dk:cheer:fic');
+    PLAYERS.forEach(function (p) {
+      counts[p] = Math.max(0, Number(raw && raw[p]) || 0);
+      all += counts[p];
+    });
+  } catch (e) { PLAYERS.forEach(function (p) { counts[p] = 0; }); }
+  counts.all = all;
+  const mine = [];
+  if (deviceHash && items.length) {
+    try {
+      const vals = await store.hmget(KEYS.fiHeart(deviceHash), items.map(function (it) { return it.id; }));
+      vals.forEach(function (v, i) { if (v) mine.push(items[i].id); });
+    } catch (e) { /* 기기 기록을 못 읽으면 빈 목록 */ }
+  }
+  /* 편수는 20개까지만 내려가므로, 더 보기가 남았는지 앱이 알 수 있게 총합을 함께 줍니다. */
+  return { items: items, counts: counts, total: all, mine: mine, shown: items.length };
+}
+
+/* 하트 토글 — 기기 하나당 한 쌍 한 번 */
+async function firstImpHeart(player, id, deviceHash) {
+  const raw = await store.hget(KEYS.fiH(player), String(id || ''));
+  if (!raw) return { ok: false, error: 'not_found', status: 404 };
+  let rec = null;
+  try { rec = JSON.parse(raw); } catch (e) { return { ok: false, error: 'not_found', status: 404 }; }
+  if (!rec || rec.status !== 'active') return { ok: false, error: 'not_found', status: 404 };
+  const dev = deviceHash || hash('anon-device');
+  const key = KEYS.fiHeart(dev);
+  const had = await store.hget(key, rec.id);
+  let on;
+  if (had) {
+    await store.hdel(key, rec.id);
+    rec.hearts = Math.max(0, (Number(rec.hearts) || 0) - 1);
+    on = false;
+  } else {
+    await store.hset(key, rec.id, '1', 90 * 86400);
+    rec.hearts = (Number(rec.hearts) || 0) + 1;
+    on = true;
+  }
+  await store.hset(KEYS.fiH(player), rec.id, JSON.stringify(rec));
+  return { ok: true, id: rec.id, on: on, hearts: rec.hearts };
+}
+
+/* 운영자 숨김/복구 — 입덕 계기와 같은 규칙(공개 편수도 함께 ±1) */
+async function firstImpHide(input) {
+  const player = String(input.player || '');
+  const id = String(input.id || '');
+  if (!isPlayer(player) || !id) return { ok: false, error: 'player', status: 400 };
+  const raw = await store.hget(KEYS.fiH(player), id);
+  if (!raw) return { ok: false, error: 'not_found', status: 404 };
+  let rec = null;
+  try { rec = JSON.parse(raw); } catch (e) { return { ok: false, error: 'not_found', status: 404 }; }
+  const wantHidden = input.hide !== false;
+  const wasHidden = rec.status === 'hidden';
+  if (wasHidden === wantHidden) return { ok: true, already: true, hidden: wasHidden, item: fiItem(rec) };
+  rec.status = wantHidden ? 'hidden' : 'active';
+  rec.hiddenBy = wantHidden ? 'operator' : null;
+  rec.hiddenAt = wantHidden ? nowISO() : null;
+  if (input.reason) rec.hiddenReason = String(input.reason).slice(0, 120);
+  await store.hset(KEYS.fiH(player), rec.id, JSON.stringify(rec));
+  try { await store.hincrby('dk:cheer:fic', player, wantHidden ? -1 : 1); } catch (e) {}
+  return { ok: true, hidden: rec.status === 'hidden', item: fiItem(rec), firstImpTotal: await firstImpTotal(player) };
+}
+
 /* ---------- v3.48.0 관리자 — 입덕 계기 관리(숨김·복구·책에 담기) ----------
  *
  *  · 운영자 숨김: rec.status 'active' ↔ 'hidden' (hiddenBy 'operator' · 숨긴 시각·사유 기록)
@@ -2016,24 +2202,29 @@ function weekEnd(wk) {
 async function bpollWeek(wk) {
   let raw = {};
   try { raw = await store.hgetall(KEYS.bpoll(wk)); } catch (e) { raw = {}; }
-  const counts = [0, 0, 0, 0];
+  const idx = bpollIdxOfWeek(wk);
+  const opts = bpollOpts(idx);
+  const zeros = function () { const a = []; for (let i = 0; i < opts; i++) a.push(0); return a; };
+  const counts = zeros();
   const byPlayer = {};
-  PLAYERS.forEach(function (p) { byPlayer[p] = [0, 0, 0, 0]; });
+  PLAYERS.forEach(function (p) { byPlayer[p] = zeros(); });
   Object.keys(raw || {}).forEach(function (k) {
-    const p = /^p:([a-z]+):([1-4])$/.exec(k);
+    const p = /^p:([a-z]+):(\d)$/.exec(k);
     if (p) {
       const key = p[1];
-      if (!byPlayer[key]) byPlayer[key] = [0, 0, 0, 0];
-      byPlayer[key][Number(p[2]) - 1] += Math.max(0, Number(raw[k]) || 0);
+      const ci = Number(p[2]) - 1;
+      if (ci < 0 || ci >= opts) return;
+      if (!byPlayer[key]) byPlayer[key] = zeros();
+      byPlayer[key][ci] += Math.max(0, Number(raw[k]) || 0);
       return;
     }
     const i = Number(k) - 1;
-    if (i >= 0 && i < 4) counts[i] = Math.max(0, Number(raw[k]) || 0);
+    if (i >= 0 && i < opts) counts[i] = Math.max(0, Number(raw[k]) || 0);
   });
   const players = {};
   let assignedTotal = 0;
   PLAYERS.concat(Object.keys(byPlayer).filter(function (k) { return PLAYERS.indexOf(k) === -1; })).forEach(function (key) {
-    const c = byPlayer[key] || [0, 0, 0, 0];
+    const c = byPlayer[key] || zeros();
     const t = c.reduce(function (a, b) { return a + b; }, 0);
     assignedTotal += t;
     const max = t > 0 ? Math.max.apply(null, c) : 0;
@@ -2043,16 +2234,17 @@ async function bpollWeek(wk) {
       topPct: t > 0 ? Math.round((max / t) * 1000) / 10 : 0
     };
   });
-  const assigned = [0, 0, 0, 0];
+  const assigned = zeros();
   Object.keys(byPlayer).forEach(function (p) {
-    for (let i = 0; i < 4; i++) assigned[i] += byPlayer[p][i];
+    for (let i = 0; i < opts; i++) assigned[i] += byPlayer[p][i];
   });
   const unassigned = counts.map(function (n, i) { return Math.max(0, n - assigned[i]); });
   const total = counts.reduce(function (a, b) { return a + b; }, 0);
   const unTotal = Math.max(0, total - assignedTotal);
   return {
     week: wk,
-    idx: bpollIdxOfWeek(wk),
+    idx: idx,
+    opts: opts,
     from: weekStart(wk),
     to: weekEnd(wk),
     counts: counts,
@@ -2081,6 +2273,7 @@ async function bpollAdmin(input) {
     ok: true,
     week: cur,
     idx: cw.idx,
+    opts: cw.opts,
     from: cw.from,
     to: cw.to,
     counts: cw.counts,
@@ -2097,24 +2290,27 @@ async function bpollAdmin(input) {
 /* 이번 주 팬 앙케이트 — 표 수 · 내가 고른 칸 */
 async function bpollState(deviceHash, ms) {
   const week = weekKey(ms);
+  const idx = bpollIdx(ms);
+  const opts = bpollOpts(idx);
   let raw = {};
   try { raw = await store.hgetall(KEYS.bpoll(week)); } catch (e) { raw = {}; }
-  const counts = [0, 0, 0, 0];
+  const counts = [];
+  for (let i = 0; i < opts; i++) counts.push(0);
   Object.keys(raw || {}).forEach(function (k) {
     const i = Number(k) - 1;
-    if (i >= 0 && i < 4) counts[i] = Math.max(0, Number(raw[k]) || 0);
+    if (i >= 0 && i < opts) counts[i] = Math.max(0, Number(raw[k]) || 0);
   });
   let mine = 0;
   if (deviceHash) {
     try { mine = Number(await store.hget(KEYS.bpollMine(week, deviceHash), 'chip')) || 0; } catch (e) { mine = 0; }
   }
   const total = counts.reduce(function (a, b) { return a + b; }, 0);
-  return { week: week, idx: bpollIdx(ms), counts: counts, total: total, mine: mine };
+  return { week: week, idx: idx, opts: opts, counts: counts, total: total, mine: mine };
 }
 
 async function bpollVote(input) {
   const chip = Number(input.chip);
-  if (!(chip >= 1 && chip <= 4)) return { ok: false, error: 'chip', status: 400 };
+  if (!(chip >= 1 && chip <= bpollOpts(bpollIdx()))) return { ok: false, error: 'chip', status: 400 };
   /* v3.48.0 — 앱이 지금 고른 선수를 함께 보냅니다. 옛 앱(선수 없음)은 선수별 집계에서 '미지정'으로 남습니다. */
   const player = isPlayer(input.player) ? String(input.player) : '';
   const deviceHash = input.deviceHash || hash('anon-device');
@@ -2127,7 +2323,7 @@ async function bpollVote(input) {
   const same = prev === chip && prevPlayer === player;
   if (!same) {
     /* 이전 표 내리기 — 칸과 선수 필드를 함께 맞춥니다(칸만 바꿔도, 선수만 바꿔도). */
-    if (prev >= 1 && prev <= 4) {
+    if (prev >= 1 && prev <= 5) {
       try { await store.hincrby(KEYS.bpoll(week), String(prev), -1); } catch (e) { /* 합계를 못 내려도 새 표는 남깁니다 */ }
       if (prevPlayer) { try { await store.hincrby(KEYS.bpoll(week), 'p:' + prevPlayer + ':' + prev, -1); } catch (e) {} }
     }
@@ -2180,18 +2376,23 @@ async function bookEntries(player, limit) {
 async function bookPage(input) {
   const player = String(input.player || '');
   if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
-  const [stories, stTotal, poll] = await Promise.all([
+  const [stories, stTotal, poll, firstImp] = await Promise.all([
     storyList(player, 20),
     storyTotal(player),
-    bpollState(input.deviceHash)
+    bpollState(input.deviceHash),
+    firstImpState(input.deviceHash, 20)
   ]);
   return {
     ok: true,
     player: player,
     week: poll.week,
-    poll: { idx: poll.idx, counts: poll.counts, total: poll.total, mine: poll.mine },
+    poll: { idx: poll.idx, opts: poll.opts, counts: poll.counts, total: poll.total, mine: poll.mine },
     stories: stories,
-    storyTotal: stTotal
+    storyTotal: stTotal,
+    firstImp: firstImp.items,
+    firstImpCounts: firstImp.counts,
+    firstImpTotal: firstImp.total,
+    firstImpMine: firstImp.mine
   };
 }
 
@@ -2210,6 +2411,9 @@ module.exports = {
   publicItem,
   /* v3.46.0 메시지북 · 플레이리스트 */
   weekKey, bpollIdx, createStory, storyList, storyTotal, bpollState, bpollVote, bookEntries, bookPage,
+  /* v3.51.0 메시지북 ③ 첫인상 vs 현인상 */
+  createFirstImp, firstImpList, firstImpAll, firstImpTotal, firstImpState, firstImpHeart, firstImpHide,
+  FI_MAX, checkLine,
   /* v3.48.0 관리자 — 입덕 계기 관리 · 앙케이트 선수별 집계 */
   storyAdminItem, storyAdminList, storyCounterAll, storyFind, storyHide, storyBookToggle,
   bpollIdxOfWeek, weekStart, weekEnd, bpollWeek, bpollAdmin

@@ -2195,7 +2195,7 @@ async function main() {
   check('bpoll player change moves the vote', pvWho.json.poll.total === 3 && pvWho.json.poll.counts[3] === 1, JSON.stringify(pvWho.json.poll.counts));
 
   const pollAdmin = (await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 })).json.poll;
-  check('poll admin current week shape', !!pollAdmin && /^\d{4}-W\d{2}$/.test(pollAdmin.week) && pollAdmin.idx >= 1 && pollAdmin.idx <= 2 &&
+  check('poll admin current week shape', !!pollAdmin && /^\d{4}-W\d{2}$/.test(pollAdmin.week) && pollAdmin.idx >= 1 && pollAdmin.idx <= 5 &&
     pollAdmin.total === 3 && pollAdmin.weeks.length >= 3 && pollAdmin.weeks[0].current === true, JSON.stringify({ w: pollAdmin.week, i: pollAdmin.idx, t: pollAdmin.total, n: pollAdmin.weeks.length }));
   check('poll admin per-player totals', pollAdmin.players.doran.total === 1 && pollAdmin.players.doran.counts[1] === 1 &&
     pollAdmin.players.smash.total === 1 && pollAdmin.players.smash.counts[0] === 1 && pollAdmin.players.kanavi.total === 1 &&
@@ -2213,9 +2213,44 @@ async function main() {
     JSON.stringify(pollAdmin2.unassigned));
   /* 서버 헬퍼 단위 검증 — 주차·주 시작일·문항 번호 */
   const cheerNow = require('../api/_lib/cheer');
-  check('bpoll week helpers', cheerNow.bpollIdxOfWeek('2026-W50') === 2 && cheerNow.bpollIdxOfWeek('2026-W49') === 1 &&
+  check('bpoll week helpers (5-question rotation)', cheerNow.bpollIdxOfWeek('2026-W50') === 5 && cheerNow.bpollIdxOfWeek('2026-W49') === 4 &&
     cheerNow.weekStart('2026-W50') === '2026-12-07' && cheerNow.weekEnd('2026-W50') === '2026-12-13',
     cheerNow.weekStart('2026-W50') + '~' + cheerNow.weekEnd('2026-W50'));
+
+  /* --- 9a-3b. v3.51.0 메시지북 ③ 첫인상 vs 현인상 — 두 칸 40자 · 1분 쿨다운 · 하트 · 운영자 숨김 --- */
+  const fi1 = await fcPost({ action: 'firstimp', player: 'doran', before: '조용한 신인인 줄 알았어요', after: '팬부터 챙기는 사람', nick: '도토리3호', device: 'fi-dev-1', lang: 'ko' }, { 'x-forwarded-for': nextIp() });
+  check('firstimp create stores a pair', fi1.status === 200 && fi1.json.ok && fi1.json.item.before === '조용한 신인인 줄 알았어요' &&
+    fi1.json.item.after === '팬부터 챙기는 사람' && fi1.json.item.player === 'doran' && fi1.json.firstImpTotal === 1,
+    JSON.stringify(fi1.json && fi1.json.item));
+  const fiEmpty = await fcPost({ action: 'firstimp', player: 'doran', before: '  ', after: '지금은', device: 'fi-dev-2' }, { 'x-forwarded-for': nextIp() });
+  check('firstimp needs both fields', fiEmpty.status === 400 && fiEmpty.json.error === 'empty_before', JSON.stringify(fiEmpty.json));
+  const fiLong = await fcPost({ action: 'firstimp', player: 'doran', before: '가'.repeat(41), after: '지금은', device: 'fi-dev-3' }, { 'x-forwarded-for': nextIp() });
+  check('firstimp 40-char limit', fiLong.status === 400 && fiLong.json.error === 'length' && fiLong.json.max === 40, JSON.stringify(fiLong.json));
+  const fiLink = await fcPost({ action: 'firstimp', player: 'doran', before: 'https://spam.example', after: '지금은', device: 'fi-dev-4' }, { 'x-forwarded-for': nextIp() });
+  check('firstimp blocks links', fiLink.status === 400 && fiLink.json.error === 'link', JSON.stringify(fiLink.json));
+  const fiCd = await fcPost({ action: 'firstimp', player: 'doran', before: '두 번째', after: '연속 등록', device: 'fi-dev-1' }, { 'x-forwarded-for': nextIp() });
+  check('firstimp 1-minute cooldown per device', fiCd.status === 429 && fiCd.json.error === 'cooldown', JSON.stringify(fiCd.json));
+  const fi2 = await fcPost({ action: 'firstimp', player: 'showmaker', before: '차가운 천재', after: '수다쟁이', device: 'fi-dev-5', lang: 'ko' }, { 'x-forwarded-for': nextIp() });
+  check('firstimp second player pair', fi2.json.ok && fi2.json.firstImpTotal === 1, JSON.stringify(fi2.json && fi2.json.item));
+  const fiBookDev = await fcGet('?book=1&player=doran&device=fi-viewer', {});
+  check('book=1 carries firstImp feed · counts · mine', fiBookDev.json.ok && Array.isArray(fiBookDev.json.firstImp) &&
+    fiBookDev.json.firstImp.length >= 2 && fiBookDev.json.firstImpCounts.all === 2 && fiBookDev.json.firstImpCounts.doran === 1 &&
+    fiBookDev.json.firstImpCounts.showmaker === 1 && Array.isArray(fiBookDev.json.firstImpMine) && fiBookDev.json.firstImpTotal === 2,
+    JSON.stringify(fiBookDev.json && { n: fiBookDev.json.firstImp && fiBookDev.json.firstImp.length, c: fiBookDev.json.firstImpCounts }));
+  const fiId = fi1.json.item.id;
+  const fiHeart1 = await fcPost({ action: 'fiheart', player: 'doran', id: fiId, device: 'fi-heart-1' }, { 'x-forwarded-for': nextIp() });
+  check('firstimp heart on', fiHeart1.json.ok && fiHeart1.json.on === true && fiHeart1.json.hearts === 1, JSON.stringify(fiHeart1.json));
+  const fiHeart2 = await fcPost({ action: 'fiheart', player: 'doran', id: fiId, device: 'fi-heart-1' }, { 'x-forwarded-for': nextIp() });
+  check('firstimp heart toggles off', fiHeart2.json.ok && fiHeart2.json.on === false && fiHeart2.json.hearts === 0, JSON.stringify(fiHeart2.json));
+  const fiHideNoPin = await fcPost({ action: 'fi_hide', player: 'doran', id: fiId }, { 'x-forwarded-for': nextIp() });
+  check('firstimp operator hide needs PIN', fiHideNoPin.status === 401, fiHideNoPin.status);
+  const fiHide = await fcPost({ action: 'fi_hide', player: 'doran', id: fiId, reason: 'test' }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
+  check('firstimp operator hide removes it from the feed', fiHide.json.ok && fiHide.json.hidden === true && fiHide.json.firstImpTotal === 0, JSON.stringify(fiHide.json));
+  const fiBookAfter = await fcGet('?book=1&player=doran&device=fi-viewer', {});
+  check('hidden pair disappears from book=1 and count drops', fiBookAfter.json.firstImp.every(function (x) { return x.id !== fiId; }) &&
+    fiBookAfter.json.firstImpCounts.all === 1 && fiBookAfter.json.firstImpCounts.doran === 0, JSON.stringify(fiBookAfter.json.firstImpCounts));
+  const fiRestore = await fcPost({ action: 'fi_restore', player: 'doran', id: fiId }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
+  check('firstimp operator restore brings it back', fiRestore.json.ok && fiRestore.json.hidden === false && fiRestore.json.firstImpTotal === 1, JSON.stringify(fiRestore.json));
 
   /* --- 9a-4. v3.50.0 메시지북 — '책에 담길 한마디' 섹션 제거 · 문구 정리 --- */
   const i18nBookSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
@@ -2604,7 +2639,7 @@ async function main() {
   check('react counted apart from text cheers', after.react.today === 3 && after.react.byPlayer.doran === 3 && after.todayByPlayer.doran === before.todayByPlayer.doran && after.players.doran === before.players.doran,
     JSON.stringify({ react: after.react, today: after.todayByPlayer.doran, posted: after.players.doran }));
   const pgx = await fcGet('?player=doran&device=rx-dev-1');
-  check('cheer page carries react · question · anniv', pgx.json.react && pgx.json.react.today === 3 && pgx.json.react.mine.indexOf('win') > -1 && pgx.json.question && pgx.json.question.idx >= 0 && pgx.json.question.no >= 1 && pgx.json.question.total === 50 && Array.isArray(pgx.json.question.counts) && pgx.json.anniv && !!pgx.json.anniv.debut,
+  check('cheer page carries react · question · anniv', pgx.json.react && pgx.json.react.today === 3 && pgx.json.react.mine.indexOf('win') > -1 && pgx.json.question && pgx.json.question.idx >= 0 && pgx.json.question.no >= 1 && pgx.json.question.total === 48 && Array.isArray(pgx.json.question.counts) && pgx.json.anniv && !!pgx.json.anniv.debut,
     JSON.stringify({ react: pgx.json.react, q: pgx.json.question }));
 
   /* KST 0시 기준 — 같은 날은 한 번, 날짜가 바뀌면 다시 0부터 */
@@ -2614,24 +2649,31 @@ async function main() {
   check('react 1/day/button inside same KST date', kstA.already === false && kstA2.already === true, JSON.stringify({ a: kstA.already, a2: kstA2.already }));
   check('react counts again from 0 on next KST date', kstB.already === false && kstB.react.today === 1, JSON.stringify(kstB.react));
 
-  /* 💬 오늘의 질문 — v3.34.0 50문항 풀(공통 32 + 시즌/비시즌 9) · 오늘(12-06)은 Q4 유지 */
+  /* 💬 오늘의 질문 — v3.51.0 48문항 풀(공통 30 + 시즌/비시즌 9) · 12-05 Q3 · 12-06 Q4 */
   const QL = require(path.join(root, 'api/_lib/questions'));
   const q1 = cheerLib.questionOf('2026-12-05');
   const q2 = cheerLib.questionOf('2026-12-06');
-  const qCycle = cheerLib.questionOf('2026-10-26');   /* 비시즌 풀 41일 전 — 12-06 과 같은 자리 */
+  const qCycle = cheerLib.questionOf('2026-10-28');   /* 비시즌 풀 39일 전 — 12-06 과 같은 자리 */
   const poolOff = QL.pools('2026-12-06');
   const poolIn = QL.pools('2026-06-01');
-  check('question rotates every KST day (50 pool)', q2.idx === q1.idx + 1 && q1.no === 3 && q2.no === 4 && q1.key === 'fc.q' + q1.no, JSON.stringify([q1, q2]));
-  check('question pool 41 days (off-season) · no repeat', poolOff.length === 41 && qCycle.no === q2.no && qCycle.idx === q2.idx, JSON.stringify({ off: poolOff.length, in: poolIn.length, qCycle: qCycle }));
-  check('question bank 50 · tags A32 S9 O9 · both pools 41', QL.BANK.length === 50 &&
-    QL.BANK.filter(function (q) { return q.tag === 'A'; }).length === 32 &&
+  check('question rotates every KST day (48 pool)', q2.idx === q1.idx + 1 && q1.no === 3 && q2.no === 4 && q1.key === 'fc.q' + q1.no, JSON.stringify([q1, q2]));
+  check('question pool 39 days (off-season) · no repeat', poolOff.length === 39 && qCycle.no === q2.no && qCycle.idx === q2.idx, JSON.stringify({ off: poolOff.length, in: poolIn.length, qCycle: qCycle }));
+  check('question bank 48 · tags A30 S9 O9 · both pools 39', QL.BANK.length === 48 &&
+    QL.BANK.filter(function (q) { return q.tag === 'A'; }).length === 30 &&
     QL.BANK.filter(function (q) { return q.tag === 'S'; }).length === 9 &&
-    QL.BANK.filter(function (q) { return q.tag === 'O'; }).length === 9 && poolIn.length === 41,
+    QL.BANK.filter(function (q) { return q.tag === 'O'; }).length === 9 && poolIn.length === 39,
     JSON.stringify({ bank: QL.BANK.length }));
-  check('question today is Q4 on 2026-12-06 and 50 is not a multiple of 7', q2.no === 4 && 50 % 7 !== 0, q2.no);
-  check('question tokens — {year} {nextYear} substituted', QL.koOf(7, '도란', '2026-12-06') === '도란에게 2026 시즌 마지막 인사를 남긴다면?' &&
-    QL.koOf(19, '도란', '2026-12-06').indexOf('2027') > -1, QL.koOf(19, '도란', '2026-12-06'));
-  check('question Q46 has 3 nickname chips + free etc', QL.entryOf(46).hints.length === 3 && QL.entryOf(46).hints[0].label.indexOf('별명') > -1, JSON.stringify(QL.entryOf(46).hints));
+  check('question today is Q4 on 2026-12-06 and 48 is not a multiple of 7', q2.no === 4 && 48 % 7 !== 0, q2.no);
+  check('question particles — Q26 은/는 · Q10 을/를 by final consonant',
+    QL.koOf(26, '도란', '2026-12-06') === '경기 없는 날, 도란은 뭘 하고 있을까요?' &&
+    QL.koOf(26, '카나비', '2026-12-06') === '경기 없는 날, 카나비는 뭘 하고 있을까요?' &&
+    QL.koOf(10, '도란', '2026-12-06') === '주변 사람에게 도란을 한 줄로 소개한다면?' &&
+    QL.koOf(10, '쇼메이커', '2026-12-06') === '주변 사람에게 쇼메이커를 한 줄로 소개한다면?',
+    QL.koOf(26, '도란', '2026-12-06'));
+  check('every question has exactly 3 chips', QL.BANK.every(function (q) { return q.h.length === 3; }) &&
+    QL.entryOf(47).h[0].indexOf('울컥') > -1, JSON.stringify(QL.entryOf(47).h));
+  check('legacy 49/50 snapshots still render (old 50-bank history)', QL.koOf(50, '도란', '2026-11-10').indexOf('명장면') > -1 &&
+    QL.entryOf(49) === null, QL.koOf(50, '도란', '2026-11-10'));
 
   /* 칸 집계 — 실제 등록 성공 때만 +1, 신고 3건 임시 숨김 −1, 복구 +1 */
   const DK_TODAY = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);   /* KST 오늘 — 자정을 넘겨도 스모크가 같은 날을 봅니다 */
@@ -2877,25 +2919,34 @@ async function main() {
       return V342_TEXT[c].every(function (s, i) { return s !== V342_TEXT.ko[i] || PICK_KEYS[i] === 'fc.pickMypick'; });
     }),
     JSON.stringify(LANGS_ASK.filter(function (c) { return c !== 'ko' && V342_TEXT[c].some(function (s, i) { return s === V342_TEXT.ko[i] && PICK_KEYS[i] !== 'fc.pickMypick'; }); })));
-  /* ③ Q5 조사 — 받침에 따라 와/과 (앱의 waParticle 과 같은 규칙) */
+  /* ③ 조사 — 받침에 따라 은/는 · 을/를 (앱의 waParticle 과 같은 규칙)
+   *  v3.51.0 — 48문항에서는 Q26(경기 없는 날, {name}는) 과 Q10({name}을 소개)이 조사를 씁니다. */
   const waParticle = function (name) {
     const c = String(name || '').trim().charCodeAt(String(name || '').trim().length - 1);
     return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0) ? '과' : '와';
   };
-  const Q5_WANT = { '도란': '도란과 함께', '카나비': '카나비와 함께', '쇼메이커': '쇼메이커와 함께', '스매쉬': '스매쉬와 함께', '딜라이트': '딜라이트와 함께' };
+  const Q26_WANT = { '도란': '도란은', '카나비': '카나비는', '쇼메이커': '쇼메이커는', '스매쉬': '스매쉬는', '딜라이트': '딜라이트는' };
+  const Q10_WANT = { '도란': '도란을', '카나비': '카나비를', '쇼메이커': '쇼메이커를', '스매쉬': '스매쉬를', '딜라이트': '딜라이트를' };
   I18N.setLang('ko', { silent: true });
-  const q5Bad = Object.keys(Q5_WANT).filter(function (n) {
-    const s = I18N.t('fc.q5', { name: n, wa: waParticle(n) });
-    return s.indexOf(Q5_WANT[n]) < 0 || s.indexOf('{wa}') > -1;
+  const q5Bad = Object.keys(Q26_WANT).filter(function (n) {
+    const jong = waParticle(n) === '과';
+    const s26 = I18N.t('fc.q26', { name: n, neun: jong ? '은' : '는' });
+    const s10 = I18N.t('fc.q10', { name: n, eul: jong ? '을' : '를' });
+    return s26.indexOf(Q26_WANT[n]) < 0 || s26.indexOf('{neun}') > -1 ||
+      s10.indexOf(Q10_WANT[n]) < 0 || s10.indexOf('{eul}') > -1;
   });
-  check('ko fc.q5 picks 와/과 by final consonant (도란과 · 카나비와 · 쇼메이커와 · 스매쉬와 · 딜라이트와)',
-    q5Bad.length === 0, JSON.stringify(q5Bad.map(function (n) { return I18N.t('fc.q5', { name: n, wa: waParticle(n) }); })));
+  check('ko fc.q26·q10 pick 은/는 · 을/를 by final consonant (도란은·도란을 … 카나비는·카나비를)',
+    q5Bad.length === 0, JSON.stringify(q5Bad.map(function (n) {
+      const jong = waParticle(n) === '과';
+      return I18N.t('fc.q26', { name: n, neun: jong ? '은' : '는' });
+    })));
   const Q5_OTHER = LANGS_ASK.filter(function (c) { return c !== 'ko'; }).filter(function (c) {
     I18N.setLang(c, { silent: true });
-    return I18N.t('fc.q5', { name: 'Doran', wa: '과' }).indexOf('과') > -1;
+    return I18N.t('fc.q26', { name: 'Doran', neun: '과' }).indexOf('과') > -1 ||
+      I18N.t('fc.q10', { name: 'Doran', eul: '을' }).indexOf('을') > -1;
   });
   I18N.setLang('ko', { silent: true });
-  check('fc.q5 in other languages never prints the Korean particle', Q5_OTHER.length === 0, JSON.stringify(Q5_OTHER));
+  check('fc.q26·q10 in other languages never print the Korean particle', Q5_OTHER.length === 0, JSON.stringify(Q5_OTHER));
 
   /* 50문항 전체 × 5인 — 받침에 맞지 않는 조사가 하나도 없는지 (앱 i18n + 서버 스냅샷 양쪽) */
   const NAMES5 = ['도란', '카나비', '쇼메이커', '스매쉬', '딜라이트'];
@@ -2908,7 +2959,7 @@ async function main() {
   const srvJosaBad = [];
   const QLIB = require(path.join(root, 'api/_lib/questions.js'));
   I18N.setLang('ko', { silent: true });
-  for (let no = 1; no <= 50; no++) {
+  for (let no = 1; no <= 48; no++) {
     for (const nm of NAMES5) {
       if (!I18N.t('fc.q' + no)) continue;
       const a = I18N.t('fc.q' + no, { name: nm, year: 2026, nextYear: 2027, wa: waParticle(nm), ga: waParticle(nm) === '과' ? '이' : '가', neun: waParticle(nm) === '과' ? '은' : '는', eul: waParticle(nm) === '과' ? '을' : '를' });
@@ -2919,15 +2970,15 @@ async function main() {
       }
     }
   }
-  check('all 50 ko questions use the right particle for all 5 players (app i18n)',
+  check('all 48 ko questions use the right particle for all 5 players (app i18n)',
     appJosaBad.length === 0, JSON.stringify(appJosaBad.slice(0, 4)));
-  check('all 50 ko questions use the right particle for all 5 players (server snapshot)',
+  check('all 48 ko questions use the right particle for all 5 players (server snapshot)',
     srvJosaBad.length === 0, JSON.stringify(srvJosaBad.slice(0, 4)));
   check('server and app ko question text agree (same template)',
-    [5, 17, 18, 28, 29, 34, 37, 41, 48, 49].every(function (no) {
+    [1, 10, 24, 26, 31, 41, 47, 48].every(function (no) {
       return QLIB.koOf(no, '도란', '2026-12-06') === I18N.t('fc.q' + no, { name: '도란', year: 2026, nextYear: 2027, wa: '과', ga: '이', neun: '은', eul: '을' });
     }),
-    [5, 17, 18, 28, 29, 34, 37, 41, 48, 49].map(function (no) { return QLIB.koOf(no, '도란', '2026-12-06'); }).join(' / '));
+    [1, 10, 24, 26, 31, 41, 47, 48].map(function (no) { return QLIB.koOf(no, '도란', '2026-12-06'); }).join(' / '));
 
   /* CSS 가 모든 px 글자 크기를 --fs 로 묶었는지(한쪽 테마만 빠지는 일 방지) */
   const cssAll = ['styles.css', 'home.css', 'desktop.css', 'langmenu.css']

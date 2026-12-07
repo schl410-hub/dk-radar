@@ -1,0 +1,139 @@
+{
+  "polls": [
+    {
+      "n": 1, "opts": 4,
+      "q": {
+        "ko": "2027 딮기, 제일 먼저 보고 싶은 장면은?",
+        "en": "What do you want to see from DK first in 2027?",
+        "ja": "2027のDKで最初に見たいシーンは？",
+        "zh": "2027 的 DK，你最想先看到哪个画面？",
+        "tw": "2027 的 DK，你最想先看到哪個畫面？",
+        "vi": "Năm 2027, khoảnh khắc nào của DK bạn muốn thấy đầu tiên?",
+        "es": "2027 de DK: ¿qué quieres ver primero?",
+        "pt": "DK em 2027: o que você quer ver primeiro?",
+        "th": "DK ในปี 2027 อยากเห็นภาพไหนก่อน?",
+        "id": "DK di 2027, momen apa yang paling ingin kamu lihat dulu?"
+      },
+      "o": {
+        "ko": ["🏆 우승 세리머니", "🤝 5인 하이파이브", "🎤 첫 인터뷰", "🎮 첫 경기 인트로"],
+        "en": ["🏆 A trophy celebration", "🤝 A five-man high five", "🎤 The first interview", "🎮 The first game intro"],
+        "ja": ["🏆 優勝セレモニー", "🤝 5人のハイタッチ", "🎤 初インタビュー", "🎮 初試合のイントロ"],
+        "zh": ["🏆 夺冠庆典", "🤝 五人击掌", "🎤 第一次采访", "🎮 首战出场"],
+        "tw": ["🏆 奪冠慶典", "🤝 五人擊掌", "🎤 第一次採訪", "🎮 首戰開場"],
+        "vi": ["🏆 Lễ vô địch", "🤝 Năm người đập tay", "🎤 Phỏng vấn đầu tiên", "🎮 Màn mở đầu trận đầu"],
+        "es": ["🏆 La celebración del título", "🤝 El choque de manos de los cinco", "🎤 La primera entrevista", "🎮 La intro del primer partido"],
+        "pt": ["🏆 A festa do título", "🤝 O toca aqui dos cinco", "🎤 A primeira entrevista", "🎮 A intro do primeiro jogo"],
+        "th": ["🏆 ฉลองแชมป์", "🤝 ห้าคนตบมือกัน", "🎤 สัมภาษณ์ครั้งแรก", "🎮 อินโทรแมตช์แรก"],
+        "id": ["🏆 Selebrasi juara", "🤝 Toss lima pemain", "🎤 Wawancara pertama", "🎮 Intro laga pertama"]
+      }
+    },
+    {
+      "n": 2, "opts": 4,
+      "q": {
+        "ko": "내가 응원하는 방식에 제일 가까운 건?",
+        "en": "Which fan style is closest to yours?",
+        "ja": "自分の応援スタイルに一番近いのは？",
+        "zh": "最接近你应援方式的是？",
+        "tw": "最接近你應援方式的是？",
+        "vi": "Cách cổ vũ nào giống bạn nhất?",
+        "es": "¿Qué estilo se parece más al tuyo?",
+        "pt": "Qual estilo é mais o seu?",
+        "th": "สไตล์เชียร์แบบไหนใกล้คุณที่สุด?",
+        "id": "Gaya mana yang paling kamu banget?"
+      },
+      "o": {
+        "ko": ["🏟️ 직관파", "🏠 집관파", "📺 다시보기파", "📱 실시간 타래파"],
+        "en": ["🏟️ Stadium-goer", "🏠 Couch viewer", "📺 Replay watcher", "📱 Live-thread poster"],
+        "ja": ["🏟️ 会場派", "🏠 自宅派", "📺 アーカイブ派", "📱 実況スレ派"],
+        "zh": ["🏟️ 现场派", "🏠 在家派", "📺 录播派", "📱 实时讨论派"],
+        "tw": ["🏟️ 現場派", "🏠 在家派", "📺 重播派", "📱 即時討論派"],
+        "vi": ["🏟️ Ra sân", "🏠 Xem ở nhà", "📺 Xem lại", "📱 Chém gió trực tiếp"],
+        "es": ["🏟️ Voy al estadio", "🏠 Veo en casa", "📺 Veo repeticiones", "📱 Comento en directo"],
+        "pt": ["🏟️ Vou ao estádio", "🏠 Vejo em casa", "📺 Vejo replay", "📱 Comento ao vivo"],
+        "th": ["🏟️ สายไปสนาม", "🏠 สายดูที่บ้าน", "📺 สายดูย้อนหลัง", "📱 สายคุยสด"],
+        "id": ["🏟️ Suka ke stadion", "🏠 Nonton di rumah", "📺 Nonton ulang", "📱 Ikut diskusi live"]
+      }
+    },
+    {
+      "n": 3, "opts": 4,
+      "q": {
+        "ko": "2027 시즌, 나의 첫 목표는?",
+        "en": "Your first goal for the 2027 season?",
+        "ja": "2027シーズンの最初の目標は？",
+        "zh": "2027 赛季你的第一个目标是？",
+        "tw": "2027 賽季你的第一個目標是？",
+        "vi": "Mục tiêu đầu tiên của bạn mùa 2027?",
+        "es": "Tu primer objetivo para 2027:",
+        "pt": "Sua primeira meta para 2027:",
+        "th": "เป้าหมายแรกในซีซั่น 2027?",
+        "id": "Target pertamamu di musim 2027?"
+      },
+      "o": {
+        "ko": ["🎟️ 직관 5회 이상", "🛍️ 굿즈 3개 이상 모으기", "🩵 매주 응원 남기기", "📺 전 경기 생방 사수"],
+        "en": ["🎟️ 5+ stadium visits", "🛍️ Collect 3+ merch items", "🩵 Cheer every week", "📺 Watch every match live"],
+        "ja": ["🎟️ 会場5回以上", "🛍️ グッズ3個以上", "🩵 毎週応援を残す", "📺 全試合リアタイ"],
+        "zh": ["🎟️ 去现场 5 次以上", "🛍️ 收集 3 件以上周边", "🩵 每周都留应援", "📺 全场比赛都看直播"],
+        "tw": ["🎟️ 去現場 5 次以上", "🛍️ 收集 3 件以上周邊", "🩵 每週都留應援", "📺 全場次都看直播"],
+        "vi": ["🎟️ Ra sân 5 lần trở lên", "🛍️ Sưu tầm 3 món merch", "🩵 Tuần nào cũng cổ vũ", "📺 Xem trực tiếp mọi trận"],
+        "es": ["🎟️ Ir 5+ veces al estadio", "🛍️ Juntar 3+ productos", "🩵 Animar cada semana", "📺 Ver todos los partidos en vivo"],
+        "pt": ["🎟️ Ir 5+ vezes ao estádio", "🛍️ Juntar 3+ produtos", "🩵 Torcer toda semana", "📺 Ver tudo ao vivo"],
+        "th": ["🎟️ ไปสนาม 5 ครั้งขึ้นไป", "🛍️ สะสมของที่ระลึก 3 ชิ้นขึ้นไป", "🩵 เขียนเชียร์ทุกสัปดาห์", "📺 ดูสดทุกนัด"],
+        "id": ["🎟️ Nonton langsung 5 kali+", "🛍️ Kumpulin 3 merchandise+", "🩵 Nyorakin tiap minggu", "📺 Nonton semua laga live"]
+      }
+    },
+    {
+      "n": 4, "opts": 4,
+      "q": {
+        "ko": "오늘 딮기 경기, 나는 어떻게 볼까?",
+        "en": "How will you watch DK's match today?",
+        "ja": "今日のDKの試合、どう見る？",
+        "zh": "今天 DK 的比赛，你打算怎么看？",
+        "tw": "今天 DK 的比賽，你打算怎麼看？",
+        "vi": "Hôm nay xem DK đấu kiểu gì?",
+        "es": "¿Cómo verás el partido de DK hoy?",
+        "pt": "Como você vai ver o jogo da DK hoje?",
+        "th": "วันนี้จะดู DK แบบไหน?",
+        "id": "Nonton DK hari ini gimana?"
+      },
+      "o": {
+        "ko": ["소리 지르며", "무음으로", "채팅 치며", "손 모으고"],
+        "en": ["Shouting out loud", "On mute", "Typing in chat", "Hands clasped"],
+        "ja": ["叫びながら", "ミュートで", "チャットしながら", "手を合わせて"],
+        "zh": ["边喊边看", "静音看", "边聊边看", "双手合十看"],
+        "tw": ["邊喊邊看", "靜音看", "邊聊邊看", "雙手合十看"],
+        "vi": ["Vừa xem vừa hét", "Tắt tiếng", "Vừa chat", "Chắp tay"],
+        "es": ["Gritando", "En silencio", "Escribiendo en el chat", "Con las manos juntas"],
+        "pt": ["Gritando", "No mudo", "Digitando no chat", "De mãos juntas"],
+        "th": ["ตะโกนไปด้วย", "เปิดเสียงเบา", "พิมพ์แชตไปด้วย", "พนมมือดู"],
+        "id": ["Sambil teriak", "Mode senyap", "Sambil chat", "Sambil menangkup tangan"]
+      }
+    },
+    {
+      "n": 5, "opts": 5,
+      "q": {
+        "ko": "같이 듀오·자랭 한 판 돌린다면 가장 재미있을 것 같은 선수는?",
+        "en": "Who would be the most fun duo partner for a ranked game?",
+        "ja": "一緒にデュオ・ランクを回すなら一番楽しそうな選手は？",
+        "zh": "如果一起打一局双排，你觉得最有趣的是谁？",
+        "tw": "如果一起打一局雙排，你覺得最有趣的是誰？",
+        "vi": "Nếu đánh duo một ván, ai sẽ vui nhất?",
+        "es": "¿Con quién sería más divertido jugar un dúo?",
+        "pt": "Com quem seria mais divertido jogar uma duo?",
+        "th": "ถ้าเล่นดูโอ้สักเกม ใครน่าจะสนุกที่สุด?",
+        "id": "Kalau main duo satu game, siapa yang paling seru?"
+      },
+      "o": {
+        "ko": ["도란", "카나비", "쇼메이커", "스매쉬", "딜라이트"],
+        "en": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
+        "ja": ["ドラン", "カナビ", "ショウメイカー", "スマッシュ", "ディライト"],
+        "zh": ["多兰", "卡纳维", "秀梅克", "斯马什", "迪莱特"],
+        "tw": ["多蘭", "卡納維", "秀梅克", "斯馬什", "迪萊特"],
+        "vi": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
+        "es": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
+        "pt": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
+        "th": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
+        "id": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"]
+      }
+    }
+  ]
+}

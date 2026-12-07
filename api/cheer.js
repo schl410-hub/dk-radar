@@ -249,6 +249,42 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    /* v3.51.0 메시지북 — ③ 첫인상 vs 현인상 (두 칸 40자 · 입덕 계기와 같은 검증 · 1분 쿨다운) */
+    if (action === 'firstimp') {
+      const out = await cheer.createFirstImp({
+        player: body.player,
+        nick: body.nick,
+        before: body.before,
+        after: body.after,
+        lang: body.lang,
+        deviceHash: deviceHash(req, body),
+        ipHash: ipHash(req)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
+    /* v3.51.0 — ③ 카드 하트 (기기 1쌍 1번 · 다시 누르면 취소) */
+    if (action === 'fiheart') {
+      const out = await cheer.firstImpHeart(String(body.player || ''), String(body.id || ''), deviceHash(req, body));
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
+    /* v3.51.0 관리자 — ③ 운영자 숨김/복구 */
+    if (action === 'fi_hide' || action === 'fi_restore') {
+      if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      const out = await cheer.firstImpHide({ id: body.id, player: body.player, hide: action === 'fi_hide', reason: body.reason });
+      if (out.ok && out.item) {
+        try {
+          await adminlog.add({
+            kind: 'cheer', title: (out.hidden ? '첫인상 숨김' : '첫인상 복구') + ' · ' + (out.item.nick || '익명'),
+            detail: (out.item.before || '') + ' → ' + (out.item.after || '') + ' · ' + (out.item.player || ''),
+            tags: [out.hidden ? '숨김' : '복구']
+          });
+        } catch (e) {}
+      }
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     if (action === 'heart') {
       const out = await cheer.heart(String(body.player || ''), String(body.id || ''), deviceHash(req, body));
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
