@@ -21962,7 +21962,7 @@
       'records.sub': 'Registros da temporada 2026 e os cinco perfis em um só lugar',
       'fc.panelTitle': 'Torcida fan',
       'fc.panelSub': 'Torcida e perguntas, playlist dos fãs e livro de mensagens num só lugar',
-      'fc.tabCheer': 'Torcida · P',
+      'fc.tabCheer': 'Torcida',
       'fc.tabPlaylist': 'Playlist',
       'fc.tabBook': 'Mensagens',
       'fc.tabsAria': 'Escolher seção da torcida',
