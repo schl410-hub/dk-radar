@@ -153,6 +153,11 @@
           <!-- 1) MY PICK · 최애 카드 (별 · 🔔 알림 · OP.GG · 방송국 바로가기) -->
           <section class="pick hm-pick" id="pickBanner" aria-live="polite"></section>
 
+          <!-- 1-0) v3.45.0 오늘 마감 투표 한 줄 배너 — MY PICK 바로 아래 (app.js renderDdayBanner)
+               오늘 23:59 에 마감하는 진행 중 투표가 있을 때만 나타나고, '참여 완료'를 누르면
+               앰버를 풀고 민트 체크로 차분해집니다. -->
+          <section class="dd-bn" id="ddayBn" aria-live="polite" aria-labelledby="ddTitle" hidden></section>
+
           <!-- 1-1) v3.33.0 MY PICK 바로 아래 컴팩트 응원 배너 — 최신 공개 응원 1줄 + 응원 남기기 ›
                공개 글이 0건이면 '오똘 첫 응원의 주인공이 되어 보세요' + 바로 쓰기 › 로 바뀝니다. -->
           <section class="chb" id="cheerBn" aria-live="polite" hidden></section>

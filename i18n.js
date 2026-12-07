@@ -21391,6 +21391,27 @@
     Object.keys(V343[code]).forEach(function (k) { DICT[code][k] = V343[code][k]; });
   });
 
+  /* ================= v3.45.0 오늘 마감 투표 홈 한 줄 배너 (10개국어) =================
+   *  ddTitle : 배너 1행 '오늘 마감 투표'
+   *  ddGo    : 우측 상단 '투표하기' (누르면 진입 투표 팝업)
+   *  남은 시간·뱃지·참여 완료는 v3.31.0 의 vote.dday… · markDone 문구를 그대로 씁니다. */
+  var V345 = {
+    ko: { 'vote.ddTitle': '오늘 마감 투표', 'vote.ddGo': '투표하기' },
+    en: { 'vote.ddTitle': 'Ends today', 'vote.ddGo': 'Vote' },
+    ja: { 'vote.ddTitle': '本日締切の投票', 'vote.ddGo': '投票する' },
+    zh: { 'vote.ddTitle': '今天截止的投票', 'vote.ddGo': '去投票' },
+    tw: { 'vote.ddTitle': '今天截止的投票', 'vote.ddGo': '去投票' },
+    vi: { 'vote.ddTitle': 'Hết hạn hôm nay', 'vote.ddGo': 'Bỏ phiếu' },
+    es: { 'vote.ddTitle': 'Cierra hoy', 'vote.ddGo': 'Votar' },
+    pt: { 'vote.ddTitle': 'Encerra hoje', 'vote.ddGo': 'Votar' },
+    th: { 'vote.ddTitle': 'โหวตที่ปิดวันนี้', 'vote.ddGo': 'โหวต' },
+    id: { 'vote.ddTitle': 'Tutup hari ini', 'vote.ddGo': 'Vote' }
+  };
+  Object.keys(V345).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V345[code]).forEach(function (k) { DICT[code][k] = V345[code][k]; });
+  });
+
   /* 접속자의 로컬 시각(0~23) → 노래 추천 질문 키 — 06~11 아침 · 12~17 낮 · 18~23 저녁 · 00~05 새벽 */
   function songAskKey(hour) {
     var h = hour == null ? null : Number(hour);
