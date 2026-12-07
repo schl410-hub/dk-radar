@@ -2473,7 +2473,9 @@ async function main() {
     !/total: entries\.length/.test(fs.readFileSync(path.join(root, 'api/_lib/cheer.js'), 'utf8')), null);
   check('i18n bk.foot in 10 languages', (i18nBookSrc.match(/'bk\.foot':/g) || []).length === 10,
     (i18nBookSrc.match(/'bk\.foot':/g) || []).length);
-  check('book cover title uses 전할 (html + i18n)', /다섯 명에게 전할 책/.test(idxBookSrc) && !/다섯 명에게 담길 책/.test(idxBookSrc) && !/다섯 명에게 담긴 책/.test(idxBookSrc), null);
+  check('book cover title is 다섯 개의 빛, 하나의 도착지 (html + i18n)', /다섯 개의 빛, 하나의 도착지/.test(idxBookSrc) &&
+    (i18nBookSrc.match(/'bk\.coverTitle':/g) || []).length === 10 &&
+    !/다섯 명에게 전할 책/.test(idxBookSrc) && !/다섯 명에게 담길 책/.test(idxBookSrc), null);
   check('book cover subtitle uses 전할 이야기 and drops the count',
     /'bk\.coverSub': '\{name\}에게 전할 이야기'/.test(i18nBookSrc) &&
     !/'bk\.coverSub': '[^']*\{n\}/.test(i18nBookSrc), null);
@@ -2489,7 +2491,7 @@ async function main() {
   }), v353Keys.filter(function (k) {
     return (i18nBookSrc.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length !== 10;
   }).join(',') || null);
-  /* 배너가 서브탭(.fc-pills) 위, .fc-who 는 메시지북에서 숨김 */
+  /* 배너가 서브탭(.fc-pills) 위 — 세 탭 공통 */
   const bkCoverAt = idxBookSrc.indexOf('id="bkCover"');
   const bkPillsAt = idxBookSrc.indexOf('id="fcTabs"');
   check('theme banner sits above the 3 sub tabs', bkCoverAt > 0 && bkPillsAt > bkCoverAt, bkCoverAt + ' / ' + bkPillsAt);
@@ -2515,8 +2517,35 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.53.0 version is wired', /const VERSION = '3\.53\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.53\.0'/.test(appSrc) && /dk-signal-v87/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.54.0 version is wired', /const VERSION = '3\.54\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.54\.0'/.test(appSrc) && /dk-signal-v88/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  /* --- 9a-3c. v3.54.0 세 탭 테마 배너 통일 · 큰 제목(도착지) · 클로드 스토리 --- */
+  const v354Keys = ['bk.subCheer', 'bk.subPlaylist'];
+  check('v3.54.0 tab subtitles in all 10 languages', v354Keys.every(function (k) {
+    return (i18nBookSrc.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length === 10;
+  }), v354Keys.map(function (k) { return k + ':' + (i18nBookSrc.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length; }).join(' '));
+  check('old player box .fc-who is gone (html · app · css selectors harmless)',
+    !/class="card fc-who"/.test(idxBookSrc) && !/id="fcWhoTitle"/.test(idxBookSrc) &&
+    !/querySelector\('\.fc-who'\)/.test(appSrc), null);
+  check('theme banner is not hidden and sits above the 3 sub tabs',
+    /<section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle">/.test(idxBookSrc) &&
+    !/id="bkCover"[^>]*\shidden/.test(idxBookSrc), null);
+  check('banner subtitle follows the open tab',
+    /var subKey = FC\.view === 'playlist' \? 'bk\.subPlaylist'/.test(appSrc) &&
+    /bk\.subCheer/.test(appSrc) && /bk\.coverSub/.test(appSrc), null);
+  check('popup story head is 다섯 개의 밤이 이어지는 이야기 (10 langs)',
+    /다섯 개의 밤이 이어지는 이야기/.test(idxBookSrc) &&
+    (i18nBookSrc.match(/'bk\.viewStoryHead':/g) || []).length === 10 &&
+    !/다섯 명의 밤이 이어지는 책/.test(idxBookSrc), null);
+  check('popup story uses the Claude 5-line set (ko · 10 langs each key)',
+    /'bk\.st1': '\{name\}, 은하수 너머에서 시작해요'/.test(i18nBookSrc) &&
+    /'bk\.st2': '\{name\}가 나침반으로 길을 열면'/.test(i18nBookSrc) &&
+    /'bk\.st3': '\{name\}의 북극성이 방향을 잡고'/.test(i18nBookSrc) &&
+    /'bk\.st4': '\{name\}의 불꽃이 밤하늘을 밝히면'/.test(i18nBookSrc) &&
+    /'bk\.st5': '\{name\}의 모닥불 곁, 트로피 앞에서'/.test(i18nBookSrc) &&
+    ['bk.st1', 'bk.st2', 'bk.st3', 'bk.st4', 'bk.st5'].every(function (k) {
+      return (i18nBookSrc.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length === 10;
+    }), null);
   check('messagebook wording drops consent (10 langs)', !/공개에 동의한|수록에 동의한|숨김 처리된 글은 제외돼요 · 동의는/.test(i18nBookSrc) && !/공개에 동의한|수록에 동의한/.test(idxBookSrc), null);
   check('book tab badge removed', !/id="fcTabBkN"/.test(idxBookSrc) && !/fcTabBkN/.test(appSrc), null);
 

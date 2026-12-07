@@ -9900,7 +9900,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.53.0';
+  var FC_APP_VERSION = '3.54.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -10018,11 +10018,10 @@
       var el = $('#fcPane' + v.charAt(0).toUpperCase() + v.slice(1));
       if (el) el.hidden = FC.view !== v;
     });
-    /* v3.53.0 — 메시지북에서는 위 '누구에게 남길까요' 박스를 숨기고, 서브탭 위로 올린 테마 배너가 선수 선택을 맡습니다. */
-    var who = document.querySelector('.fc-who');
-    if (who) who.hidden = FC.view === 'book';
+    /* v3.54.0 — 세 탭 모두 서브탭 위의 테마 배너를 그대로 씁니다. 탭을 옮겨도 배너는 숨기지 않고, 부제만 그 탭에 맞게 다시 그립니다. */
     var bkHead = $('#bkCover');
-    if (bkHead) bkHead.hidden = FC.view !== 'book';
+    if (bkHead) bkHead.hidden = false;
+    bkRenderCover();
     $$('#fcTabs .fp').forEach(function (b) {
       var on = b.getAttribute('data-fc-view') === FC.view;
       b.classList.toggle('is-on', on);
@@ -10695,8 +10694,9 @@
     if (state.tab !== 'cheer') { fcRenderTabCounts(); return; }
     fcSyncForm();
     if (FC.view !== 'cheer') {
-      /* v3.53.0 — 언어를 바꾸면 메시지북 배너(테마 이름·한 줄 문구·코너 칩)도 그 언어로 다시 그립니다. */
-      if (FC.view === 'book') { bkRenderCover(); bkRenderCorners(); }
+      /* v3.54.0 — 언어를 바꾸면 서브탭 위 테마 배너(큰 제목·탭별 부제·테마 이름·한 줄 문구)도 그 언어로 다시 그립니다. */
+      bkRenderCover();
+      if (FC.view === 'book') bkRenderCorners();
       fcRenderTabCounts(); return;
     }
     fcRenderPicks();
@@ -12099,7 +12099,11 @@
       if (nm) nm.textContent = T(th.name);
     }
     var sub = $('#bkCoverSub');
-    if (sub) sub.textContent = T('bk.coverSub', { name: fcPlayerName(key) });
+    if (sub) {
+      /* v3.54.0 — 부제는 지금 탭에 맞게: 응원·질문 '{선수}에게 남기는 응원' · 플레이리스트 '{선수}에게 추천할 곡' · 메시지북 '{선수}에게 전할 이야기' */
+      var subKey = FC.view === 'playlist' ? 'bk.subPlaylist' : (FC.view === 'book' ? 'bk.coverSub' : 'bk.subCheer');
+      sub.textContent = T(subKey, { name: fcPlayerName(key) });
+    }
     var line = $('#bkLine');
     if (line) line.textContent = T(th.line);
     var cnt = $('#bkSelCount');
@@ -12871,6 +12875,8 @@
   /* 선수 칩을 바꾸면 지금 보고 있는 칸 + 다른 칸의 다음 로드가 같은 선수를 따르게 */
   function facadeSelectPlayerForAll() {
     fcRenderPicks();
+    /* v3.54.0 — 배너가 세 탭 공통 선수 선택이라, 선수를 바꾸면 테마 원화·색·부제도 바로 다시 그립니다. */
+    bkRenderCover();
     /* 다른 선수로 바뀌면 앞 선수의 미리듣기는 멈춥니다(곡 목록도 새로 받음) */
     if (PL.playing || PL.cur > -1) { plPause(); PL.cur = -1; }
     if (FC.view === 'cheer') { fcSyncForm(); fcLoad(true); }

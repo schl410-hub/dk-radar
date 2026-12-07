@@ -1,4 +1,4 @@
-"""v3.53.0 로컬 확인 — 메시지북 v4(테마 배너·표지 팝업·코너 1개씩)
+"""v3.54.0 로컬 확인 — 세 탭 테마 배너 통일 · 배너 큰 제목(도착지) · 클로드 스토리 5줄
 
   node tools/dev_server.js
   python3 tools/check_v353_book.py
@@ -55,7 +55,7 @@ async def run(width=390, lang="ko", base="black"):
         await open_book(pg)
 
         st = await pg.evaluate("""()=>{
-          const cover=document.querySelector('#bkCover'), who=document.querySelector('.fc-who');
+          const cover=document.querySelector('#bkCover');
           const pills=document.querySelector('#fcTabs');
           const r=e=>e?e.getBoundingClientRect():null;
           const cr=r(cover), pr=r(pills);
@@ -66,7 +66,7 @@ async def run(width=390, lang="ko", base="black"):
           const cnt=document.querySelector('#bkSelCount');
           const cntStyle=cnt?getComputedStyle(cnt):null;
           return {
-            coverHidden:cover.hidden, whoHidden:who.hidden, coverTop:cr?cr.top:-1, pillsTop:pr?pr.top:-1,
+            coverHidden:cover.hidden, whoBox:!!document.querySelector('.fc-who'), coverTop:cr?cr.top:-1, pillsTop:pr?pr.top:-1,
             docW:document.documentElement.scrollWidth, winW:window.innerWidth,
             theme:document.querySelector('#bkThemeName').textContent.trim(),
             themeIco:document.querySelector('#bkTheme i').textContent.trim(),
@@ -80,10 +80,11 @@ async def run(width=390, lang="ko", base="black"):
             corners:corners, secs:secs
           };
         }""")
-        ck("banner replaces the player box on the messagebook tab", st["coverHidden"] is False and st["whoHidden"] is True, st)
+        ck("messagebook tab · theme banner visible and the old player box is gone",
+           st["coverHidden"] is False and st["whoBox"] is False, st)
         ck("banner sits above the 3 sub tabs", st["coverTop"] < st["pillsTop"], (st["coverTop"], st["pillsTop"]))
         ck("doran theme badge · line · title · sub", st["theme"] == "은하수 · 밤의 여정" and st["themeIco"] == "🌌" and
-           st["title"] == "다섯 명에게 전할 책" and st["sub"] == "도란에게 전할 이야기" and
+           st["title"] == "다섯 개의 빛, 하나의 도착지" and st["sub"] == "도란에게 전할 이야기" and
            st["line"] == "낭만을 따라 걸어온 빛나는 여정", st)
         ck("cover button present", "표지 보기" in st["view"], st["view"])
         ck("banner hero is tall enough for the artwork", 150 <= st["heroH"] <= 260, st["heroH"])
@@ -134,9 +135,10 @@ async def run(width=390, lang="ko", base="black"):
             docW:document.documentElement.scrollWidth};}""")
         ck("cover popup opens with the doran vertical cover", pop["open"] and pop["theme"] == "doran" and
            "bk-doran-cover.webp" in pop["art"] and pop["name"] == "도란", pop)
-        ck("popup shows the 5-line story with the chosen player marked",
-           len(pop["lines"]) == 5 and pop["on"] == 1 and pop["lines"][0] == "도란 은하수로 출발" and
-           pop["lines"][4] == "딜라이트 모닥불 앞에 모이는 이야기", pop["lines"])
+        ck("popup shows the Claude 5-line story with the chosen player marked",
+           len(pop["lines"]) == 5 and pop["on"] == 1 and pop["lines"][0] == "도란, 은하수 너머에서 시작해요" and
+           pop["lines"][4] == "딜라이트의 모닥불 곁, 트로피 앞에서" and
+           pop["head"] == "다섯 개의 밤이 이어지는 이야기", (pop["head"], pop["lines"]))
         ck("popup fits 390px", pop["docW"] <= width + 1 and pop["w"] <= width, (pop["docW"], pop["w"]))
         await pg.screenshot(path=f"{OUT}/v3530-local-popup-{width}.png")
 
@@ -161,7 +163,7 @@ async def run(width=390, lang="ko", base="black"):
         pop2 = await pg.evaluate("""()=>({art:document.querySelector('#bkvArt').style.backgroundImage,
           on:[...document.querySelectorAll('#bkvList li')].filter(li=>li.classList.contains('is-on')).map(li=>li.textContent.trim())})""")
         ck("popup follows the player (showmaker cover + 3rd line)", "bk-showmaker-cover.webp" in pop2["art"] and
-           pop2["on"] == ["쇼메이커 북극성이 중심 잡고"], pop2)
+           pop2["on"] == ["쇼메이커의 북극성이 방향을 잡고"], pop2)
         await pg.screenshot(path=f"{OUT}/v3530-local-popup-showmaker.png")
         await pg.evaluate("()=>document.querySelector('#bkViewClose').click()")
 
@@ -179,24 +181,40 @@ async def run(width=390, lang="ko", base="black"):
           em:document.querySelector('[data-bk-go="story"] em').textContent.trim(),
           fold:document.querySelector('[data-bk-fold="story"] span').textContent.trim()})""")
         ck("language switch repaints the banner in place", lv["theme"] == "Milky Way · Night Journey" and
-           lv["title"] == "A book to send to the five" and lv["line"].startswith("A shining journey") and
+           lv["title"] == "Five Lights, One Destination" and lv["line"].startswith("A shining journey") and
            lv["em"] == "Open ▲" and lv["fold"] == "Fold", lv)
         await pg.evaluate("()=>window.I18N.setLang('ko',{silent:false})")
         await pg.wait_for_timeout(600)
 
-        # 다른 칸으로 갔다 오면 선수 선택 박스가 돌아오고 배너는 숨음
-        await pg.evaluate("()=>document.querySelector('[data-fc-view=\"playlist\"]').click()")
-        await pg.wait_for_timeout(800)
-        away = await pg.evaluate("""()=>({cover:document.querySelector('#bkCover').hidden,
-          who:document.querySelector('.fc-who').hidden})""")
-        ck("playlist tab brings the player box back and hides the banner", away["cover"] is True and away["who"] is False, away)
+        # v3.54.0 — 세 탭 모두 서브탭 위 테마 배너 · 부제만 탭에 맞게 바뀜 (배너는 따라오직 않음)
+        tabs = {}
+        for view, sub in [("cheer", "도란에게 남기는 응원"), ("playlist", "도란에게 추천할 곡"), ("book", "도란에게 전할 이야기")]:
+            await pg.evaluate("()=>document.querySelector('[data-fc-view=\"%s\"]').click()" % view)
+            await pg.wait_for_timeout(900)
+            bb = await pg.evaluate("""()=>{const c=document.querySelector('#bkCover'),p=document.querySelector('#fcTabs');
+              const cr=c.getBoundingClientRect(),pr=p.getBoundingClientRect();
+              return {hidden:c.hidden, top:Math.round(cr.top), ptop:Math.round(pr.top), h:Math.round(cr.height),
+                sub:document.querySelector('#bkCoverSub').textContent.trim(),
+                title:document.querySelector('#bkTitle').textContent.trim(),
+                theme:document.querySelector('#bkCover').getAttribute('data-bk-theme'),
+                chips:document.querySelectorAll('#bkChips .bc').length,
+                ovf:document.documentElement.scrollWidth-window.innerWidth};}""")
+            tabs[view] = bb
+            ck(f"[{view}] banner above the sub tabs · subtitle for this tab", bb["hidden"] is False and bb["top"] < bb["ptop"] and
+               bb["sub"] == sub and bb["title"] == "다섯 개의 빛, 하나의 도착지" and bb["theme"] == "doran" and
+               bb["chips"] == 5 and bb["ovf"] <= 0, bb)
+        ck("banner height stays the same when tabs move", len({tabs[v]["h"] for v in tabs}) == 1,
+           {v: tabs[v]["h"] for v in tabs})
+        back = await pg.evaluate("""()=>({open:[...document.querySelectorAll('[data-bk-sec]')].filter(s=>!s.hidden).map(s=>s.getAttribute('data-bk-sec'))})""")
+        ck("coming back to messagebook keeps the open corner", back["open"] == ["story"], back)
+        await pg.evaluate("()=>document.querySelector('[data-fc-view=\"cheer\"]').click()")
+        await pg.wait_for_timeout(600)
+        await pg.screenshot(path=f"{OUT}/v3540-local-cheer-{width}.png")
         await pg.evaluate("()=>document.querySelector('[data-fc-view=\"book\"]').click()")
-        await pg.wait_for_timeout(900)
-        back = await pg.evaluate("""()=>({cover:document.querySelector('#bkCover').hidden,
-          who:document.querySelector('.fc-who').hidden,
-          open:[...document.querySelectorAll('[data-bk-sec]')].filter(s=>!s.hidden).map(s=>s.getAttribute('data-bk-sec'))})""")
-        ck("coming back to messagebook restores banner and the open corner", back["cover"] is False and back["who"] is True and
-           back["open"] == ["story"], back)
+        await pg.wait_for_timeout(600)
+        await pg.evaluate("()=>window.scrollTo(0,0)")
+        await pg.wait_for_timeout(300)
+        await pg.screenshot(path=f"{OUT}/v3540-local-popup-{width}.png")
 
         # 팝업 닫기 — ✕ · 바깥 · Esc
         await pg.evaluate("()=>document.querySelector('#bkView').click()")
@@ -238,9 +256,14 @@ async def run_lang(lang, width=390):
         await pg.wait_for_timeout(600)
         d2 = await pg.evaluate("""()=>({head:document.querySelector('#bkViewStoryHead').textContent.trim(),
           lines:[...document.querySelectorAll('#bkvList li')].map(li=>li.textContent.trim()),
+          clip:[...document.querySelectorAll('#bkvList li')].map(li=>li.scrollWidth-li.clientWidth).filter(v=>v>1),
+          tall:[...document.querySelectorAll('#bkvList li')].map(li=>Math.round(li.getBoundingClientRect().height)),
+          storyOv:[Math.round(document.querySelector('.bkv-story').scrollWidth-document.querySelector('.bkv-story').clientWidth)],
           note:document.querySelector('#bkvNote').textContent.trim(),
           docW:document.documentElement.scrollWidth})""")
         ck(f"[{lang}] popup story is localized (5 lines)", len(d2["lines"]) == 5 and all(len(x) > 4 for x in d2["lines"]), d2)
+        ck(f"[{lang}] popup right column keeps every line inside (no clipping)",
+           not d2["clip"] and d2["storyOv"][0] <= 1, {"clip": d2["clip"], "ov": d2["storyOv"], "tall": d2["tall"]})
         await pg.screenshot(path=f"{OUT}/v3530-local-{lang}-popup.png")
         await br.close()
 

@@ -623,17 +623,10 @@
         <p class="panel-sub" data-i18n="fc.panelSub">응원·질문, 팬 추천 플레이리스트, 메시지북을 한곳에서 만나요</p>
       </div>
 
-      <!-- 3칸 공통 · 응원할 선수 -->
-      <section class="card fc-who" aria-labelledby="fcWhoTitle">
-        <div class="pick-head">
-          <b id="fcWhoTitle" data-i18n="fc.pickHead">누구에게 남길까요?</b>
-          <span data-i18n="fc.pickSub">선수를 고르면 응원과 아래 목록이 같이 바뀌어요</span>
-        </div>
-        <div class="mem-pick" id="fcPick" role="radiogroup" data-i18n-attr="aria-label:fc.pickAria" aria-label="응원할 선수 선택"></div>
-      </section>
-
-      <!-- v3.53.0 — 메시지북 테마 배너는 서브탭 '위'로. 이 칸에서는 배너가 선수 선택까지 맡고 위 .fc-who 는 숨깁니다. -->
-      <section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle" hidden>
+      <!-- v3.54.0 — 세 탭(응원·질문 | 플레이리스트 | 메시지북) 모두 위쪽 5인 테마 배너로 통일.
+           옛 '누구에게 남길까요?' 박스(.fc-who)는 없애고, 이 배너가 선수 선택까지 맡습니다.
+           탭을 옮겨도 배너는 그대로 있고 부제만 그 탭에 맞게 바뀝니다(응원 · 추천할 곡 · 전할 이야기). -->
+      <section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle">
         <div class="bk-hero">
           <span class="bk-veil" aria-hidden="true"></span>
           <span class="bk-fade" aria-hidden="true"></span>
@@ -641,7 +634,7 @@
             <span class="bk-vol"><span class="bk-vol-brand">DK SIGNAL · </span>MESSAGE BOOK · VOL.1</span>
             <span class="bk-theme" id="bkTheme"><i aria-hidden="true">🌌</i><b id="bkThemeName"></b></span>
           </div>
-          <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 명에게 전할 책</h3>
+          <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 개의 빛, 하나의 도착지</h3>
           <p class="bk-sub" id="bkCoverSub"></p>
           <p class="bk-line" id="bkLine"></p>
           <div class="bk-selrow">
@@ -887,7 +880,7 @@
 
       </div>
 
-      <!-- ③ 메시지북 — 다섯 명에게 전할 책 (v3.53.0 · 코너는 한 번에 하나만 펼침) -->
+      <!-- ③ 메시지북 — 다섯 개의 빛, 하나의 도착지 (v3.54.0 · 코너는 한 번에 하나만 펼침) -->
       <div class="fc-pane" id="fcPaneBook" hidden>
         <!-- 코너 5칸 — 01·02·03·04 는 지금 참여(누르면 그 코너만 펼침), 05 는 준비 중 -->
         <div class="bk-grid">
@@ -1302,7 +1295,7 @@
         </span>
       </div>
       <div class="bkv-story">
-        <p class="bkv-head" id="bkViewStoryHead" data-i18n="bk.viewStoryHead">다섯 명의 밤이 이어지는 책</p>
+        <p class="bkv-head" id="bkViewStoryHead" data-i18n="bk.viewStoryHead">다섯 개의 밤이 이어지는 이야기</p>
         <ol class="bkv-list" id="bkvList"></ol>
       </div>
     </div>
