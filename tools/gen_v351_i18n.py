@@ -118,13 +118,23 @@ def main():
 
     for p in polls:
         opts = p["opts"]
+        if opts != 4:
+            errors.append("P%d opts %d != 4" % (p["n"], opts))
         for lang in LANGS:
             if not p["q"].get(lang):
                 errors.append("P%d missing question %s" % (p["n"], lang))
             if len(p["o"].get(lang) or []) != opts:
                 errors.append("P%d %s option count %d != %d" % (p["n"], lang, len(p["o"].get(lang) or []), opts))
-        if p["q"]["ko"].count("{name}") != 0:
-            errors.append("P%d ko uses {name}" % p["n"])
+            t = p["q"].get(lang) or ""
+            if t.count("{name}") != (1 if p["n"] == 5 else 0):
+                errors.append("P%d %s {name} count %d" % (p["n"], lang, t.count("{name}")))
+            if lang != "ko" and "{rang}" in t:
+                errors.append("P%d %s has {rang}" % (p["n"], lang))
+        # v3.51.1 - P5 는 '고른 선수 + 본인 제외 4명'이라 {name}/{rang} 가 들어가고, 나머지 문항은 안 들어갑니다.
+        if p["n"] == 5 and "{rang}" not in p["q"]["ko"]:
+            errors.append("P5 ko needs {rang}")
+        if p["n"] == 5 and len(set(p["o"]["ko"])) != 4:
+            errors.append("P5 ko options are not 4 distinct players")
     if [p["n"] for p in polls] != [1, 2, 3, 4, 5]:
         errors.append("poll numbers are not 1..5")
 
@@ -143,7 +153,8 @@ def main():
     out.append(START)
     out.append("   *  · 서버(api/_lib/questions.js)가 48문항 풀에서 그날의 질문을 고르고, 문구·칩은 여기서 그립니다.")
     out.append("   *  · {name} 뒤 조사는 앱 qVars 가 그 선수 받침에 맞춰 {neun}·{eul}·{wa}·{ga} 를 바꿔 그립니다.")
-    out.append("   *  · 앙케이트는 5문항 로테이션(보기 4개 · 5번 문항만 선수 5명 = 5보기). */")
+    out.append("   *  · 앙케이트는 5문항 로테이션(모두 보기 4개). P5 보기는 고른 선수의 책에서 본인을 뺀 나머지 4명 —")
+    out.append("   *    보기 이름은 서버가 주는 선수 키로 앱이 그 언어 선수 이름을 그립니다(bk.p5o1~4 는 서버가 없을 때 폴백). */")
     out.append("  var V351 = {")
     for li, lang in enumerate(LANGS):
         rows = []

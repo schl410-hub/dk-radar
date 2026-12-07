@@ -6624,6 +6624,9 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
 
 /* v3.50.1 — 노래 추천 입력 3칸: 가수 · 곡명 · 추천 이유(선택). 하이픈·가운뎃점 없이 그대로 적습니다. */
 .pl-form { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+/* v3.51.1 — 응원·질문 탭 🎵 노래 추천: 노래 모드는 3칸(.fc-sf), 응원 모드는 한 칸(.cheer-form) */
+.fc-sf[hidden] { display: none; }
+#fcFree .cheer-form[hidden] { display: none; }
 .pl-pair { display: flex; align-items: flex-end; gap: 6px; }
 .pl-f { flex: 1 1 0; min-width: 0; display: block; }
 .pl-fk {

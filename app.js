@@ -9900,10 +9900,11 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.51.0';
+  var FC_APP_VERSION = '3.51.1';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
-  var FC_SONG_MAX = 60;
+  var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
+  var FC_SONG_REASON_MAX = 100;       /* v3.51.1 노래 추천 '추천 이유' 칸 상한(플레이리스트와 같은 값) */
   var FC_NICK_MAX = 10;
   var FC_LANG_LABEL = { ko: '한국어', en: 'EN', ja: '日本語', zh: '中文', tw: '繁中', vi: 'VI', es: 'ES', pt: 'PT', th: 'ไทย', id: 'ID' };
   var FC_BUBBLE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.6 4.4h14.8a1.6 1.6 0 0 1 1.6 1.6v8.4a1.6 1.6 0 0 1-1.6 1.6h-9.1l-4.1 3.6v-3.6H4.6A1.6 1.6 0 0 1 3 14.4V6a1.6 1.6 0 0 1 1.6-1.6Z"/></svg>';
@@ -10532,6 +10533,11 @@
     var text = $('#fcText');
     var nick = $('#fcNick');
     if (nick && nick !== document.activeElement) nick.value = FC.draft.nick;
+    /* v3.51.1 — 노래 모드는 3칸(가수·곡명·추천 이유), 응원 모드는 한 칸 */
+    var sf = $('#fcSongForm');
+    if (sf) sf.hidden = FC.kind !== 'song';
+    var cf = document.querySelector('#fcFree .cheer-form');
+    if (cf) cf.hidden = FC.kind === 'song';
     var max = fcMax();
     if (text) {
       if (text !== document.activeElement) text.value = FC.draft.text;
@@ -10551,7 +10557,8 @@
     var hint = $('#fcModeHint');
     if (hint) {
       hint.hidden = FC.kind !== 'song';
-      hint.textContent = FC.kind === 'song' ? T('fc.modeHintSong', { n: FC_SONG_MAX }) : '';
+      /* v3.51.1 — 3칸(가수·곡명·추천 이유) 안내로 바꿈(플레이리스트와 같은 문구) */
+      hint.textContent = FC.kind === 'song' ? T('pl.writeSub') : '';
     }
     var modeNote = $('#fcModeNote');
     if (modeNote) modeNote.hidden = FC.kind !== 'song';
@@ -10632,8 +10639,50 @@
     fcRenderList();
   }
 
+  /* v3.51.1 — 응원·질문 탭의 🎵 노래 추천도 플레이리스트와 같은 3칸(가수 · 곡명 · 추천 이유)으로 씁니다. */
+  function fcSongFields() {
+    var a = $('#fcSongArtist'), t = $('#fcSongTitle'), r = $('#fcSongReason');
+    var n = function (v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); };
+    return { artist: a ? n(a.value) : '', title: t ? n(t.value) : '', reason: r ? n(r.value) : '' };
+  }
+  function fcSongJoined() {
+    var f = fcSongFields();
+    var head = f.artist && f.title ? f.artist + ' - ' + f.title : (f.title || f.artist);
+    return [head, f.reason].filter(Boolean).join(' · ');
+  }
+  function fcSongReady() {
+    var f = fcSongFields();
+    return !!(f.artist && f.title) && fcLen(f.reason) <= FC_SONG_REASON_MAX;
+  }
+  function fcSongClear() {
+    ['#fcSongArtist', '#fcSongTitle', '#fcSongReason'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.value = '';
+    });
+    fcCount();
+  }
+
   function fcCount() {
     var text = $('#fcText');
+    /* 노래 모드 — 3칸: 추천 이유 글자 수 · 가수·곡명이 차야 전송 */
+    if (FC.kind === 'song') {
+      var el0 = $('#fcCount');
+      var f0 = fcSongFields();
+      var n0 = fcLen(f0.reason);
+      if (el0) {
+        el0.textContent = n0 + ' / ' + FC_SONG_REASON_MAX;
+        el0.classList.remove('is-max');
+        el0.classList.toggle('is-hot', n0 >= Math.ceil(FC_SONG_REASON_MAX * 0.9) && n0 <= FC_SONG_REASON_MAX);
+        el0.classList.toggle('is-over', n0 > FC_SONG_REASON_MAX);
+      }
+      var ovr0 = $('#fcOvr');
+      if (ovr0) ovr0.hidden = true;
+      var sb = $('#fcSongSend');
+      if (sb) sb.disabled = FC.sending || !fcSongReady();
+      var tb = $('#fcSend');
+      if (tb) tb.disabled = true;
+      return;
+    }
     var el = $('#fcCount');
     if (!text || !el) return;
     var max = fcMax();
@@ -10653,11 +10702,12 @@
   }
   /* v3.44.0 A안 — 자유 응원 입력이 비어 있으면 보내기 버튼은 회색 테두리만(글을 쓰기 시작하면 민트) */
   function fcHasText() {
+    if (FC.kind === 'song') return fcSongReady();
     var t = $('#fcText');
     return !!String(t ? t.value : FC.draft.text || '').trim();
   }
   function fcOver() {
-    return FC.kind === 'song' && fcLen(FC.draft.text || '') > FC_SONG_MAX;
+    return FC.kind === 'song' && fcLen(fcSongFields().reason) > FC_SONG_REASON_MAX;
   }
   function fcAutoGrow(el) {
     if (!el) return;
@@ -10691,11 +10741,28 @@
     if (FC.sending) return;
     var textEl = $('#fcText');
     var nickEl = $('#fcNick');
-    var text = (textEl ? textEl.value : '').trim();
     var nick = (nickEl ? nickEl.value : '').trim();
+    var text = '';
+    var songIn = null;
     FC.msg = ''; FC.err = '';
-    if (!text) { FC.err = 'fc.errEmpty'; fcSyncForm(); if (textEl) textEl.focus(); return; }
-    if (fcLen(text) > fcMax()) { FC.err = FC.kind === 'song' ? 'fc.errSongLength' : 'fc.errLength'; fcSyncForm(); return; }
+    if (FC.kind === 'song') {
+      /* v3.51.1 — 가수 · 곡명은 꼭, 추천 이유는 하고 싶을 때(플레이리스트와 같은 규칙) */
+      var f = fcSongFields();
+      if (!f.artist || !f.title) {
+        FC.err = 'pl.needSong';
+        fcSyncForm();
+        var miss = $(!f.artist ? '#fcSongArtist' : '#fcSongTitle');
+        if (miss) miss.focus();
+        return;
+      }
+      if (fcLen(f.reason) > FC_SONG_REASON_MAX) { FC.err = 'fc.errSongLength'; fcSyncForm(); return; }
+      text = fcSongJoined();
+      songIn = { artist: f.artist, title: f.title, reason: f.reason };
+    } else {
+      text = (textEl ? textEl.value : '').trim();
+      if (!text) { FC.err = 'fc.errEmpty'; fcSyncForm(); if (textEl) textEl.focus(); return; }
+      if (fcLen(text) > fcMax()) { FC.err = 'fc.errLength'; fcSyncForm(); return; }
+    }
     if (Array.from(nick).length > FC_NICK_MAX) { FC.err = 'fc.errNickLength'; fcSyncForm(); return; }
 
     FC.sending = true;
@@ -10704,7 +10771,7 @@
     var usedChip = FC.chip === 4 ? 4 : 0;
     /* v3.44.0 A안 — 자유 응원 칸에 쓴 글은 질문 배지를 달지 않습니다.
      *  1~3 칩은 '투표'만 하고(글 없이 끝), 질문에 직접 쓴 ✏️ 기타(4)만 질문 글로 남깁니다. */
-    fcPost({
+    var payload = {
       action: 'post',
       player: FC.player,
       nick: nick,
@@ -10714,7 +10781,10 @@
       chip: usedChip,
       qNo: fcQNo(),
       idem: FC.idem
-    }).then(function (d) {
+    };
+    /* 3칸 값을 그대로 보냅니다 — 서버가 이 값으로 저장하고 text 는 같은 한 줄로 맞춥니다. */
+    if (songIn) { payload.artist = songIn.artist; payload.title = songIn.title; payload.reason = songIn.reason; }
+    fcPost(payload).then(function (d) {
       FC.sending = false;
       if (d && d.error === 'question_changed') {
         /* 작성한 글은 그대로 두고 새 질문만 반영합니다 */
@@ -10745,7 +10815,8 @@
       FC.idem = '';
       if (d.question) fcTakeQuestion(d.question);
       else if (d.qchips && d.qchips.length === 4) FC.q.counts = d.qchips.map(function (n) { return Number(n) || 0; });
-      if (textEl) textEl.value = '';
+      if (songIn) fcSongClear();
+      else if (textEl) textEl.value = '';
       fcRenderQuestion();
       fcCount();
       fcAutoGrow(textEl);
@@ -11807,13 +11878,14 @@
    *  · '책에 담긴 한마디'는 응원 게시판에서 메시지북 수록 조건(6조건)을 통과한 공개 글만 내려받습니다
    *    (서버 GET /api/cheer?book=1 · 동의·신고 숨김·운영자/작성자 제외 규칙 그대로).
    *  · 01 입덕 계기 = 팬이 쓴 짧은 이야기(서버 공용 · 같은 금칙어·1분 쿨다운)
-   *  · 02 이번 주 팬 앙케이트 = 매주 월요일(KST)에 질문이 바뀌는 5문항 로테이션 · 보기는 4개(마지막 문항은 선수 5명 = 5개) · 기기 1주 1표(바꿀 수 있음)
+   *  · 02 이번 주 팬 앙케이트 = 매주 월요일(KST)에 질문이 바뀌는 5문항 로테이션 · 보기는 다섯 문항 모두 4개
+   *    (P5 는 '고른 선수의 책'에서 본인을 뺀 나머지 4명) · 선수마다 따로 집계하고 기기 1주 선수별 1표(바꿀 수 있음)
    *  · 03·04(맛집 지도·TMI 역질문)는 '준비 중'으로만 표기하고 오픈 예정 안내를 함께 보여 줍니다.
    * ===================================================================== */
   var BK = {
     player: '', loaded: false, loading: false, err: '',
     stories: [], storyTotal: 0,
-    poll: { idx: 1, opts: 4, counts: [0, 0, 0, 0], total: 0, mine: 0 },
+    poll: { idx: 1, opts: 4, counts: [0, 0, 0, 0], total: 0, mine: 0, player: '', options: null },
     /* v3.51.0 ③ 첫인상 vs 현인상 */
     fi: [], fiCounts: {}, fiTotal: 0, fiTab: 'all', fiShow: 4, fiSending: false,
     week: '', showStory: 4,
@@ -11874,13 +11946,31 @@
   }
 
   /* ---------- 그리기 ---------- */
+  /* 앙케이트 질문 문구 — P5 는 '고른 선수의 책' 기준이라 {name}(그 선수)과 한국어 조사 {rang} 가 들어갑니다.
+   *  · 도란 → '도란이랑' · 카나비 → '카나비랑'
+   *  · 보기(P5)는 본인을 뺀 나머지 4명 — 서버가 준 poll.options(선수 키)로 그립니다. */
+  function bkPollVars() {
+    var key = BK.player || FC.player;
+    var p = PLAYERS.filter(function (x) { return x.key === key; })[0];
+    var name = p ? pName(p) : key;
+    var ko = lang() === 'ko';
+    return { name: name, rang: ko ? (hasJong(name) ? '이랑' : '랑') : '' };
+  }
   function bkPollKeys() {
     var idx = Number(BK.poll && BK.poll.idx) || 1;
-    /* v3.51.0 — 보기 수는 서버가 알려 줍니다(P5 선수 문항만 5개). 옛 응답에는 없어 4로 봅니다. */
+    /* v3.51.0 — 보기 수는 서버가 알려 줍니다. 옛 응답에는 없어 4로 봅니다. */
     var n = Math.max(2, Math.min(5, Number(BK.poll && BK.poll.opts) || 4));
     var o = [];
     for (var i = 1; i <= n; i++) o.push('bk.p' + idx + 'o' + i);
     return { q: 'bk.p' + idx + 'q', o: o };
+  }
+  /* 보기 이름 — P5 는 서버가 준 선수 키를 그 언어의 선수 이름으로(본인 제외 4명), 나머지는 i18n 문구. */
+  function bkPollLabels(keys) {
+    var opts = (BK.poll && BK.poll.options) || null;
+    if (Array.isArray(opts) && opts.length === keys.o.length) {
+      return opts.map(function (k) { var p = PLAYERS.filter(function (x) { return x.key === k; })[0]; return p ? pName(p) : k; });
+    }
+    return keys.o.map(function (k) { return T(k); });
   }
   function bkRenderCover() {
     var cover = $('#bkCover');
@@ -11924,8 +12014,9 @@
   }
   function bkRenderPoll() {
     var keys = bkPollKeys();
+    var labels = bkPollLabels(keys);
     var q = $('#bkPollQ');
-    if (q) q.textContent = T(keys.q);
+    if (q) q.textContent = T(keys.q, bkPollVars());
     var meta = $('#bkPollMeta');
     if (meta) meta.textContent = T('bk.pollWeek');
     var total = $('#bkPollTotal');
@@ -11941,7 +12032,7 @@
         return '<button class="bk-opt' + (on ? ' is-on' : '') + '" type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" ' +
           'data-bk-opt="' + (i + 1) + '">' +
           '<span class="bo-bar" style="width:' + pct.toFixed(1) + '%" aria-hidden="true"></span>' +
-          '<span class="bo-t">' + (on ? '✓ ' : '') + esc(T(k)) + '</span>' +
+          '<span class="bo-t">' + (on ? '✓ ' : '') + esc(labels[i]) + '</span>' +
           '<span class="bo-n">' + fcNum(n) + '</span></button>';
       }).join('');
     }
@@ -12165,20 +12256,25 @@
       });
   }
 
-  /* ---------- 02 이번 주 팬 앙케이트 ---------- */
+  /* ---------- 02 이번 주 팬 앙케이트 (선수마다 따로 집계 · 1주 1표) ---------- */
   function bkVote(chip) {
     if (BK.voting) return;
-    if (Number(chip) === Number(BK.poll && BK.poll.mine)) return;   /* 내 선택을 다시 누르면 그대로 */
+    if (Number(chip) === Number(BK.poll && BK.poll.mine)) return;   /* 이 선수에게 고른 답을 다시 누르면 그대로 */
     BK.voting = true;
-    fcPost({ action: 'bpoll', player: FC.player, chip: Number(chip) })
+    var who = FC.player;
+    BK.player = who;
+    fcPost({ action: 'bpoll', player: who, chip: Number(chip) })
       .then(function (d) {
         BK.voting = false;
+        /* 표를 보내는 사이 다른 선수로 바뀌면 이 응답(그 선수 집계)은 버립니다. */
+        if (who !== FC.player) return;
         if (!d || !d.ok) { bkNote(d && d.error ? fcErrText(d.error) : T('fc.errSend'), true); return; }
         BK.poll = d.poll || BK.poll;
         bkRenderPoll();
       })
       .catch(function () {
         BK.voting = false;
+        if (who !== FC.player) return;
         bkNote(T('fc.errSend'), true);
       });
   }
@@ -12419,7 +12515,7 @@
 
     var book = e.target.closest('[data-fc-book]');
     if (book) return;
-    if (e.target.closest('#fcSend')) { fcSend(); return; }
+    if (e.target.closest('#fcSend') || e.target.closest('#fcSongSend')) { fcSend(); return; }
     if (e.target.closest('#fcMore')) { fcLoad(false); return; }
 
     var reason = e.target.closest('[data-fc-reason]');
@@ -12447,6 +12543,8 @@
 
   document.addEventListener('input', function (e) {
     if (e.target.id === 'plSongArtist' || e.target.id === 'plSongTitle' || e.target.id === 'plReason') { plCount(); return; }
+    /* v3.51.1 — 응원·질문 탭 노래 추천 3칸 */
+    if (e.target.id === 'fcSongArtist' || e.target.id === 'fcSongTitle' || e.target.id === 'fcSongReason') { fcCount(); return; }
     if (e.target.id === 'bkText') { bkCount(); return; }
     if (e.target.id === 'bkFiBefore') { bkFiCount('before'); bkFiSyncSend(); return; }
     if (e.target.id === 'bkFiAfter') { bkFiCount('after'); bkFiSyncSend(); return; }
@@ -12481,6 +12579,16 @@
         if (nxt) { nxt.focus(); return; }
       }
       plSend();
+      return;
+    }
+    /* v3.51.1 — 응원·질문 탭 노래 추천 3칸도 Enter 로 다음 칸/전송 */
+    if (e.target && (e.target.id === 'fcSongArtist' || e.target.id === 'fcSongTitle' || e.target.id === 'fcSongReason') && e.key === 'Enter') {
+      e.preventDefault();
+      if (e.target.id === 'fcSongArtist' || e.target.id === 'fcSongTitle') {
+        var nxt2 = $(e.target.id === 'fcSongArtist' ? '#fcSongTitle' : '#fcSongReason');
+        if (nxt2) { nxt2.focus(); return; }
+      }
+      fcSend();
       return;
     }
     if (e.target && e.target.id === 'fcText' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {

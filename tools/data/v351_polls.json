@@ -109,30 +109,30 @@
       }
     },
     {
-      "n": 5, "opts": 5,
+      "n": 5, "opts": 4,
       "q": {
-        "ko": "같이 듀오·자랭 한 판 돌린다면 가장 재미있을 것 같은 선수는?",
-        "en": "Who would be the most fun duo partner for a ranked game?",
-        "ja": "一緒にデュオ・ランクを回すなら一番楽しそうな選手は？",
-        "zh": "如果一起打一局双排，你觉得最有趣的是谁？",
-        "tw": "如果一起打一局雙排，你覺得最有趣的是誰？",
-        "vi": "Nếu đánh duo một ván, ai sẽ vui nhất?",
-        "es": "¿Con quién sería más divertido jugar un dúo?",
-        "pt": "Com quem seria mais divertido jogar uma duo?",
-        "th": "ถ้าเล่นดูโอ้สักเกม ใครน่าจะสนุกที่สุด?",
-        "id": "Kalau main duo satu game, siapa yang paling seru?"
+        "ko": "{name}{rang} 듀오·자랭 한 판 돌린다면 가장 재미있을 것 같은 팀원은?",
+        "en": "Who would be the most fun teammate for a duo or ranked game with {name}?",
+        "ja": "{name}とデュオ・ランクを回すなら一番楽しそうなチームメイトは？",
+        "zh": "和{name}一起打一局双排，你觉得最有趣的队友是谁？",
+        "tw": "和{name}一起打一局雙排，你覺得最有趣的隊友是誰？",
+        "vi": "Đánh duo cùng {name} một ván, đồng đội nào sẽ vui nhất?",
+        "es": "¿Qué compañero sería más divertido para jugar un dúo con {name}?",
+        "pt": "Qual companheiro seria mais divertido para jogar uma duo com {name}?",
+        "th": "ถ้าเล่นดูโอ้กับ{name}สักเกม เพื่อนร่วมทีมคนไหนน่าจะสนุกที่สุด?",
+        "id": "Kalau main duo satu game bareng {name}, rekan tim mana yang paling seru?"
       },
       "o": {
-        "ko": ["도란", "카나비", "쇼메이커", "스매쉬", "딜라이트"],
-        "en": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
-        "ja": ["ドラン", "カナビ", "ショウメイカー", "スマッシュ", "ディライト"],
-        "zh": ["多兰", "卡纳维", "秀梅克", "斯马什", "迪莱特"],
-        "tw": ["多蘭", "卡納維", "秀梅克", "斯馬什", "迪萊特"],
-        "vi": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
-        "es": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
-        "pt": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
-        "th": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"],
-        "id": ["Doran", "Kanavi", "ShowMaker", "Smash", "Delight"]
+        "ko": ["카나비", "쇼메이커", "스매쉬", "딜라이트"],
+        "en": ["Kanavi", "ShowMaker", "Smash", "Delight"],
+        "ja": ["カナビ", "ショウメイカー", "スマッシュ", "ディライト"],
+        "zh": ["卡纳维", "秀梅克", "斯马什", "迪莱特"],
+        "tw": ["卡納維", "秀梅克", "斯馬什", "迪萊特"],
+        "vi": ["Kanavi", "ShowMaker", "Smash", "Delight"],
+        "es": ["Kanavi", "ShowMaker", "Smash", "Delight"],
+        "pt": ["Kanavi", "ShowMaker", "Smash", "Delight"],
+        "th": ["Kanavi", "ShowMaker", "Smash", "Delight"],
+        "id": ["Kanavi", "ShowMaker", "Smash", "Delight"]
       }
     }
   ]

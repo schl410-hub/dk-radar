@@ -704,6 +704,32 @@
               </div>
               <p class="cmp-sub" id="fcCmpSub" data-i18n="fc.freeSub">질문에 답하지 않아도 괜찮아요 · 자유롭게 응원 한마디를 남겨 보세요</p>
 
+              <!-- v3.51.1 🎵 노래 추천 모드 — 플레이리스트 탭과 같은 3칸(가수 · 곡명 · 추천 이유) -->
+              <div class="pl-form fc-sf" id="fcSongForm" hidden>
+                <div class="pl-pair">
+                  <label class="pl-f" for="fcSongArtist">
+                    <span class="pl-fk" data-i18n="pl.artistLabel">가수</span>
+                    <input id="fcSongArtist" class="fc-input" type="text" maxlength="40" autocomplete="off" enterkeyhint="next"
+                      data-i18n-attr="placeholder:pl.artistPh;aria-label:pl.artistAria" placeholder="예) 아이유" aria-label="가수">
+                  </label>
+                  <label class="pl-f" for="fcSongTitle">
+                    <span class="pl-fk" data-i18n="pl.titleLabel">곡명</span>
+                    <input id="fcSongTitle" class="fc-input" type="text" maxlength="60" autocomplete="off" enterkeyhint="next"
+                      data-i18n-attr="placeholder:pl.titlePh;aria-label:pl.titleAria" placeholder="예) 밤편지" aria-label="곡명">
+                  </label>
+                </div>
+                <div class="pl-pair pl-pair-rs">
+                  <label class="pl-f" for="fcSongReason">
+                    <span class="pl-fk"><span data-i18n="pl.reasonLabel">추천 이유</span> <em data-i18n="pl.opt">(선택)</em></span>
+                    <input id="fcSongReason" class="fc-input" type="text" maxlength="100" autocomplete="off" enterkeyhint="send"
+                      data-i18n-attr="placeholder:pl.reasonPh;aria-label:pl.reasonAria" placeholder="예) 새벽에 듣기 좋아서" aria-label="추천 이유 (선택)">
+                  </label>
+                  <button class="cheer-send" id="fcSongSend" type="button" disabled data-i18n-attr="aria-label:pl.sendAria;title:pl.send" aria-label="추천 남기기" title="추천 남기기">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 12 20 4.6 15.1 20l-3.4-6.1L4.6 12Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+              </div>
+
               <div class="cheer-form">
                 <textarea id="fcText" class="fc-input" rows="1" maxlength="300" data-i18n-attr="placeholder:fc.freePh;aria-label:fc.textAria" placeholder="오늘의 질문과 관계없이 자유롭게 적어 주세요 (300자)" aria-label="응원 내용"></textarea>
                 <button class="cheer-send" id="fcSend" type="button" data-i18n-attr="aria-label:fc.send" aria-label="응원 남기기">

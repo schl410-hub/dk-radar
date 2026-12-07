@@ -2179,40 +2179,95 @@ async function main() {
   const bookMissing = await fcPost({ action: 'story_book', id: 'nope-nope', include: false }, { 'x-admin-pin': PIN2 });
   check('story book unknown id → 404', bookMissing.status === 404 && bookMissing.json.error === 'not_found', bookMissing.status);
 
-  /* 이번 주 팬 앙케이트 — 선수 칸까지 함께 저장되고, 칸·선수를 바꿔도 합계가 어긋나지 않아야 합니다. */
+  /* 이번 주 팬 앙케이트 — v3.51.1 선수별 완전 분리.
+   *  · book=1·투표 응답의 poll 은 '그 선수' 표만(counts/total/mine) — 다른 선수·전체 합산이 섞이지 않음
+   *  · 같은 기기도 선수마다 따로 1표(5인 각각 투표 가능) · 칸을 바꾸면 그 선수의 이전 표만 빠짐
+   *  · 관리자(bpollAdmin)는 주차 합계(total) + 선수별(players) + 미지정(unassigned)을 그대로 */
   const pv1 = await fcPost({ action: 'bpoll', player: 'doran', chip: 2, device: 'poll-dev-1' }, { 'x-forwarded-for': nextIp() });
   check('bpoll vote with player counted', pv1.status === 200 && pv1.json.ok && pv1.json.counted === true && pv1.json.player === 'doran' &&
-    pv1.json.poll.counts[1] === 1 && pv1.json.poll.mine === 2, JSON.stringify(pv1.json && pv1.json.poll));
+    pv1.json.poll.player === 'doran' && pv1.json.poll.counts[1] === 1 && pv1.json.poll.total === 1 && pv1.json.poll.mine === 2,
+    JSON.stringify(pv1.json && pv1.json.poll));
   const pv2 = await fcPost({ action: 'bpoll', player: 'doran', chip: 2, device: 'poll-dev-2' }, { 'x-forwarded-for': nextIp() });
   const pv3 = await fcPost({ action: 'bpoll', player: 'smash', chip: 1, device: 'poll-dev-3' }, { 'x-forwarded-for': nextIp() });
-  check('bpoll three votes', pv3.json.poll.total === 3 && pv3.json.poll.counts[1] === 2 && pv3.json.poll.counts[0] === 1, JSON.stringify(pv3.json.poll));
-  /* 같은 기기가 칸만 바꾸면 이전 칸 −1 · 새 칸 +1 */
+  /* 스매쉬 탭 응답에는 도란·자기 표가 섞이지 않습니다(도란 2표 · 스매쉬 1표). */
+  check('bpoll player tab shows only that player', pv3.json.poll.total === 1 && pv3.json.poll.counts[0] === 1 && pv3.json.poll.counts[1] === 0,
+    JSON.stringify({ doran: pv2.json.poll, smash: pv3.json.poll }));
+  /* 같은 기기가 칸만 바꾸면 그 선수의 이전 칸 −1 · 새 칸 +1 */
   const pvMove = await fcPost({ action: 'bpoll', player: 'doran', chip: 4, device: 'poll-dev-1' }, { 'x-forwarded-for': nextIp() });
-  check('bpoll chip change moves the vote', pvMove.json.poll.total === 3 && pvMove.json.poll.counts[1] === 1 && pvMove.json.poll.counts[3] === 1,
+  check('bpoll chip change moves only that player vote', pvMove.json.poll.total === 2 && pvMove.json.poll.counts[1] === 1 && pvMove.json.poll.counts[3] === 1,
     JSON.stringify(pvMove.json.poll.counts));
-  /* 같은 기기가 선수만 바꿔도 선수별 표가 따라 움직입니다. */
+  /* 같은 기기가 다른 선수에게도 따로 1표 — 이전 선수 표는 그대로 남습니다. */
   const pvWho = await fcPost({ action: 'bpoll', player: 'kanavi', chip: 4, device: 'poll-dev-1' }, { 'x-forwarded-for': nextIp() });
-  check('bpoll player change moves the vote', pvWho.json.poll.total === 3 && pvWho.json.poll.counts[3] === 1, JSON.stringify(pvWho.json.poll.counts));
+  check('bpoll same device votes per player', pvWho.json.poll.total === 1 && pvWho.json.poll.counts[3] === 1 && pvWho.json.poll.mine === 4,
+    JSON.stringify(pvWho.json.poll));
+  const pvDoranAfter = await fcGet('?book=1&player=doran&device=poll-dev-1', {});
+  check('other player tab is untouched', pvDoranAfter.json.poll.total === 2 && pvDoranAfter.json.poll.mine === 4 && pvDoranAfter.json.poll.player === 'doran',
+    JSON.stringify(pvDoranAfter.json && pvDoranAfter.json.poll));
+  /* 한 기기로 5인 모두 투표 — 각자 1표씩 독립 */
+  for (const p of ['showmaker', 'delight']) {
+    await fcPost({ action: 'bpoll', player: p, chip: 2, device: 'poll-dev-1' }, { 'x-forwarded-for': nextIp() });
+  }
+  const five = {};
+  for (const p of ['doran', 'kanavi', 'showmaker', 'smash', 'delight']) {
+    five[p] = (await fcGet('?book=1&player=' + p + '&device=poll-dev-1', {})).json.poll;
+  }
+  check('one device can vote for all five players', five.doran.total === 2 && five.kanavi.total === 1 && five.showmaker.total === 1 &&
+    five.delight.total === 1 && five.doran.mine === 4 && five.kanavi.mine === 4 && five.showmaker.mine === 2 && five.delight.mine === 2 &&
+    five.doran.counts[1] === 1 && five.smash.counts[0] === 1, JSON.stringify(five));
+
+  /* P5(선수 문항) — 보기는 고른 선수의 책에서 본인을 뺀 나머지 4명 */
+  const cheerNow = require('../api/_lib/cheer');
+  /* 다섯 문항 모두 4지선다 — 2026-W46~W50 이 Q1~Q5 를 차례로 덮습니다. */
+  const weekOpts = [];
+  for (const w of ['2026-W46', '2026-W47', '2026-W48', '2026-W49', '2026-W50']) {
+    weekOpts.push((await cheerNow.bpollWeek(w)).opts);
+  }
+  check('bpoll every question has four options', weekOpts.join(',') === '4,4,4,4,4' &&
+    cheerNow.bpollPlayerOpts('doran').join(',') === 'kanavi,showmaker,smash,delight' &&
+    cheerNow.bpollPlayerOpts('kanavi').join(',') === 'doran,showmaker,smash,delight' &&
+    cheerNow.bpollPlayerOpts('delight').join(',') === 'doran,kanavi,showmaker,smash' &&
+    cheerNow.bpollPlayerOpts('doran').length === 4 && cheerNow.bpollPlayerOpts('').length === 0,
+    weekOpts.join(',') + ' | ' + cheerNow.bpollPlayerOpts('doran').join(','));
+  const curIdx = cheerNow.bpollIdx();
+  const idxFive = curIdx === 5;
+  check('bpoll P5 response carries the other four players', idxFive
+    ? (five.doran.options || []).join(',') === 'kanavi,showmaker,smash,delight' && (five.delight.options || []).join(',') === 'doran,kanavi,showmaker,smash' &&
+      five.doran.opts === 4
+    : five.doran.options === null && five.doran.opts === 4,
+    JSON.stringify({ idx: curIdx, opts: five.doran.options }));
 
   const pollAdmin = (await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 })).json.poll;
   check('poll admin current week shape', !!pollAdmin && /^\d{4}-W\d{2}$/.test(pollAdmin.week) && pollAdmin.idx >= 1 && pollAdmin.idx <= 5 &&
-    pollAdmin.total === 3 && pollAdmin.weeks.length >= 3 && pollAdmin.weeks[0].current === true, JSON.stringify({ w: pollAdmin.week, i: pollAdmin.idx, t: pollAdmin.total, n: pollAdmin.weeks.length }));
-  check('poll admin per-player totals', pollAdmin.players.doran.total === 1 && pollAdmin.players.doran.counts[1] === 1 &&
+    pollAdmin.opts === 4 && pollAdmin.total === 6 && pollAdmin.weeks.length >= 3 && pollAdmin.weeks[0].current === true,
+    JSON.stringify({ w: pollAdmin.week, i: pollAdmin.idx, o: pollAdmin.opts, t: pollAdmin.total, n: pollAdmin.weeks.length }));
+  check('poll admin per-player totals', pollAdmin.players.doran.total === 2 && pollAdmin.players.doran.counts[1] === 1 && pollAdmin.players.doran.counts[3] === 1 &&
     pollAdmin.players.smash.total === 1 && pollAdmin.players.smash.counts[0] === 1 && pollAdmin.players.kanavi.total === 1 &&
-    pollAdmin.players.kanavi.counts[3] === 1 && pollAdmin.assignedTotal === 3 && pollAdmin.unassigned.total === 0,
+    pollAdmin.players.kanavi.counts[3] === 1 && pollAdmin.players.showmaker.total === 1 && pollAdmin.players.delight.total === 1 &&
+    pollAdmin.assignedTotal === 6 && pollAdmin.unassigned.total === 0,
     JSON.stringify({ d: pollAdmin.players.doran, s: pollAdmin.players.smash, k: pollAdmin.players.kanavi, u: pollAdmin.unassigned }));
-  check('poll admin player top answer', pollAdmin.players.doran.top === 2 && pollAdmin.players.doran.topPct === 100, JSON.stringify(pollAdmin.players.doran));
+  check('poll admin player question flag + options', pollAdmin.playerQuestion === idxFive &&
+    (idxFive ? (pollAdmin.players.doran.options || []).join(',') === 'kanavi,showmaker,smash,delight' : pollAdmin.players.doran.options === null),
+    JSON.stringify({ q: pollAdmin.playerQuestion, o: pollAdmin.players.doran.options }));
+  check('poll admin player top answer', pollAdmin.players.doran.top === 2 && pollAdmin.players.doran.topPct === 50, JSON.stringify(pollAdmin.players.doran));
   check('poll admin week labels', /^\d{4}-\d{2}-\d{2}$/.test(pollAdmin.weeks[0].from) && /^\d{4}-\d{2}-\d{2}$/.test(pollAdmin.weeks[0].to) &&
     pollAdmin.weeks[0].from < pollAdmin.weeks[0].to, pollAdmin.weeks[0].from + '~' + pollAdmin.weeks[0].to);
 
   /* 옛 앱(선수 칸 없이 보낸 표)은 합계에만 들어가고 선수별에서는 '미지정'으로 남습니다. */
   const pvLegacy = await fcPost({ action: 'bpoll', chip: 2, device: 'poll-dev-9' }, { 'x-forwarded-for': nextIp() });
-  check('legacy bpoll without player still counts', pvLegacy.json.ok && pvLegacy.json.player === null && pvLegacy.json.poll.total === 4, JSON.stringify(pvLegacy.json && pvLegacy.json.poll));
+  check('legacy bpoll without player still counts', pvLegacy.json.ok && pvLegacy.json.player === null && pvLegacy.json.poll.total === 7,
+    JSON.stringify(pvLegacy.json && pvLegacy.json.poll));
   const pollAdmin2 = (await fcGet('?admin=book&player=all&type=all&all=1', { 'x-admin-pin': PIN2 })).json.poll;
-  check('poll admin unassigned = total − players', pollAdmin2.unassigned.total === 1 && pollAdmin2.unassigned.counts[1] === 1 && pollAdmin2.assignedTotal === 3,
+  check('poll admin unassigned = total - players', pollAdmin2.unassigned.total === 1 && pollAdmin2.unassigned.counts[1] === 1 && pollAdmin2.assignedTotal === 6,
     JSON.stringify(pollAdmin2.unassigned));
+  /* 같은 기기의 선수별 표가 서로를 지우지 않는지 — 한 기기로 두 선수에 투표해도 둘 다 남습니다. */
+  const legacyDev = await fcPost({ action: 'bpoll', player: 'doran', chip: 1, device: 'poll-dev-legacy' }, { 'x-forwarded-for': nextIp() });
+  check('bpoll legacy device first vote', legacyDev.json.ok && legacyDev.json.poll.mine === 1 && legacyDev.json.poll.total === 3, JSON.stringify(legacyDev.json.poll));
+  const legacyKan = await fcPost({ action: 'bpoll', player: 'kanavi', chip: 2, device: 'poll-dev-legacy' }, { 'x-forwarded-for': nextIp() });
+  check('bpoll legacy device votes another player independently', legacyKan.json.ok && legacyKan.json.poll.mine === 2 && legacyKan.json.poll.total === 2,
+    JSON.stringify(legacyKan.json.poll));
+  const legacyBack = (await fcGet('?book=1&player=doran&device=poll-dev-legacy', {})).json.poll;
+  check('bpoll legacy device keeps both player votes', legacyBack.mine === 1 && legacyBack.total === 3, JSON.stringify(legacyBack));
   /* 서버 헬퍼 단위 검증 — 주차·주 시작일·문항 번호 */
-  const cheerNow = require('../api/_lib/cheer');
   check('bpoll week helpers (5-question rotation)', cheerNow.bpollIdxOfWeek('2026-W50') === 5 && cheerNow.bpollIdxOfWeek('2026-W49') === 4 &&
     cheerNow.weekStart('2026-W50') === '2026-12-07' && cheerNow.weekEnd('2026-W50') === '2026-12-13',
     cheerNow.weekStart('2026-W50') + '~' + cheerNow.weekEnd('2026-W50'));

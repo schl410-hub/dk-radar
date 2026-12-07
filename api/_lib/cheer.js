@@ -158,13 +158,21 @@ function weekKey(ms) {
 
 /* 이번 주 팬 앙케이트 — 질문·보기 문구는 앱(i18n 'bk.p{n}q'·'bk.p{n}o1~5')이 그리고,
  *  서버는 '몇 번째 질문인지'와 표 수만 셉니다. 주차로 5문항(5안)을 돌립니다.
- *  v3.51.0 — 보기 수가 문항마다 다릅니다(P5 는 선수 5명 = 5보기). 표는 숫자 칸(1~5)에 그대로 쌓여
- *  예전 데이터(1~4 칸)도 그대로 읽힙니다. */
+ *  v3.51.1 — 다섯 문항 모두 4지선다입니다. P5(선수 문항)의 보기는 '본인을 뺀 나머지 4명'
+ *  이라 보기 이름이 선수마다 달라집니다(bpollPlayerOpts · 앱은 서버가 준 options 로 그립니다). */
 const BPOLL_COUNT = 5;
-const BPOLL_OPTS = [4, 4, 4, 4, 5];
+const BPOLL_OPTS = [4, 4, 4, 4, 4];
+/* P5 — 고른 선수의 책에서는 본인을 뺀 나머지 4명이 보기입니다. */
+const BPOLL_PLAYER_IDX = 5;
 function bpollOpts(idx) {
   const n = Number(idx) || 1;
   return BPOLL_OPTS[n - 1] || 4;
+}
+/* 그 선수의 책에서 P5 보기로 올라가는 네 선수(PLAYERS 순서 · 본인 제외). */
+function bpollPlayerOpts(player) {
+  const key = isPlayer(player) ? String(player) : '';
+  if (!key) return [];
+  return PLAYERS.filter(function (p) { return p !== key; });
 }
 function bpollIdx(ms) {
   const k = weekKey(ms);
@@ -2175,6 +2183,13 @@ async function storyBookToggle(input) {
  *  dk:cheer:bpoll:{주} 해시의 숫자 칸(1~4)은 예전과 똑같은 주차 합계이고,
  *  'p:{선수}:{칸}' 필드를 함께 써서 선수별 표를 셉니다(옛 독자는 숫자 칸만 읽어 100% 호환).
  *  선수 칸이 없던 시절의 표는 '미지정' = 합계 − 선수 합 으로 안전하게 보입니다.
+ *
+ *  v3.51.1 — 팬 화면(book=1)은 선수별로 완전히 나눠 보여 줍니다.
+ *    · counts/total = 그 선수의 'p:{선수}:{칸}' 만(전체 합계가 섞이지 않음)
+ *    · mine = 그 기기가 '그 선수'에게 남긴 칸 — 선수마다 따로라 5인 각각 1표가 됩니다
+ *      (dk:cheer:bpollm:{주}:{기기} 해시의 'p:{선수}' 필드 · v3.48.0 이전 한 표
+ *       'chip'·'player' 는 그 선수의 표로 이어 읽고, 투표할 때 'p:{선수}' 로 옮겨 적습니다)
+ *    · 숫자 칸 1~5 의 주차 합계는 관리자(bpollAdmin)·옛 앱 호환용으로 그대로 증감합니다
  */
 function bpollIdxOfWeek(wk) {
   const n = Number(String(wk || '').slice(-2)) || 1;
@@ -2231,7 +2246,9 @@ async function bpollWeek(wk) {
     const top = t > 0 ? c.indexOf(max) + 1 : 0;
     players[key] = {
       counts: c, total: t, top: top,
-      topPct: t > 0 ? Math.round((max / t) * 1000) / 10 : 0
+      topPct: t > 0 ? Math.round((max / t) * 1000) / 10 : 0,
+      /* P5 — 이 선수의 책에서 본 보기 이름(본인 제외 4명). 다른 문항은 null(문구는 앱·관리자가 압니다). */
+      options: idx === BPOLL_PLAYER_IDX ? bpollPlayerOpts(key) : null
     };
   });
   const assigned = zeros();
@@ -2247,6 +2264,8 @@ async function bpollWeek(wk) {
     opts: opts,
     from: weekStart(wk),
     to: weekEnd(wk),
+    /* P5 는 보기가 선수마다 달라 주차 전체 막대(counts)가 뜻을 잃습니다 — 화면은 players[].counts 를 봅니다. */
+    playerQuestion: idx === BPOLL_PLAYER_IDX,
     counts: counts,
     total: total,
     players: players,
@@ -2276,6 +2295,7 @@ async function bpollAdmin(input) {
     opts: cw.opts,
     from: cw.from,
     to: cw.to,
+    playerQuestion: cw.playerQuestion,
     counts: cw.counts,
     total: cw.total,
     players: cw.players,
@@ -2287,56 +2307,98 @@ async function bpollAdmin(input) {
   };
 }
 
-/* 이번 주 팬 앙케이트 — 표 수 · 내가 고른 칸 */
-async function bpollState(deviceHash, ms) {
+/* 기기의 표 한 장 — 그 주차 해시를 한 번에 읽어 옛 한 표('chip'·'player')까지 함께 봅니다. */
+async function bpollMineRaw(week, deviceHash) {
+  let raw = {};
+  try { raw = await store.hgetall(KEYS.bpollMine(week, deviceHash)); } catch (e) { raw = {}; }
+  const byPlayer = {};
+  Object.keys(raw || {}).forEach(function (k) {
+    const m = /^p:([a-z]+)$/.exec(k);          /* 'p:{선수}' — v3.51.1 선수별 표 */
+    if (!m) return;
+    const n = Number(raw[k]) || 0;
+    if (n >= 1) byPlayer[m[1]] = n;
+  });
+  const legacyChip = Number(raw.chip) || 0;
+  const legacyPlayer = isPlayer(raw.player) ? String(raw.player) : '';
+  /* 옛 한 표는 그 선수의 표로 이어 읽습니다(선수별 필드가 없을 때만). */
+  if (legacyChip >= 1 && !byPlayer[legacyPlayer]) byPlayer[legacyPlayer] = legacyChip;
+  return { byPlayer: byPlayer, legacy: { chip: legacyChip, player: legacyPlayer } };
+}
+
+/* 이번 주 팬 앙케이트 — 그 선수의 표 수 · 내가 그 선수에게 고른 칸
+ *  v3.51.1 — player 를 주면 그 선수 표만 셉니다(팬 화면 book=1).
+ *  player 가 없으면(옛 앱·관리자 호환) 주차 전체 합계를 옛 모양 그대로 돌려줍니다. */
+async function bpollState(deviceHash, ms, player) {
   const week = weekKey(ms);
   const idx = bpollIdx(ms);
   const opts = bpollOpts(idx);
+  const key = isPlayer(player) ? String(player) : '';
   let raw = {};
   try { raw = await store.hgetall(KEYS.bpoll(week)); } catch (e) { raw = {}; }
   const counts = [];
   for (let i = 0; i < opts; i++) counts.push(0);
   Object.keys(raw || {}).forEach(function (k) {
-    const i = Number(k) - 1;
+    let i = -1;
+    if (key) {
+      const m = /^p:([a-z]+):(\d)$/.exec(k);   /* 그 선수의 표만 — 다른 선수·미지정은 세지 않음 */
+      if (!m || m[1] !== key) return;
+      i = Number(m[2]) - 1;
+    } else {
+      i = Number(k) - 1;                       /* 숫자 칸 = 주차 전체 합계 */
+    }
     if (i >= 0 && i < opts) counts[i] = Math.max(0, Number(raw[k]) || 0);
   });
   let mine = 0;
   if (deviceHash) {
-    try { mine = Number(await store.hget(KEYS.bpollMine(week, deviceHash), 'chip')) || 0; } catch (e) { mine = 0; }
+    const m = await bpollMineRaw(week, deviceHash);
+    mine = Number(m.byPlayer[key]) || 0;
   }
   const total = counts.reduce(function (a, b) { return a + b; }, 0);
-  return { week: week, idx: idx, opts: opts, counts: counts, total: total, mine: mine };
+  return {
+    week: week, idx: idx, opts: opts, player: key || null,
+    /* P5 — 이 선수의 책에서 그릴 보기(본인 제외 4명 · PLAYERS 순서). 다른 문항은 null. */
+    options: idx === BPOLL_PLAYER_IDX && key ? bpollPlayerOpts(key) : null,
+    counts: counts, total: total, mine: mine
+  };
 }
 
 async function bpollVote(input) {
   const chip = Number(input.chip);
-  if (!(chip >= 1 && chip <= bpollOpts(bpollIdx()))) return { ok: false, error: 'chip', status: 400 };
-  /* v3.48.0 — 앱이 지금 고른 선수를 함께 보냅니다. 옛 앱(선수 없음)은 선수별 집계에서 '미지정'으로 남습니다. */
+  const opts = bpollOpts(bpollIdx());
+  if (!(chip >= 1 && chip <= opts)) return { ok: false, error: 'chip', status: 400 };
+  /* 앱이 지금 고른 선수를 함께 보냅니다. 옛 앱(선수 없음)은 주차 합계에만 들어가고
+   * 선수별 집계에서는 관리자의 '미지정'으로 남습니다. */
   const player = isPlayer(input.player) ? String(input.player) : '';
   const deviceHash = input.deviceHash || hash('anon-device');
   const week = weekKey();
   const mineKey = KEYS.bpollMine(week, deviceHash);
-  let prev = 0;
-  let prevPlayer = '';
-  try { prev = Number(await store.hget(mineKey, 'chip')) || 0; } catch (e) { prev = 0; }
-  try { prevPlayer = String((await store.hget(mineKey, 'player')) || ''); } catch (e) { prevPlayer = ''; }
-  const same = prev === chip && prevPlayer === player;
+  const mine = await bpollMineRaw(week, deviceHash);
+  const prev = Number(mine.byPlayer[player]) || 0;
+
+  /* v3.51.1 — v3.48.0 이전 한 표('chip'·'player')는 그 선수의 'p:{선수}' 로 옮겨 적습니다.
+   * 옮기지 않으면 그 선수의 표를 나중에 바꿀 때 이전 표를 못 내려 표가 하나 더 쌓입니다. */
+  if (mine.legacy.player && mine.legacy.chip >= 1 && mine.legacy.chip <= opts && !mine.byPlayer[mine.legacy.player]) {
+    try { await store.hset(mineKey, 'p:' + mine.legacy.player, String(mine.legacy.chip)); } catch (e) {}
+    mine.byPlayer[mine.legacy.player] = mine.legacy.chip;
+  }
+
+  const same = prev === chip;
   if (!same) {
-    /* 이전 표 내리기 — 칸과 선수 필드를 함께 맞춥니다(칸만 바꿔도, 선수만 바꿔도). */
-    if (prev >= 1 && prev <= 5) {
+    /* 이전 표 내리기 — 그 선수의 이전 칸만 지웁니다(다른 선수의 표는 그대로). */
+    if (prev >= 1 && prev <= opts) {
       try { await store.hincrby(KEYS.bpoll(week), String(prev), -1); } catch (e) { /* 합계를 못 내려도 새 표는 남깁니다 */ }
-      if (prevPlayer) { try { await store.hincrby(KEYS.bpoll(week), 'p:' + prevPlayer + ':' + prev, -1); } catch (e) {} }
+      if (player) { try { await store.hincrby(KEYS.bpoll(week), 'p:' + player + ':' + prev, -1); } catch (e) {} }
     }
     await store.hincrby(KEYS.bpoll(week), String(chip), 1);
     if (player) { try { await store.hincrby(KEYS.bpoll(week), 'p:' + player + ':' + chip, 1); } catch (e) {} }
-    await store.hset(mineKey, 'chip', String(chip));
-    await store.hset(mineKey, 'player', player);
+    if (player) await store.hset(mineKey, 'p:' + player, String(chip));
+    else { await store.hset(mineKey, 'chip', String(chip)); await store.hset(mineKey, 'player', ''); }
     /* 이 기기의 표 기록은 8일 뒤 자동 삭제(다음 주에 새 키) — Redis 일 때만 TTL 을 겁니다 */
     if (store.durable && store.durable()) {
       try { await store.cmd(['EXPIRE', mineKey, String(8 * 86400)]); } catch (e) {}
     }
   }
-  const poll = await bpollState(deviceHash);
+  const poll = await bpollState(deviceHash, null, player);
   return { ok: true, poll: poll, player: player || null, counted: !same };
 }
 
@@ -2379,14 +2441,17 @@ async function bookPage(input) {
   const [stories, stTotal, poll, firstImp] = await Promise.all([
     storyList(player, 20),
     storyTotal(player),
-    bpollState(input.deviceHash),
+    bpollState(input.deviceHash, null, player),
     firstImpState(input.deviceHash, 20)
   ]);
   return {
     ok: true,
     player: player,
     week: poll.week,
-    poll: { idx: poll.idx, opts: poll.opts, counts: poll.counts, total: poll.total, mine: poll.mine },
+    poll: {
+      idx: poll.idx, opts: poll.opts, counts: poll.counts, total: poll.total, mine: poll.mine,
+      player: poll.player, options: poll.options
+    },
     stories: stories,
     storyTotal: stTotal,
     firstImp: firstImp.items,
@@ -2416,5 +2481,7 @@ module.exports = {
   FI_MAX, checkLine,
   /* v3.48.0 관리자 — 입덕 계기 관리 · 앙케이트 선수별 집계 */
   storyAdminItem, storyAdminList, storyCounterAll, storyFind, storyHide, storyBookToggle,
-  bpollIdxOfWeek, weekStart, weekEnd, bpollWeek, bpollAdmin
+  bpollIdxOfWeek, weekStart, weekEnd, bpollWeek, bpollAdmin,
+  /* v3.51.1 — P5 보기(본인 제외 4명) */
+  BPOLL_PLAYER_IDX, bpollPlayerOpts
 };

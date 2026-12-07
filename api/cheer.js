@@ -8,7 +8,10 @@
  *    ?brief=1&player=doran&device=…&lang=en → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
  *        v3.36.0 — latest.tr · latest.lang (앱 언어와 다를 때만 tr)
  *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 · 1초 응원 합계 · 기념일 태그 상태
- *    ?book=1&player=doran&device=…  → v3.46.0 메시지북 { stories, storyTotal, entries, total, poll{idx,counts,total,mine}, week }
+ *    ?book=1&player=doran&device=…  → v3.46.0 메시지북 { stories, storyTotal, entries, total, week,
+ *        poll{idx,opts,counts,total,mine,player,options} }
+ *        v3.51.1 — 앙케이트는 '그 선수' 집계만(다른 선수·전체 합산이 섞이지 않음 · mine 도 선수별).
+ *        options 는 P5 에서 이 선수의 책에 그릴 보기(본인 제외 4명의 선수 키), 다른 문항은 null
  *    ?tr=1&text=…&to=ko        → 번역문 (실패해도 앱은 원문만 보여 줍니다)
  *    ?yt=1&artist=…&title=…    → v3.49.0 플레이리스트 유튜브 팝업용 { videoId }
  *    ?lyrics=1&artist=…&title=…→ v3.49.0 가사 팝업용 { found, plain } (LRCLIB · 저장하지 않음)
@@ -33,6 +36,7 @@
  *    { action:'react', player, kind:'fight'|'miss'|'win'|'effort', device }   ← v3.33.0 ⚡ 1초 응원
  *    { action:'story', player, nick, text, lang, device }        ← v3.46.0 메시지북 ① 입덕 계기
  *    { action:'bpoll', player, chip:1|2|3|4, device }           ← v3.46.0 메시지북 ② 이번 주 팬 앙케이트
+ *        v3.51.1 — 선수마다 따로 집계(기기 1주 선수별 1표). player 없이 온 옛 앱 표는 합계에만 들어갑니다.
  *    { action:'heart', player, id, device }
  *    { action:'report', player, id, reason, detail, device }
  *
