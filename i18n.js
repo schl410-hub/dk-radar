@@ -17683,6 +17683,7 @@
   /* v3.44.0 — 기록실 A안(오늘의 질문 ↔ 자유 응원 분리) + 💬 오늘의 질문 배지 (10개국어) */
   var V344 = {
     ko: {
+      "fc.qSub": "매일 0시에 새 질문 · 50문장 순환",
       "fc.qLead": "원하는 보기를 누르면 바로 투표돼요 · 글 쓰기 없이 끝나요",
       "fc.qSep": "오늘의 질문과 별개",
       "fc.freeTo": "자유 응원 · {name}에게 남기기",
@@ -17692,6 +17693,7 @@
       "fc.qBadgeNo": "💬 오늘의 질문 · Q{n}"
     },
     en: {
+      "fc.qSub": "New question daily at 0:00 · 50 questions in rotation",
       "fc.qLead": "Tap the option you want and your vote counts right away · nothing to write",
       "fc.qSep": "Separate from today's question",
       "fc.freeTo": "Free cheer · Write to {name}",
@@ -17701,6 +17703,7 @@
       "fc.qBadgeNo": "💬 Today's question · Q{n}"
     },
     ja: {
+      "fc.qSub": "毎日0時に新しい質問 · 50問を順番に出題",
       "fc.qLead": "選びたい項目を押すとすぐ投票できます · 文章を書かなくても完了",
       "fc.qSep": "今日の質問とは別です",
       "fc.freeTo": "自由応援 · {name}へ贈る",
@@ -17710,6 +17713,7 @@
       "fc.qBadgeNo": "💬 今日の質問 · Q{n}"
     },
     zh: {
+      "fc.qSub": "每天0点换新问题 · 50个问题循环",
       "fc.qLead": "点选想要的选项就能立即投票 · 不用写任何内容",
       "fc.qSep": "与今日问题分开",
       "fc.freeTo": "自由应援 · 写给{name}",
@@ -17719,6 +17723,7 @@
       "fc.qBadgeNo": "💬 今日问题 · Q{n}"
     },
     tw: {
+      "fc.qSub": "每天0點換新問題 · 50個問題循環",
       "fc.qLead": "點選想要的選項就能立即投票 · 不用寫任何內容",
       "fc.qSep": "與今日問題分開",
       "fc.freeTo": "自由應援 · 寫給{name}",
@@ -17728,6 +17733,7 @@
       "fc.qBadgeNo": "💬 今日問題 · Q{n}"
     },
     vi: {
+      "fc.qSub": "Câu hỏi mới mỗi 0 giờ · 50 câu hỏi luân phiên",
       "fc.qLead": "Chạm vào lựa chọn bạn muốn là bình chọn ngay · không cần viết gì",
       "fc.qSep": "Tách riêng với câu hỏi hôm nay",
       "fc.freeTo": "Cổ vũ tự do · Gửi đến {name}",
@@ -17737,6 +17743,7 @@
       "fc.qBadgeNo": "💬 Câu hỏi hôm nay · Q{n}"
     },
     es: {
+      "fc.qSub": "Nueva pregunta cada medianoche · 50 preguntas en rotación",
       "fc.qLead": "Toca la opción que quieras y tu voto cuenta al instante · sin escribir nada",
       "fc.qSep": "Aparte de la pregunta de hoy",
       "fc.freeTo": "Ánimo libre · Escríbele a {name}",
@@ -17746,6 +17753,7 @@
       "fc.qBadgeNo": "💬 Pregunta de hoy · Q{n}"
     },
     pt: {
+      "fc.qSub": "Nova pergunta toda meia-noite · 50 perguntas em rotação",
       "fc.qLead": "Toque na opção que quiser e seu voto conta na hora · sem precisar escrever",
       "fc.qSep": "Separado da pergunta de hoje",
       "fc.freeTo": "Torcida livre · Escreva para {name}",
@@ -17755,6 +17763,7 @@
       "fc.qBadgeNo": "💬 Pergunta de hoje · Q{n}"
     },
     th: {
+      "fc.qSub": "คำถามใหม่ทุกเที่ยงคืน · 50 คำถามหมุนเวียน",
       "fc.qLead": "แตะตัวเลือกที่ต้องการก็ลงคะแนนทันที · ไม่ต้องเขียนอะไร",
       "fc.qSep": "แยกจากคำถามวันนี้",
       "fc.freeTo": "กำลังใจอิสระ · เขียนถึง {name}",
@@ -17764,6 +17773,7 @@
       "fc.qBadgeNo": "💬 คำถามวันนี้ · Q{n}"
     },
     id: {
+      "fc.qSub": "Pertanyaan baru tiap tengah malam · 50 pertanyaan bergiliran",
       "fc.qLead": "Ketuk pilihan yang kamu mau dan suaramu langsung terhitung · tanpa perlu menulis",
       "fc.qSep": "Terpisah dari pertanyaan hari ini",
       "fc.freeTo": "Sorakan bebas · Tulis untuk {name}",
