@@ -2882,6 +2882,9 @@
     notifState.limit = NF_PAGE;   /* 다시 열면 최근 15건부터 */
     nfToastHide();                /* 지난번에 떠 있던 토스트는 닫고 시작 */
     renderNotifHub();
+    /* 웹폰트(Pretendard)가 늦게 도착하면 라벨 폭이 달라지므로 한 번 더 맞춥니다 */
+    if (window.requestAnimationFrame) requestAnimationFrame(function () { nfFitHead(); });
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { nfFitHead(); }); } catch (e) {}
     var close = $('#nfClose');
     if (close) { try { close.focus({ preventScroll: true }); } catch (e) {} }
   }
