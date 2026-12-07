@@ -33,6 +33,15 @@
  *   rec.editHash = SHA-256(editToken) — 작성자 본인만 메시지북 제외/글 삭제(PATCH/DELETE)
  *   rec.bookExclude(작성자 제외) · rec.opExclude(운영자 제외) · rec.status('hidden' 신고 숨김, 'deleted' 삭제)
  *
+ *  v3.52.0 ④ 팬들이 모으는 맛집 지도 (선수와 상관없는 공용 지도)
+ *   dk:cheer:map             ZSET  id → 작성 시각(ms) · 최신순
+ *   dk:cheer:map:h           HASH  id → 카드 JSON (가게 이름·구역·추천 메뉴 3·한 줄 40자·선수 팬·닉네임)
+ *   dk:cheer:mapc            HASH  구역 → 공개 카드 수 (all · rollpark · office · etc)
+ *   dk:cheer:mapheart:{기기}  HASH  id → 1 · '가볼래요' 기기 1회(90일)
+ *   dk:cheer:mapcd:d|i       SET NX EX 60 · 1분 쿨다운(응원·입덕·첫인상과 따로)
+ *   예시 카드(롤파크 3층 카페빌지워터)는 저장소에 넣지 않고 응답 맨 앞에 늘 붙입니다(seed:true).
+ *   같은 가게 이름(공백·기호 무시)은 409 dup_name 으로 막고, 신고 3건은 기존 신고 검토함이 임시 숨김합니다.
+ *
  *  v3.41.0 🎵 노래 추천(kind='song') — 같은 게시판에 종류만 다르게 쌓습니다.
  *   rec.kind   'cheer'|'song' (없는 옛 글은 'cheer' 로 읽습니다 · 구버전 호환)
  *   rec.song   { artist, title, reason } — '가수 - 곡명 · 이유' 를 느슨하게 파싱(실패하면 null)
@@ -137,7 +146,12 @@ const KEYS = {
   /* v3.51.0 메시지북 ③ 첫인상 vs 현인상 */
   fi: function (p) { return 'dk:cheer:fi:' + p; },
   fiH: function (p) { return 'dk:cheer:fih:' + p; },
-  fiHeart: function (dev) { return 'dk:cheer:fiheart:' + dev; }
+  fiHeart: function (dev) { return 'dk:cheer:fiheart:' + dev; },
+  /* v3.52.0 메시지북 ④ 팬들이 모으는 맛집 지도 */
+  map: 'dk:cheer:map',
+  mapH: 'dk:cheer:map:h',
+  mapCounts: 'dk:cheer:mapc',
+  mapHeart: function (dev) { return 'dk:cheer:mapheart:' + dev; }
 };
 
 /* ---------- 작은 도우미 ---------- */
@@ -192,6 +206,58 @@ function hash(s) {
 }
 
 function isPlayer(key) { return PLAYERS.indexOf(String(key || '')) > -1; }
+
+/* ---------- v3.52.0 번역 스마트 숨김 — 글 본문의 실제 언어 ----------
+ *
+ *  작성자가 설정한 언어(rec.lang)와 본문이 실제로 쓰인 언어가 다를 수 있습니다
+ *  (예: EN 으로 설정한 외국인이 한국어로 글을 쓴 경우).
+ *  같은 언어를 같은 언어로 번역하지 않도록, 본문에서 실제 언어를 읽어 봅니다.
+ *  · 한글 음절이 주를 이루면 ko · 가나가 있으면 ja · 태국 문자가 주를 이루면 th
+ *  · 한자가 주를 이루면 번체 전용 글자 비율로 zh/tw
+ *  · 라틴 문자는 흔한 단어(stopword)가 두 개 이상 걸릴 때만 en/es/pt/vi/id
+ *  · 판단이 서지 않으면 '' — 부르는 쪽이 작성자 언어(rec.lang)로 되돌립니다.
+ *  (app.js 의 fcLangGuess 와 같은 규칙 · 테스트 tools/api_smoke.js 가 둘을 함께 확인합니다)
+ */
+const TRAD_ONLY = '們個這說愛時誰為對開關點歡樂還嗎麼樣無讓給沒發現實應該會來國車東長門風飛馬鳥魚龍';
+const LATIN_HINTS = {
+  en: ['the', 'you', 'and', 'that', 'with', 'for', 'have', 'this', 'are', 'not', 'was', 'all', 'but', 'from', 'they', 'your', 'when', 'what', 'love', 'know'],
+  es: ['que', 'por', 'para', 'pero', 'como', 'cuando', 'corazón', 'amor', 'quiero', 'nunca', 'siempre', 'estoy', 'está', 'más', 'tú', 'yo', 'eres', 'todo', 'nada'],
+  pt: ['que', 'não', 'você', 'meu', 'minha', 'está', 'estou', 'porque', 'coração', 'amor', 'quero', 'sempre', 'nunca', 'quando', 'também', 'aqui', 'muito', 'vou', 'para', 'com'],
+  vi: ['của', 'và', 'là', 'không', 'anh', 'em', 'tôi', 'người', 'những', 'được', 'cho', 'một', 'trong', 'khi', 'như', 'nếu', 'mình', 'yêu'],
+  id: ['yang', 'dan', 'aku', 'kamu', 'tidak', 'dengan', 'untuk', 'dari', 'ini', 'itu', 'kita', 'kau', 'cinta', 'akan', 'sudah', 'masih', 'hanya', 'saja']
+};
+function guessLang(text) {
+  const raw = String(text || '');
+  const s = raw.replace(/\s+/g, '');
+  const n = s.length || 1;
+  const cnt = function (re) { const m = s.match(re); return m ? m.length : 0; };
+  if (cnt(/[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/g) / n > 0.12) return 'ko';
+  if (cnt(/[\u3040-\u30FF]/g) / n > 0.02) return 'ja';
+  if (cnt(/[\u0E00-\u0E7F]/g) / n > 0.08) return 'th';
+  const han = cnt(/[\u4E00-\u9FFF]/g);
+  if (han / n > 0.12) {
+    let trad = 0;
+    for (let i = 0; i < s.length; i++) { if (TRAD_ONLY.indexOf(s.charAt(i)) > -1) trad++; }
+    return trad / han > 0.03 ? 'tw' : 'zh';
+  }
+  const low = raw.toLowerCase();
+  /* 베트남어에만 있는 글자(ă â đ ơ ư · 성조) — ê/ô/ã 는 포르투갈어에도 있어 넣지 않습니다. */
+  if (/[ăâđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(low)) return 'vi';
+  const words = low.replace(/[^a-zà-öø-ÿ0-9'\s]/g, ' ').split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  const seen = {};
+  words.forEach(function (w) { seen[w] = 1; });
+  let best = '';
+  let bestScore = 0;
+  let second = 0;
+  Object.keys(LATIN_HINTS).forEach(function (k) {
+    let sc = 0;
+    LATIN_HINTS[k].forEach(function (w) { if (seen[w]) sc++; });
+    if (sc > bestScore) { second = bestScore; bestScore = sc; best = k; }
+    else if (sc > second) second = sc;
+  });
+  return bestScore >= 2 && bestScore > second ? best : '';
+}
 
 /* ---------- v3.41.0 🎵 노래 추천 ---------- */
 
@@ -913,14 +979,20 @@ async function readRecord(player, id) {
 }
 
 /* v3.51.3 — 신고·신고 검토함이 코너를 넘어 글을 찾습니다.
- *  같은 해시 id 를 응원 저장소 → 03 첫인상 저장소 순서로 찾고, 어느 코너인지 함께 돌려줍니다. */
+ *  같은 해시 id 를 응원 → 03 첫인상 → 04 맛집 카드 순서로 찾고, 어느 코너인지 함께 돌려줍니다.
+ *  v3.52.0 — 맛집 카드는 선수와 상관없어 player 가 비어 있어도 찾습니다. */
 async function readAnyRecord(player, id) {
-  const rec = await readRecord(player, id);
-  if (rec) return { section: 'cheer', rec: rec, player: player };
-  if (!isPlayer(player) || !id) return null;
-  const raw = await store.hget(KEYS.fiH(player), id);
-  if (!raw) return null;
-  try { return { section: 'firstimp', rec: JSON.parse(raw), player: player }; } catch (e) { return null; }
+  if (isPlayer(player) && id) {
+    const rec = await readRecord(player, id);
+    if (rec) return { section: 'cheer', rec: rec, player: player };
+    const raw = await store.hget(KEYS.fiH(player), id);
+    if (raw) {
+      try { return { section: 'firstimp', rec: JSON.parse(raw), player: player }; } catch (e) { /* 아래 맛집 카드로 */ }
+    }
+  }
+  const map = await mapRead(id);
+  if (map) return map;
+  return null;
 }
 
 async function page(input) {
@@ -1171,7 +1243,10 @@ async function brief(input) {
    * 1차 Google gtx(자동 감지) → 2차 MyMemory(글에 적힌 언어쌍) — 둘 다 기존 번역 캐시를 그대로 씁니다. */
   if (latest && latest.text) {
     const want = wantLang(input.lang || input.to);
-    if (want && want !== latest.lang) {
+    /* v3.52.0 — 번역 스마트 숨김: 작성자가 고른 언어(rec.lang)와 본문의 실제 언어가 다를 수 있어,
+     *  본문에서 읽은 실제 언어가 보는 사람 언어와 같으면 번역을 아예 부르지 않습니다. */
+    const actual = guessLang(latest.text) || latest.lang;
+    if (want && want !== actual) {
       let txt = '';
       const tr = await translate(latest.text, want, '', 2200);
       if (tr && tr.ok && tr.text) txt = tr.text;
@@ -1262,21 +1337,27 @@ async function heart(player, id, deviceHash) {
 /* ---------- 신고 ---------- */
 
 function reportView(doc) {
-  const sec = doc.snapshot && doc.snapshot.section === 'firstimp' ? 'firstimp' : 'cheer';
+  const snapSec = String((doc.snapshot && doc.snapshot.section) || '');
+  const sec = snapSec === 'firstimp' || snapSec === 'map' ? snapSec : 'cheer';
   return {
     id: doc.id,
     player: doc.player,
     playerName: PLAYER_NAME[doc.player] || doc.player,
-    /* v3.51.3 — 어느 코너의 신고인지(일반 응원·노래 추천 / 03 첫인상 vs 현인상) */
+    /* v3.51.3 — 어느 코너의 신고인지(일반 응원·노래 추천 / 03 첫인상 vs 현인상)
+     * v3.52.0 — 04 맛집 지도(name·area·spot)도 함께 */
     section: sec,
     before: (doc.snapshot && doc.snapshot.before) || '',
     after: (doc.snapshot && doc.snapshot.after) || '',
+    name: (doc.snapshot && doc.snapshot.name) || '',
+    area: (doc.snapshot && doc.snapshot.area) || '',
+    spot: (doc.snapshot && doc.snapshot.spot) || '',
     nick: doc.snapshot && doc.snapshot.nick ? doc.snapshot.nick : null,
     text: (doc.snapshot && doc.snapshot.text) || '',
     ts: (doc.snapshot && doc.snapshot.ts) || doc.firstAt || 0,
     lang: (doc.snapshot && doc.snapshot.lang) || 'ko',
     bookType: (doc.snapshot && doc.snapshot.bookType) || null,
-    kind: doc.snapshot && doc.snapshot.kind === 'song' ? 'song' : (sec === 'firstimp' ? 'firstimp' : 'cheer'),
+    kind: doc.snapshot && doc.snapshot.kind === 'song' ? 'song'
+      : (sec === 'firstimp' ? 'firstimp' : (sec === 'map' ? 'map' : 'cheer')),
     song: (doc.snapshot && doc.snapshot.song) || null,
     count: Number(doc.count) || 0,
     reasons: doc.reasons || [],
@@ -1296,14 +1377,19 @@ async function readReportDoc(id) {
 async function report(input) {
   const player = String(input.player || '');
   const id = String(input.id || '');
-  if (!isPlayer(player) || !id) return { ok: false, error: 'player', status: 400 };
+  if (!id) return { ok: false, error: 'player', status: 400 };
   const reason = checkReason(input.reason, input.detail);
   if (!reason.ok) return { ok: false, error: reason.error, status: 400 };
 
   /* v3.51.3 — 같은 신고 팝업이 세 코너를 모두 받습니다(일반 응원·노래 추천 / 03 첫인상 vs 현인상).
-   *  id 는 해시라 코너끼리 겹치지 않고, 어느 저장소에 있는지로 코너를 정합니다(앱은 player·id 만 보냅니다). */
-  const found = await readAnyRecord(player, id);
-  if (!found) return { ok: false, error: 'not_found', status: 404 };
+   *  id 는 해시라 코너끼리 겹치지 않고, 어느 저장소에 있는지로 코너를 정합니다(앱은 player·id 만 보냅니다).
+   *  v3.52.0 — 04 맛집 카드는 선수와 상관없어 player 가 비어 있어도 id 로 찾습니다. */
+  let found = isPlayer(player) ? await readAnyRecord(player, id) : null;
+  if (!found) {
+    const card = await mapRead(id);
+    if (card) found = card;
+    else return { ok: false, error: isPlayer(player) ? 'not_found' : 'player', status: isPlayer(player) ? 404 : 400 };
+  }
   const rec = found.rec;
   const section = found.section;
   if (rec.status === 'deleted') return { ok: false, error: 'not_found', status: 404 };
@@ -1328,17 +1414,29 @@ async function report(input) {
           lang: rec.lang,
           kind: 'firstimp'
         }
-        : {
-          nick: rec.nick || '',
-          text: rec.text,
-          ts: rec.ts,
-          lang: rec.lang,
-          bookType: rec.bookConsent ? rec.bookType : null,
-          bookConsent: !!rec.bookConsent,
-          /* v3.41.0 — 신고 검토함도 종류·곡을 그대로 보여 줍니다 */
-          kind: normKind(rec.kind),
-          song: rec.song || null
-        },
+        : (section === 'map'
+          ? {
+            section: 'map',
+            nick: rec.nick || '',
+            name: rec.name || '',
+            area: rec.area || '',
+            spot: rec.spot || '',
+            text: (rec.name || '') + ' · ' + (rec.note || ''),
+            ts: rec.ts,
+            lang: rec.lang || 'ko',
+            kind: 'map'
+          }
+          : {
+            nick: rec.nick || '',
+            text: rec.text,
+            ts: rec.ts,
+            lang: rec.lang,
+            bookType: rec.bookConsent ? rec.bookType : null,
+            bookConsent: !!rec.bookConsent,
+            /* v3.41.0 — 신고 검토함도 종류·곡을 그대로 보여 줍니다 */
+            kind: normKind(rec.kind),
+            song: rec.song || null
+          }),
       reasons: [],
       devices: [],
       count: 0,
@@ -1366,6 +1464,10 @@ async function report(input) {
       rec.hiddenBy = 'report';
       await store.hset(KEYS.fiH(player), id, JSON.stringify(rec));
       try { await store.hincrby('dk:cheer:fic', player, -1); } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+    } else if (section === 'map') {
+      rec.hiddenBy = 'report';
+      await store.hset(KEYS.mapH, id, JSON.stringify(rec));
+      await bumpMapCount(rec.area, -1);
     } else {
       await store.hset(KEYS.rec(player), id, JSON.stringify(rec));
       await store.hincrby(KEYS.counts, player, -1);
@@ -1423,11 +1525,13 @@ async function resolve(id, action) {
   const rec = found ? found.rec : null;
   const section = found ? found.section : ((doc.snapshot && doc.snapshot.section) || 'cheer');
   const firstImp = section === 'firstimp';
+  const mapCard = section === 'map';
   /* 관리자 활동 로그용 — 닉네임·본문 앞부분(기기·IP 없음) */
   const meta = {
     player: player,
     nick: rec && rec.nick ? String(rec.nick).slice(0, 20) : '',
-    text: rec ? String(firstImp ? ((rec.before || '') + ' → ' + (rec.after || '')) : rec.text || '').replace(/\s+/g, ' ').slice(0, 60) : '',
+    text: rec ? String(mapCard ? ((rec.name || '') + ' · ' + (rec.note || ''))
+      : firstImp ? ((rec.before || '') + ' → ' + (rec.after || '')) : rec.text || '').replace(/\s+/g, ' ').slice(0, 60) : '',
     section: section
   };
 
@@ -1441,6 +1545,11 @@ async function resolve(id, action) {
           delete rec.hiddenAt;
           await store.hset(KEYS.fiH(player), rec.id, JSON.stringify(rec));
           try { await store.hincrby('dk:cheer:fic', player, 1); } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+        } else if (mapCard) {
+          delete rec.hiddenBy;
+          delete rec.hiddenAt;
+          await store.hset(KEYS.mapH, rec.id, JSON.stringify(rec));
+          await bumpMapCount(rec.area, 1);
         } else {
           await store.hset(KEYS.rec(player), rec.id, JSON.stringify(rec));
           await store.hincrby(KEYS.counts, player, 1);
@@ -1470,6 +1579,11 @@ async function resolve(id, action) {
         }
         await store.hdel(KEYS.fiH(player), rec.id);
         await store.zrem(KEYS.fi(player), rec.id);
+      } else if (mapCard) {
+        /* 04 맛집 카드 — 공개 수는 active 일 때만 −1 */
+        if (rec.status === 'active') await bumpMapCount(rec.area, -1);
+        await store.hdel(KEYS.mapH, rec.id);
+        await store.zrem(KEYS.map, rec.id);
       } else {
         if (rec.status === 'active') {
           await store.hincrby(KEYS.counts, player, -1);
@@ -2204,6 +2318,224 @@ async function firstImpBookToggle(input) {
   return { ok: true, item: fiAdminItem(rec, found.player) };
 }
 
+/* =====================================================================
+ * v3.52.0 ④ 팬들이 모으는 맛집 지도
+ *
+ *  선수별이 아니라 다섯 명의 팬이 함께 채우는 공용 지도입니다(선택한 선수와 상관없이 같은 목록).
+ *  카드에는 가게 이름 · 구역(롤파크·종각 / 사옥·여의도 / 기타) · 추천 메뉴(최대 3) ·
+ *  팬 추천 한 줄(40자) · 어느 선수 팬인지(선택) · 닉네임(선택)이 담깁니다.
+ *
+ *  · 검증은 입덕 계기와 같은 규칙(checkNick · checkLine → 금칙어·링크·길이)
+ *  · 같은 가게 이름(공백·기호 무시)은 409 dup_name — 같은 곳이 여러 번 올라가지 않게
+ *  · 1분 쿨다운은 'dk:cheer:mapcd:*' 로 따로 두어 응원·입덕·첫인상을 쓰고 바로 이어 쓸 수 있습니다
+ *  · 신고 3건 자동 숨김은 기존 신고 검토함(report → resolve)을 그대로 씁니다(코너 자동 판별)
+ *  · 예시 카드(롤파크 3층 카페빌지워터)는 팬이 쓴 글이 아니라 저장소에 넣지 않고 응답 맨 앞에 붙입니다
+ *    (seed:true · 신고·집계 대상 아님 · 가볼래요는 앱이 이 기기에만 기억)
+ *  · 개인정보: 기기 해시(dev)는 응답에도 관리자 목록에도 싣지 않습니다.
+ * ===================================================================== */
+const MAP_AREAS = ['rollpark', 'office', 'etc'];
+const MAP_NAME_MAX = 40;
+const MAP_MENU_MAX = 12;
+const MAP_MENU_COUNT = 3;
+const MAP_NOTE_MAX = 40;
+const MAP_PAGE_MAX = 40;
+const MAP_SEED = {
+  id: 'seed-bilgewater',
+  name: '카페빌지워터',
+  spot: '롤파크 3층',
+  area: 'rollpark',
+  menus: ['커피', '피자·생맥주'],
+  note: '경기 전 커피, 자리도 넓어서 기다리기 좋아요',
+  player: 'all',
+  nick: null,
+  lang: 'ko',
+  ts: 0,
+  hearts: 0,
+  status: 'active',
+  seed: true
+};
+
+/* 같은 가게 이름 판정 — 공백·문장부호·기호를 지우고 소문자로 */
+function mapNameKey(s) {
+  return String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+}
+
+function mapItem(rec) {
+  const pl = String(rec.player || '');
+  return {
+    id: rec.id,
+    name: rec.name,
+    spot: rec.spot || '',
+    area: MAP_AREAS.indexOf(String(rec.area)) > -1 ? String(rec.area) : 'etc',
+    menus: Array.isArray(rec.menus) ? rec.menus.slice(0, MAP_MENU_COUNT) : [],
+    note: rec.note,
+    player: pl === 'all' || isPlayer(pl) ? pl : null,
+    nick: rec.nick || null,
+    ts: Number(rec.ts) || 0,
+    hearts: Math.max(0, Number(rec.hearts) || 0),
+    seed: rec.seed === true
+  };
+}
+
+/* 저장된 카드만 — 예시 카드는 신고·가볼래요 서버 처리 대상이 아닙니다. */
+async function mapRead(id) {
+  const want = String(id || '');
+  if (!want) return null;
+  const raw = await store.hget(KEYS.mapH, want);
+  if (!raw) return null;
+  try { return { section: 'map', rec: JSON.parse(raw) }; } catch (e) { return null; }
+}
+
+/* 최근 카드 — 공개(active)만, 최신순 */
+async function mapRows(limit) {
+  const n = Math.max(1, Math.min(MAP_PAGE_MAX, limit || MAP_PAGE_MAX));
+  const rows = await store.zrevrange(KEYS.map, 0, n - 1);
+  const ids = rows.map(function (r) { return r.member; });
+  if (!ids.length) return [];
+  const raws = await store.hmget(KEYS.mapH, ids);
+  const out = [];
+  raws.forEach(function (raw) {
+    if (!raw) return;
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch (e) { return; }
+    if (!rec || rec.status !== 'active') return;
+    out.push(rec);
+  });
+  return out;
+}
+
+/* 구역별 공개 카드 수 — 예시 1곳(롤파크)을 더해 셉니다. */
+async function mapCounts() {
+  const out = { all: 1, rollpark: 1, office: 0, etc: 0 };
+  try {
+    const raw = await store.hgetall(KEYS.mapCounts);
+    MAP_AREAS.forEach(function (a) { out[a] += Math.max(0, Number(raw && raw[a]) || 0); });
+    out.all += Math.max(0, Number(raw && raw.all) || 0);
+  } catch (e) { /* 저장소를 못 읽으면 예시 1곳만 */ }
+  return out;
+}
+
+async function bumpMapCount(area, delta) {
+  const a = MAP_AREAS.indexOf(String(area)) > -1 ? String(area) : 'etc';
+  try { await store.hincrby(KEYS.mapCounts, 'all', delta); } catch (e) {}
+  try { await store.hincrby(KEYS.mapCounts, a, delta); } catch (e) {}
+}
+
+/* 앱·book=1 한 번에 — 예시 카드 + 최근 카드, 구역별 수, 내가 가볼래요한 id */
+async function mapState(deviceHash) {
+  const [rows, counts] = await Promise.all([mapRows(MAP_PAGE_MAX), mapCounts()]);
+  const items = [mapItem(MAP_SEED)].concat(rows.map(mapItem));
+  const mine = [];
+  if (deviceHash) {
+    const ids = items.filter(function (it) { return !it.seed; }).map(function (it) { return it.id; });
+    if (ids.length) {
+      try {
+        const vals = await store.hmget(KEYS.mapHeart(deviceHash), ids);
+        vals.forEach(function (v, i) { if (v) mine.push(ids[i]); });
+      } catch (e) { /* 기기 기록을 못 읽으면 빈 목록 */ }
+    }
+  }
+  return { items: items, counts: counts, total: counts.all, mine: mine, shown: items.length };
+}
+
+/* 카드 등록 — 1분 쿨다운 · 같은 가게 이름 중복 차단 */
+async function createMap(input) {
+  const nick = checkNick(input.nick);
+  if (!nick.ok) return { ok: false, error: nick.error, status: 400 };
+
+  const name = checkLine(input.name, MAP_NAME_MAX);
+  if (!name.ok) return { ok: false, error: name.error === 'empty' ? 'name' : name.error, status: 400, max: MAP_NAME_MAX };
+
+  const area = MAP_AREAS.indexOf(String(input.area)) > -1 ? String(input.area) : 'etc';
+
+  /* 추천 메뉴 — 배열 또는 쉼표로 온 값을 하나씩 검사(최대 3 · 같은 메뉴는 한 번만) */
+  const menuIn = Array.isArray(input.menus)
+    ? input.menus
+    : String(input.menus || '').split(/[,，\n]/);
+  const menus = [];
+  const seenMenu = {};
+  for (let i = 0; i < menuIn.length && menus.length < MAP_MENU_COUNT; i++) {
+    const m = checkLine(menuIn[i], MAP_MENU_MAX);
+    if (!m.ok) {
+      if (m.error === 'empty') continue;
+      return { ok: false, error: m.error === 'length' ? 'menu_length' : m.error, status: 400, max: MAP_MENU_MAX };
+    }
+    const k = m.text.toLowerCase();
+    if (seenMenu[k]) continue;
+    seenMenu[k] = 1;
+    menus.push(m.text);
+  }
+  if (!menus.length) return { ok: false, error: 'menu', status: 400 };
+
+  const note = checkLine(input.note, MAP_NOTE_MAX);
+  if (!note.ok) return { ok: false, error: note.error === 'empty' ? 'note' : note.error, status: 400, max: MAP_NOTE_MAX };
+
+  const plIn = String(input.player || '');
+  const player = plIn === 'all' || isPlayer(plIn) ? plIn : null;
+
+  const deviceHash = input.deviceHash || hash('anon-device');
+  const ipHash = input.ipHash || hash('anon-ip');
+  const ipGot = await store.setNX('dk:cheer:mapcd:i:' + ipHash, '1', COOLDOWN_SEC);
+  if (!ipGot) return { ok: false, error: 'cooldown', status: 429, retry: COOLDOWN_SEC };
+  const devGot = await store.setNX('dk:cheer:mapcd:d:' + deviceHash, '1', COOLDOWN_SEC);
+  if (!devGot) return { ok: false, error: 'cooldown', status: 429, retry: COOLDOWN_SEC };
+
+  /* 같은 가게 이름 — 예시 카드와 공개 카드 모두와 비교 */
+  const key = mapNameKey(name.text);
+  const dupSeed = mapNameKey(MAP_SEED.name);
+  if (key && key === dupSeed) return { ok: false, error: 'dup_name', status: 409 };
+  let rows = [];
+  try { rows = await mapRows(MAP_PAGE_MAX); } catch (e) { rows = []; }
+  for (let i = 0; i < rows.length; i++) {
+    if (key && mapNameKey(rows[i].name) === key) return { ok: false, error: 'dup_name', status: 409 };
+  }
+
+  const rec = {
+    id: crypto.randomBytes(8).toString('hex'),
+    name: name.text,
+    area: area,
+    menus: menus,
+    note: note.text,
+    player: player,
+    nick: nick.nick,
+    lang: normLang(input.lang),
+    ts: Date.now(),
+    hearts: 0,
+    status: 'active',
+    dev: deviceHash
+  };
+  await store.hset(KEYS.mapH, rec.id, JSON.stringify(rec));
+  await store.zadd(KEYS.map, rec.ts, rec.id);
+  await bumpMapCount(area, 1);
+  return { ok: true, item: mapItem(rec), map: await mapState(deviceHash) };
+}
+
+/* '가볼래요' — 기기 하나가 카드 하나에 한 번, 다시 누르면 취소 */
+async function mapLike(id, deviceHash) {
+  const found = await mapRead(id);
+  if (!found) return { ok: false, error: 'seed', status: 403 };
+  const rec = found.rec;
+  if (rec.status !== 'active') return { ok: false, error: 'not_found', status: 404 };
+  const dev = deviceHash || hash('anon-device');
+  const key = KEYS.mapHeart(dev);
+  const had = await store.hget(key, rec.id);
+  let on;
+  if (had) {
+    await store.hdel(key, rec.id);
+    rec.hearts = Math.max(0, (Number(rec.hearts) || 0) - 1);
+    on = false;
+  } else {
+    await store.hset(key, rec.id, '1', 90 * 86400);
+    rec.hearts = (Number(rec.hearts) || 0) + 1;
+    on = true;
+  }
+  await store.hset(KEYS.mapH, rec.id, JSON.stringify(rec));
+  return { ok: true, id: rec.id, on: on, hearts: rec.hearts };
+}
+
+/* 관리자 신고 검토함·복구/삭제가 쓰는 카드 조회(코너 이름은 map) */
+async function mapFind(id) { return mapRead(id); }
+
 /* ---------- v3.48.0 관리자 — 입덕 계기 관리(숨김·복구·책에 담기) ----------
  *
  *  · 운영자 숨김: rec.status 'active' ↔ 'hidden' (hiddenBy 'operator' · 숨긴 시각·사유 기록)
@@ -2649,11 +2981,13 @@ async function bookEntries(player, limit) {
 async function bookPage(input) {
   const player = String(input.player || '');
   if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
-  const [stories, stTotal, poll, firstImp] = await Promise.all([
+  const [stories, stTotal, poll, firstImp, map] = await Promise.all([
     storyList(player, 20),
     storyTotal(player),
     bpollState(input.deviceHash, null, player),
-    firstImpState(input.deviceHash, 20)
+    firstImpState(input.deviceHash, 20),
+    /* v3.52.0 — 04 팬들이 모으는 맛집 지도(선수와 상관없이 같은 목록) */
+    mapState(input.deviceHash)
   ]);
   return {
     ok: true,
@@ -2668,7 +3002,9 @@ async function bookPage(input) {
     firstImp: firstImp.items,
     firstImpCounts: firstImp.counts,
     firstImpTotal: firstImp.total,
-    firstImpMine: firstImp.mine
+    firstImpMine: firstImp.mine,
+    /* v3.52.0 ④ 맛집 지도 — items(예시 카드 먼저) · counts(구역별) · total · mine(가볼래요) */
+    map: map
   };
 }
 
@@ -2696,5 +3032,8 @@ module.exports = {
   storyAdminItem, storyAdminList, storyCounterAll, storyFind, storyHide, storyBookToggle,
   bpollIdxOfWeek, weekStart, weekEnd, bpollWeek, bpollAdmin,
   /* v3.51.1 — P5 보기(본인 제외 4명) */
-  BPOLL_PLAYER_IDX, bpollPlayerOpts
+  BPOLL_PLAYER_IDX, bpollPlayerOpts,
+  /* v3.52.0 ④ 팬들이 모으는 맛집 지도 · 본문 실제 언어 판별 */
+  MAP_AREAS, MAP_NAME_MAX, MAP_MENU_MAX, MAP_MENU_COUNT, MAP_NOTE_MAX, MAP_SEED,
+  mapState, mapRows, mapCounts, mapRead, mapFind, createMap, mapLike, mapItem, mapNameKey, guessLang
 };

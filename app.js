@@ -9900,7 +9900,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.51.3';
+  var FC_APP_VERSION = '3.52.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -10249,10 +10249,64 @@
    *  · 한 번에 최대 8건만 미리 받고(서버 24시간 캐시), 나머지는 원할 때 🌐 로
    *  · 노래 추천은 가수·곡명을 번역하지 않고 추천 이유만 번역합니다.
    *  · 같은 언어 글은 번역하지 않습니다. */
+  /* ---------- v3.52.0 번역 스마트 숨김 — 글 본문의 실제 언어 ----------
+   * 작성자가 고른 언어(it.lang)와 본문이 실제로 쓰인 언어는 다를 수 있습니다
+   * (예: EN 으로 설정한 외국인이 한국어로 글을 쓴 경우).
+   *  · 한글 음절이 주를 이루면 ko · 가나가 있으면 ja · 태국 문자가 주를 이루면 th
+   *  · 한자가 주를 이루면 번체 전용 글자 비율로 zh/tw
+   *  · 라틴 문자는 흔한 단어가 두 개 이상 걸릴 때만 en/es/pt/vi/id
+   *  · 판단이 서지 않으면 '' — 작성자 언어(it.lang)로 되돌립니다.
+   *  (서버 api/_lib/cheer.js 의 guessLang 과 같은 규칙 · tools/api_smoke.js 가 둘을 함께 확인)
+   * 언어 배지(lng)는 작성자가 고른 언어 그대로 두고, 번역 버튼·자동 번역만 이 판별로 숨깁니다. */
+  var FC_TRAD_ONLY = '們個這說愛時誰為對開關點歡樂還嗎麼樣無讓給沒發現實應該會來國車東長門風飛馬鳥魚龍';
+  var FC_LATIN_HINTS = {
+    en: ['the', 'you', 'and', 'that', 'with', 'for', 'have', 'this', 'are', 'not', 'was', 'all', 'but', 'from', 'they', 'your', 'when', 'what', 'love', 'know'],
+    es: ['que', 'por', 'para', 'pero', 'como', 'cuando', 'corazón', 'amor', 'quiero', 'nunca', 'siempre', 'estoy', 'está', 'más', 'tú', 'yo', 'eres', 'todo', 'nada'],
+    pt: ['que', 'não', 'você', 'meu', 'minha', 'está', 'estou', 'porque', 'coração', 'amor', 'quero', 'sempre', 'nunca', 'quando', 'também', 'aqui', 'muito', 'vou', 'para', 'com'],
+    vi: ['của', 'và', 'là', 'không', 'anh', 'em', 'tôi', 'người', 'những', 'được', 'cho', 'một', 'trong', 'khi', 'như', 'nếu', 'mình', 'yêu'],
+    id: ['yang', 'dan', 'aku', 'kamu', 'tidak', 'dengan', 'untuk', 'dari', 'ini', 'itu', 'kita', 'kau', 'cinta', 'akan', 'sudah', 'masih', 'hanya', 'saja']
+  };
+  function fcLangGuess(text) {
+    var raw = String(text || '');
+    var s = raw.replace(/\s+/g, '');
+    var n = s.length || 1;
+    function cnt(re) { var m = s.match(re); return m ? m.length : 0; }
+    if (cnt(/[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/g) / n > 0.12) return 'ko';
+    if (cnt(/[\u3040-\u30FF]/g) / n > 0.02) return 'ja';
+    if (cnt(/[\u0E00-\u0E7F]/g) / n > 0.08) return 'th';
+    var han = cnt(/[\u4E00-\u9FFF]/g);
+    if (han / n > 0.12) {
+      var trad = 0;
+      for (var i = 0; i < s.length; i++) { if (FC_TRAD_ONLY.indexOf(s.charAt(i)) > -1) trad++; }
+      return trad / han > 0.03 ? 'tw' : 'zh';
+    }
+    var low = raw.toLowerCase();
+    if (/[ăâđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(low)) return 'vi';
+    var words = low.replace(/[^a-zà-öø-ÿ0-9'\s]/g, ' ').split(/\s+/).filter(Boolean);
+    if (!words.length) return '';
+    var seen = {};
+    words.forEach(function (w) { seen[w] = 1; });
+    var best = '';
+    var bestScore = 0;
+    var second = 0;
+    Object.keys(FC_LATIN_HINTS).forEach(function (k) {
+      var sc = 0;
+      FC_LATIN_HINTS[k].forEach(function (w) { if (seen[w]) sc++; });
+      if (sc > bestScore) { second = bestScore; bestScore = sc; best = k; }
+      else if (sc > second) second = sc;
+    });
+    return bestScore >= 2 && bestScore > second ? best : '';
+  }
+
   function fcTrNeeded(it) {
-    if (!it || !it.lang || it.lang === lang()) return false;
+    if (!it) return false;
     if (it.song && !it.song.reason) return false;   /* 곡 이름만 있으면 번역할 문장이 없습니다 */
-    return true;
+    var src = fcTrSource(it);
+    if (!src) return false;
+    /* 본문의 실제 언어를 먼저 보고, 판단이 서지 않을 때만 작성자가 고른 언어로 */
+    var actual = fcLangGuess(src) || it.lang || '';
+    if (!actual) return false;
+    return actual !== lang();
   }
   function fcTrSource(it) {
     return it.song && it.song.reason ? it.song.reason : String(it.text || '');
@@ -10967,6 +11021,13 @@
             bkFiNote(T(d.duplicate ? 'fc.reportDup' : 'fc.reportDone'));
             bkRenderFirstImp();
             setTimeout(function () { bkFiNote(''); }, 5000);
+            return;
+          }
+          /* v3.52.0 — 04 맛집 카드 신고도 그 카드에 바로 반영 */
+          if (rep.section === 'map') {
+            mpMsg(T(d.duplicate ? 'fc.reportDup' : 'fc.reportDone'));
+            mpRenderList();
+            setTimeout(function () { if (MP.msg) mpMsg(''); }, 5000);
             return;
           }
           FC.msg = d.duplicate ? 'fc.reportDup' : 'fc.reportDone';
@@ -11895,6 +11956,8 @@
     poll: { idx: 1, opts: 4, counts: [0, 0, 0, 0], total: 0, mine: 0, player: '', options: null },
     /* v3.51.0 ③ 첫인상 vs 현인상 */
     fi: [], fiCounts: {}, fiTotal: 0, fiTab: 'all', fiShow: 4, fiSending: false,
+    /* v3.52.0 ④ 팬들이 모으는 맛집 지도 */
+    map: { items: [], counts: {}, total: 0, mine: [] },
     week: '', showStory: 4,
     sending: false, voting: false, msg: '', msgErr: false, seq: 0
   };
@@ -11941,6 +12004,11 @@
         BK.fiCounts = d.firstImpCounts || {};
         BK.fiTotal = Number(d.firstImpTotal) || BK.fi.length;
         BK.fiMine = Array.isArray(d.firstImpMine) ? d.firstImpMine : [];
+        /* v3.52.0 — 04 팬들이 모으는 맛집 지도(선수와 상관없이 같은 목록) */
+        if (d.map && Array.isArray(d.map.items)) {
+          BK.map = d.map;
+          mpTake(d.map);
+        }
         BK.week = d.week || '';
         BK.poll = d.poll || BK.poll;
         bkRenderAll();
@@ -12258,6 +12326,358 @@
     document.body.classList.add('fc-report-open');
   }
 
+  /* =====================================================================
+   * 04 팬들이 모으는 맛집 지도 (v3.52.0)
+   *
+   *  서버 book=1 응답의 map 을 그대로 그립니다 — 예시 카드(롤파크 3층 카페빌지워터) 1곳 +
+   *  팬이 올린 카드. 선수와 상관없이 다섯 명의 책에서 같은 지도를 봅니다.
+   *   · 구역 칩(전체 / 롤파크·종각 / 사옥·여의도 / 기타) · 미니 지도 핀(누르면 카드 강조)
+   *   · 카드: 팬 추천 배지 · 추천 메뉴 3 · 한 줄 40자 · 네이버/카카오 지도 · 👍 가볼래요(기기 1회) · 🚩 신고
+   *   · 등록 시트 6칸(이름·동네·메뉴·한 줄·선수 팬·닉네임) → 서버 1분 쿨다운 · 같은 이름 차단
+   *  예시 카드의 '가볼래요'만 이 기기에 기억합니다(서버 카드가 아니라 신고·집계 대상이 아님).
+   * ===================================================================== */
+  var MP_AREAS = ['rollpark', 'office', 'etc'];
+  var MP_AREA_KEY = { all: 'bk.mapAll', rollpark: 'bk.mapAreaRollpark', office: 'bk.mapAreaOffice', etc: 'bk.mapAreaEtc' };
+  var MP_NAME_MAX = 40, MP_NOTE_MAX = 40, MP_MENU_MAX = 12, MP_MENU_N = 3;
+  var MP_LIKE_KEY = 'dk.signal.map.like';
+  var MP_PIN_POS = [[26, 22], [46, 40], [66, 20], [80, 56], [58, 64], [16, 56], [88, 34], [38, 78], [64, 82], [10, 36], [86, 74], [30, 54]];
+  var MP = {
+    items: [], counts: {}, total: 0, mine: [], area: 'all', show: 4,
+    sending: false, msg: '', msgErr: false,
+    form: { name: '', area: 'rollpark', menus: [], note: '', player: 'all', nick: '' }
+  };
+
+  function mpTake(d) {
+    if (!d) return;
+    MP.items = Array.isArray(d.items) ? d.items : [];
+    MP.counts = d.counts || {};
+    MP.total = Number(d.total) || MP.items.length;
+    MP.mine = Array.isArray(d.mine) ? d.mine : [];
+  }
+  function mpAreaName(k) { return T(MP_AREA_KEY[k] || MP_AREA_KEY.etc); }
+  function mpCount(k) { return Math.max(0, Number(MP.counts && MP.counts[k]) || 0); }
+  function mpIsSeed(id) { return String(id || '').indexOf('seed-') === 0; }
+  function mpLiked(id) {
+    if (mpIsSeed(id)) return !!fcMap(MP_LIKE_KEY)[id];
+    return (MP.mine || []).indexOf(id) > -1;
+  }
+  function mpFiltered() {
+    return MP.items.filter(function (it) { return MP.area === 'all' || it.area === MP.area; });
+  }
+  function mpMsg(text, err) {
+    MP.msg = text || '';
+    MP.msgErr = !!err;
+    var m = $('#mpMsg');
+    if (!m) return;
+    m.hidden = !MP.msg;
+    m.textContent = MP.msg;
+    m.classList.toggle('is-err', !!err);
+  }
+
+  function mpRenderAreas() {
+    var host = $('#mpAreas');
+    if (!host) return;
+    var tabs = [{ k: 'all', label: T('bk.mapAll'), n: mpCount('all') }];
+    MP_AREAS.forEach(function (k) { tabs.push({ k: k, label: mpAreaName(k), n: mpCount(k) }); });
+    host.innerHTML = tabs.map(function (t) {
+      var on = MP.area === t.k;
+      return '<button class="mp-ac' + (on ? ' is-on' : '') + '" type="button" data-mp-area="' + t.k + '" aria-pressed="' + on + '">' +
+        esc(t.label) + '<span class="mp-acn">' + fcNum(t.n) + '</span></button>';
+    }).join('');
+  }
+
+  function mpRenderPins() {
+    var host = $('#mpPins');
+    if (!host) return;
+    var list = mpFiltered().slice(0, MP_PIN_POS.length);
+    host.innerHTML = list.map(function (it, i) {
+      var pos = MP_PIN_POS[i] || [50, 50];
+      return '<button class="mp-pin' + (it.seed ? ' is-seed' : '') + '" type="button" style="left:' + pos[0] + '%;top:' + pos[1] + '%" ' +
+        'data-mp-pin="' + esc(it.id) + '" aria-label="' + esc(T('bk.mapPinAria', { name: it.name })) + '">' + (i + 1) + '</button>';
+    }).join('');
+  }
+
+  function mpCardHTML(it, i) {
+    var liked = mpLiked(it.id);
+    var hearts = Math.max(0, Number(it.hearts) || 0);
+    if (it.seed && liked) hearts = Math.max(1, hearts);
+    /* 예시 카드는 화면 언어로 메뉴·한 줄 평을 (가게 이름은 실제 상호 그대로) */
+    var menuList = it.seed ? [T('bk.mapSeedMenu1'), T('bk.mapSeedMenu2')]
+      : (Array.isArray(it.menus) ? it.menus : []).slice(0, MP_MENU_N);
+    var menus = menuList.map(function (m) {
+      return '<span class="mp-tag">' + esc(m) + '</span>';
+    }).join('');
+    var noteText = it.seed ? T('bk.mapSeedNote') : it.note;
+    var pl = it.player && it.player !== 'all' ? player(it.player) : null;
+    var fan = pl ? '<span class="mp-fan">' + esc(T('bk.mapFanOf', { name: pName(pl) })) + '</span>' : '';
+    var where = it.seed ? esc(T('bk.mapSeedSpot')) : (it.spot ? esc(it.spot) : esc(mpAreaName(it.area)));
+    var naver = 'https://map.naver.com/p/search/' + encodeURIComponent(it.name || '');
+    var kakao = 'https://map.kakao.com/?q=' + encodeURIComponent(it.name || '');
+    var rep = it.seed ? '<span class="mp-seed">' + esc(T('bk.mapSeed')) + '</span>'
+      : (fcReported(it.id)
+        ? '<span class="mp-rep is-on" aria-hidden="true" title="' + esc(T('bk.fiReported')) + '">🚩</span>'
+        : '<button class="mp-rep" type="button" data-mp-rep="' + esc(it.id) + '" aria-label="' + esc(T('bk.mapReportAria', { name: it.name })) + '"><span aria-hidden="true">🚩</span></button>');
+    return '<li class="mp-card' + (it.seed ? ' is-seed' : '') + '" id="mpc-' + esc(it.id) + '" data-mp-card="' + esc(it.id) + '">' +
+      '<div class="mp-top"><span class="mp-num">' + (i + 1) + '</span><b>' + esc(it.name) + '</b>' +
+        '<span class="mp-badge">' + esc(T('bk.mapFanPick')) + '</span>' + rep + '</div>' +
+      '<div class="mp-meta">' + menus + '<span class="mp-where">' + where + '</span>' + fan + '</div>' +
+      (noteText ? '<p class="mp-note"><em>' + esc(T('bk.mapNoteTag')) + '</em>' + esc(noteText) + '</p>' : '') +
+      '<div class="mp-acts">' +
+        '<a class="mp-lnk" href="' + naver + '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📍</span> ' + esc(T('bk.mapOpenNaver')) + '</a>' +
+        '<a class="mp-lnk" href="' + kakao + '" target="_blank" rel="noopener noreferrer">' + esc(T('bk.mapOpenKakao')) + '</a>' +
+        '<button class="mp-like' + (liked ? ' is-on' : '') + '" type="button" data-mp-like="' + esc(it.id) + '" aria-pressed="' + liked + '" aria-label="' + esc(T('bk.mapLikeAria', { n: hearts })) + '">' +
+          '<span aria-hidden="true">👍</span> ' + esc(T('bk.mapLike')) + ' <b>' + fcNum(hearts) + '</b></button>' +
+      '</div></li>';
+  }
+
+  function mpRenderList() {
+    var host = $('#mpList');
+    var all = mpFiltered();
+    if (host) host.innerHTML = all.slice(0, MP.show).map(mpCardHTML).join('');
+    var empty = $('#mpEmpty');
+    if (empty) { empty.hidden = !(BK.loaded && !all.length); empty.textContent = T('bk.mapEmpty'); }
+    var more = $('#mpMore');
+    if (more) {
+      var rest = Math.max(0, all.length - MP.show);
+      more.hidden = rest <= 0;
+      more.innerHTML = '<span>' + esc(T('bk.more')) + ' (' + fcNum(rest) + ')</span>' +
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+  }
+
+  function mpRenderAll() {
+    var total = $('#mpTotal');
+    if (total) total.textContent = T('bk.mapTotal', { n: fcNum(MP.total) });
+    mpRenderAreas();
+    mpRenderPins();
+    mpRenderList();
+  }
+
+  function mpSetArea(k) {
+    MP.area = MP_AREAS.indexOf(k) > -1 ? k : 'all';
+    MP.show = 4;
+    mpRenderAreas();
+    mpRenderPins();
+    mpRenderList();
+  }
+
+  function mpFocus(id) {
+    var el = document.getElementById('mpc-' + id);
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    el.classList.add('is-hit');
+    setTimeout(function () { el.classList.remove('is-hit'); }, 2000);
+  }
+
+  function mpLike(id) {
+    var it = MP.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    /* 예시 카드는 서버에 없으니 이 기기에만 기억 */
+    if (it.seed) {
+      var m = fcMap(MP_LIKE_KEY);
+      if (m[id]) delete m[id]; else m[id] = 1;
+      store.set(MP_LIKE_KEY, JSON.stringify(m));
+      mpRenderList();
+      return;
+    }
+    fcPost({ action: 'mapheart', id: id })
+      .then(function (d) {
+        if (!d || !d.ok) return;
+        if (d.on) { if (MP.mine.indexOf(id) < 0) MP.mine.push(id); }
+        else {
+          var at = MP.mine.indexOf(id);
+          if (at > -1) MP.mine.splice(at, 1);
+        }
+        MP.items.forEach(function (x) { if (x.id === id) x.hearts = Number(d.hearts) || 0; });
+        mpRenderList();
+      })
+      .catch(function () { mpMsg(T('fc.errSend'), true); });
+  }
+
+  /* 신고 — 일반 응원·03 첫인상과 같은 팝업을 그대로, 서버는 id 로 코너를 찾습니다. */
+  function mpOpenReport(it) {
+    if (!it || fcReported(it.id)) return;
+    FC.report = {
+      id: it.id,
+      player: '',
+      section: 'map',
+      nick: it.nick || '',
+      text: (it.name || '') + ' · ' + (it.note || ''),
+      reason: '',
+      detail: ''
+    };
+    var host = $('#fcReport');
+    var target = $('#fcReportTarget');
+    if (target) {
+      target.innerHTML = '<b>' + esc(it.name || '') + '</b>' +
+        '<span class="qt">' + esc(T('bk.mapTitle') + ' · ' + (it.note || '')) + '</span>';
+    }
+    var etc = $('#fcEtc');
+    var etcText = $('#fcEtcText');
+    if (etc) etc.hidden = true;
+    if (etcText) etcText.value = '';
+    var cnt = $('#fcEtcCount');
+    if (cnt) cnt.textContent = '0 / 100';
+    var msg = $('#fcReportMsg');
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    $$('#fcReasons .reason').forEach(function (r) {
+      r.classList.remove('on');
+      r.setAttribute('aria-checked', 'false');
+    });
+    fcReportBtn();
+    if (host) { host.classList.add('is-open'); host.setAttribute('aria-hidden', 'false'); }
+    document.body.classList.add('fc-report-open');
+  }
+
+  /* ---------- 등록 시트 (6칸) ---------- */
+  function mpSheetMsg(text, err) {
+    var m = $('#mpFormMsg');
+    if (!m) return;
+    m.hidden = !text;
+    m.textContent = text || '';
+    m.classList.toggle('is-err', !!err);
+  }
+  function mpFormCounts() {
+    var name = $('#mpName');
+    var note = $('#mpNote');
+    var nc = $('#mpNameCnt');
+    var tc = $('#mpNoteCnt');
+    if (nc && name) {
+      var n1 = fcLen(name.value || '');
+      nc.textContent = n1 + ' / ' + MP_NAME_MAX;
+      nc.classList.toggle('is-over', n1 > MP_NAME_MAX);
+    }
+    if (tc && note) {
+      var n2 = fcLen(note.value || '');
+      tc.textContent = n2 + ' / ' + MP_NOTE_MAX;
+      tc.classList.toggle('is-over', n2 > MP_NOTE_MAX);
+    }
+    var mc = $('#mpMenuCnt');
+    if (mc) mc.textContent = MP.form.menus.length + ' / ' + MP_MENU_N;
+  }
+  function mpFormSync() {
+    var host = $('#mpAreasF');
+    if (host) {
+      host.innerHTML = MP_AREAS.map(function (k) {
+        var on = MP.form.area === k;
+        return '<button class="mp-pick' + (on ? ' is-on' : '') + '" type="button" data-mp-farea="' + k + '" aria-pressed="' + on + '">' + esc(mpAreaName(k)) + '</button>';
+      }).join('');
+    }
+    var pf = $('#mpPlayersF');
+    if (pf) {
+      var opts = [{ k: 'all', label: T('bk.mapPlayerAll') }].concat(PLAYERS.map(function (p) { return { k: p.key, label: pName(p) }; }));
+      pf.innerHTML = opts.map(function (o) {
+        var on = (MP.form.player || 'all') === o.k;
+        return '<button class="mp-pick' + (on ? ' is-on' : '') + '" type="button" data-mp-fplayer="' + o.k + '" aria-pressed="' + on + '">' + esc(o.label) + '</button>';
+      }).join('');
+    }
+    var menus = $('#mpMenus');
+    if (menus) {
+      menus.innerHTML = MP.form.menus.map(function (m, i) {
+        return '<span class="mps-mtag">' + esc(m) + '<button type="button" data-mp-menu-del="' + i + '" aria-label="' + esc(T('bk.mapMenuDel', { name: m })) + '">✕</button></span>';
+      }).join('');
+    }
+    mpFormCounts();
+    var b = $('#mpSend');
+    if (b) {
+      var name = $('#mpName');
+      var note = $('#mpNote');
+      b.disabled = MP.sending || !String((name && name.value) || '').trim()
+        || !String((note && note.value) || '').trim() || !MP.form.menus.length;
+    }
+  }
+  function mpOpenSheet() {
+    var host = $('#mpSheet');
+    if (!host) return;
+    mpSheetMsg('');
+    var name = $('#mpName');
+    var note = $('#mpNote');
+    var nick = $('#mpNick');
+    if (name) name.value = MP.form.name || '';
+    if (note) note.value = MP.form.note || '';
+    if (nick) nick.value = MP.form.nick || '';
+    var mi = $('#mpMenuIn');
+    if (mi) mi.value = '';
+    mpFormSync();
+    host.classList.add('is-open');
+    host.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('mp-sheet-open');
+    setTimeout(function () { try { if (name) name.focus({ preventScroll: true }); } catch (e) {} }, 240);
+  }
+  function mpCloseSheet() {
+    var host = $('#mpSheet');
+    if (!host) return;
+    host.classList.remove('is-open');
+    host.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('mp-sheet-open');
+  }
+  function mpAddMenu() {
+    var inp = $('#mpMenuIn');
+    var v = String((inp && inp.value) || '').trim();
+    if (!v) { if (inp) inp.focus(); return; }
+    if (MP.form.menus.length >= MP_MENU_N) { mpSheetMsg(T('bk.mapMenuFull'), true); return; }
+    if (fcLen(v) > MP_MENU_MAX) { mpSheetMsg(T('fc.errLength'), true); return; }
+    if (MP.form.menus.some(function (m) { return m.toLowerCase() === v.toLowerCase(); })) { if (inp) inp.value = ''; return; }
+    MP.form.menus.push(v);
+    if (inp) inp.value = '';
+    mpSheetMsg('');
+    mpFormSync();
+  }
+  function mpDelMenu(i) {
+    MP.form.menus.splice(i, 1);
+    mpFormSync();
+  }
+  function mpCheckMap() {
+    var name = $('#mpName');
+    var v = String((name && name.value) || '').trim();
+    if (!v) { if (name) name.focus(); return; }
+    var url = 'https://map.naver.com/p/search/' + encodeURIComponent(v);
+    try { window.open(url, '_blank', 'noopener'); } catch (e) { location.href = url; }
+  }
+  function mpSend() {
+    if (MP.sending) return;
+    var name = $('#mpName');
+    var note = $('#mpNote');
+    var nick = $('#mpNick');
+    var nv = String((name && name.value) || '').trim();
+    var tv = String((note && note.value) || '').trim();
+    var kv = String((nick && nick.value) || '').trim();
+    if (!nv) { if (name) name.focus(); return; }
+    if (fcLen(nv) > MP_NAME_MAX || fcLen(tv) > MP_NOTE_MAX) { mpSheetMsg(T('fc.errLength'), true); return; }
+    if (!MP.form.menus.length) { mpSheetMsg(T('bk.mapNeedMenu'), true); return; }
+    if (!tv) { if (note) note.focus(); return; }
+    MP.sending = true;
+    mpFormSync();
+    mpSheetMsg('');
+    fcPost({
+      action: 'map', name: nv, area: MP.form.area, menus: MP.form.menus,
+      note: tv, player: MP.form.player || 'all', nick: kv, lang: lang()
+    })
+      .then(function (d) {
+        MP.sending = false;
+        if (!d || !d.ok) {
+          var code = d && d.error ? d.error : 'send';
+          mpSheetMsg(code === 'dup_name' ? T('bk.mapDup') : (code === 'name' ? T('bk.mapNeedName') : (d && d.error ? fcErrText(d.error) : T('fc.errSend'))), true);
+          mpFormSync();
+          return;
+        }
+        if (d.map) mpTake(d.map);
+        MP.area = 'all';
+        MP.show = Math.max(4, MP.show);
+        MP.form = { name: '', area: MP.form.area, menus: [], note: '', player: MP.form.player || 'all', nick: '' };
+        mpCloseSheet();
+        mpRenderAll();
+        mpMsg(T('bk.mapDone'));
+        setTimeout(function () { if (MP.msg) mpMsg(''); }, 5000);
+        if (d.item && d.item.id) setTimeout(function () { mpFocus(d.item.id); }, 120);
+      })
+      .catch(function () {
+        MP.sending = false;
+        mpSheetMsg(T('fc.errSend'), true);
+        mpFormSync();
+      });
+  }
+
   function bkRenderAll() {
     bkRenderCover();
     bkRenderStories();
@@ -12267,6 +12687,7 @@
     bkFiCount('before');
     bkFiCount('after');
     bkRenderFirstImp();
+    mpRenderAll();
     bkCount();
     fcRenderTabCounts();
   }
@@ -12398,9 +12819,11 @@
     var bkGo = e.target.closest('[data-bk-go]');
     if (bkGo) {
       var goKey = bkGo.getAttribute('data-bk-go');
-      var sec = goKey === 'poll' ? $('#bkPollSec') : goKey === 'first' ? $('#bkFirstSec') : $('#bkStorySec');
+      var sec = goKey === 'poll' ? $('#bkPollSec') : goKey === 'first' ? $('#bkFirstSec')
+        : goKey === 'map' ? $('#bkMapSec') : $('#bkStorySec');
       if (sec) { try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} }
-      var focusEl = goKey === 'poll' ? $('#bkOpts') : goKey === 'first' ? $('#bkFiBefore') : $('#bkText');
+      var focusEl = goKey === 'poll' ? $('#bkOpts') : goKey === 'first' ? $('#bkFiBefore')
+        : goKey === 'map' ? $('#mpOpen') : $('#bkText');
       if (focusEl && focusEl.focus) setTimeout(function () { try { focusEl.focus({ preventScroll: true }); } catch (err) {} }, 320);
       return;
     }
@@ -12434,6 +12857,33 @@
     }
     if (e.target.closest('#bkFiMore')) { BK.fiShow += 6; bkRenderFirstImp(); return; }
     if (e.target.closest('#bkFiSend')) { bkSendFirstImp(); return; }
+
+    /* ---------- v3.52.0 ④ 팬들이 모으는 맛집 지도 ---------- */
+    var mpArea = e.target.closest('[data-mp-area]');
+    if (mpArea) { mpSetArea(mpArea.getAttribute('data-mp-area')); return; }
+    var mpPin = e.target.closest('[data-mp-pin]');
+    if (mpPin) { mpFocus(mpPin.getAttribute('data-mp-pin')); return; }
+    var mpLikeBtn = e.target.closest('[data-mp-like]');
+    if (mpLikeBtn) { mpLike(mpLikeBtn.getAttribute('data-mp-like')); return; }
+    var mpRep = e.target.closest('[data-mp-rep]');
+    if (mpRep) {
+      var mpRepId = mpRep.getAttribute('data-mp-rep');
+      var mpRepItem = MP.items.filter(function (x) { return x.id === mpRepId; })[0];
+      if (mpRepItem) mpOpenReport(mpRepItem);
+      return;
+    }
+    if (e.target.closest('#mpMore')) { MP.show += 6; mpRenderList(); return; }
+    if (e.target.closest('#mpOpen')) { mpOpenSheet(); return; }
+    if (e.target.closest('#mpSheetX') || e.target.closest('#mpSheetBd')) { mpCloseSheet(); return; }
+    if (e.target.closest('#mpNameCheck')) { mpCheckMap(); return; }
+    if (e.target.closest('#mpMenuAdd')) { mpAddMenu(); return; }
+    var mpAreaPick = e.target.closest('[data-mp-farea]');
+    if (mpAreaPick) { MP.form.area = mpAreaPick.getAttribute('data-mp-farea') || 'etc'; mpFormSync(); return; }
+    var mpPlayerPick = e.target.closest('[data-mp-fplayer]');
+    if (mpPlayerPick) { MP.form.player = mpPlayerPick.getAttribute('data-mp-fplayer') || 'all'; mpFormSync(); return; }
+    var mpMenuDel = e.target.closest('[data-mp-menu-del]');
+    if (mpMenuDel) { mpDelMenu(Number(mpMenuDel.getAttribute('data-mp-menu-del')) || 0); return; }
+    if (e.target.closest('#mpSend')) { mpSend(); return; }
 
     var pick = e.target.closest('[data-fc-player]');
     if (pick) {
@@ -12603,6 +13053,13 @@
     if (e.target.id === 'bkText') { bkCount(); return; }
     if (e.target.id === 'bkFiBefore') { bkFiCount('before'); bkFiSyncSend(); return; }
     if (e.target.id === 'bkFiAfter') { bkFiCount('after'); bkFiSyncSend(); return; }
+    /* v3.52.0 ④ 맛집 등록 시트 — 이름·한 줄 글자수와 보내기 가능 여부 */
+    if (e.target.id === 'mpName' || e.target.id === 'mpNote') {
+      if (e.target.id === 'mpName') MP.form.name = e.target.value;
+      else MP.form.note = e.target.value;
+      mpFormSync();
+      return;
+    }
     if (e.target.id === 'fcText') {
       FC.draft.text = e.target.value;
       /* v3.44.0 A안 — 1~3 칩으로 투표한 뒤 자유 응원 칸에 글을 쓰기 시작하면 질문 연결을 비웁니다.
@@ -12650,6 +13107,12 @@
       e.preventDefault();
       fcSend();
     }
+    /* v3.52.0 ④ 맛집 등록 시트 — 메뉴 칸 Enter 로 메뉴 추가 */
+    if (e.target && e.target.id === 'mpMenuIn' && e.key === 'Enter') {
+      e.preventDefault();
+      mpAddMenu();
+    }
+    if (e.key === 'Escape' && $('#mpSheet') && $('#mpSheet').classList.contains('is-open')) { mpCloseSheet(); }
   });
 
   /* ---------- 진입 동선 (v3.33.0) ----------
@@ -12811,9 +13274,11 @@
       aria = T('fc.bnEmptyAria', { name: name });
     }
 
-    /* v3.36.0 — 번역 줄: 서버가 brief 에서 미리 번역해 준 경우(latest.tr)에만 그립니다. */
+    /* v3.36.0 — 번역 줄: 서버가 brief 에서 미리 번역해 준 경우(latest.tr)에만 그립니다.
+     * v3.52.0 — 본문의 실제 언어가 보는 사람 언어와 같으면(예: EN 배지의 한국어 글을 한국어로 볼 때) 숨깁니다. */
     var trHTML = '';
-    if (latest && latest.text && latest.tr) {
+    var latestActual = latest && latest.text ? (fcLangGuess(latest.text) || latest.lang || '') : '';
+    if (latest && latest.text && latest.tr && latestActual && latestActual !== lang()) {
       trHTML = '<p class="cb-tl"><span class="tl-k">' + esc(T('fc.trLabel')) + '</span>' +
         '<span class="tl-s">' + esc(T('fc.trAuto')) + '</span>' +
         '<span class="tl-t">' + esc(String(latest.tr).replace(/\s+/g, ' ')) + '</span></p>';

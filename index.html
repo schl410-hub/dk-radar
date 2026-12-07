@@ -872,7 +872,7 @@
           <div class="bk-chips" id="bkChips" role="group" data-i18n-attr="aria-label:bk.coverAria" aria-label="메시지북"></div>
         </section>
 
-        <!-- 코너 4칸 — 01·02 는 지금 참여, 03·04 는 준비 중(오픈 예정 안내) -->
+        <!-- 코너 5칸 — 01·02·03·04 는 지금 참여, 05 는 준비 중(오픈 예정 안내) -->
         <div class="bk-grid">
           <button class="bk-corner is-open" type="button" data-bk-go="story">
             <span class="bc-no">01</span>
@@ -893,12 +893,12 @@
             <span data-i18n="bk.fiSub">처음 봤을 땐 → 지금은</span>
             <em data-i18n="bk.fiOpen">참여하기</em>
           </button>
-          <div class="bk-corner is-soon">
+          <button class="bk-corner is-open" type="button" data-bk-go="map">
             <span class="bc-no">04</span>
             <b data-i18n="bk.foodTitle">맛집 지도</b>
-            <span data-i18n="bk.foodSub">다섯 명이 갈 맛집</span>
-            <em data-i18n="bk.soon">준비 중</em>
-          </div>
+            <span data-i18n="bk.foodSub">팬들이 함께 모아요</span>
+            <em data-i18n="bk.foodOpen">참여하기</em>
+          </button>
           <div class="bk-corner is-soon">
             <span class="bc-no">05</span>
             <b data-i18n="bk.tmiTitle">TMI 역질문</b>
@@ -906,7 +906,7 @@
             <em data-i18n="bk.soon">준비 중</em>
           </div>
         </div>
-        <p class="bk-soonnote"><span aria-hidden="true">ⓘ</span> <span data-i18n="bk.soonNote">준비 중 코너는 다음 업데이트에서 열려요 · 열리면 이 화면에서 알려 드릴게요</span></p>
+        <p class="bk-soonnote"><span aria-hidden="true">ⓘ</span> <span data-i18n="bk.soonNote">05 TMI 역질문은 다음 업데이트에서 열려요 · 열리면 이 화면에서 알려 드릴게요</span></p>
 
         <div class="bk-cols">
         <!-- 01 입덕 계기 — 팬이 쓴 이야기 (서버 공용 · 신고·금칙어 동일) -->
@@ -980,6 +980,34 @@
           <p class="pl-empty" id="bkFiEmpty" hidden></p>
           <button class="more-btn" id="bkFiMore" type="button" hidden></button>
           <p class="bk-fi-foot"><span aria-hidden="true">ⓘ</span> <span data-i18n="bk.fiFoot">두 칸 모두 40자 · 익명으로 저장되고, 닉네임은 안 써도 돼요</span></p>
+        </section>
+
+        <!-- 04 팬들이 모으는 맛집 지도 — 예시 1곳(롤파크 3층 카페빌지워터) + 팬이 채우는 지도 -->
+        <section class="card bk-sec bk-map" id="bkMapSec" aria-labelledby="bkMapTitle">
+          <div class="card-head">
+            <div class="card-title" id="bkMapTitle"><em class="bk-no">04</em> <span data-i18n="bk.mapTitle">팬들이 모으는 맛집 지도</span>
+              <small data-i18n="bk.mapSub">멤버들과 팬들에게 소개해 줄 맛집을 많이많이 등록해 주세요!</small>
+            </div>
+            <span class="fc-total" id="mpTotal" aria-hidden="true"></span>
+          </div>
+          <button class="mp-cta" id="mpOpen" type="button" data-i18n="bk.mapCta">맛집 등록하기</button>
+          <p class="fc-msg" id="mpMsg" role="status" aria-live="polite" hidden></p>
+          <div class="mp-areas" id="mpAreas" role="group" data-i18n-attr="aria-label:bk.mapArea"></div>
+          <div class="mp-map" id="mpMap">
+            <div class="mp-grid" aria-hidden="true"></div>
+            <div class="mp-rd a" aria-hidden="true"></div>
+            <div class="mp-rd b" aria-hidden="true"></div>
+            <span class="mp-blk" style="left:6%;top:12%;width:16%;height:18%" aria-hidden="true"></span>
+            <span class="mp-blk" style="left:58%;top:66%;width:15%;height:16%" aria-hidden="true"></span>
+            <span class="mp-blk" style="left:78%;top:16%;width:14%;height:14%" aria-hidden="true"></span>
+            <span class="mp-park" data-i18n="bk.mapPark">롤파크</span>
+            <div class="mp-pins" id="mpPins"></div>
+            <span class="mp-hint" data-i18n="bk.mapPinHint">핀을 누르면 카드가 열려요</span>
+          </div>
+          <ul class="mp-list" id="mpList"></ul>
+          <p class="pl-empty" id="mpEmpty" hidden></p>
+          <button class="more-btn" id="mpMore" type="button" hidden></button>
+          <p class="bk-fi-foot"><span aria-hidden="true">ⓘ</span> <span data-i18n="bk.mapFoot">팬이 직접 등록한 정보예요 · 가기 전에 영업 여부를 한 번 더 확인해 주세요</span></p>
         </section>
 
         <footer class="foot"><p data-i18n="bk.foot">메시지북에는 공개된 응원이 담겨요 · 내 글은 응원·질문 탭의 내 카드에서 빼거나 삭제할 수 있어요</p></footer>
@@ -1625,6 +1653,68 @@
         <button type="button" class="fcs-drop" id="fcsDrop" data-i18n="fc.sheetCancel">작성 취소</button>
       </div>
       <button class="fcs-send" type="button" id="fcSheetSend" data-i18n="fc.sheetSend">응원 남기기</button>
+    </div>
+  </div>
+</div>
+
+<!-- v3.52.0 04 맛집 등록 바텀시트 — 6칸(이름·동네·메뉴·한 줄·선수 팬·닉네임) -->
+<div class="fcs mps" id="mpSheet" aria-hidden="true">
+  <div class="fcs-bd" id="mpSheetBd"></div>
+  <div class="fcs-panel" role="dialog" aria-modal="true" aria-labelledby="mpSheetTitle">
+    <div class="fcs-head">
+      <b id="mpSheetTitle" data-i18n="bk.mapSheetTitle">맛집 등록</b>
+      <button class="fcs-x" type="button" id="mpSheetX" data-i18n-attr="aria-label:fc.sheetClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="fcs-scroll" id="mpSheetScroll">
+      <p class="mps-sub" data-i18n="bk.mapSheetSub">가는 길에 본 것만 적어 주세요 · 30초면 끝나요</p>
+
+      <div class="mps-fld">
+        <div class="mps-top"><span class="mps-n">1</span><b data-i18n="bk.mapName">가게 이름</b>
+          <button class="mps-lnk" id="mpNameCheck" type="button" data-i18n="bk.mapNameLink">지도 검색 링크 확인</button>
+        </div>
+        <input id="mpName" class="mps-ipt" type="text" maxlength="40" autocomplete="off"
+               data-i18n-attr="placeholder:bk.mapNamePh;aria-label:bk.mapName" placeholder="예) 카페빌지워터">
+        <div class="mps-row"><span class="mps-help" data-i18n="bk.mapNameHint">지도 앱에서 이름을 검색해 주소·영업 여부를 본 뒤 적어 주세요</span><span class="cmp-cnt" id="mpNameCnt">0 / 40</span></div>
+      </div>
+
+      <div class="mps-fld">
+        <div class="mps-top"><span class="mps-n">2</span><b data-i18n="bk.mapArea">어느 동네인가요?</b></div>
+        <div class="mps-picks" id="mpAreasF" role="group" data-i18n-attr="aria-label:bk.mapArea"></div>
+      </div>
+
+      <div class="mps-fld">
+        <div class="mps-top"><span class="mps-n">3</span><b data-i18n="bk.mapMenu">추천 메뉴</b><span class="mps-opt" data-i18n="bk.mapMenuOpt">최대 3개</span></div>
+        <div class="mps-menus" id="mpMenus"></div>
+        <div class="mps-menurow">
+          <input id="mpMenuIn" class="mps-ipt" type="text" maxlength="12" autocomplete="off"
+                 data-i18n-attr="placeholder:bk.mapMenuPh;aria-label:bk.mapMenu" placeholder="예) 돼지국밥">
+          <button class="mps-add" id="mpMenuAdd" type="button" data-i18n="bk.mapMenuAdd">＋ 메뉴 추가</button>
+        </div>
+        <div class="mps-row"><span class="mps-help"></span><span class="cmp-cnt" id="mpMenuCnt">0 / 3</span></div>
+      </div>
+
+      <div class="mps-fld">
+        <div class="mps-top"><span class="mps-n">4</span><b data-i18n="bk.mapNote">팬 추천 한 줄</b><span class="cmp-cnt" id="mpNoteCnt">0 / 40</span></div>
+        <input id="mpNote" class="mps-ipt" type="text" maxlength="40" autocomplete="off"
+               data-i18n-attr="placeholder:bk.mapNotePh;aria-label:bk.mapNote" placeholder="예) 직관 전에 든든하게 먹기 딱 좋아요">
+      </div>
+
+      <div class="mps-fld">
+        <div class="mps-top"><span class="mps-n">5</span><b data-i18n="bk.mapPlayer">어느 선수 팬이신가요?</b><span class="mps-opt" data-i18n="bk.mapOpt">선택</span></div>
+        <div class="mps-picks is-6" id="mpPlayersF" role="group" data-i18n-attr="aria-label:bk.mapPlayer"></div>
+      </div>
+
+      <div class="mps-fld">
+        <div class="mps-top"><span class="mps-n">6</span><b data-i18n="bk.mapNick">닉네임</b><span class="mps-opt" data-i18n="bk.mapOpt">선택</span></div>
+        <input id="mpNick" class="mps-ipt" type="text" maxlength="10" autocomplete="off"
+               data-i18n-attr="placeholder:bk.nickPh;aria-label:bk.mapNick" placeholder="닉네임 (선택 · 최대 10자)">
+      </div>
+
+      <p class="fcs-note" data-i18n="bk.mapNotice">메시지북에 들어갈 수 있어요 · 중복·광고 확인 후 지도에 올라가요</p>
+      <p class="fcs-msg" id="mpFormMsg" role="status" aria-live="polite" hidden></p>
+    </div>
+    <div class="fcs-foot">
+      <button class="fcs-send" type="button" id="mpSend" data-i18n="bk.mapSend" disabled>등록하기</button>
     </div>
   </div>
 </div>

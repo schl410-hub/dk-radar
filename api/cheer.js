@@ -39,8 +39,12 @@
  *    { action:'story', player, nick, text, lang, device }        ← v3.46.0 메시지북 ① 입덕 계기
  *    { action:'bpoll', player, chip:1|2|3|4, device }           ← v3.46.0 메시지북 ② 이번 주 팬 앙케이트
  *        v3.51.1 — 선수마다 따로 집계(기기 1주 선수별 1표). player 없이 온 옛 앱 표는 합계에만 들어갑니다.
+ *    { action:'firstimp', player, nick, before, after, lang, device } ← v3.51.0 메시지북 ③ 첫인상 vs 현인상
+ *    { action:'map', name, area:'rollpark'|'office'|'etc', menus:[…3], note, player:'all'|선수|null, nick, lang, device }
+ *                                                              ← v3.52.0 메시지북 ④ 맛집 등록(1분 쿨다운 · 같은 이름 중복 차단)
+ *    { action:'mapheart', id, device }                            ← v3.52.0 맛집 카드 '가볼래요' 토글(기기 1회)
  *    { action:'heart', player, id, device }
- *    { action:'report', player, id, reason, detail, device }     ← 응원·노래 추천·03 첫인상(v3.51.3 · 코너 자동 판별)
+ *    { action:'report', player, id, reason, detail, device }     ← 응원·노래 추천·03 첫인상·04 맛집(v3.52.0 · 코너 자동 판별)
  *
  *  PATCH /api/cheer (팬 · editToken)   { action:'exclude', player, id, token, exclude:true|false }  메시지북 제외/다시 포함
  *  DELETE /api/cheer (팬 · editToken)  { action:'author-delete', player, id, token }                 내 글 삭제
@@ -306,6 +310,28 @@ module.exports = async function handler(req, res) {
           });
         } catch (e) {}
       }
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
+    /* v3.52.0 메시지북 — ④ 팬들이 모으는 맛집 지도 (선수와 상관없는 공용 카드) */
+    if (action === 'map') {
+      const out = await cheer.createMap({
+        name: body.name,
+        area: body.area,
+        menus: body.menus,
+        note: body.note,
+        player: body.player,
+        nick: body.nick,
+        lang: body.lang,
+        deviceHash: deviceHash(req, body),
+        ipHash: ipHash(req)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
+    /* v3.52.0 — 맛집 카드 '가볼래요' 토글(기기 1회) */
+    if (action === 'mapheart') {
+      const out = await cheer.mapLike(String(body.id || ''), deviceHash(req, body));
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 

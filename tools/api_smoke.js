@@ -2362,6 +2362,106 @@ async function main() {
     (i18nFiSrc.match(/"bk\.fiReported":/g) || []).length === 10,
     (i18nFiSrc.match(/bk\.fiReportAria/g) || []).length);
 
+  /* --- 9a-3d. v3.52.0 04 팬들이 모으는 맛집 지도 --- */
+  const mapBook0 = (await fcGet('?book=1&player=doran&device=map-viewer', {})).json;
+  check('book=1 carries the food map with the one example card first',
+    mapBook0.ok && mapBook0.map && Array.isArray(mapBook0.map.items) && mapBook0.map.items.length === 1 &&
+    mapBook0.map.items[0].id === 'seed-bilgewater' && mapBook0.map.items[0].name === '카페빌지워터' &&
+    mapBook0.map.items[0].spot === '롤파크 3층' && mapBook0.map.items[0].seed === true &&
+    mapBook0.map.items[0].area === 'rollpark' && mapBook0.map.total === 1 &&
+    mapBook0.map.counts.all === 1 && mapBook0.map.counts.rollpark === 1,
+    JSON.stringify(mapBook0.map && mapBook0.map.counts));
+  check('food map does not expose device hashes or status',
+    mapBook0.map.items.every(function (x) { return !('dev' in x) && !('status' in x); }), null);
+
+  const mp1 = await fcPost({ action: 'map', name: '여여재 종각점', area: 'rollpark', menus: ['돼지국밥', '옹기수육'],
+    note: '직관 전에 든든하게 먹기 딱 좋아요', player: 'doran', nick: '도토리사랑', lang: 'ko', device: 'map-dev-1' }, { 'x-forwarded-for': nextIp() });
+  check('map card registers with menus · player · nickname', mp1.status === 200 && mp1.json.ok &&
+    mp1.json.item.name === '여여재 종각점' && mp1.json.item.menus.length === 2 &&
+    mp1.json.item.player === 'doran' && mp1.json.item.nick === '도토리사랑', mp1.status + ' ' + JSON.stringify(mp1.json && mp1.json.error));
+  const mapId = mp1.json.item && mp1.json.item.id;
+  check('map response carries the refreshed list and counts', mp1.json.map && mp1.json.map.total === 2 &&
+    mp1.json.map.items[1].id === mapId && mp1.json.map.counts.rollpark === 2 && mp1.json.map.counts.office === 0,
+    JSON.stringify(mp1.json.map && mp1.json.map.counts));
+
+  const mpCd = await fcPost({ action: 'map', name: '연속 등록', area: 'office', menus: ['커피'],
+    note: '바로 이어서 등록', device: 'map-dev-1' }, { 'x-forwarded-for': nextIp() });
+  check('map 1-minute cooldown per device', mpCd.status === 429 && mpCd.json.error === 'cooldown', mpCd.status + ' ' + (mpCd.json && mpCd.json.error));
+
+  const mpDup = await fcPost({ action: 'map', name: '여여재  종각점!', area: 'rollpark', menus: ['돼지국밥'],
+    note: '같은 가게 이름', device: 'map-dev-2' }, { 'x-forwarded-for': nextIp() });
+  check('map blocks the same restaurant name (spaces · punctuation ignored)', mpDup.status === 409 && mpDup.json.error === 'dup_name', mpDup.status + ' ' + JSON.stringify(mpDup.json));
+  const mpSeedDup = await fcPost({ action: 'map', name: '카페 빌지워터', area: 'rollpark', menus: ['커피'],
+    note: '예시와 같은 가게', device: 'map-dev-2b' }, { 'x-forwarded-for': nextIp() });
+  check('map blocks a duplicate of the example card', mpSeedDup.status === 409 && mpSeedDup.json.error === 'dup_name', mpSeedDup.status);
+
+  const mpNoName = await fcPost({ action: 'map', name: '  ', area: 'rollpark', menus: ['커피'],
+    note: '이름 없음', device: 'map-dev-3' }, { 'x-forwarded-for': nextIp() });
+  check('map needs a restaurant name', mpNoName.status === 400 && mpNoName.json.error === 'name', mpNoName.status + ' ' + JSON.stringify(mpNoName.json));
+  const mpNoMenu = await fcPost({ action: 'map', name: '메뉴없는집', area: 'etc', menus: [],
+    note: '메뉴 없음', device: 'map-dev-3' }, { 'x-forwarded-for': nextIp() });
+  check('map needs at least one menu', mpNoMenu.status === 400 && mpNoMenu.json.error === 'menu', mpNoMenu.status + ' ' + JSON.stringify(mpNoMenu.json));
+  const mpLink = await fcPost({ action: 'map', name: '링크집', area: 'etc', menus: ['커피'],
+    note: '여기로 오세요 https://t.me/x', device: 'map-dev-4' }, { 'x-forwarded-for': nextIp() });
+  check('map blocks links in the one-line tip', mpLink.status === 400 && mpLink.json.error === 'link', mpLink.status + ' ' + JSON.stringify(mpLink.json));
+  const mpWord = await fcPost({ action: 'map', name: '씨발집', area: 'etc', menus: ['커피'],
+    note: '욕설 이름', device: 'map-dev-5' }, { 'x-forwarded-for': nextIp() });
+  check('map blocks banned words in the restaurant name', mpWord.status === 400 && mpWord.json.error === 'word', mpWord.status + ' ' + JSON.stringify(mpWord.json));
+
+  const mpMenus = await fcPost({ action: 'map', name: '메뉴네개집', area: 'office', menus: ['하나', '둘', '셋', '넷'],
+    note: '메뉴는 세 개까지', device: 'map-dev-6' }, { 'x-forwarded-for': nextIp() });
+  check('map keeps at most three menus', mpMenus.json.ok && mpMenus.json.item.menus.length === 3 &&
+    mpMenus.json.item.menus.join(',') === '하나,둘,셋', JSON.stringify(mpMenus.json.item && mpMenus.json.item.menus));
+  const mpOfficeId = mpMenus.json.item && mpMenus.json.item.id;
+
+  const mpLike1 = await fcPost({ action: 'mapheart', id: mapId, device: 'map-like-1' }, { 'x-forwarded-for': nextIp() });
+  check('map like on', mpLike1.json.ok && mpLike1.json.on === true && mpLike1.json.hearts === 1, JSON.stringify(mpLike1.json));
+  const mpLike2 = await fcPost({ action: 'mapheart', id: mapId, device: 'map-like-1' }, { 'x-forwarded-for': nextIp() });
+  check('map like toggles off', mpLike2.json.ok && mpLike2.json.on === false && mpLike2.json.hearts === 0, JSON.stringify(mpLike2.json));
+  const mpLikeSeed = await fcPost({ action: 'mapheart', id: 'seed-bilgewater', device: 'map-like-1' }, { 'x-forwarded-for': nextIp() });
+  check('example card has no server-side like', mpLikeSeed.status === 403 && mpLikeSeed.json.error === 'seed', mpLikeSeed.status);
+  const mpMine = (await fcGet('?book=1&player=doran&device=map-like-2', {})).json;
+  await fcPost({ action: 'mapheart', id: mpOfficeId, device: 'map-like-2' }, { 'x-forwarded-for': nextIp() });
+  const mpMine2 = (await fcGet('?book=1&player=doran&device=map-like-2', {})).json;
+  check('book=1 map.mine carries this device\'s likes', mpMine.map && mpMine.map.mine.length === 0 &&
+    mpMine2.map.mine.indexOf(mpOfficeId) > -1, JSON.stringify(mpMine2.map && mpMine2.map.mine));
+
+  for (let i = 0; i < 3; i++) {
+    await fcPost({ action: 'report', player: '', id: mapId, reason: 'spam', device: 'map-rep-' + i }, { 'x-forwarded-for': nextIp() });
+  }
+  const mapAfterRep = (await fcGet('?book=1&player=doran&device=map-viewer', {})).json;
+  check('3 reports hide a map card and drop the area count',
+    mapAfterRep.map.items.every(function (x) { return x.id !== mapId; }) &&
+    mapAfterRep.map.counts.all === 2 && mapAfterRep.map.counts.rollpark === 1,
+    JSON.stringify(mapAfterRep.map.counts));
+  const mapRepBox = (await fcGet('?admin=reports&status=hidden', { 'x-admin-pin': PIN2 })).json;
+  const mapDoc = (mapRepBox.reports || []).filter(function (r) { return r.id === mapId; })[0];
+  check('report box shows the map card with its name and area', !!mapDoc && mapDoc.section === 'map' &&
+    mapDoc.name === '여여재 종각점' && mapDoc.area === 'rollpark' && mapDoc.kind === 'map', JSON.stringify(mapDoc));
+  const mapRestore = await fcPost({ action: 'restore', id: mapId }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
+  check('report box restore brings the map card back', mapRestore.json.ok && mapRestore.json.section === 'map', JSON.stringify(mapRestore.json));
+  const mapBack = (await fcGet('?book=1&player=doran&device=map-viewer', {})).json;
+  check('restored map card is in the list again', mapBack.map.items.some(function (x) { return x.id === mapId; }) &&
+    mapBack.map.counts.all === 3, JSON.stringify(mapBack.map.counts));
+  const mapDel = await fcPost({ action: 'delete', id: mapId }, { 'x-admin-pin': PIN2, 'x-forwarded-for': nextIp() });
+  const mapAfterDel = (await fcGet('?book=1&player=doran&device=map-viewer', {})).json;
+  check('deleting a map card removes it and its area count', mapDel.json.ok && mapDel.json.section === 'map' &&
+    mapAfterDel.map.items.every(function (x) { return x.id !== mapId; }) &&
+    mapAfterDel.map.counts.all === 2 && mapAfterDel.map.counts.rollpark === 1 && mapAfterDel.map.counts.office === 1,
+    JSON.stringify(mapAfterDel.map.counts));
+
+  /* 앱·문구 — 04 섹션·등록 시트·10개국어 */
+  const idxMapSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const i18nMapSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+  check('04 corner is open and 05 stays coming soon', /data-bk-go="map"/.test(idxMapSrc) &&
+    /id="bkMapSec"/.test(idxMapSrc) && (idxMapSrc.match(/class="bk-corner is-soon"/g) || []).length === 1, null);
+  check('04 register sheet has six fields', ['mpName', 'mpAreasF', 'mpMenus', 'mpNote', 'mpPlayersF', 'mpNick']
+    .every(function (id) { return idxMapSrc.indexOf('id="' + id + '"') > -1; }), null);
+  check('04 sentence is in the app and in 10 languages', /멤버들과 팬들에게 소개해 줄 맛집을 많이많이 등록해 주세요!/.test(idxMapSrc) &&
+    (i18nMapSrc.match(/"bk\.mapSub":/g) || []).length === 10, (i18nMapSrc.match(/bk\.mapSub/g) || []).length);
+  check('04 map keys exist in all 10 languages', ['bk.mapTitle', 'bk.mapCta', 'bk.mapNotice', 'bk.mapTotal', 'bk.mapSeed', 'bk.mapFanOf']
+    .every(function (k) { return (i18nMapSrc.match(new RegExp('"' + k.replace('.', '\\.') + '":', 'g')) || []).length === 10; }), null);
+
   /* --- 9a-4. v3.50.0 메시지북 — '책에 담길 한마디' 섹션 제거 · 문구 정리 --- */
   const i18nBookSrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
   const idxBookSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -2842,14 +2942,42 @@ async function main() {
 
   /* v3.36.0 — 홈 FAN CHEER 번역 줄: brief 가 latest.lang 을 싣고, 같은 언어면 tr 이 없어야 합니다. */
   check('brief carries latest.lang', br.json.latest && ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'].indexOf(br.json.latest.lang) > -1, JSON.stringify(br.json.latest));
-  const same = await fcGet('?brief=1&player=doran&lang=' + br.json.latest.lang);
-  check('brief has no tr for same language', same.json.ok && same.json.latest && same.json.latest.tr === undefined, JSON.stringify(same.json.latest));
+  const same = await fcGet('?brief=1&player=doran&lang=' + (cheerLib.guessLang(br.json.latest.text) || br.json.latest.lang));
+  check('brief has no tr when the request language matches the text\'s real language', same.json.ok && same.json.latest && same.json.latest.tr === undefined, JSON.stringify(same.json.latest));
   const other = await fcGet('?brief=1&player=doran&lang=ko');
   check('brief tr for other language is string or absent (never empty)', other.json.ok && other.json.latest &&
     (other.json.latest.tr === undefined || (typeof other.json.latest.tr === 'string' && other.json.latest.tr.trim().length > 0)),
     JSON.stringify(other.json.latest));
-  const toForm = await fcGet('?brief=1&player=doran&to=' + br.json.latest.lang);
+  const toForm = await fcGet('?brief=1&player=doran&to=' + (cheerLib.guessLang(br.json.latest.text) || br.json.latest.lang));
   check('brief accepts to= as request language', toForm.json.ok && toForm.json.latest && toForm.json.latest.tr === undefined, JSON.stringify(toForm.json.latest));
+  /* v3.52.0 — 작성자가 고른 언어와 본문의 실제 언어가 다르면 보는 사람 언어 기준으로 번역합니다.
+   *  (한국어 본문을 lang=en 으로 등록한 글 → 한국어로 볼 땐 번역하지 않습니다) */
+  check('detector reads the real language of a body (ko · ja · zh · th · latin)',
+    cheerLib.guessLang('한국어로 쓴 짧은 응원입니다') === 'ko' &&
+    cheerLib.guessLang('今日もおつかれさまでした') === 'ja' &&
+    cheerLib.guessLang('今天也辛苦了，加油') === 'zh' &&
+    cheerLib.guessLang('วันนี้ก็สู้ๆนะ') === 'th' &&
+    cheerLib.guessLang('Good luck and have fun today') === 'en' &&
+    cheerLib.guessLang('Vamos con todo, te quiero mucho') === 'es' &&
+    cheerLib.guessLang('Boa sorte, você é meu melhor amigo') === 'pt' &&
+    cheerLib.guessLang('Cố lên nhé, tôi yêu bạn') === 'vi' &&
+    cheerLib.guessLang('Semangat terus, aku cinta kamu') === 'id' &&
+    cheerLib.guessLang('🔥🔥') === '',
+    [cheerLib.guessLang('한국어로 쓴 짧은 응원입니다'), cheerLib.guessLang('今日もおつかれさまでした'), cheerLib.guessLang('🔥🔥')].join(' / '));
+  await fcPost({ action: 'post', player: 'doran', nick: '언어테스트', text: '한국어로 쓴 짧은 응원입니다', lang: 'en', device: 'brief-lang-1' }, { 'x-forwarded-for': nextIp() });
+  const briefCross = await fcGet('?brief=1&player=doran&lang=ko');
+  check('brief skips translation when the text itself is already Korean (EN badge, Korean viewer)',
+    briefCross.json.ok && briefCross.json.latest && briefCross.json.latest.lang === 'en' && briefCross.json.latest.tr === undefined,
+    JSON.stringify(briefCross.json.latest));
+  const briefEn = await fcGet('?brief=1&player=doran&lang=en');
+  check('brief still offers a translation for the EN viewer (never an empty tr)',
+    briefEn.json.ok && briefEn.json.latest && (briefEn.json.latest.tr === undefined ||
+      (typeof briefEn.json.latest.tr === 'string' && briefEn.json.latest.tr.trim().length > 0)), JSON.stringify(briefEn.json.latest));
+  check('app translation gate reads the real body language before deciding',
+    /function fcLangGuess\(text\)/.test(appSrc) && /var actual = fcLangGuess\(src\) \|\| it\.lang/.test(appSrc) &&
+    /fcLangGuess\(latest\.text\)/.test(appSrc), null);
+  check('app keeps the author language badge (only the translate button is hidden)',
+    /var lng = it\.lang && it\.lang !== lang\(\)/.test(appSrc), null);
 
   /* --- 9d. v3.41.0 🎵 노래 추천 (kind · 60자 · 느슨한 곡 파싱 · 24시간 중복 · 서버 카운트·필터 · 관리자 TOP) --- */
   /* 곡 파싱 — '가수 - 곡명 · 이유' 를 느슨하게 나눕니다(원문은 그대로 저장). */

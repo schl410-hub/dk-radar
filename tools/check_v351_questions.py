@@ -2,7 +2,7 @@
 
     tools/with_dev.sh 8792 python3 tools/check_v351_questions.py 8792
 
- · 390px 모바일(ko)에서 코너 5칸(01~05, 03=첫인상 vs 현인상 NEW · 04·05 준비 중)
+ · 390px 모바일(ko)에서 코너 5칸(01~05, 03=첫인상 vs 현인상 NEW · 04 맛집 지도 열림 · 05 준비 중)
  · 03 입력: 두 칸 40자 · 빠른 칩 3+3 · 닉네임 · 안내 한 줄 · 두 칸 다 차야 전송
  · 03 피드: 대비 카드(왼쪽 무채색 / 오른쪽 선수 테마색) · 하트 토글 · 선수 필터 · 더 보기
  · 오늘의 질문: Qn / 48 · 48번 문항까지 키가 있음 · 앙케이트 보기 5개(P5 = 선수 5명)
@@ -107,7 +107,7 @@ async def main():
         corners = await pg.eval_on_selector_all(".bk-grid .bk-corner", "els=>els.map(e=>({no:e.querySelector('.bc-no').textContent.trim(),t:e.querySelector('b').textContent.trim(),open:e.classList.contains('is-open'),soon:e.classList.contains('is-soon'),isNew:!!e.querySelector('.bc-new')}))")
         ck("corner cards 01~05 in order", [c["no"] for c in corners] == ["01", "02", "03", "04", "05"], corners)
         ck("03 = 첫인상 vs 현인상 (open · NEW)", corners[2]["open"] and corners[2]["isNew"] and "첫인상" in corners[2]["t"] and "현인상" in corners[2]["t"], corners[2])
-        ck("04·05 stay 준비 중", corners[3]["soon"] and corners[4]["soon"], [corners[3]["t"], corners[4]["t"]])
+        ck("04 food map is open · 05 stays 준비 중", corners[3]["open"] and not corners[3]["soon"] and corners[4]["soon"], [corners[3]["t"], corners[4]["t"]])
 
         # 03 입력
         fi = await pg.evaluate("""()=>{

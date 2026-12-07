@@ -558,3 +558,10 @@
   .bk-sec .bk-write textarea { min-height: 62px; }
   .bk-story p { font-size: calc(12.2px * var(--fs)); }
 }
+
+/* v3.52.0 — PC 에서는 맛집 카드를 2열로, 미니 지도를 조금 크게 */
+@media (min-width: 1024px) {
+  .mp-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .mp-map { height: 172px; }
+  .mp-cta { max-width: 260px; }
+}
