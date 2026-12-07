@@ -22553,6 +22553,25 @@
     Object.keys(V349[code]).forEach(function (k) { DICT[code][k] = V349[code][k]; });
   });
 
+  /* v3.49.0 — 플레이리스트 안내 문구도 앱 안 팝업에 맞춰 */
+  var V349B = {
+  ko: { 'pl.note': '곡을 누르면 30초 미리듣기가 이어서 재생돼요 · 유튜브·가사는 앱 안 팝업으로 열려요', 'pl.foot': '30초 미리듣기는 Apple iTunes 무료 API로 재생해요 · 유튜브·가사 버튼은 앱을 벗어나지 않아요' },
+  en: { 'pl.note': 'Tap a song to play 30-second previews in a row · YouTube and lyrics open in an in-app popup', 'pl.foot': '30-second previews come from the free Apple iTunes API · the YouTube and lyrics buttons stay in the app' },
+  ja: { 'pl.note': '曲を押すと30秒試聴が続けて流れます · YouTube・歌詞はアプリ内ポップアップで開きます', 'pl.foot': '30秒試聴はApple iTunesの無料APIで再生します · YouTube・歌詞ボタンはアプリから離れません' },
+  zh: { 'pl.note': '点击歌曲可连续播放30秒试听 · YouTube 和歌词在应用内弹窗中打开', 'pl.foot': '30秒试听由 Apple iTunes 免费 API 播放 · YouTube、歌词按钮不会离开应用' },
+  tw: { 'pl.note': '點擊歌曲可連續播放30秒試聽 · YouTube 與歌詞在應用程式內彈窗開啟', 'pl.foot': '30秒試聽由 Apple iTunes 免費 API 播放 · YouTube、歌詞按鈕不會離開應用程式' },
+  vi: { 'pl.note': 'Chạm vào bài để nghe thử 30 giây liên tiếp · YouTube và lời bài hát mở trong cửa sổ của ứng dụng', 'pl.foot': 'Nghe thử 30 giây từ API miễn phí của Apple iTunes · nút YouTube và lời bài hát không rời ứng dụng' },
+  es: { 'pl.note': 'Toca una canción para escuchar avances de 30 segundos seguidos · YouTube y la letra se abren en una ventana de la app', 'pl.foot': 'Los avances de 30 segundos vienen de la API gratuita de Apple iTunes · los botones de YouTube y letra no salen de la app' },
+  pt: { 'pl.note': 'Toque numa música para ouvir prévias de 30 segundos em sequência · YouTube e letra abrem numa janela do app', 'pl.foot': 'As prévias de 30 segundos vêm da API gratuita da Apple iTunes · os botões de YouTube e letra não saem do app' },
+  th: { 'pl.note': 'แตะเพลงเพื่อฟังตัวอย่าง 30 วินาทีต่อเนื่อง · YouTube และเนื้อเพลงเปิดในป๊อปอัปของแอป', 'pl.foot': 'ตัวอย่าง 30 วินาทีมาจาก API ฟรีของ Apple iTunes · ปุ่ม YouTube และเนื้อเพลงไม่พาออกจากแอป' },
+  id: { 'pl.note': 'Ketuk lagu untuk memutar cuplikan 30 detik berturut-turut · YouTube dan lirik terbuka di jendela aplikasi', 'pl.foot': 'Cuplikan 30 detik dari API gratis Apple iTunes · tombol YouTube dan lirik tidak keluar dari aplikasi' }
+  };
+  Object.keys(V349B).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V349B[code]).forEach(function (k) { DICT[code][k] = V349B[code][k]; });
+  });
+
+
 
   /* 복수형 고르기 — en·es·pt 는 one/many 를 나눠 쓰고, 나머지 언어는 두 벌이 같은 문장입니다. */
   function pluralKey(base, n) {
