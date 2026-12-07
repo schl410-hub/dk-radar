@@ -457,6 +457,12 @@ if (process.env.DK_SEED === '1') {
           id: it.id || (crypto.randomBytes(8).toString('hex')),
           player: player, nick: String(it.nick || ''), text: String(it.text || ''),
           lang: String(it.lang || 'ko'), ts: ts, hearts: 0, status: it.status || 'active',
+          /* v2.13 — 메시지북 'WEEKLY FAN SONG' 페이지 검수용(개발 시드 전용) */
+          kind: it.kind === 'song' ? 'song' : 'cheer',
+          song: it.kind === 'song' && it.song ? {
+            artist: String(it.song.artist || ''), title: String(it.song.title || ''), reason: String(it.song.reason || '')
+          } : null,
+          np: it.np ? String(it.np) : null,
           bookConsent: !!it.consent, bookType: it.consent ? (it.bookType || 'general') : null,
           consentAt: it.consent ? new Date(ts).toISOString() : null,
           dev: 'seed-' + player + '-' + (it.dev || i),

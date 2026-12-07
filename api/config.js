@@ -522,13 +522,14 @@ async function handlePost(req, res, cors, originAllowed) {
       try {
         await adminlog.add({
           kind: 'system', title: '전체 점검 실행' + (only ? ' · ' + only : ''),
-          detail: (summary.tookMs != null ? summary.tookMs + 'ms · ' : '') + '푸시 ' + (summary.pushed || 0) + '건 · 대상 ' + (summary.targets || 0) + '명',
+          detail: (summary.tookMs != null ? summary.tookMs + 'ms · ' : '') + '푸시 ' + (summary.pushed || 0) + '건 · 대상 ' + ((summary.targets && summary.targets.total) || 0) + '명',
           tags: [summary.dry ? '미리보기' : '정상']
         });
       } catch (e) {}
       return send(200, {
         ok: true, action: 'runCheck',
-        tookMs: summary.tookMs, pushed: summary.pushed, targets: summary.targets,
+        tookMs: summary.tookMs, pushed: summary.pushed,
+        targets: (summary.targets && summary.targets.total) || 0, targetsBy: summary.targets,
         daily: summary.daily, summary: summary
       });
     } catch (e) {
