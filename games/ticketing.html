@@ -1318,6 +1318,7 @@ var K = {
   'lb.right':{ko:'TOP 10',en:'TOP 10',ja:'TOP 10',zh:'TOP 10',tw:'TOP 10',vi:'TOP 10',es:'TOP 10',pt:'TOP 10',th:'TOP 10',id:'TOP 10'},
   'lb.empty':{ko:'아직 이 모드 첫 기록이 없어요! 첫 1등에 도전해 보세요',en:'No record in this mode yet! Be the first No.1',ja:'このモードはまだ記録なし！最初の1位に挑戦しよう',zh:'这个模式还没有记录！来抢第一个第一名',tw:'這個模式還沒有紀錄！來搶第一個第一名',vi:'Chế độ này chưa có kỷ lục! Hãy là người đầu tiên',es:'¡Aún no hay récord en este modo! Sé el primer N.º 1',pt:'Ainda sem recorde neste modo! Seja o primeiro nº 1',th:'โหมดนี้ยังไม่มีสถิติ! มาเป็นที่ 1 คนแรกกัน',id:'Belum ada rekor di mode ini! Jadilah juara pertama'},
   'lb.cap':{ko:'결제까지 걸린 시간이 짧을수록 위로 올라와요 · 닉네임당 가장 빠른 기록',en:'Faster payment time ranks higher · best time per nickname',ja:'決済までの時間が短いほど上に · ニックネームごとに最速記録',zh:'到付款用时越短排名越高 · 每个昵称取最快成绩',tw:'到付款用時越短排名越高 · 每個暱稱取最快成績',vi:'Thời gian đến thanh toán càng ngắn càng cao · mỗi biệt danh lấy kỷ lục nhanh nhất',es:'Cuanto menos tardes en pagar, más arriba · mejor tiempo por apodo',pt:'Quanto mais rápido pagar, mais alto · melhor tempo por apelido',th:'ยิ่งใช้เวลาถึงชำระเงินน้อยยิ่งอยู่อันดับสูง · เอาสถิติที่ดีที่สุดต่อชื่อ',id:'Makin cepat sampai bayar makin tinggi · waktu terbaik per nama'},
+  'lb.err':{ko:'랭킹을 불러오지 못했어요 · 잠시 뒤 다시 열어 주세요',en:'Could not load the ranking · please reopen in a moment',ja:'ランキングを読み込めませんでした · 少し後で開き直してください',zh:'排行榜加载失败 · 请稍后重新打开',tw:'排行榜載入失敗 · 請稍後重新開啟',vi:'Không tải được bảng xếp hạng · hãy mở lại sau',es:'No se pudo cargar el ranking · vuelve a abrir en un momento',pt:'Não foi possível carregar o ranking · abra de novo em instantes',th:'โหลดอันดับไม่สำเร็จ · โปรดเปิดใหม่อีกครั้ง',id:'Gagal memuat peringkat · coba buka lagi nanti'},
   'lb.loading':{ko:'랭킹을 불러오는 중…',en:'Loading ranking…',ja:'ランキングを読み込み中…',zh:'正在加载排行榜…',tw:'正在載入排行榜…',vi:'Đang tải bảng xếp hạng…',es:'Cargando ranking…',pt:'Carregando ranking…',th:'กำลังโหลดอันดับ…',id:'Memuat peringkat…'},
   'lb.off':{ko:'랭킹 기록은 딮기 시그널 앱에서 볼 수 있어요',en:'Rankings are available in the DK SIGNAL app',ja:'ランキングはDK SIGNALアプリで見られます',zh:'排行榜请在DK SIGNAL应用中查看',tw:'排行榜請在DK SIGNAL應用中查看',vi:'Bảng xếp hạng có trong ứng dụng DK SIGNAL',es:'El ranking está en la app DK SIGNAL',pt:'O ranking está no app DK SIGNAL',th:'ดูอันดับได้ในแอป DK SIGNAL',id:'Peringkat ada di aplikasi DK SIGNAL'},
   'flow.title':{ko:'실제 NOL 순서',en:'Real NOL steps',ja:'実際のNOLの流れ',zh:'真实NOL流程',tw:'真實NOL流程',vi:'Quy trình NOL thật',es:'Pasos reales de NOL',pt:'Passos reais da NOL',th:'ขั้นตอน NOL จริง',id:'Alur NOL asli'},
@@ -3366,7 +3367,11 @@ function checkNickServer(v){
   try{
     fetch(TK_API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'checkNick', nickname: v }) })
       .then(function(r){ return r.json(); })
-      .then(function(out){ if(out && out.ok === false) toast(T('nick.bad')); })
+      .then(function(out){
+        if(!out || out.ok !== false) return;
+        var e = String(out.error || '');
+        if(e === 'nick_word' || e === 'nick_reserved' || e === 'nick_length' || e === 'nick_blank') toast(T('nick.bad'));
+      })
       .catch(function(){});
   }catch(e){}
 }
@@ -3385,9 +3390,9 @@ function renderBoard(){
     if(cap) cap.textContent = T('lb.off');
     return;
   }
-  if(!LB.data && !LB.err){
+  if(!LB.data){
     ol.innerHTML = '';
-    if(cap) cap.textContent = T('lb.loading');
+    if(cap) cap.textContent = LB.err ? T('lb.err') : T('lb.loading');
     return;
   }
   var rows = (LB.data && LB.data.leaderboard && LB.data.leaderboard[apiMode(LB.mode)]) || [];
