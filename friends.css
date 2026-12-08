@@ -20,7 +20,7 @@
 }
 .dkf-gm-av img { max-width: 38px; max-height: 38px; object-fit: contain; }
 .dkf-gm-t { flex: 1 1 auto; min-width: 0; }
-.dkf-gm-t b { display: block; font-size: calc(13px * var(--fs)); font-weight: 800; letter-spacing: -.02em; }
+.dkf-gm-t b { display: block; font-size: calc(13px * var(--fs)); font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dkf-gm-t b em { font-style: normal; margin-left: 3px; font-size: calc(11px * var(--fs)); font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 .dkf-gm-in.is-locked .dkf-gm-t b em { color: var(--muted-2); }
 .dkf-gm-t span { display: block; margin-top: 2px; font-size: calc(10.2px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.45; }
