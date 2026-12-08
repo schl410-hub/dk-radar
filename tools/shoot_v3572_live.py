@@ -42,10 +42,10 @@ async def main():
         print('vote popup visible:', await pg.is_visible('#votePop'))
         txt = await pg.evaluate("() => (document.getElementById('votePop')||{}).innerText || ''")
         print('SLL in popup:', 'SLL' in txt, '| 뀨퍼스타k:', '뀨퍼스타k' in txt, '| 오늘 마감:', '오늘 마감' in txt)
-        await pg.screenshot(path=str(OUT / 'v3572-live-01-votepop.png'))
+        await pg.screenshot(path=str(OUT / 'v3573-live-01-votepop.png'))
         await pg.evaluate("() => { const a=document.querySelector('#votePop .vp-item'); if(a) a.scrollIntoView(); }")
         await pg.wait_for_timeout(300)
-        await pg.screenshot(path=str(OUT / 'v3572-live-01b-votepop-sll.png'))
+        await pg.screenshot(path=str(OUT / 'v3573-live-01b-votepop-sll.png'))
 
         # 팝업을 '오늘 하루 보지 않기'로 닫고 홈 — MY PICK 헤더 + 오늘 마감 배너
         await pg.evaluate("""() => {
@@ -57,8 +57,8 @@ async def main():
         await pg.wait_for_timeout(1500)
         await pg.evaluate(HIDE)
         await pg.wait_for_timeout(500)
-        await pg.screenshot(path=str(OUT / 'v3572-live-02-home.png'))
-        await pg.screenshot(path=str(OUT / 'v3572-live-02b-home-top.png'), clip={'x': 0, 'y': 0, 'width': 390, 'height': 430})
+        await pg.screenshot(path=str(OUT / 'v3573-live-02-home.png'))
+        await pg.screenshot(path=str(OUT / 'v3573-live-02b-home-top.png'), clip={'x': 0, 'y': 0, 'width': 390, 'height': 430})
         head = await pg.evaluate("""() => {
           const h = document.querySelector('#pickBanner .pick-head');
           const t = h && h.querySelector('.pick-tools');
@@ -66,7 +66,7 @@ async def main():
                        opgg: !!h.querySelector('.pick-opgg'), txt: (h.querySelector('.mp-tx')||{}).textContent } : null;
         }""")
         print('pick head:', head)
-        await pg.locator('#pickBanner').screenshot(path=str(OUT / 'v3572-live-02c-pick-head.png'))
+        await pg.locator('#pickBanner').screenshot(path=str(OUT / 'v3573-live-02c-pick-head.png'))
 
         # 캘린더 12/9 상세
         await pg.goto(BASE + '/?tab=official&lang=ko', wait_until='networkidle')
@@ -79,7 +79,7 @@ async def main():
           const a = Array.from(document.querySelectorAll('#calSheet a')).find(x => /gamevote/.test(x.href));
           return a ? a.getAttribute('href') : '';
         }"""))
-        await pg.screenshot(path=str(OUT / 'v3572-live-03-cal-sll.png'))
+        await pg.screenshot(path=str(OUT / 'v3573-live-03-cal-sll.png'))
 
         # 관리자 — 게임 탭 도감 카드
         actx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR')
@@ -91,15 +91,15 @@ async def main():
         print('admin dex kpi:', [await ap.text_content('#dexCompleters'), await ap.text_content('#dexBadgeUsers'),
                                  await ap.text_content('#dexToday'), await ap.text_content('#dexWeek'),
                                  await ap.text_content('#dexTag')])
-        await ap.screenshot(path=str(OUT / 'v3572-live-04-admin-dex.png'))
-        await ap.locator('#pane-game .card').first.screenshot(path=str(OUT / 'v3572-live-04b-admin-dex-card.png'))
+        await ap.screenshot(path=str(OUT / 'v3573-live-04-admin-dex.png'))
+        await ap.locator('#pane-game .card').first.screenshot(path=str(OUT / 'v3573-live-04b-admin-dex-card.png'))
 
         pctx = await b.new_context(viewport={'width': 1280, 'height': 1000}, locale='ko-KR')
         await pctx.add_init_script("localStorage.setItem('dk.admin.auth.v1','1');localStorage.removeItem('dk.admin.guard.v1');")
         pp = await pctx.new_page()
         await pp.goto(ADMIN + '/index.html#game', wait_until='load')
         await pp.wait_for_timeout(3000)
-        await pp.screenshot(path=str(OUT / 'v3572-live-05-admin-dex-pc.png'))
+        await pp.screenshot(path=str(OUT / 'v3573-live-05-admin-dex-pc.png'))
         await b.close()
 
 

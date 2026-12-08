@@ -957,11 +957,12 @@ async function runCheck(opts) {
     return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
   });
 
-  /* v3.57.2 — 🗳️ SLL 멸망전 투표 마감 알림(12/09 23:00 · 23:30 · 각 1회) */
-  const sll = !want('sll') ? { status: 'skipped', pushes: [] }
-    : await checkSllCountdown(subs, dry, opts && opts.nowMs).catch(function (e) {
-      return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
-    });
+  /* v3.57.2 — 🗳️ SLL 멸망전 투표 마감 알림(12/09 23:00 · 23:30 · 각 1회)
+   *  · ?only=… 로 일부 점검만 도는 크론 설정이어도 이 알림은 빠지지 않게 `only` 와 상관없이 돌립니다
+   *    (12/09 하루만 해당하고, 같은 분에 두 번 보내지 않도록 Redis 키로 막습니다). */
+  const sll = await checkSllCountdown(subs, dry, opts && opts.nowMs).catch(function (e) {
+    return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
+  });
 
   /* 사라진 구독 정리 */
   const goneIds = [].concat(
