@@ -74,6 +74,13 @@ async def main():
         await pg.eval_on_selector('#clockCard', 'e => e.scrollIntoView({block: "center"})')
         await pg.wait_for_timeout(300)
         await pg.screenshot(path=str(OUT / 'v3564-live-game-clock.png'))
+        # 랭킹 카드 — 익명 팬이 판마다 따로 쌓이는지 (실제 팬 기록)
+        try:
+            await pg.eval_on_selector('#lbList', 'e => e.scrollIntoView({block: "center"})')
+            await pg.wait_for_timeout(500)
+            await (await pg.query_selector('.lbcard')).screenshot(path=str(OUT / 'v3564-live-rank.png'))
+        except Exception:
+            pass
         ck('라이브 게임: 페이지 오류 없음', not errs, errs[:2])
         await pg.close()
 

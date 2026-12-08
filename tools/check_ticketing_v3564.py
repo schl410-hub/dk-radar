@@ -214,6 +214,7 @@ async def part_b(browser):
     ck('[화면] 12자 제한(maxlength)', await pg.eval_on_selector('#nickInput', 'e=>e.getAttribute("maxlength")') == '12', None)
 
     # 3) 닉네임 없이 시작 → 한 번만 알려 줌
+    await pg.click('#diffChips [data-diff="easy"]')   # 한 판을 끝까지 해 보려고 쉬움으로(매진이 드묾)
     await pg.click('#btnRefresh')
     await pg.wait_for_timeout(1300)
     t1 = (await pg.text_content('#toast')) or ''
@@ -226,7 +227,7 @@ async def part_b(browser):
 
     # 4) 익명으로 한 판 → 랭킹에 익명 팬 줄이 늘어남
     before = json.loads(urllib.request.urlopen('http://127.0.0.1:%s/api/ticketing' % PORT).read())
-    before_n = len(before['leaderboard']['normal'])
+    before_n = len(before['leaderboard']['easy'])   # 이 판은 쉬움 모드로 기록됩니다
     await pg.wait_for_selector('#btnRefresh.is-pulse', timeout=9000)
     await pg.click('#btnRefresh')
     await pg.wait_for_selector('#schedList .sr-btn.is-live', timeout=6000)
@@ -247,7 +248,7 @@ async def part_b(browser):
         ck('[화면] 한 판 POST 1건 · nickname 빈 값(익명)', len(plays) == 1 and plays[0].get('nickname') == '',
            plays[:1])
         after = json.loads(urllib.request.urlopen('http://127.0.0.1:%s/api/ticketing' % PORT).read())
-        rows = after['leaderboard']['normal']
+        rows = after['leaderboard']['easy']
         ck('[화면] 랭킹 줄이 1줄 늘어남(익명 팬)', len(rows) == before_n + 1,
            {'before': before_n, 'after': len(rows), 'rows': [r['nick'] + '/' + str(r['ms']) for r in rows]})
         ck('[화면] 도착 화면에 내 랭킹(익명도)', '랭킹' in ((await pg.text_content('#tkPct')) or ''),
