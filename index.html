@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="./langmenu.css">
 <link rel="stylesheet" href="./home.css">
 <link rel="stylesheet" href="./game.css">
+<link rel="stylesheet" href="./friends.css">
 <script>
 /* 저장된 테마(베이스·포인트)·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
 (function () {
@@ -1047,40 +1048,85 @@
       </div>
     </section>
 
-    <!-- ================= 🎮 게임 (v3.56.0) =================
-         지금 실제로 플레이할 수 있는 '롤파크 티켓팅 연습' 한 장만 올립니다(2026-12-08 수아 님 결정 —
-         준비 중인 데스크메이트·다음 게임 자리 카드는 뺐습니다).
-         '지금 플레이'는 games/ticketing.html 을 서브화면(#tkView)으로 띄웁니다. -->
+    <!-- ================= 🎮 게임 (v3.56.0 · v3.57.0 2단 스위치) =================
+         상단 2단 스위치로 [🎟️ 티켓팅 연습 | 🐾 친구들 도감 (N/7)] 을 나눕니다(2026-12-08 수아 님 결정).
+         · 티켓팅 연습: 아래 카드의 '지금 플레이' → games/ticketing.html 을 서브화면(#tkView)으로
+         · 친구들 도감: 잡은 친구 7칸 · 출몰 토글 · 🚗 딮붕이1 칭호 · 완주 기념 카드 -->
     <section class="panel" id="panel-game" role="tabpanel" data-i18n-attr="aria-label:tab.game" aria-label="게임" hidden>
       <div class="panel-head">
         <div class="eyebrow" data-i18n="game.eyebrow">MINI GAME</div>
         <h2 class="panel-title" data-i18n="game.title">게임</h2>
         <p class="panel-sub" data-i18n="game.sub">딮기 시그널에서 바로 즐기는 팬 미니게임이에요. 설치 없이 20초면 끝나요.</p>
       </div>
-      <div class="gm-wrap">
-        <article class="gm-card gm-main">
-          <div class="gm-thumb">
-            <img src="./assets/game/ticketing-thumb.webp" alt="" loading="lazy" decoding="async">
-            <span class="gm-top">
-              <span class="gm-live"><i aria-hidden="true"></i><b data-i18n="game.now">바로 플레이</b></span>
-              <span class="gm-diff" data-i18n="game.diff">🎚️ 3단계 난이도</span>
-            </span>
-            <span class="gm-seatcap" data-i18n="game.seats">잔여 140석 · 실시간으로 줄고 있어요</span>
-          </div>
-          <div class="gm-body">
-            <h3><span aria-hidden="true">🎟️</span><span data-i18n="game.cardTitle">롤파크 티켓팅 연습</span></h3>
-            <p data-i18n="game.cardSub">정각 대기열 · 보안문자 · 이선좌까지 그대로. 20초 안에 포도알을 눌러 좌석을 잡아 보세요.</p>
-            <div class="gm-meta">
-              <span data-i18n="game.chip1">⏱ 20초 한 판</span>
-              <span data-i18n="game.chip2">🎯 대기열·이선좌 체험</span>
-              <span data-i18n="game.chip3">🏟 DK vs T1</span>
-            </div>
-            <button class="gm-play" type="button" data-game-open="1"><span data-i18n="game.play">지금 플레이</span> <span aria-hidden="true">›</span></button>
-            <div class="gm-sub"><span aria-hidden="true">🎟️</span><span data-i18n="game.note">성공하면 난이도 배지 · 칭호가 붙어요</span></div>
-          </div>
-        </article>
+      <div class="view-switch gm-switch" id="gpSwitch" role="tablist" data-i18n-attr="aria-label:game.viewsAria" aria-label="게임 화면 선택">
+        <button class="vs-btn is-on" type="button" role="tab" aria-selected="true" data-gp-view="ticket">
+          <span class="vs-ico" aria-hidden="true">🎟️</span><span data-i18n="game.viewTicket">티켓팅 연습</span>
+        </button>
+        <button class="vs-btn" type="button" role="tab" aria-selected="false" data-gp-view="friends">
+          <span class="vs-ico" aria-hidden="true">🐾</span><span data-i18n="dkf.viewFriends">친구들 도감</span><span class="vs-count" id="gpDexN">0/7</span>
+        </button>
+      </div>
 
-        <p class="gm-foot" data-i18n="game.foot">실제 롤파크 예매와는 무관한 연습용 게임이에요 · 기록은 이 기기에만 남아요</p>
+      <div id="gpPaneTicket">
+        <div class="gm-wrap">
+          <article class="gm-card gm-main">
+            <div class="gm-thumb">
+              <img src="./assets/game/ticketing-thumb.webp" alt="" loading="lazy" decoding="async">
+              <span class="gm-top">
+                <span class="gm-live"><i aria-hidden="true"></i><b data-i18n="game.now">바로 플레이</b></span>
+                <span class="gm-diff" data-i18n="game.diff">🎚️ 3단계 난이도</span>
+              </span>
+              <span class="gm-seatcap" data-i18n="game.seats">잔여 140석 · 실시간으로 줄고 있어요</span>
+            </div>
+            <div class="gm-body">
+              <h3><span aria-hidden="true">🎟️</span><span data-i18n="game.cardTitle">롤파크 티켓팅 연습</span></h3>
+              <p data-i18n="game.cardSub">정각 대기열 · 보안문자 · 이선좌까지 그대로. 20초 안에 포도알을 눌러 좌석을 잡아 보세요.</p>
+              <div class="gm-meta">
+                <span data-i18n="game.chip1">⏱ 20초 한 판</span>
+                <span data-i18n="game.chip2">🎯 대기열·이선좌 체험</span>
+                <span data-i18n="game.chip3">🏟 DK vs T1</span>
+              </div>
+              <button class="gm-play" type="button" data-game-open="1"><span data-i18n="game.play">지금 플레이</span> <span aria-hidden="true">›</span></button>
+              <div class="gm-sub"><span aria-hidden="true">🎟️</span><span data-i18n="game.note">성공하면 난이도 배지 · 칭호가 붙어요</span></div>
+            </div>
+          </article>
+
+          <!-- v3.57.0 🐾 친구들 — 티켓팅 옆에 작은 안내 카드로 한 번 더 이어 줍니다 -->
+          <button class="gm-card dkf-gm-in" type="button" data-gp-view="friends">
+            <span class="dkf-gm-av" id="gpDexAv" aria-hidden="true"></span>
+            <span class="dkf-gm-t">
+              <b>🐾 <span data-i18n="dkf.viewFriends">친구들 도감</span> <em id="gpDexChip">0/7</em></b>
+              <span data-i18n="dkf.gmSub">화면에 뿅 나타난 친구를 톡 잡아 모아 보세요</span>
+            </span>
+            <span class="dkf-gm-go" aria-hidden="true">›</span>
+          </button>
+
+          <p class="gm-foot" data-i18n="game.foot">실제 롤파크 예매와는 무관한 연습용 게임이에요 · 기록은 이 기기에만 남아요</p>
+        </div>
+      </div>
+
+      <!-- 🐾 친구들 도감 — 7칸 · 출몰 토글 · 🚗 딮붕이1 칭호 · 완주 보상 -->
+      <div class="dkf-pane" id="gpPaneFriends" hidden>
+        <div class="dkf-pane-head">
+          <b>🐾 <span data-i18n="dkf.dexTitle">수집 도감</span></b>
+          <span class="dkf-count" id="dkfDexN">0 / 7</span>
+        </div>
+        <p class="dkf-pane-sub" data-i18n="dkf.dexSub">화면에 뿅 나타난 친구를 톡 잡아 모아 보세요</p>
+        <div class="dkf-grid" id="dkfGrid"></div>
+        <div class="dkf-opts">
+          <div class="dkf-opt">
+            <span class="dkf-opt-t"><b data-i18n="dkf.spawnTitle">친구들 출몰</b><span data-i18n="dkf.spawnSub">화면 구석에 뿅 나타나요</span></span>
+            <button class="dkf-sw is-on" id="dkfSwSpawn" type="button" role="switch" aria-checked="true" data-i18n-attr="aria-label:dkf.spawnTitle" aria-label="친구들 출몰"></button>
+          </div>
+          <div class="dkf-opt">
+            <span class="dkf-opt-t"><b>🚗 <span data-i18n="dkf.titleName">딮붕이1</span></b><span data-i18n="dkf.titleSub">응원 글·티켓팅 랭킹 닉네임 옆에 붙어요</span></span>
+            <button class="dkf-sw" id="dkfSwTitle" type="button" role="switch" aria-checked="false" disabled data-i18n-attr="aria-label:dkf.titleName" aria-label="딮붕이1"></button>
+          </div>
+        </div>
+        <div class="dkf-rw" id="dkfRw">
+          <div class="dkf-rw-t"><b id="dkfRwT">7종 완주 보상</b><span id="dkfRwS"></span></div>
+          <button class="dkf-btn is-p" id="dkfCardBtn" type="button" disabled data-i18n="dkf.cardBtn">기념 카드</button>
+        </div>
       </div>
     </section>
 
@@ -1827,6 +1873,48 @@
     <span class="tk-title" id="tkTitle"><span data-i18n="game.shellTitle">롤파크 티켓팅 연습</span><em aria-hidden="true">SIM</em></span>
   </div>
   <iframe class="tk-frame" id="tkFrame" title="롤파크 티켓팅 연습" allow="fullscreen" loading="lazy"></iframe>
+</div>
+
+<!-- ================= 🐾 v3.57.0 랜덤 출몰 · 톡! 잡기 · 수집 도감 ================= -->
+<!-- 화면 아래쪽을 아장아장 지나가는 7종이 뿅 나타나는 자리(비어 있다가 app.js 가 채웁니다) -->
+<div class="dkf-layer" id="dkfLayer" aria-hidden="true"></div>
+
+<!-- 톡! 잡았을 때 — 작은 폭죽 + 한마디 + 도감 진행 -->
+<div class="dkf-pop" id="dkfCatch" hidden>
+  <div class="dkf-veil" data-dkf-close="1"></div>
+  <div class="dkf-card" role="dialog" aria-modal="true" aria-labelledby="dkfCName">
+    <div class="dkf-conf" id="dkfConf" aria-hidden="true"></div>
+    <div class="dkf-tags">
+      <span class="dkf-got" id="dkfGot" data-i18n="dkf.got">🎉 잡았다!</span>
+      <span class="dkf-fast" id="dkfFast" data-i18n="dkf.fast" hidden>⚡ 3초 컷! 광속 포착!</span>
+    </div>
+    <div class="dkf-imgbox">
+      <span class="dkf-new" id="dkfNew" hidden>NEW</span>
+      <img id="dkfImg" src="./assets/friends/doran.webp" alt="">
+    </div>
+    <div class="dkf-name" id="dkfCName"><b id="dkfCNick">도란</b><small id="dkfCKind">다람쥐</small></div>
+    <p class="dkf-line" id="dkfCLine"></p>
+    <div class="dkf-dexlbl"><span data-i18n="dkf.dexLabel">수집 도감</span><b id="dkfCN">1 / 7</b></div>
+    <div class="dkf-dots" id="dkfCDots"></div>
+    <div class="dkf-reward" id="dkfCReward"></div>
+    <div class="dkf-btns">
+      <button class="dkf-btn is-p" id="dkfDexBtn" type="button" data-i18n="dkf.openDex">도감 보기</button>
+      <button class="dkf-btn is-s" type="button" data-dkf-close="1" data-i18n="dkf.close">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 완주 기념 카드 — 2027 DK 5인 + 딮붕이 · PNG 로 저장 -->
+<div class="dkf-cardview" id="dkfCardView" hidden>
+  <div class="dkf-veil" data-dkf-close="1"></div>
+  <div class="dkf-cv-card">
+    <canvas id="dkfCanvas" width="1080" height="1350" role="img" aria-label="2027 DK 5인 완주 기념 카드"></canvas>
+    <div class="dkf-cv-btns">
+      <button class="dkf-btn is-p" id="dkfSave" type="button" data-i18n="dkf.savePng">PNG로 저장</button>
+      <button class="dkf-btn is-s" type="button" data-dkf-close="1" data-i18n="dkf.close">닫기</button>
+    </div>
+    <p class="dkf-note" data-i18n="dkf.cardNote">저장한 그림은 이 기기의 다운로드·갤러리에 남아요</p>
+  </div>
 </div>
 
 <!-- 언어 선택 팝오버 (헤더 밖 · body 끝에 두어 backdrop-filter 영향 없이 fixed 배치) -->

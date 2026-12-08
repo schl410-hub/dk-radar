@@ -919,68 +919,69 @@ html[data-base="white"] .ig-vs.is-with { color: var(--accent); background: color
   font-family: 'Noto Color Emoji', 'Pretendard', system-ui, sans-serif;
 }
 
-/* ---------- ① 진입 배너 — 홈 한 곳 ---------- */
+/* ---------- ① 진입 배너 — 홈 한 곳 (v3.57.0 슬림 1줄) ---------- */
 .sv-bn {
-  display: flex; flex-direction: column; gap: 5px;
-  margin: 0 0 10px; padding: 10px 11px;
-  border-radius: 17px;
+  display: flex; align-items: center; gap: 5px;
+  margin: 0 0 8px; padding: 6px 8px 6px 10px;
+  border-radius: 14px;
   background:
-    radial-gradient(126% 92% at 6% 0%, color-mix(in srgb, var(--accent-fill) 20%, transparent) 0%, transparent 58%),
+    radial-gradient(126% 92% at 6% 0%, color-mix(in srgb, var(--accent-fill) 18%, transparent) 0%, transparent 58%),
     linear-gradient(158deg, rgba(21, 34, 46, .92) 0%, rgba(11, 19, 27, .95) 100%);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  box-shadow: var(--card-inset), 0 12px 26px -20px color-mix(in srgb, var(--accent-fill) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: var(--card-inset), 0 10px 22px -20px color-mix(in srgb, var(--accent-fill) 80%, transparent);
 }
 .sv-bn[hidden] { display: none; }
 html[data-base="amoled"] .sv-bn {
   background:
-    radial-gradient(126% 92% at 6% 0%, color-mix(in srgb, var(--accent-fill) 16%, transparent) 0%, transparent 58%),
+    radial-gradient(126% 92% at 6% 0%, color-mix(in srgb, var(--accent-fill) 14%, transparent) 0%, transparent 58%),
     linear-gradient(158deg, #0A0D11 0%, #000 100%);
 }
 html[data-base="white"] .sv-bn {
   background:
-    radial-gradient(126% 92% at 6% 0%, color-mix(in srgb, var(--pt) 26%, transparent) 0%, transparent 58%),
+    radial-gradient(126% 92% at 6% 0%, color-mix(in srgb, var(--pt) 24%, transparent) 0%, transparent 58%),
     linear-gradient(158deg, rgba(255, 255, 255, .96) 0%, rgba(250, 254, 253, .99) 100%);
-  border-color: color-mix(in srgb, var(--ink-p) 22%, transparent);
-  box-shadow: 0 12px 24px -20px rgba(16, 38, 52, .28), var(--card-inset);
+  border-color: color-mix(in srgb, var(--ink-p) 20%, transparent);
+  box-shadow: 0 10px 20px -20px rgba(16, 38, 52, .28), var(--card-inset);
 }
-.sv-bn-top { display: flex; align-items: center; gap: 8px; }
+/* 왼쪽 전체가 '설문 참여하기' 버튼입니다 */
+.sv-bn-in {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px;
+  padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit;
+  color: inherit; text-align: left;
+}
 .sv-bn-ic {
-  flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+  flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
   background: linear-gradient(150deg, var(--accent-fill), var(--accent-fill-2));
   color: var(--accent-on);
-  box-shadow: 0 4px 12px -8px color-mix(in srgb, var(--accent-fill) 95%, transparent);
+  box-shadow: 0 4px 10px -8px color-mix(in srgb, var(--accent-fill) 95%, transparent);
 }
-.sv-bn-ic svg { width: 14px; height: 14px; display: block; }
-.sv-bn-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sv-bn-ic svg { width: 12.5px; height: 12.5px; display: block; }
+.sv-bn-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .sv-bn-t b {
-  font-size: calc(12.2px * var(--fs)); font-weight: 900; letter-spacing: -.03em; color: var(--ink);
+  font-size: calc(11.4px * var(--fs)); font-weight: 900; letter-spacing: -.03em; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.sv-bn-k {
-  flex: none; font-size: calc(7.9px * var(--fs)); font-weight: 900; letter-spacing: .05em;
-  color: var(--accent); background: var(--accent-soft);
-  border: 1px solid var(--accent-line); border-radius: 999px; padding: 2px 6px;
-}
 .sv-bn-sub {
-  font-size: calc(10px * var(--fs)); font-weight: 650; line-height: 1.4;
-  letter-spacing: -.012em; color: var(--ink-2); word-break: keep-all;
+  font-size: calc(9.2px * var(--fs)); font-weight: 650; line-height: 1.3;
+  letter-spacing: -.012em; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.sv-bn-sub em { font-style: normal; color: var(--muted); }
-.sv-bn-bot { display: flex; align-items: center; gap: 9px; margin-top: 4px; }
 .sv-bn-go {
-  flex: 1 1 auto; height: 30px; border: 0; border-radius: 10px; cursor: pointer; font-family: inherit;
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  font-size: calc(11px * var(--fs)); font-weight: 900; letter-spacing: -.02em; color: var(--accent-on);
+  flex: none; height: 25px; padding: 0 9px; border-radius: 9px;
+  display: inline-flex; align-items: center; gap: 2px; white-space: nowrap;
+  font-size: calc(10.2px * var(--fs)); font-weight: 900; letter-spacing: -.02em;
+  color: var(--accent-on);
   background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
-  box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--accent-fill) 92%, transparent);
+  box-shadow: 0 6px 14px -12px color-mix(in srgb, var(--accent-fill) 92%, transparent);
 }
-.sv-bn-go .ar { font-size: calc(12.8px * var(--fs)); line-height: 1; opacity: .9; }
+.sv-bn-go .ar { font-size: calc(11.4px * var(--fs)); line-height: 1; opacity: .9; }
 .sv-bn-hide {
-  flex: none; padding: 0 1px; border: 0; background: none; cursor: pointer; font-family: inherit;
-  font-size: calc(9px * var(--fs)); font-weight: 750; letter-spacing: -.01em; color: var(--muted);
-  text-decoration: underline; text-underline-offset: 2px;
-  text-decoration-color: color-mix(in srgb, var(--muted) 45%, transparent);
+  flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%;
+  background: none; color: var(--muted); cursor: pointer;
+  display: grid; place-items: center;
 }
+.sv-bn-hide svg { width: 10.5px; height: 10.5px; display: block; }
+.sv-bn-hide:active { background: var(--chip-bg); }
 
 /* ---------- ② 바텀시트 ---------- */
 .sv-modal { align-items: flex-end; }
@@ -1166,12 +1167,10 @@ html[data-base="white"] .sv-bn {
   color: var(--muted-2); letter-spacing: -.01em;
 }
 
-/* 넓은 화면(720px~) — 배너는 한 줄: 왼쪽 아이콘·문구 / 오른쪽 참여 버튼 · 오늘 그만 보기 */
+/* 넓은 화면(720px~) — 한 줄 그대로, 여백만 조금 더 */
 @media (min-width: 720px) {
-  .sv-bn { flex-direction: row; align-items: center; gap: 14px; padding: 10px 14px; }
-  .sv-bn-top { flex: 1 1 auto; min-width: 0; }
-  .sv-bn-bot { flex: none; margin-top: 0; gap: 11px; }
-  .sv-bn-go { flex: 0 0 auto; padding: 0 22px; }
-  .sv-bn-t b { font-size: calc(13.5px * var(--fs)); }
-  .sv-bn-sub { font-size: calc(10.6px * var(--fs)); }
+  .sv-bn { padding: 7px 10px 7px 12px; }
+  .sv-bn-t b { font-size: calc(12.4px * var(--fs)); }
+  .sv-bn-sub { font-size: calc(10px * var(--fs)); }
+  .sv-bn-go { height: 28px; padding: 0 14px; }
 }

@@ -154,10 +154,6 @@ html[data-theme="light"] .om-top .live{color:var(--mint2);border-color:rgba(14,1
 .om-match i{font-style:italic;font-size:14px;color:var(--dim);font-weight:600;letter-spacing:0;transform:translateY(-2px)}
 .om-meta{font-size:12px;color:var(--muted);margin-top:4px}
 .om-meta b{color:var(--text);font-weight:700}
-.om-dots{position:absolute;right:14px;top:52px;display:flex;flex-direction:column;gap:3px;align-items:flex-end;opacity:.8}
-.om-dots i{display:block;width:7px;height:7px;border-radius:50%;background:var(--grape)}
-.om-dots i:nth-child(2){opacity:.6;margin-right:9px}
-.om-dots i:nth-child(3){opacity:.35;margin-right:3px}
 
 /* ================= schedule list ================= */
 .schedcard{overflow:hidden}
@@ -215,6 +211,11 @@ html[data-theme="light"] .rec-pct{color:var(--mint2)}
 .rk-time{font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:600}
 .rank li.me .rk-time{color:var(--amber)}
 .rank-cap{font-size:9.5px;color:var(--dim);margin:6px 2px 0}
+/* v3.57.0 🚗 딮붕이1 — 7종 완주 팬의 랭킹 배지 */
+.lb-badge{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:999px;
+  font-size:9px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;
+  color:var(--mint);background:rgba(136,219,225,.13);border:1px solid rgba(136,219,225,.34)}
+html[data-theme="light"] .lb-badge{color:var(--mint2);background:rgba(14,140,155,.09);border-color:rgba(14,140,155,.28)}
 
 /* ================= guide ================= */
 .flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -747,9 +748,8 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
         <div class="openmatch">
           <div class="om-top"><span class="live" data-tk="open.live">● 예매 오픈</span><span data-tk="open.sub">2026 LCK 스프링 · 1경기</span></div>
           <div class="om-match"><span>DK</span><i>vs</i><span>T1</span></div>
-          <div class="om-meta"><b data-tk="match.date">12.10 (목) 17:00</b> · <span data-tk="venue">지지직 롤파크</span> · <span data-tk="seats">A~G구역 450석</span></div>
+          <div class="om-meta"><b data-tk="match.date">12.10 (목) 17:00</b> · <span data-tk="venue">치지직 롤파크</span> · <span data-tk="seats">A~G구역 450석</span></div>
           <div class="om-meta" style="margin-top:2px" data-tk="open.price" data-tk-html="1">전석 <b>25,000원</b> · 1인 1매 · 예매수수료 1,000원</div>
-          <div class="om-dots"><i></i><i></i><i></i></div>
         </div>
 
         <!-- 경기 일정 리스트 -->
@@ -839,7 +839,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
       </div>
       <div class="qnow">현재 대기 <b id="qTotal">2,431</b>명 · 예상 <b id="qEta">12초</b></div>
       <div class="qmsg" id="qMsg">순서가 되면 자동으로 입장해요 · 이 화면에서 나가면 순서가 사라져요</div>
-      <div class="qperf" id="qPerf"><b>DK vs T1</b> · 12.10 (목) 17:00 · 1경기<br>지지직 롤파크 · 일반석 25,000원</div>
+      <div class="qperf" id="qPerf"><b>DK vs T1</b> · 12.10 (목) 17:00 · 1경기<br>치지직 롤파크 · 일반석 25,000원</div>
     </div>
   </section>
 
@@ -857,7 +857,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
     <div class="card ghead">
       <div class="gh-league">2026 LCK 스프링 · 1경기</div>
       <div class="gh-match">DK <i>vs</i> T1</div>
-      <div class="gh-when">12.10 (목) 17:00 · 지지직 롤파크</div>
+      <div class="gh-when">12.10 (목) 17:00 · 치지직 롤파크</div>
     </div>
 
     <div class="gradegrid">
@@ -1023,7 +1023,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
       <div class="card matchcard">
         <div class="mc-head"><div class="mc-title">DK <i>vs</i> T1</div><div class="mc-badge">1경기</div></div>
         <div class="mc-row"><span>일시</span><b>12.10 (목) 17:00</b></div>
-        <div class="mc-row"><span>장소</span><b>지지직 롤파크</b></div>
+        <div class="mc-row"><span>장소</span><b>치지직 롤파크</b></div>
         <div class="mc-row"><span>좌석</span><b class="grape" id="orderSeat">A구역 1열 7번</b></div>
       </div>
 
@@ -1145,7 +1145,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
           <div class="tk-seat" id="tkSeat">A구역 1열 7번</div>
           <div class="tk-time"><b id="tkTime">14.28</b><span id="tkPct">초 만에 잡았어요 · 상위 12%</span></div>
           <div class="tk-chips"><span>12.10 (목) 17:00</span><span>1경기</span><span>25,000원</span><span class="grade" id="tkGrade">⭐ 명당</span><span id="tkGet">모바일 티켓</span></div>
-          <div class="tk-sub">지지직 롤파크 · LCK 아레나<br><span id="tkOrdinal">DK SIGNAL · 나의 1번째 직관</span></div>
+          <div class="tk-sub">치지직 롤파크 · LCK 아레나<br><span id="tkOrdinal">DK SIGNAL · 나의 1번째 직관</span></div>
           <div class="tk-cheer" id="tkCheer" hidden></div>
         </div>
         <div class="tk-perf"><em id="tkPerf">A · 1열 · 07</em><span class="tk-notch-r"></span></div>
@@ -1280,13 +1280,13 @@ var K = {
   'open.live':{ko:'● 예매 오픈',en:'● Booking open',ja:'● 予約受付',zh:'● 开票',tw:'● 開票',vi:'● Mở bán',es:'● Venta abierta',pt:'● Vendas abertas',th:'● เปิดจอง',id:'● Penjualan dibuka'},
   'open.sub':{ko:'2026 LCK 스프링 · 1경기',en:'2026 LCK Spring · Match 1',ja:'2026 LCK スプリング · 第1試合',zh:'2026 LCK 春季赛 · 第1场',tw:'2026 LCK 春季賽 · 第1場',vi:'LCK Xuân 2026 · Trận 1',es:'LCK Primavera 2026 · Partido 1',pt:'LCK Primavera 2026 · Jogo 1',th:'LCK สปริง 2026 · แมตช์ 1',id:'LCK Spring 2026 · Laga 1'},
   'match.date':{ko:'12.10 (목) 17:00',en:'Dec 10 (Thu) 17:00',ja:'12.10 (木) 17:00',zh:'12.10 (周四) 17:00',tw:'12.10 (週四) 17:00',vi:'10.12 (Th 5) 17:00',es:'10 dic (jue) 17:00',pt:'10 dez (qui) 17:00',th:'10 ธ.ค. (พฤ) 17:00',id:'10 Des (Kam) 17:00'},
-  venue:{ko:'지지직 롤파크',en:'LoL Park',ja:'LoLパーク',zh:'LoL公园',tw:'LoL公園',vi:'LoL Park',es:'LoL Park',pt:'LoL Park',th:'LoL Park',id:'LoL Park'},
+  venue:{ko:'치지직 롤파크',en:'CHZZK LoL PARK',ja:'CHZZK LoLパーク',zh:'CHZZK LoL公园',tw:'CHZZK LoL公園',vi:'CHZZK LoL PARK',es:'CHZZK LoL PARK',pt:'CHZZK LoL PARK',th:'CHZZK LoL PARK',id:'CHZZK LoL PARK'},
   seats:{ko:'A~G구역 450석',en:'Sections A–G · 450 seats',ja:'A〜Gエリア 450席',zh:'A~G区 450座',tw:'A~G區 450席',vi:'Khu A–G · 450 chỗ',es:'Zonas A–G · 450 asientos',pt:'Setores A–G · 450 lugares',th:'โซน A–G · 450 ที่นั่ง',id:'Zona A–G · 450 kursi'},
   'open.price':{ko:'전석 <b>25,000원</b> · 1인 1매 · 예매수수료 1,000원',en:'All seats <b>KRW 25,000</b> · 1 per person · booking fee KRW 1,000',ja:'全席 <b>25,000ウォン</b> · 1人1枚 · 予約手数料 1,000ウォン',zh:'全场 <b>25,000韩元</b> · 每人1张 · 预订费 1,000韩元',tw:'全場 <b>25,000韓元</b> · 每人1張 · 預訂費 1,000韓元',vi:'Toàn bộ <b>25.000 KRW</b> · 1 vé/người · phí đặt 1.000 KRW',es:'Todas <b>25.000 KRW</b> · 1 por persona · comisión 1.000 KRW',pt:'Todos <b>KRW 25.000</b> · 1 por pessoa · taxa KRW 1.000',th:'ทุกที่นั่ง <b>25,000 วอน</b> · 1 ที่นั่ง/คน · ค่าจอง 1,000 วอน',id:'Semua kursi <b>KRW 25.000</b> · 1 per orang · biaya 1.000 KRW'},
   'sched.title':{ko:'경기 일정',en:'Match schedule',ja:'試合日程',zh:'赛程',tw:'賽程',vi:'Lịch thi đấu',es:'Calendario',pt:'Calendário',th:'ตารางแข่ง',id:'Jadwal laga'},
   'sched.tag':{ko:'LCK · 스포츠',en:'LCK · Esports',ja:'LCK · eスポーツ',zh:'LCK · 电竞',tw:'LCK · 電競',vi:'LCK · Esports',es:'LCK · Esports',pt:'LCK · Esports',th:'LCK · อีสปอร์ต',id:'LCK · Esports'},
   'sched.right':{ko:'가상 일정',en:'Simulated',ja:'仮想日程',zh:'模拟赛程',tw:'模擬賽程',vi:'Lịch mô phỏng',es:'Simulado',pt:'Simulado',th:'จำลอง',id:'Simulasi'},
-  'sched.month':{ko:'12월 롤파크',en:'December · LoL Park',ja:'12月 LoLパーク',zh:'12月 LoL公园',tw:'12月 LoL公園',vi:'Tháng 12 · LoL Park',es:'Diciembre · LoL Park',pt:'Dezembro · LoL Park',th:'ธันวาคม · LoL Park',id:'Desember · LoL Park'},
+  'sched.month':{ko:'12월 치지직 롤파크',en:'December · CHZZK LoL PARK',ja:'12月 CHZZK LoLパーク',zh:'12月 CHZZK LoL公园',tw:'12月 CHZZK LoL公園',vi:'Tháng 12 · CHZZK LoL PARK',es:'Diciembre · CHZZK LoL PARK',pt:'Dezembro · CHZZK LoL PARK',th:'ธันวาคม · CHZZK LoL PARK',id:'Desember · CHZZK LoL PARK'},
   'sched.home':{ko:'· DK 홈 경기',en:'· DK home games',ja:'· DK ホーム戦',zh:'· DK 主场比赛',tw:'· DK 主場比賽',vi:'· Trận sân nhà DK',es:'· Partidos en casa DK',pt:'· Jogos em casa DK',th:'· แมตช์เหย้า DK',id:'· Laga kandang DK'},
   'sched.nol':{ko:'NOL 티켓',en:'NOL Ticket',ja:'NOLチケット',zh:'NOL票务',tw:'NOL票務',vi:'Vé NOL',es:'NOL Ticket',pt:'NOL Ticket',th:'NOL Ticket',id:'NOL Ticket'},
   'sched.foot':{ko:'정각이 되어도 자동으로 열리지 않아요 · 상단 <b>새로고침(↻)</b>을 눌러야 <b>예매하기</b>가 떠요',en:'It does not open by itself at 14:00 · press <b>Refresh (↻)</b> above so <b>Book</b> appears',ja:'定刻になっても自動では開きません · 上の<b>更新(↻)</b>を押すと<b>予約する</b>が出ます',zh:'到点也不会自动开票 · 要按上方<b>刷新(↻)</b>才会出现<b>预订</b>',tw:'到點也不會自動開票 · 要按上方<b>重新整理(↻)</b>才會出現<b>預訂</b>',vi:'Đến giờ hệ thống không tự mở · bấm <b>Làm mới (↻)</b> ở trên để hiện <b>Đặt vé</b>',es:'No se abre solo a las 14:00 · pulsa <b>Actualizar (↻)</b> arriba para que aparezca <b>Reservar</b>',pt:'Não abre sozinho às 14:00 · toque em <b>Atualizar (↻)</b> acima para ver <b>Reservar</b>',th:'ถึงเวลาแล้วระบบไม่เปิดเอง · กด <b>รีเฟรช (↻)</b> ด้านบนเพื่อให้ปุ่ม <b>จอง</b> ขึ้น',id:'Tidak terbuka sendiri pada 14:00 · tekan <b>Muat ulang (↻)</b> di atas agar <b>Pesan</b> muncul'},
@@ -1325,6 +1325,8 @@ var K = {
   'lb.right':{ko:'TOP 10',en:'TOP 10',ja:'TOP 10',zh:'TOP 10',tw:'TOP 10',vi:'TOP 10',es:'TOP 10',pt:'TOP 10',th:'TOP 10',id:'TOP 10'},
   'lb.empty':{ko:'아직 이 모드 첫 기록이 없어요! 첫 1등에 도전해 보세요',en:'No record in this mode yet! Be the first No.1',ja:'このモードはまだ記録なし！最初の1位に挑戦しよう',zh:'这个模式还没有记录！来抢第一个第一名',tw:'這個模式還沒有紀錄！來搶第一個第一名',vi:'Chế độ này chưa có kỷ lục! Hãy là người đầu tiên',es:'¡Aún no hay récord en este modo! Sé el primer N.º 1',pt:'Ainda sem recorde neste modo! Seja o primeiro nº 1',th:'โหมดนี้ยังไม่มีสถิติ! มาเป็นที่ 1 คนแรกกัน',id:'Belum ada rekor di mode ini! Jadilah juara pertama'},
   'lb.cap':{ko:'결제까지 걸린 시간이 짧을수록 위로 · 같은 닉네임은 가장 빠른 기록 · 익명 팬은 한 판마다',en:'Faster payment ranks higher · best time per nickname · anonymous fans get a row per run',ja:'決済までの時間が短いほど上 · 同じニックネームは最速記録 · 匿名ファンは1回ごと',zh:'到付款用时越短排名越高 · 同昵称取最快成绩 · 匿名粉丝每局各一行',tw:'到付款用時越短排名越高 · 同暱稱取最快成績 · 匿名粉絲每局各一列',vi:'Càng nhanh càng cao · mỗi biệt danh lấy kỷ lục nhanh nhất · fan ẩn danh mỗi ván một dòng',es:'Cuanto menos tardes en pagar, más arriba · mejor tiempo por apodo · los fans anónimos tienen una fila por partida',pt:'Quanto mais rápido pagar, mais alto · melhor tempo por apelido · fãs anônimos têm uma linha por partida',th:'ยิ่งใช้เวลาน้อยยิ่งอยู่อันดับสูง · ชื่อเดิมเอาเวลาที่เร็วที่สุด · แฟนไม่ระบุชื่อได้บรรทัดละรอบ',id:'Makin cepat makin tinggi · nama sama ambil waktu tercepat · fan anonim satu baris per main'},
+  /* v3.57.0 🚗 딮붕이1 — 7종 완주 칭호 배지(랭킹 닉네임 옆) */
+  'badge.title':{ko:'딮붕이1',en:'Ddimbungi 1',ja:'ディムブンイ1',zh:'Ddimbungi 1',tw:'Ddimbungi 1',vi:'Ddimbungi 1',es:'Ddimbungi 1',pt:'Ddimbungi 1',th:'Ddimbungi 1',id:'Ddimbungi 1'},
   'lb.err':{ko:'랭킹을 불러오지 못했어요 · 잠시 뒤 다시 열어 주세요',en:'Could not load the ranking · please reopen in a moment',ja:'ランキングを読み込めませんでした · 少し後で開き直してください',zh:'排行榜加载失败 · 请稍后重新打开',tw:'排行榜載入失敗 · 請稍後重新開啟',vi:'Không tải được bảng xếp hạng · hãy mở lại sau',es:'No se pudo cargar el ranking · vuelve a abrir en un momento',pt:'Não foi possível carregar o ranking · abra de novo em instantes',th:'โหลดอันดับไม่สำเร็จ · โปรดเปิดใหม่อีกครั้ง',id:'Gagal memuat peringkat · coba buka lagi nanti'},
   'lb.loading':{ko:'랭킹을 불러오는 중…',en:'Loading ranking…',ja:'ランキングを読み込み中…',zh:'正在加载排行榜…',tw:'正在載入排行榜…',vi:'Đang tải bảng xếp hạng…',es:'Cargando ranking…',pt:'Carregando ranking…',th:'กำลังโหลดอันดับ…',id:'Memuat peringkat…'},
   'lb.off':{ko:'랭킹 기록은 딮기 시그널 앱에서 볼 수 있어요',en:'Rankings are available in the DK SIGNAL app',ja:'ランキングはDK SIGNALアプリで見られます',zh:'排行榜请在DK SIGNAL应用中查看',tw:'排行榜請在DK SIGNAL應用中查看',vi:'Bảng xếp hạng có trong ứng dụng DK SIGNAL',es:'El ranking está en la app DK SIGNAL',pt:'O ranking está no app DK SIGNAL',th:'ดูอันดับได้ในแอป DK SIGNAL',id:'Peringkat ada di aplikasi DK SIGNAL'},
@@ -1496,7 +1498,7 @@ var SCHEDULE = [
   { date:'2026-12-12', time:'15:00', a:'DK',  b:'KT',  round:'1', state:'soon', openTime:'12.12 14:00' },
   { date:'2026-12-13', time:'18:00', a:'DK',  b:'BRO', round:'2', state:'soon', openTime:'12.13 14:00' }
 ];
-var MATCH = { date:'2026-12-10', time:'17:00', a:'DK', b:'T1', round:'1', venue:'지지직 롤파크' };
+var MATCH = { date:'2026-12-10', time:'17:00', a:'DK', b:'T1', round:'1', venue:'치지직 롤파크' };
 
 /* ---------- 저장 ---------- */
 var store = {
@@ -1900,7 +1902,7 @@ function enterQueue(){
   $('#qEta').textContent = '약 ' + etaLabel(S.qStart);
   $('#qRing').style.strokeDashoffset = '540.4';
   var pf = $('#qPerf');
-  if(pf) pf.innerHTML = '<b>DK vs T1</b> · 12.10 (목) 17:00 · 1경기 · ' + T('diff.label') + ' ' + diffLabel() + '<br>지지직 롤파크 · 일반석 25,000원<br>'
+  if(pf) pf.innerHTML = '<b>DK vs T1</b> · 12.10 (목) 17:00 · 1경기 · ' + T('diff.label') + ' ' + diffLabel() + '<br>치지직 롤파크 · 일반석 25,000원<br>'
     + '정각 <b>+' + S.clickDelay.toFixed(2) + '초</b>에 [예매하기] · 내 대기 <b>' + S.qStart.toLocaleString('ko-KR') + '번</b> · 예상 <b>' + etaLabel(S.qStart) + '</b>';
   runQueue();
 }
@@ -3160,7 +3162,7 @@ function buildTicketImage(seat, total, rows, meta){
 
   x.fillStyle = '#4E3A8C';
   x.font = '700 28px Pretendard, system-ui, sans-serif';
-  x.fillText('지지직 롤파크 · LCK 아레나', 74, 828);
+  x.fillText('치지직 롤파크 · LCK 아레나', 74, 828);
 
   if(meta.cheer){
     var cfs = 27;
@@ -3497,6 +3499,7 @@ function renderBoard(){
     html += '<li class="' + (mine ? 'me' : '') + '">'
       + '<span class="rk">' + (i + 1) + '</span>'
       + '<span class="rk-name">' + esc(r.nick === ANON_NICK ? T('nick.default') : r.nick) + '</span>'
+      + (r.badge === 'dkb1' ? '<span class="lb-badge">🚗 ' + esc(T('badge.title')) + '</span>' : '')
       + '<span class="rk-time">' + (Number(r.ms) / 1000).toFixed(2) + T('unit.sec') + '</span></li>';
   });
   ol.innerHTML = html;
@@ -3544,6 +3547,19 @@ function updateDoneRank(){
   el.textContent = LB.basePct + (hit ? ' · ' + diffLabel() + ' 랭킹 ' + hit + '위' : '');
 }
 
+/* v3.57.0 🚗 딮붕이1 — 앱(같은 도메인의 localStorage dk.signal.dex)이 저장한
+ *  7종 수집·칭호 상태를 그대로 읽습니다. 앱에서 7/7 + 칭호 ON 일 때만 랭킹에 배지가 붙습니다. */
+function hasDkb1(){
+  try{
+    var d = JSON.parse(localStorage.getItem('dk.signal.dex') || '{}') || {};
+    var got = d.got || {};
+    var ids = ['doran','kanavi','showmaker','smash','delight','car','fan'];
+    var n = 0;
+    for(var i = 0; i < ids.length; i++) if(got[ids[i]]) n++;
+    return n === ids.length && d.title !== false;
+  }catch(e){ return false; }
+}
+
 /* 한 판 결과를 서버에 남깁니다 — 실패해도 게임 화면에는 영향이 없습니다. */
 function recordPlay(success, ms, reason){
   if(!TK_API) return;
@@ -3552,7 +3568,9 @@ function recordPlay(success, ms, reason){
     mode: apiMode(S.diff), success: !!success,
     durationMs: Math.max(0, Math.round(ms || 0)),
     failReason: success ? null : (reason || 'soldout'),
-    lang: LANG, nickname: nickRaw(), ts: Date.now()
+    lang: LANG, nickname: nickRaw(), ts: Date.now(),
+    /* v3.57.0 🚗 딮붕이1 — 앱에서 7종을 다 모으고 칭호를 켜 두었으면 랭킹에 배지가 붙습니다 */
+    badge: hasDkb1() ? 'dkb1' : ''
   };
   try{
     fetch(TK_API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), keepalive: true })
@@ -3596,7 +3614,7 @@ function resetAll(){
   $('#ccBar').style.width = '0%';
   $('#qMsg').textContent = '순서가 되면 자동으로 입장해요 · 이 화면에서 나가면 순서가 사라져요';
   var qp = $('#qPerf');
-  if(qp) qp.innerHTML = '<b>DK vs T1</b> · 12.10 (목) 17:00 · 1경기<br>지지직 롤파크 · 일반석 25,000원';
+  if(qp) qp.innerHTML = '<b>DK vs T1</b> · 12.10 (목) 17:00 · 1경기<br>치지직 롤파크 · 일반석 25,000원';
   var mh = $('#mapHint');
   if(mh){ mh.textContent = '구역 배지를 누르면 그 구역만 확대돼요'; mh.style.color = ''; }
   $('#btnSeatDone').textContent = '좌석선택완료';

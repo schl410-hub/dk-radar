@@ -35,7 +35,7 @@
  *  POST (팬)
  *    { action:'lyrtr', text, to }                              ← v3.49.1 가사 번역 { ok, text, detected, to, same, partial }
  *        가사 원문·번역문을 저장하지 않고 응답으로만 돌려줍니다(기기 1일 30회 · 하루 전체 글자 상한).
- *    { action:'post', player, nick, text, lang, kind:'cheer'|'song', device, chip:1|2|3|4, qNo, idem }
+ *    { action:'post', player, nick, text, lang, kind:'cheer'|'song', device, chip:1|2|3|4, qNo, idem, badge:'dkb1' }
  *    { action:'vote', ... }
  *    { action:'react', player, kind:'fight'|'miss'|'win'|'effort', device }   ← v3.33.0 ⚡ 1초 응원
  *    { action:'story', player, nick, text, lang, device }        ← v3.46.0 메시지북 ① 입덕 계기
@@ -208,6 +208,8 @@ module.exports = async function handler(req, res) {
         chip: body.chip,
         qNo: body.qNo,
         idem: body.idem,
+        /* v3.57.0 🚗 딮붕이1 — 앱이 7종 완주를 확인해 보낸 칭호 배지 */
+        badge: body.badge,
         appVersion: header(req, 'x-app-version'),
         deviceHash: deviceHash(req, body),
         ipHash: ipHash(req)

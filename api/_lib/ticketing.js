@@ -17,7 +17,8 @@
  * 저장 (Upstash Redis · api/_lib/store.js)
  *   dk:tk:all          해시 { n, ok, easy:n, easy:ok, normal:n, normal:ok, final:n, final:ok }  (누적)
  *   dk:tk:{KST날짜}    해시 같은 필드 (TTL 30일)
- *   dk:tk:lb:{mode}    정렬 집합 score = 결제까지 ms · member = `닉네임\u0001시각\u0001id` (최대 200개 유지)
+ *   dk:tk:lb:{mode}    정렬 집합 score = 결제까지 ms · member = `닉네임\u0001시각\u0001id[\u0001배지]` (최대 200개 유지)
+ *                      (v3.57.0 — 4번째 칸에 🚗 딮붕이1 칭호 배지. 예전 3칸 기록도 그대로 읽습니다)
  *                      · 익명(닉네임 없음·기본값)은 `\u0002anon:시각:id` 로 판마다 따로 쌓입니다(조회 때 '익명 팬')
  *   dk:tk:best         해시 { mode: JSON { ms, nick, at } }
  *   dk:tk:recent       JSON 배열 (최근 30건 · TTL 30일)
@@ -135,7 +136,11 @@ function parseMember(member) {
     };
   }
   const parts = raw.split('\u0001');
-  return { nick: parts[0] || ANON, anon: false, at: parts[1] || '', id: parts[2] || '' };
+  /* v3.57.0 — 4번째 칸은 🚗 딮붕이1 칭호 배지(없는 옛 기록은 ''). */
+  return {
+    nick: parts[0] || ANON, anon: false, at: parts[1] || '', id: parts[2] || '',
+    badge: cheer.BADGES.indexOf(parts[3]) > -1 ? parts[3] : ''
+  };
 }
 
 function ipOf(req) {
@@ -180,6 +185,8 @@ async function record(body, req) {
   const checked = checkNickname(b.nickname);
   let nick = checked.nick;
   let nickError = checked.error;
+  /* v3.57.0 🚗 딮붕이1 — 앱이 7종 완주를 확인해 보낸 칭호 배지(허용 목록만) */
+  const badge = cheer.BADGES.indexOf(b.badge) > -1 ? b.badge : '';
   if (nick) {
     try {
       const blocked = await store.hget(K_BLOCK, nickKey(nick));
@@ -239,7 +246,7 @@ async function record(body, req) {
         if (!keep) {
           if (drop) { try { await store.zrem(K_LB + mode, drop); } catch (e) {} }
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-          await store.zadd(K_LB + mode, ms, nick + '\u0001' + now + '\u0001' + id);
+          await store.zadd(K_LB + mode, ms, nick + '\u0001' + now + '\u0001' + id + (badge ? '\u0001' + badge : ''));
         }
       }
       if (store.backend() === 'redis') {
@@ -254,6 +261,7 @@ async function record(body, req) {
     const arr = Array.isArray(list) ? list : [];
     arr.unshift({
       nick: nick || ANON,
+      badge: badge || null,
       nickError: nickError || null,
       mode: mode,
       success: success,
@@ -302,10 +310,10 @@ async function board(mode, blocked) {
     if (seen[key]) return;
     if (blocked && blocked[blockKey]) return;
     seen[key] = 1;
-    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at });
+    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '' });
   });
   return out.slice(0, LEADER_MAX).map(function (r, i) {
-    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at };
+    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '' };
   });
 }
 

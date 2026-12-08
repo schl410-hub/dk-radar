@@ -1,0 +1,248 @@
+/* 딮기 시그널 · 🐶🐰🐱🦦🐼🚗🪭 랜덤 출몰 친구들 & 수집 도감 (v3.57.0)
+ *
+ *  · spawn  : 화면 아래쪽을 아장아장 지나가는 7종(작게 · 66px 히트박스 · 톡! 잡기)
+ *  · catch  : 잡았을 때 한마디 + 도감 진행 팝업 (작은 폭죽)
+ *  · dex    : 수집 도감 · 출몰 켜기/끄기 · 🚗 딮붕이1 칭호 · 완주 기념 카드
+ *  모두 테마 토큰(--card · --accent · --ink)을 쓰므로 화이트·블랙 어디서나 읽힙니다. */
+
+/* ---------- 게임 탭 2단 스위치 옆 안내 카드 ---------- */
+.gm-switch { margin-top: 4px; }
+.gm-switch .vs-btn.is-locked { opacity: .55; }
+.dkf-gm-in {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  padding: 11px 13px; text-align: left; font-family: inherit; color: var(--ink); cursor: pointer;
+}
+.dkf-gm-in.is-locked { opacity: .62; }
+.dkf-gm-av {
+  width: 46px; height: 46px; border-radius: 14px; flex: none;
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  display: flex; align-items: center; justify-content: center;
+}
+.dkf-gm-av img { max-width: 38px; max-height: 38px; object-fit: contain; }
+.dkf-gm-t { flex: 1 1 auto; min-width: 0; }
+.dkf-gm-t b { display: block; font-size: calc(13px * var(--fs)); font-weight: 800; letter-spacing: -.02em; }
+.dkf-gm-t b em { font-style: normal; margin-left: 3px; font-size: calc(11px * var(--fs)); font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.dkf-gm-in.is-locked .dkf-gm-t b em { color: var(--muted-2); }
+.dkf-gm-t span { display: block; margin-top: 2px; font-size: calc(10.2px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.45; }
+.dkf-gm-go { flex: none; color: var(--muted); font-size: 18px; line-height: 1; }
+
+/* ---------- 출몰 레이어 ---------- */
+.dkf-layer {
+  position: fixed; inset: 0; z-index: 44;
+  pointer-events: none; overflow: hidden;
+  contain: layout paint;
+}
+.dkf {
+  position: absolute; left: 0; top: 0;
+  width: 66px; height: 66px;            /* 손가락 히트박스 — 그림(48~58px)보다 살짝 크게 */
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  pointer-events: auto; -webkit-tap-highlight-color: transparent;
+  will-change: transform; opacity: 0; transition: opacity .35s ease;
+}
+.dkf.is-in { opacity: 1; }
+.dkf.is-out { opacity: 0; }
+.dkf-in { display: flex; align-items: center; justify-content: center; transform-origin: 50% 100%; }
+.dkf img {
+  display: block; width: var(--dkf-sz, 52px); height: auto;
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+  filter: drop-shadow(0 7px 10px rgba(0, 0, 0, .42));
+}
+.dkf.is-left img { transform: scaleX(-1); }
+
+/* 움직임 — 5인 동물은 통통 튀며, 딮붕이는 부드럽게 달리고, 왕부채는 살랑살랑 떠 있습니다. */
+.dkf-m-walk .dkf-in { animation: dkfHop .58s ease-in-out infinite alternate; }
+.dkf-m-drive .dkf-in { animation: dkfDrive .46s ease-in-out infinite alternate; }
+.dkf-m-float .dkf-in { animation: dkfFloat 2.6s ease-in-out infinite alternate; }
+@keyframes dkfHop {
+  from { transform: translateY(0) rotate(-3deg); }
+  to   { transform: translateY(-8px) rotate(4deg); }
+}
+@keyframes dkfDrive {
+  from { transform: translateY(1px) rotate(-1.1deg); }
+  to   { transform: translateY(-2.5px) rotate(1.1deg); }
+}
+@keyframes dkfFloat {
+  from { transform: translateY(-4px) rotate(-5deg); }
+  to   { transform: translateY(5px) rotate(5deg); }
+}
+
+/* ⚡ 초고속 출몰 — 3초 안에 잡아야 사라집니다(속도선 + 민트 잔광) */
+.dkf.is-fast::before {
+  content: ''; position: absolute; right: 46px; top: 50%;
+  width: 62px; height: 3px; border-radius: 99px; transform: translateY(-50%);
+  background: linear-gradient(90deg, transparent, var(--accent), rgba(255, 255, 255, .85));
+  opacity: .85; animation: dkfStreak .32s linear infinite;
+}
+.dkf.is-fast.is-left::before { right: auto; left: 46px; background: linear-gradient(270deg, transparent, var(--accent), rgba(255, 255, 255, .85)); }
+.dkf.is-fast img { filter: drop-shadow(0 7px 10px rgba(0, 0, 0, .4)) drop-shadow(0 0 10px var(--accent)); }
+.dkf.is-fast .dkf-in { animation-duration: .24s; }
+@keyframes dkfStreak { from { opacity: .25; width: 34px; } to { opacity: .95; width: 72px; } }
+
+/* 잡힌 순간 — 작게 톡 하고 사라집니다 */
+.dkf.is-got { pointer-events: none; }
+.dkf.is-got .dkf-in { animation: dkfPop .26s ease-out forwards; }
+@keyframes dkfPop {
+  from { transform: scale(1); opacity: 1; }
+  to   { transform: scale(1.55); opacity: 0; }
+}
+
+/* ---------- 잡기 팝업 / 도감 / 카드 (공통) ---------- */
+.dkf-pop, .dkf-cardview { position: fixed; inset: 0; z-index: 132; display: flex; align-items: center; justify-content: center; }
+.dkf-cardview { z-index: 133; }
+.dkf-pop[hidden], .dkf-cardview[hidden], .dkf-pop [hidden], .dkf-cardview [hidden], .dkf [hidden] { display: none !important; }
+.dkf-veil { position: absolute; inset: 0; background: rgba(3, 8, 14, .70); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+
+.dkf-card {
+  position: relative; width: min(338px, calc(100vw - 34px));
+  padding: 18px 18px 16px; border-radius: 26px; text-align: center;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 62%),
+    var(--card);
+  border: 1px solid var(--accent-line);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, .55), 0 0 30px color-mix(in srgb, var(--accent) 18%, transparent) inset;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  animation: dkfCardIn .34s cubic-bezier(.2, .9, .3, 1.16);
+}
+@keyframes dkfCardIn { from { transform: translateY(14px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 작은 폭죽 */
+.dkf-conf { position: absolute; inset: 0; overflow: hidden; border-radius: 26px; pointer-events: none; }
+.dkf-conf i {
+  position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: 0;
+  animation: dkfConf 1.25s cubic-bezier(.3, .7, .5, 1) forwards;
+}
+.dkf-conf i.r { width: 8px; height: 8px; border-radius: 50%; }
+@keyframes dkfConf {
+  0% { opacity: 0; transform: translateY(-10px) rotate(0); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(240px) rotate(340deg); }
+}
+
+.dkf-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.dkf-got, .dkf-fast, .dkf-new {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: calc(10.5px * var(--fs)); font-weight: 800; letter-spacing: .04em;
+  padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+}
+.dkf-got { color: var(--accent-on); background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2)); }
+.dkf-fast { color: #3A2600; background: linear-gradient(140deg, #FFE9A6, #FFC85C); box-shadow: 0 4px 12px rgba(255, 190, 70, .35); }
+.dkf-new { position: absolute; top: 44px; right: 22px; color: #3A2600; background: linear-gradient(140deg, #FFE9A6, #FFC85C); }
+
+.dkf-imgbox { position: relative; height: 136px; margin: 6px 0 0; display: flex; align-items: center; justify-content: center; }
+.dkf-imgbox::before {
+  content: ''; position: absolute; width: 190px; height: 126px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 32%, transparent), transparent 70%);
+}
+.dkf-imgbox img { position: relative; max-height: 130px; max-width: 210px; object-fit: contain; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .5)); }
+
+.dkf-name { font-size: calc(19px * var(--fs)); font-weight: 800; letter-spacing: -.02em; color: var(--ink); margin-top: 2px; }
+.dkf-name small { font-size: calc(11.5px * var(--fs)); font-weight: 700; color: var(--accent); margin-left: 6px; letter-spacing: 0; }
+
+.dkf-line {
+  margin: 10px auto 0; max-width: 268px; padding: 9px 12px;
+  border-radius: 13px; border: 1px solid var(--accent-line); background: var(--accent-soft);
+  font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--ink); line-height: 1.45;
+}
+
+.dkf-dexlbl { display: flex; align-items: center; justify-content: space-between; margin: 13px 2px 6px; font-size: calc(11px * var(--fs)); font-weight: 700; color: var(--muted); }
+.dkf-dexlbl b { color: var(--accent); font-size: calc(12px * var(--fs)); font-variant-numeric: tabular-nums; }
+.dkf-dots { display: flex; gap: 5px; margin: 0 2px; }
+.dkf-dots i { flex: 1; height: 7px; border-radius: 99px; background: var(--chip-bg); border: 1px solid var(--line-soft); }
+.dkf-dots i.on { background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-color: transparent; box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+.dkf-reward {
+  margin-top: 12px; padding: 10px 12px; border-radius: 13px; text-align: left;
+  border: 1px dashed var(--accent-line); background: var(--accent-soft);
+  font-size: calc(11.8px * var(--fs)); line-height: 1.5; color: var(--ink-2);
+}
+.dkf-reward b { color: var(--accent); }
+.dkf-reward.is-done { border-style: solid; }
+
+.dkf-btns { display: flex; gap: 8px; margin-top: 13px; }
+.dkf-btn {
+  flex: 1; height: 42px; border-radius: 13px; border: 1px solid transparent;
+  font-size: calc(13px * var(--fs)); font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  transition: transform .14s ease;
+}
+.dkf-btn:active { transform: scale(.97); }
+.dkf-btn.is-p { background: linear-gradient(180deg, var(--accent-fill), var(--accent-fill-2)); color: var(--accent-on); box-shadow: 0 8px 18px -10px var(--accent); }
+.dkf-btn.is-s { background: var(--chip-bg); border-color: var(--line); color: var(--ink-2); }
+
+/* ---------- 🐾 친구들 도감 (게임 탭 안) ---------- */
+.dkf-pane { padding: 2px 16px 20px; }
+.dkf-pane-head { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.dkf-pane-head b { font-size: calc(15px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+.dkf-count {
+  font-size: calc(11.4px * var(--fs)); font-weight: 800; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  border-radius: 999px; padding: 4px 10px; font-variant-numeric: tabular-nums;
+}
+.dkf-pane-sub { margin: 3px 0 0; font-size: calc(11.4px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.5; }
+
+
+/* 7칸 격자 — 잡은 친구는 컬러, 못 잡은 친구는 실루엣 + ??? */
+.dkf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 13px; }
+.dkf-tile {
+  position: relative; padding: 9px 4px 7px; border-radius: 14px; text-align: center;
+  background: var(--tile-bg); border: 1px solid var(--tile-line);
+}
+.dkf-tile.is-got { border-color: var(--accent-line); background: var(--accent-soft); }
+.dkf-tile .dkf-t-img { height: 46px; display: flex; align-items: flex-end; justify-content: center; }
+.dkf-tile img { max-height: 44px; max-width: 100%; width: auto; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+.dkf-tile img.is-lock { filter: grayscale(1) brightness(.42) opacity(.55); }
+.dkf-tile b { display: block; margin-top: 4px; font-size: calc(9.6px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dkf-tile small { display: block; font-size: calc(8.4px * var(--fs)); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dkf-tile.is-lock b, .dkf-tile.is-lock small { color: var(--muted-2); }
+.dkf-tile .dkf-t-new { position: absolute; top: 4px; right: 4px; font-size: calc(7.6px * var(--fs)); font-weight: 800; color: #3A2600; background: linear-gradient(140deg, #FFE9A6, #FFC85C); border-radius: 5px; padding: 1px 4px; }
+
+/* 토글 줄 */
+.dkf-opts { margin-top: 14px; border-top: 1px solid var(--line-soft); }
+.dkf-opt { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--line-soft); }
+.dkf-opt:last-child { border-bottom: 0; }
+.dkf-opt .dkf-opt-t { flex: 1 1 auto; min-width: 0; }
+.dkf-opt b { display: block; font-size: calc(12.4px * var(--fs)); font-weight: 800; color: var(--ink); }
+.dkf-opt span { display: block; margin-top: 1px; font-size: calc(10.4px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.4; }
+.dkf-sw { flex: none; position: relative; width: 44px; height: 25px; border-radius: 999px; background: var(--bar-bg); border: 1px solid var(--line); transition: background .2s ease; }
+.dkf-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: transform .2s ease; }
+.dkf-sw.is-on { background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2)); border-color: transparent; }
+.dkf-sw.is-on::after { transform: translateX(19px); }
+.dkf-sw[disabled] { opacity: .42; }
+
+/* 완주 보상 줄 */
+.dkf-rw {
+  margin-top: 14px; padding: 12px; border-radius: 15px;
+  border: 1px dashed var(--accent-line); background: var(--accent-soft);
+  display: flex; align-items: center; gap: 11px;
+}
+.dkf-rw.is-open { border-style: solid; }
+.dkf-rw .dkf-rw-t { flex: 1 1 auto; min-width: 0; }
+.dkf-rw b { display: block; font-size: calc(12.4px * var(--fs)); font-weight: 800; color: var(--ink); }
+.dkf-rw span { display: block; margin-top: 2px; font-size: calc(10.6px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.45; }
+.dkf-rw .dkf-btn { flex: none; height: 34px; padding: 0 12px; font-size: calc(11.4px * var(--fs)); }
+
+/* ---------- 완주 기념 카드 ---------- */
+.dkf-cv-card { position: relative; width: min(360px, calc(100vw - 28px)); padding: 12px; border-radius: 22px; background: var(--card); border: 1px solid var(--accent-line); box-shadow: 0 26px 60px rgba(0, 0, 0, .6); }
+.dkf-cv-card canvas { display: block; width: 100%; height: auto; border-radius: 14px; background: #071018; }
+.dkf-cv-btns { display: flex; gap: 8px; margin-top: 11px; }
+.dkf-note { margin-top: 9px; text-align: center; font-size: calc(10px * var(--fs)); font-weight: 600; color: var(--muted); }
+
+@media (max-width: 380px) {
+  .dkf-grid { gap: 6px; }
+  .dkf-tile b { font-size: calc(9px * var(--fs)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dkf-m-walk .dkf-in, .dkf-m-drive .dkf-in, .dkf-m-float .dkf-in { animation: none; }
+  .dkf-card { animation: none; }
+}
+
+/* ---------- FAN CHEER · 🚗 딮붕이1 칭호 배지 (v3.57.0) ---------- */
+.ci-who .ann.dkb1 {
+  color: var(--accent-on);
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+  border: 1px solid transparent;
+  font-weight: 800;
+}
+html[data-base="white"] .ci-who .ann.dkb1 { color: var(--accent-on); }
+.dkf-gm-av .dkf-gm-paw { font-size: 20px; line-height: 1; opacity: .75; }

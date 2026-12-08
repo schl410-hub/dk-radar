@@ -78,6 +78,8 @@ const SONG_TITLE_MAX = 60;
 const SONG_REASON_MAX = 100;
 const SONG_DUP_WINDOW = 24 * 3600 * 1000;
 const KINDS = ['cheer', 'song'];
+/* v3.57.0 칭호 배지 — 7종 완주 팬이 쓰는 글에만 붙습니다(앱이 수집 상태를 확인해 보냅니다). */
+const BADGES = ['dkb1'];
 const DETAIL_MAX = 100;
 const PAGE = 20;
 const PAGE_MAX = 30;
@@ -856,7 +858,9 @@ function publicItem(rec) {
     dupSong: !!(kind === 'song' && rec.dupSong === true),
     /* v3.44.0 💬 오늘의 질문 배지 — 질문 칸(1~4)으로 남긴 글은 q 를 함께 내려 목록에서 구분합니다.
      *  rec.q 는 v3.35.0 부터 저장돼 있어, 이미 있는 Q4 글도 Redis 쓰기 없이 그대로 소급됩니다. */
-    q: rec.q ? { date: String(rec.q.date || ''), no: Number(rec.q.no) || 0, chip: Number(rec.q.chip) || 0 } : null
+    q: rec.q ? { date: String(rec.q.date || ''), no: Number(rec.q.no) || 0, chip: Number(rec.q.chip) || 0 } : null,
+    /* v3.57.0 🚗 딮붕이1 — 7종 완주 칭호 배지(없는 옛 글은 null) */
+    badge: BADGES.indexOf(rec.badge) > -1 ? rec.badge : null
   };
 }
 
@@ -969,6 +973,8 @@ async function create(input) {
     noticeAt: nowISO(),
     editHash: hash('edit:' + editToken)
   };
+  /* v3.57.0 🚗 딮붕이1 — 앱이 보낸 칭호 배지(허용 목록에 있는 값만 저장) */
+  if (BADGES.indexOf(input.badge) > -1) rec.badge = input.badge;
   if (nv === NOTICE_VERSION) {
     rec.bookConsent = true;
     rec.bookType = bookType || 'general';
@@ -3180,6 +3186,7 @@ async function bookPage(input) {
 }
 
 module.exports = {
+  BADGES,
   PLAYERS, PLAYER_NAME, LANGS, BOOK_TYPES, REASONS, REACT_KINDS,
   NICK_MAX, TEXT_MAX, DETAIL_MAX, PAGE, PAGE_MAX, COOLDOWN_SEC, REPORT_HIDE_AT,
   ANNIV_WINDOW, DEBUT_UNTIL, REACT_IP_MAX, NOTICE_VERSION,

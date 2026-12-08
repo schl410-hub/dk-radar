@@ -7828,19 +7828,19 @@
     var host = $('#surveyBn');
     if (!host) return;
     if (!svAllowed()) { host.hidden = true; host.innerHTML = ''; return; }
+    /* v3.57.0 — 2단 카드에서 '티켓팅 연습' 배너 같은 슬림 1줄로 (2026-12-08 수아 님) */
     host.innerHTML =
-      '<div class="sv-bn-top">' +
+      '<button class="sv-bn-in" id="svBnGo" type="button">' +
         '<span class="sv-bn-ic" aria-hidden="true">' + SV_KEY_ICON + '</span>' +
         '<span class="sv-bn-t">' +
           '<b>' + esc(T('sv.bnTitle')) + '</b>' +
-          '<span class="sv-bn-sub">' + esc(T('sv.bnSub')) + ' <em>' + esc(T('sv.bnAnon')) + '</em></span>' +
+          '<span class="sv-bn-sub">' + esc(T('sv.bnSub')) + '</span>' +
         '</span>' +
-        '<span class="sv-bn-k">' + esc(T('sv.bnBadge')) + '</span>' +
-      '</div>' +
-      '<div class="sv-bn-bot">' +
-        '<button class="sv-bn-go" id="svBnGo" type="button">' + esc(T('sv.bnGo')) + ' <span class="ar" aria-hidden="true">›</span></button>' +
-        '<button class="sv-bn-hide" id="svBnHide" type="button">' + esc(T('sv.bnHide')) + '</button>' +
-      '</div>';
+        '<span class="sv-bn-go">' + esc(T('sv.bnGo')) + ' <span class="ar" aria-hidden="true">›</span></span>' +
+      '</button>' +
+      '<button class="sv-bn-hide" id="svBnHide" type="button" aria-label="' + esc(T('sv.bnHide')) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>' +
+      '</button>';
     host.hidden = false;
   }
   function dismissSurveyToday() {
@@ -9926,7 +9926,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.56.4';
+  var FC_APP_VERSION = '3.57.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -10217,8 +10217,10 @@
       ? '<b>' + esc(nick) + '</b>'
       : '<b class="anon-nm">' + esc(T('fc.anon')) + '</b>';
     var ann = '';
-    if (it.bookType === 'birthday') ann = '<span class="ann bday">' + esc(T('fc.bookBirthday')) + '</span>';
-    else if (it.bookType === 'debut') ann = '<span class="ann debut">' + esc(T('fc.bookDebut')) + '</span>';
+    /* v3.57.0 🚗 딮붕이1 — 7종 완주 팬이 남긴 글 (서버가 badge 를 함께 내려 줍니다) */
+    if (it.badge === DKF_TITLE_BADGE) ann += '<span class="ann dkb1" aria-hidden="true">🚗 ' + esc(T('dkf.titleName')) + '</span>';
+    if (it.bookType === 'birthday') ann += '<span class="ann bday">' + esc(T('fc.bookBirthday')) + '</span>';
+    else if (it.bookType === 'debut') ann += '<span class="ann debut">' + esc(T('fc.bookDebut')) + '</span>';
     /* v3.41.0 🎵 앰버 배지 — 언어·생일 배지와 flex-wrap 한 줄에서 겹치지 않게 */
     if (fcKindOf(it) === 'song') ann += '<span class="ann song"><span class="em" aria-hidden="true">🎵</span>' + esc(T('fc.songBadge')) + '</span>';
     if (it.dupSong) ann += '<span class="ann dup">' + esc(T('fc.dupSong')) + '</span>';
@@ -10894,7 +10896,9 @@
       lang: lang(),
       chip: usedChip,
       qNo: fcQNo(),
-      idem: FC.idem
+      idem: FC.idem,
+      /* v3.57.0 🚗 딮붕이1 — 7종 완주 + 칭호 켜짐이면 닉네임 옆 배지도 함께 보냅니다 */
+      badge: dkfTitleOn() ? DKF_TITLE_BADGE : ''
     };
     /* 3칸 값을 그대로 보냅니다 — 서버가 이 값으로 저장하고 text 는 같은 한 줄로 맞춥니다. */
     if (songIn) { payload.artist = songIn.artist; payload.title = songIn.title; payload.reason = songIn.reason; }
@@ -15515,6 +15519,7 @@
     renderLangSwitch();
     updateThemeUI();
     syncInstallUI();
+    dkfRenderAll();
     if ($('#installModal') && !$('#installModal').hidden) renderInstallGuide();
     if (lgOpenKey) closeLive();
     renderAll();
@@ -15533,6 +15538,636 @@
     if (canUseApi() && !LIVE.offline) refreshLive();
   });
 
+/* ---------- 🐾 랜덤 출몰 친구들 · 톡! 잡기 · 수집 도감 (v3.57.0) ----------
+ * 화면 아래쪽을 아장아장 지나가는 7종(5인 동물 + 딮붕이 + 왕부채)을 톡 잡아 모읍니다.
+ *  · 3~5초 뒤 첫 출몰, 이후 25~40초 간격 · 미수집 친구에 가중치
+ *  · 20% 확률로 ⚡ 초고속 출몰 — 정확히 3초만 지나가고, 못 잡으면 슝 사라집니다
+ *  · 모달이 열려 있거나 게임 탭이면 자동으로 멈추고, 도감에서 출몰을 끌 수 있습니다
+ *  · 7종 완주 → 🎊 기념 카드(PNG 저장) + 🚗 딮붕이1 칭호(응원 글·티켓팅 랭킹 배지)
+ * 도감은 게임 탭의 2단 스위치 [🎟️ 티켓팅 연습 | 🐾 친구들 도감] 안에 있습니다.
+ * 한 마리도 못 잡았을 때(0/7)는 도감이 🔒 잠겨 있고, 한 마리를 잡는 순간 열립니다.
+ * 수집 상태는 이 기기에만 저장됩니다(localStorage · 서버 전송 없음).
+ */
+  var DKF_KEY = 'dk.signal.dex';
+  var DKF_TITLE_BADGE = 'dkb1';
+  var DKF_FAST_RATE = 0.20;        /* ⚡ 초고속 출몰 확률 */
+  var DKF_FAST_MS = 3000;          /* 초고속은 정확히 3초 */
+  var DKF_FRIENDS = [
+    { id: 'doran', file: 'doran.webp', motion: 'walk', lines: ['dkf.l.doran1', 'dkf.l.doran2'] },
+    { id: 'kanavi', file: 'kanavi.webp', motion: 'walk', lines: ['dkf.l.kanavi1', 'dkf.l.kanavi2'] },
+    { id: 'showmaker', file: 'showmaker.webp', motion: 'walk', lines: ['dkf.l.showmaker1', 'dkf.l.showmaker2'] },
+    { id: 'smash', file: 'smash.webp', motion: 'walk', lines: ['dkf.l.smash1', 'dkf.l.smash2'] },
+    { id: 'delight', file: 'delight.webp', motion: 'walk', lines: ['dkf.l.delight1', 'dkf.l.delight2'] },
+    { id: 'car', file: 'car.webp', motion: 'drive', nameKey: 'dkf.n.car', lines: ['dkf.l.car1', 'dkf.l.car2'] },
+    { id: 'fan', file: 'fan.webp', motion: 'float', nameKey: 'dkf.n.fan', kindKey: 'dkf.k.fan', lines: ['dkf.l.fan1', 'dkf.l.fan2'] }
+  ];
+  var DKF_KIND_KEY = {
+    doran: 'dkf.k.doran', kanavi: 'dkf.k.kanavi', showmaker: 'dkf.k.showmaker',
+    smash: 'dkf.k.smash', delight: 'dkf.k.delight'
+  };
+  var DKF = {
+    got: {}, spawn: true, title: true, doneAt: 0,
+    loaded: false, cur: null, raf: 0, timer: 0, last: '',
+    catchOpen: false, cardOpen: false, view: 'ticket',
+    imgCache: {}
+  };
+
+  function dkfLoad() {
+    var d = null;
+    try { d = JSON.parse(store.get(DKF_KEY, '{}')); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object') d = {};
+    DKF.got = (d.got && typeof d.got === 'object') ? d.got : {};
+    DKF.spawn = d.spawn !== false;
+    DKF.title = d.title !== false;
+    DKF.doneAt = Number(d.doneAt) || 0;
+    DKF.loaded = true;
+  }
+  function dkfSave() {
+    store.set(DKF_KEY, JSON.stringify({ got: DKF.got, spawn: DKF.spawn, title: DKF.title, doneAt: DKF.doneAt }));
+  }
+  function dkfCount() {
+    var n = 0;
+    for (var i = 0; i < DKF_FRIENDS.length; i++) if (DKF.got[DKF_FRIENDS[i].id]) n++;
+    return n;
+  }
+  function dkfFull() { return dkfCount() === DKF_FRIENDS.length; }
+  /* 응원 글·티켓팅 랭킹에 붙일 🚗 딮붕이1 — 7종 완주 + 칭호 켜짐 */
+  function dkfTitleOn() { return dkfFull() && DKF.title; }
+  function dkfFriendById(id) {
+    for (var i = 0; i < DKF_FRIENDS.length; i++) if (DKF_FRIENDS[i].id === id) return DKF_FRIENDS[i];
+    return null;
+  }
+  function dkfNameOf(f) {
+    if (!f) return '';
+    if (!f.nameKey) {
+      for (var i = 0; i < PLAYERS.length; i++) if (PLAYERS[i].key === f.id) return pName(PLAYERS[i]);
+      return f.id;
+    }
+    return T(f.nameKey);
+  }
+  function dkfKindOf(f) {
+    if (!f) return '';
+    var key = f.kindKey || DKF_KIND_KEY[f.id];
+    return key ? T(key) : '';
+  }
+  function dkfDateText(iso) {
+    var d = new Date(iso);
+    if (!d || isNaN(d.getTime())) return '';
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate());
+  }
+
+  /* ---------- 게임 탭 2단 스위치 (🎟️ 티켓팅 연습 | 🐾 친구들 도감) ---------- */
+  function dkfToast(msg) {
+    showBanner(T('app.short'), msg, 3600);
+  }
+  function dkfLocked() { return dkfCount() === 0; }
+  function gpSetView(view, opts) {
+    var v = view === 'friends' ? 'friends' : 'ticket';
+    if (v === 'friends' && dkfLocked()) {
+      /* 0/7 — 아직 한 마리도 못 잡았으면 도감은 잠깁니다(스포일러 없이 안내만) */
+      dkfToast(T('dkf.lockedHint'));
+      v = 'ticket';
+    }
+    DKF.view = v;
+    $$('#gpSwitch [data-gp-view]').forEach(function (b) {
+      var on = b.getAttribute('data-gp-view') === v;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    var ticket = $('#gpPaneTicket');
+    var friends = $('#gpPaneFriends');
+    if (ticket) ticket.hidden = v !== 'ticket';
+    if (friends) friends.hidden = v !== 'friends';
+    if (v === 'friends') dkfRenderDex();
+    if (!(opts && opts.keepScroll)) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    }
+  }
+  /* 잡기 팝업의 [도감 보기] — 게임 탭의 🐾 친구들 도감으로 바로 이동 */
+  function dkfGoDex() {
+    dkfCloseCatch(true);
+    switchTab('game');
+    gpSetView('friends');
+  }
+
+  /* ---------- 그리기 ---------- */
+  function dkfDotsHTML(n) {
+    var out = '';
+    for (var i = 0; i < DKF_FRIENDS.length; i++) out += '<i' + (i < n ? ' class="on"' : '') + '></i>';
+    return out;
+  }
+  function dkfRenderSwitch() {
+    var n = dkfCount();
+    var locked = n === 0;
+    $$('#gpSwitch [data-gp-view="friends"], .dkf-gm-in').forEach(function (b) {
+      b.classList.toggle('is-locked', locked);
+      if (b.hasAttribute('role')) b.setAttribute('aria-disabled', String(locked));
+    });
+    var label = $('#gpSwitch [data-gp-view="friends"] span:nth-child(2)');
+    if (label) label.textContent = locked ? T('dkf.locked') : T('dkf.viewFriends');
+    var badge = $('#gpDexN');
+    if (badge) badge.textContent = locked ? '🔒 0/7' : (n + '/7');
+    var chip = $('#gpDexChip');
+    if (chip) chip.textContent = locked ? '🔒' : (n + '/7');
+    var av = $('#gpDexAv');
+    if (av) {
+      /* 0/7 이면 누구인지 미리 보여 주지 않고 발바닥만 (스포일러 없이) */
+      var first = DKF_FRIENDS.filter(function (f) { return DKF.got[f.id]; })[0];
+      av.innerHTML = locked || !first
+        ? '<span class="dkf-gm-paw" aria-hidden="true">🐾</span>'
+        : '<img src="./assets/friends/' + first.file + '" alt="">';
+    }
+  }
+  function dkfRenderDex() {
+    var grid = $('#dkfGrid');
+    var n = dkfCount();
+    var cnt = $('#dkfDexN');
+    if (cnt) cnt.textContent = n + ' / 7';
+    dkfRenderSwitch();
+    if (grid) {
+      grid.innerHTML = DKF_FRIENDS.map(function (f) {
+        var got = DKF.got[f.id];
+        var kind = dkfKindOf(f);
+        return '<div class="dkf-tile' + (got ? ' is-got' : ' is-lock') + '" data-dkf-tile="' + f.id + '">' +
+          (got ? '' : '<span class="dkf-t-new">?</span>') +
+          '<span class="dkf-t-img"><img class="' + (got ? '' : 'is-lock') + '" src="./assets/friends/' + f.file + '" alt=""></span>' +
+          '<b>' + esc(got ? dkfNameOf(f) : '???') + '</b>' +
+          '<small>' + esc(got ? (kind || '') : '???') + '</small>' +
+        '</div>';
+      }).join('');
+      /* 잡은 친구를 누르면 그 친구의 한마디 카드를 다시 봅니다 */
+      $$('#dkfGrid [data-dkf-tile]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var f = dkfFriendById(el.getAttribute('data-dkf-tile'));
+          if (!f || !DKF.got[f.id]) return;
+          dkfOpenCatch(f, !!DKF.got[f.id].fast, false);
+        });
+      });
+    }
+    var swS = $('#dkfSwSpawn');
+    if (swS) {
+      swS.classList.toggle('is-on', !!DKF.spawn);
+      swS.setAttribute('aria-checked', String(!!DKF.spawn));
+    }
+    var full = n === 7;
+    var swT = $('#dkfSwTitle');
+    if (swT) {
+      swT.disabled = !full;
+      swT.classList.toggle('is-on', full && DKF.title);
+      swT.setAttribute('aria-checked', String(full && DKF.title));
+    }
+    var rw = $('#dkfRw');
+    var rwT = $('#dkfRwT');
+    var rwS = $('#dkfRwS');
+    var card = $('#dkfCardBtn');
+    if (rw) rw.classList.toggle('is-open', full);
+    if (rwT) rwT.textContent = T(full ? 'dkf.rwDone' : 'dkf.rwTitle');
+    if (rwS) rwS.textContent = T(full ? 'dkf.rewardDone' : 'dkf.rewardMore');
+    if (card) card.disabled = !full;
+    if (DKF.cardOpen) dkfDrawCard();
+  }
+  function dkfRenderAll() {
+    dkfRenderSwitch();
+    if (DKF.view === 'friends') dkfRenderDex();
+    if (DKF.cardOpen) dkfDrawCard();
+  }
+
+  /* ---------- 출몰 ---------- */
+  function dkfBlocked() {
+    if (!DKF.spawn) return true;
+    if (DKF.catchOpen || DKF.cardOpen) return true;
+    if (document.hidden) return true;
+    /* 게임 탭(티켓팅 연습·친구들 도감)에서는 방해하지 않습니다 */
+    if (state.tab === 'game' || document.body.classList.contains('tk-open')) return true;
+    var mods = document.querySelectorAll('[aria-modal="true"]');
+    for (var i = 0; i < mods.length; i++) {
+      var m = mods[i];
+      if (m.closest('.dkf-pop, .dkf-cardview')) continue;
+      if (m.hidden) continue;
+      if (m.getClientRects().length) return true;
+    }
+    return false;
+  }
+  function dkfBounds() {
+    var host = $('.app') || document.body;
+    var r = host.getBoundingClientRect();
+    var left = Math.max(0, r.left);
+    var right = Math.min(window.innerWidth, r.right);
+    if (!(right - left > 220)) { left = 0; right = window.innerWidth; }
+    return { left: left, right: right, top: Math.max(0, r.top) };
+  }
+  function dkfPick() {
+    var total = 0, pool = [];
+    DKF_FRIENDS.forEach(function (f) {
+      var w = DKF.got[f.id] ? 1 : 1.7;     /* 아직 못 모은 친구가 조금 더 자주 */
+      if (f.id === DKF.last) w *= 0.45;    /* 같은 친구가 연달아 나오지 않게 */
+      total += w;
+      pool.push({ f: f, w: w });
+    });
+    var r = Math.random() * total;
+    for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) return pool[i].f; }
+    return pool[pool.length - 1].f;
+  }
+  function dkfClearSpawn() {
+    if (DKF.raf) { cancelAnimationFrame(DKF.raf); DKF.raf = 0; }
+    if (DKF.cur && DKF.cur.el && DKF.cur.el.parentNode) DKF.cur.el.parentNode.removeChild(DKF.cur.el);
+    DKF.cur = null;
+  }
+  function dkfFrame(t) {
+    var c = DKF.cur;
+    if (!c) return;
+    if (!c.t0) c.t0 = t;
+    var p = Math.min(1, (t - c.t0) / c.dur);
+    var x = c.x0 + (c.x1 - c.x0) * p;
+    var y = c.y;
+    if (c.motion === 'float') y += Math.sin(p * Math.PI * 6) * 15;
+    c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+    if (p >= 1) { dkfClearSpawn(); dkfSchedule(400); return; }
+    DKF.raf = requestAnimationFrame(dkfFrame);
+  }
+  function dkfSpawn(opts) {
+    DKF.timer = 0;
+    if (!(opts && opts.force) && dkfBlocked()) { dkfSchedule(5000); return; }
+    var layer = $('#dkfLayer');
+    if (!layer) return;
+    dkfClearSpawn();
+    var f = (opts && opts.id) ? dkfFriendById(opts.id) : dkfPick();
+    if (!f) f = DKF_FRIENDS[0];
+    DKF.last = f.id;
+    var fast = (opts && opts.fast != null) ? !!opts.fast : Math.random() < DKF_FAST_RATE;
+    var b = dkfBounds();
+    var vh = window.innerHeight;
+    var size = fast ? 46 : (f.motion === 'drive' ? 56 : 52);
+    if (f.id === 'fan') size = fast ? 44 : 50;
+    var el = document.createElement('button');
+    el.className = 'dkf dkf-m-' + f.motion + (fast ? ' is-fast' : '');
+    el.type = 'button';
+    el.setAttribute('data-dkf-id', f.id);
+    el.style.setProperty('--dkf-sz', size + 'px');
+    el.innerHTML = '<span class="dkf-in"><img src="./assets/friends/' + f.file + '" alt="" draggable="false"></span>';
+    el.setAttribute('aria-label', T('dkf.catchAria', { name: dkfNameOf(f) }));
+    layer.appendChild(el);
+
+    var dir = Math.random() < 0.5 ? 1 : -1;
+    var x0 = dir > 0 ? b.left - 70 : b.right + 6;
+    var x1 = dir > 0 ? b.right + 6 : b.left - 70;
+    var y = Math.min(vh - 92, Math.max(b.top + 150, vh * (0.60 + Math.random() * 0.24)));
+    var dur = fast ? DKF_FAST_MS : (10000 + Math.random() * 4000);
+    el.style.transform = 'translate3d(' + x0 + 'px,' + y + 'px,0)';
+    if (dir < 0) el.classList.add('is-left');
+    DKF.cur = { el: el, f: f, fast: fast, motion: f.motion, x0: x0, x1: x1, y: y, dur: dur, t0: 0 };
+    /* 다음 프레임에 살짝 떠오르며 등장 */
+    requestAnimationFrame(function () { el.classList.add('is-in'); });
+
+    el.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!DKF.cur || DKF.cur.el !== el) return;
+      var c = DKF.cur;
+      if (DKF.raf) { cancelAnimationFrame(DKF.raf); DKF.raf = 0; }
+      el.classList.add('is-got');
+      DKF.cur = null;
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 280);
+      dkfCatch(c.f, c.fast);
+    });
+
+    DKF.raf = requestAnimationFrame(dkfFrame);
+  }
+  function dkfSchedule(delay) {
+    if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
+    if (!DKF.loaded || !DKF.spawn) return;
+    var d = delay == null ? (25000 + Math.random() * 15000) : delay;
+    DKF.timer = setTimeout(dkfSpawn, d);
+  }
+
+  /* ---------- 톡! 잡기 ---------- */
+  function dkfCatch(f, fast) {
+    var isNew = !DKF.got[f.id];
+    var changed = false;
+    if (isNew) {
+      DKF.got[f.id] = { at: new Date().toISOString(), fast: fast ? 1 : 0 };
+      changed = true;
+      if (dkfFull() && !DKF.doneAt) DKF.doneAt = Date.now();
+    } else if (fast && !DKF.got[f.id].fast) {
+      DKF.got[f.id].fast = 1;   /* 초고속으로도 잡아 봤음 */
+      changed = true;
+    }
+    if (changed) dkfSave();
+    dkfRenderAll();
+    dkfOpenCatch(f, fast, isNew);
+  }
+  function dkfConfetti(host) {
+    if (!host) return;
+    var colors = ['var(--accent)', '#FFD37A', '#B7EEF2', '#FFC85C', '#88DBE1'];
+    var html = '';
+    for (var i = 0; i < 18; i++) {
+      var left = 6 + Math.random() * 88;
+      var delay = (Math.random() * 0.35).toFixed(2);
+      var dur = (0.9 + Math.random() * 0.5).toFixed(2);
+      var round = Math.random() < 0.45;
+      html += '<i class="' + (round ? 'r' : '') + '" style="left:' + left.toFixed(1) + '%;background:' +
+        colors[i % colors.length] + ';animation-delay:' + delay + 's;animation-duration:' + dur + 's"></i>';
+    }
+    host.innerHTML = html;
+  }
+  function dkfOpenCatch(f, fast, isNew) {
+    var host = $('#dkfCatch');
+    if (!host) return;
+    DKF.catchOpen = true;
+    dkfClearSpawn();
+    if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
+    var n = dkfCount();
+    var img = $('#dkfImg');
+    if (img) { img.src = './assets/friends/' + f.file; img.alt = dkfNameOf(f); }
+    var nick = $('#dkfCNick');
+    if (nick) nick.textContent = dkfNameOf(f);
+    var kind = $('#dkfCKind');
+    var kindTx = dkfKindOf(f);
+    if (kind) { kind.textContent = kindTx; kind.hidden = !kindTx; }
+    var line = $('#dkfCLine');
+    if (line) line.textContent = T(f.lines[Math.floor(Math.random() * f.lines.length)]);
+    var nw = $('#dkfNew');
+    if (nw) nw.hidden = !isNew;
+    var fa = $('#dkfFast');
+    if (fa) fa.hidden = !fast;
+    var got = $('#dkfGot');
+    if (got) got.textContent = T('dkf.got');
+    var cn = $('#dkfCN');
+    if (cn) cn.textContent = n + ' / 7';
+    var dots = $('#dkfCDots');
+    if (dots) dots.innerHTML = dkfDotsHTML(n);
+    var rw = $('#dkfCReward');
+    if (rw) {
+      var full = n === 7;
+      rw.classList.toggle('is-done', full);
+      rw.innerHTML = T(full ? 'dkf.rewardDone' : 'dkf.rewardMore') +
+        (full ? '<br><b>' + esc(T('dkf.rewardCard')) + '</b>' : '');
+    }
+    var dexBtn = $('#dkfDexBtn');
+    if (dexBtn) dexBtn.textContent = T('dkf.openDex');
+    dkfConfetti($('#dkfConf'));
+    host.hidden = false;
+    document.body.classList.add('is-sheet');
+    setTimeout(function () { dkfConfetti($('#dkfConf')); }, 900);
+    var close = host.querySelector('.dkf-btn.is-s');
+    if (close) { try { close.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function dkfCloseCatch(quiet) {
+    var host = $('#dkfCatch');
+    if (host) host.hidden = true;
+    DKF.catchOpen = false;
+    document.body.classList.remove('is-sheet');
+    if (!quiet) dkfSchedule(6000);
+  }
+
+  /* ---------- 완주 기념 카드 ---------- */
+  function dkfLoadImage(src) {
+    return new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = src;
+    });
+  }
+  function dkfRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function dkfDrawCard() {
+    var c = $('#dkfCanvas');
+    if (!c) return;
+    var ctx = c.getContext('2d');
+    var W = c.width, H = c.height;
+    var g = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    g.addColorStop(0, '#08131C');
+    g.addColorStop(0.55, '#0A1C27');
+    g.addColorStop(1, '#061019');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    var glow = ctx.createRadialGradient(W / 2, 300, 0, W / 2, 300, 640);
+    glow.addColorStop(0, 'rgba(136,219,225,.30)');
+    glow.addColorStop(0.55, 'rgba(136,219,225,.07)');
+    glow.addColorStop(1, 'rgba(136,219,225,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(136,219,225,.45)';
+    ctx.lineWidth = 5;
+    dkfRoundRect(ctx, 40, 40, W - 80, H - 80, 44);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(136,219,225,.14)';
+    ctx.lineWidth = 2;
+    dkfRoundRect(ctx, 62, 62, W - 124, H - 124, 32);
+    ctx.stroke();
+
+    var font = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo",sans-serif';
+    ctx.textAlign = 'center';
+
+    ctx.fillStyle = 'rgba(136,219,225,.92)';
+    ctx.font = '800 28px ' + font;
+    ctx.fillText('DK SIGNAL · 2027', W / 2, 168);
+
+    ctx.fillStyle = '#EAF7F9';
+    ctx.font = '800 74px ' + font;
+    ctx.fillText(T('dkf.cardTitle'), W / 2, 272);
+
+    ctx.fillStyle = 'rgba(183,238,242,.78)';
+    ctx.font = '700 32px ' + font;
+    ctx.fillText(T('dkf.cardSub'), W / 2, 330);
+
+    /* 5인 동물 — 가운데 정렬 한 줄 */
+    var row = ['doran', 'kanavi', 'showmaker', 'smash', 'delight'];
+    var step = 184, startX = W / 2 - step * 2;
+    row.forEach(function (id, i) {
+      var f = dkfFriendById(id);
+      var im = DKF.imgCache[id];
+      var cx = startX + step * i, cy = 500;
+      if (im) {
+        var ratio = im.width / im.height;
+        var hh = 150, ww = hh * ratio;
+        if (ww > 160) { ww = 160; hh = ww / ratio; }
+        ctx.drawImage(im, cx - ww / 2, cy - hh / 2, ww, hh);
+      }
+      ctx.fillStyle = '#DFF6F9';
+      ctx.font = '800 26px ' + font;
+      ctx.fillText(dkfNameOf(f), cx, 606);
+    });
+
+    /* 딮붕이 · 왕부채 */
+    var car = DKF.imgCache.car;
+    if (car) {
+      var cw = 300, ch = cw * (car.height / car.width);
+      ctx.drawImage(car, W / 2 - cw / 2 - 70, 668, cw, ch);
+    }
+    var fan = DKF.imgCache.fan;
+    if (fan) {
+      var fh = 190, fw = fh * (fan.width / fan.height);
+      ctx.drawImage(fan, W / 2 + 170, 662, fw, fh);
+    }
+    ctx.fillStyle = '#DFF6F9';
+    ctx.font = '800 26px ' + font;
+    ctx.fillText(T('dkf.n.car'), W / 2 - 70, 930);
+    ctx.fillText(T('dkf.n.fan'), W / 2 + 208, 930);
+
+    /* 7칸 게이지 */
+    var dots = 7, dw = 62, gap = 14, total = dots * dw + (dots - 1) * gap;
+    var dx = W / 2 - total / 2, dy = 986;
+    for (var i = 0; i < dots; i++) {
+      var dg = ctx.createLinearGradient(dx + i * (dw + gap), dy, dx + i * (dw + gap) + dw, dy);
+      dg.addColorStop(0, '#B7EEF2');
+      dg.addColorStop(1, '#5CC4CC');
+      ctx.fillStyle = dg;
+      dkfRoundRect(ctx, dx + i * (dw + gap), dy, dw, 14, 7);
+      ctx.fill();
+    }
+
+    /* 칭호 배지 */
+    ctx.font = '800 34px ' + font;
+    var badge = '🚗 ' + T('dkf.titleName');
+    var bw = ctx.measureText(badge).width + 64;
+    ctx.fillStyle = 'rgba(136,219,225,.16)';
+    dkfRoundRect(ctx, W / 2 - bw / 2, 1046, bw, 68, 34);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(136,219,225,.55)';
+    ctx.lineWidth = 2;
+    dkfRoundRect(ctx, W / 2 - bw / 2, 1046, bw, 68, 34);
+    ctx.stroke();
+    ctx.fillStyle = '#B7EEF2';
+    ctx.fillText(badge, W / 2, 1092);
+
+    var dateTx = T('dkf.cardDate', { d: dkfDateText(new Date(DKF.doneAt || Date.now()).toISOString()) });
+    ctx.fillStyle = 'rgba(234,247,249,.62)';
+    ctx.font = '700 27px ' + font;
+    ctx.fillText(dateTx, W / 2, 1176);
+
+    ctx.fillStyle = 'rgba(136,219,225,.55)';
+    ctx.font = '700 24px ' + font;
+    ctx.fillText('dk-signal.vercel.app', W / 2, 1244);
+  }
+  function dkfOpenCard() {
+    if (!dkfFull()) return;
+    var host = $('#dkfCardView');
+    if (!host) return;
+    DKF.cardOpen = true;
+    host.hidden = false;
+    document.body.classList.add('is-sheet');
+    dkfDrawCard();
+    Promise.all(DKF_FRIENDS.map(function (f) {
+      return dkfLoadImage('./assets/friends/' + f.file).then(function (im) { if (im) DKF.imgCache[f.id] = im; });
+    })).then(function () {
+      if (DKF.cardOpen) dkfDrawCard();
+    });
+  }
+  function dkfCloseCard() {
+    var host = $('#dkfCardView');
+    if (host) host.hidden = true;
+    DKF.cardOpen = false;
+    document.body.classList.remove('is-sheet');
+  }
+  function dkfSaveCard() {
+    var c = $('#dkfCanvas');
+    if (!c || !c.toBlob) return;
+    c.toBlob(function (blob) {
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'dk-signal-2027-dk5-complete.png';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
+      dkfToast(T('dkf.saved'));
+    }, 'image/png');
+  }
+
+  /* ---------- 이벤트 ---------- */
+  function dkfBind() {
+    $$('#gpSwitch [data-gp-view]').forEach(function (b) {
+      b.addEventListener('click', function () { gpSetView(b.getAttribute('data-gp-view')); });
+    });
+    var gmIn = $('.dkf-gm-in');
+    if (gmIn) gmIn.addEventListener('click', function () { gpSetView('friends'); });
+    var dexBtn = $('#dkfDexBtn');
+    if (dexBtn) dexBtn.addEventListener('click', dkfGoDex);
+    var swS = $('#dkfSwSpawn');
+    if (swS) swS.addEventListener('click', function () {
+      DKF.spawn = !DKF.spawn;
+      dkfSave();
+      dkfRenderDex();
+      if (DKF.spawn) dkfSchedule(4000);
+      else { dkfClearSpawn(); if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; } }
+    });
+    var swT = $('#dkfSwTitle');
+    if (swT) swT.addEventListener('click', function () {
+      if (!dkfFull()) return;
+      DKF.title = !DKF.title;
+      dkfSave();
+      dkfRenderDex();
+    });
+    var cardBtn = $('#dkfCardBtn');
+    if (cardBtn) cardBtn.addEventListener('click', dkfOpenCard);
+    var save = $('#dkfSave');
+    if (save) save.addEventListener('click', dkfSaveCard);
+    document.addEventListener('click', function (e) {
+      var close = e.target.closest('[data-dkf-close]');
+      if (!close) return;
+      var pop = close.closest('.dkf-pop, .dkf-cardview');
+      if (!pop) return;
+      if (pop.id === 'dkfCatch') dkfCloseCatch();
+      else if (pop.id === 'dkfCardView') dkfCloseCard();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (DKF.catchOpen) { dkfCloseCatch(); return; }
+      if (DKF.cardOpen) { dkfCloseCard(); }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        dkfClearSpawn();
+        if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
+      } else if (!DKF.cur && DKF.spawn && !dkfBlocked()) {
+        dkfSchedule(7000);
+      }
+    });
+  }
+  function dkfInit() {
+    dkfLoad();
+    dkfBind();
+    dkfRenderSwitch();
+    dkfSchedule(3000 + Math.random() * 2000);   /* 진입 3~5초 뒤 첫 출몰 */
+    dkfTestHook();
+  }
+  /* 검증용 손잡이 — ?dkftest=1 로 열었을 때만 (라이브 화면에는 없습니다) */
+  function dkfTestHook() {
+    try {
+      if (!/[?&]dkftest=1/.test(location.search)) return;
+      /* 라이브(팬들이 쓰는 화면)에는 이 손잡이를 두지 않습니다 — 로컬·미리보기 검증 전용 */
+      if (/(^|\.)dk-signal\.vercel\.app$/.test(location.hostname)) return;
+      window.__DKF_TEST__ = {
+        spawn: function (fast, id) { DKF.spawn = true; dkfSpawn({ force: true, fast: fast, id: id }); },
+        catchNow: function (id, fast) { dkfCatch(dkfFriendById(id) || DKF_FRIENDS[0], !!fast); },
+        seed: function (ids, opts) {
+          DKF.got = {};
+          (ids || []).forEach(function (id) { DKF.got[id] = { at: new Date().toISOString(), fast: 0 }; });
+          if (opts && opts.doneAt) DKF.doneAt = opts.doneAt;
+          if (opts && typeof opts.title === 'boolean') DKF.title = opts.title;
+          dkfSave();
+          dkfRenderAll();
+          dkfRenderDex();
+        },
+        count: dkfCount,
+        blocked: dkfBlocked,
+        state: function () { return { got: DKF.got, spawn: DKF.spawn, title: DKF.title, view: DKF.view, cur: !!DKF.cur }; }
+      };
+    } catch (e) {}
+  }
+
   /* ---------- 시작 ---------- */
   loadTheme();
   loadFontSize();
@@ -15546,6 +16181,7 @@
   refreshLive();
   scheduleLivePoll();
   initEntryPopups();
+  dkfInit();
   setInterval(function () {
     if (!document.hidden && !LIVE.offline) refreshLive();
   }, LIVE_INTERVAL);
@@ -15593,7 +16229,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3564';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3570';
   }
 
   function openTicketGame() {
