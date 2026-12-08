@@ -5,6 +5,7 @@
  *   GET  /api/ticketing  → 누적 참여 수 + 모드별 최단 시간 TOP 10 (공개)
  *                          X-Admin-Pin 이 있으면 총계·오늘·모드별·최근 30건·최고 기록·차단 목록까지
  *   POST { action:'blockNick' | 'unblockNick', nickname }  (관리자 PIN)
+ *   POST { action:'resetAll' } (관리자 PIN) — 테스트·검증 기록을 모두 지워 0판으로
  *
  * 개인정보
  *   · 이름·전화번호 같은 개인정보는 받지도 남기지도 않습니다.
@@ -365,8 +366,45 @@ async function unblockNick(raw) {
   return { ok: true, nick: nick };
 }
 
+/* 관리자 — 기록 초기화(0판). 테스트·검증으로 쌓인 누적·오늘·모드별·랭킹·최고·최근을 모두 지웁니다.
+ *  차단 목록(dk:tk:blocked)과 속도 제한(dk:tk:rl:*)은 '기록'이 아니라서 남깁니다. */
+async function resetAll() {
+  const keys = {};
+  keys[K_ALL] = 1;
+  keys[K_BEST] = 1;
+  keys[K_RECENT] = 1;
+  MODES.forEach(function (m) { keys[K_LB + m] = 1; });
+  for (let i = 0; i <= 40; i++) keys[K_DAY + kstDate(i)] = 1;   /* 오늘 + 지난 40일 */
+
+  /* 그 밖에 dk:tk: 로 시작하는 키(예전 이름·새 날짜)도 주워서 지웁니다. */
+  if (store.backend() === 'redis') {
+    try {
+      let cursor = '0';
+      for (let guard = 0; guard < 20; guard++) {
+        const raw = await store.cmd(['SCAN', cursor, 'MATCH', 'dk:tk:*', 'COUNT', '500']);
+        const list = Array.isArray(raw) ? raw : [];
+        const batch = Array.isArray(list[1]) ? list[1] : [];
+        batch.forEach(function (k) {
+          const key = String(k);
+          if (key.indexOf(K_BLOCK) === 0 || key.indexOf(K_RL) === 0) return;
+          keys[key] = 1;
+        });
+        cursor = String(list[0] || '0');
+        if (cursor === '0') break;
+      }
+    } catch (e) { /* SCAN 이 막혀도 아래 고정 키는 지웁니다 */ }
+  }
+
+  const list = Object.keys(keys);
+  let cleared = 0, failed = 0;
+  for (let i = 0; i < list.length; i++) {
+    try { await store.del(list[i]); cleared++; } catch (e) { failed++; }
+  }
+  return { ok: failed === 0, cleared: cleared, failed: failed, at: new Date().toISOString() };
+}
+
 module.exports = {
   TTL, RECENT_MAX, LEADER_MAX, LEADER_KEEP, NICK_MAX, ANON, MODES, MODE_LABEL, FAIL_REASONS, LANG_CODES,
   kstDate, normMode, normLang, normFail, normMs, checkNickname, nickKey, parseMember,
-  rateOk, record, summary, board, totals, blockNick, unblockNick
+  rateOk, record, summary, board, totals, blockNick, unblockNick, resetAll
 };

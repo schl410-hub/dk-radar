@@ -171,6 +171,24 @@ window.__run = async function(){
   ck('DELETE → 405', wrong.status === 405, wrong.status);
   ck('메모리 백엔드에서 네트워크 호출 0회', window.__fetchCalls === 0, window.__fetchCalls);
 
+  /* 7) 관리자 기록 초기화(0판) */
+  await call('POST', { action: 'blockNick', nickname: '민트초코러버' }, ADMIN);
+  var resetNoPin = await call('POST', { action: 'resetAll' });
+  ck('PIN 없이 초기화 → 401', resetNoPin.status === 401, resetNoPin.status);
+  var reset = await call('POST', { action: 'resetAll' }, ADMIN);
+  ck('PIN 있으면 초기화 200', reset.status === 200 && reset.body.ok === true, reset.body);
+  r = await call('GET');
+  ck('초기화 뒤 누적 0판 · 성공률 0', r.body.total.plays === 0 && r.body.total.ok === 0 && r.body.total.rate === 0, r.body.total);
+  ck('초기화 뒤 오늘 0판', r.body.today.plays === 0, r.body.today);
+  ck('초기화 뒤 모드별 0', ['easy','normal','final'].every(function(m){ return r.body.byMode[m].plays === 0; }), r.body.byMode);
+  ck('초기화 뒤 랭킹 3모드 빔', ['easy','normal','final'].every(function(m){ return !r.body.leaderboard[m].length; }), r.body.leaderboard);
+  r = await call('GET', null, ADMIN);
+  ck('초기화 뒤 최근 기록 0 · 최고 기록 없음', r.body.recent.length === 0 && Object.keys(r.body.best).length === 0, { recent: r.body.recent.length, best: r.body.best });
+  ck('차단 목록은 남김', r.body.blocked.length === 1 && r.body.blocked[0].nick === '민트초코러버', r.body.blocked);
+  await play('easy', true, 7000, '새팬');
+  r = await call('GET');
+  ck('초기화 뒤 새 판은 다시 쌓임', r.body.total.plays === 1 && r.body.leaderboard.easy.length === 1 && r.body.leaderboard.easy[0].nick === '새팬', { total: r.body.total, lb: r.body.leaderboard.easy });
+
   return out;
 };
 """

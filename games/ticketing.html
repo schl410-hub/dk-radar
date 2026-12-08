@@ -299,6 +299,7 @@ html[data-theme="light"] .cap-head .cap-step{color:var(--mint2);border-color:rgb
 .cap-links{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:10.5px;color:var(--dim)}
 .cap-links button{font-size:10.5px;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .cap-foot{text-align:center;font-size:9.5px;color:var(--dim);margin-top:8px}
+.cap-foot .cap-hint{display:block;margin-top:3px;font-size:10px;font-weight:800;color:var(--mint);letter-spacing:-.01em}
 
 /* ================= seat ================= */
 .holdbar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;border:1px solid rgba(233,178,107,.35);background:rgba(233,178,107,.09);font-size:11px;color:var(--amber);font-weight:700;margin-bottom:9px}
@@ -1225,7 +1226,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
       <button id="capSound">🔊 소리로 듣기</button>
       <button id="capRefresh2">문자가 안 보이면 새로고침</button>
     </div>
-    <div class="cap-foot">영문·숫자 6자리 · 대소문자 구분 없이 입력하세요</div>
+    <div class="cap-foot"><span data-tk="cap.foot">영문·숫자 6자리 · 대소문자 구분 없이 입력하세요</span><b class="cap-hint" data-tk="cap.hint">한글 자판 그대로 쳐도 영문으로 바뀌어요</b></div>
   </div>
 </div>
 
@@ -1330,6 +1331,8 @@ var K = {
   'flow.5':{ko:'진영(<b>HOME·일반·AWAY</b>) 고르고 <b>[자동배정]</b> 또는 <b>[좌석선택]</b> → 포도알 클릭 → <b>[좌석선택완료]</b>',en:'Pick a side (<b>HOME · Neutral · AWAY</b>), then <b>[Auto-assign]</b> or <b>[Select seat]</b> → tap a seat → <b>[Confirm seat]</b>',ja:'陣営(<b>HOME・一般・AWAY</b>)を選び <b>[自動割当]</b> か <b>[席を選ぶ]</b> → 席をタップ → <b>[席選択完了]</b>',zh:'选阵营(<b>HOME·普通·AWAY</b>)后 <b>[自动分配]</b> 或 <b>[选座]</b> → 点座位 → <b>[选择完成]</b>',tw:'選陣營(<b>HOME·一般·AWAY</b>)後 <b>[自動分配]</b> 或 <b>[選位]</b> → 點座位 → <b>[選擇完成]</b>',vi:'Chọn khu (<b>HOME · Thường · AWAY</b>) rồi <b>[Tự chia]</b> hoặc <b>[Chọn ghế]</b> → chạm ghế → <b>[Xong]</b>',es:'Elige lado (<b>HOME · General · AWAY</b>), luego <b>[Autoasignar]</b> o <b>[Elegir asiento]</b> → toca un asiento → <b>[Confirmar]</b>',pt:'Escolha o lado (<b>HOME · Geral · AWAY</b>), depois <b>[Automático]</b> ou <b>[Escolher assento]</b> → toque no assento → <b>[Confirmar]</b>',th:'เลือกฝั่ง (<b>HOME · ทั่วไป · AWAY</b>) แล้วกด <b>[จัดที่ให้]</b> หรือ <b>[เลือกที่นั่ง]</b> → แตะที่นั่ง → <b>[ยืนยัน]</b>',id:'Pilih sisi (<b>HOME · Umum · AWAY</b>) lalu <b>[Otomatis]</b> atau <b>[Pilih kursi]</b> → ketuk kursi → <b>[Selesai]</b>'},
   'flow.6':{ko:'<b>매수·수령방법·예매자</b> 확인 → <b>약관 동의</b> → <b>결제</b>',en:'Check <b>quantity · delivery · booker</b> → <b>agree to terms</b> → <b>pay</b>',ja:'<b>枚数・受取方法・予約者</b>を確認 → <b>規約に同意</b> → <b>決済</b>',zh:'确认<b>数量·取票方式·预订人</b> → <b>同意条款</b> → <b>付款</b>',tw:'確認<b>張數·取票方式·預訂人</b> → <b>同意條款</b> → <b>付款</b>',vi:'Kiểm tra <b>số vé · cách nhận · người đặt</b> → <b>đồng ý điều khoản</b> → <b>thanh toán</b>',es:'Revisa <b>cantidad · entrega · comprador</b> → <b>acepta términos</b> → <b>paga</b>',pt:'Confira <b>quantidade · entrega · comprador</b> → <b>aceite os termos</b> → <b>pague</b>',th:'ตรวจ <b>จำนวน · วิธีรับ · ผู้จอง</b> → <b>ยอมรับข้อกำหนด</b> → <b>ชำระเงิน</b>',id:'Cek <b>jumlah · pengambilan · pemesan</b> → <b>setuju ketentuan</b> → <b>bayar</b>'},
   'flow.7':{ko:'매진되면 <b>[취소표 기다리기]</b> → 2~4초 뒤 풀리는 <b>취소표 보류 30초</b> 안에 잡기',en:'If sold out, <b>[Wait for cancelled seats]</b> → grab one within the <b>30s hold</b> released 2–4s later',ja:'完売なら<b>[キャンセル席を待つ]</b> → 2〜4秒後に出る<b>キャンセル席の30秒確保</b>の中で取る',zh:'售罄就<b>[等退票]</b> → 2~4秒后放出的<b>退票保留30秒</b>内抢到',tw:'售罄就<b>[等退票]</b> → 2~4秒後放出的<b>退票保留30秒</b>內搶到',vi:'Nếu hết vé, <b>[Chờ vé hủy]</b> → giữ trong <b>30 giây giữ vé</b> sau 2–4 giây',es:'Si se agota, <b>[Esperar cancelaciones]</b> → consigue una en los <b>30 s de reserva</b> que se liberan en 2–4 s',pt:'Se esgotar, <b>[Esperar cancelamentos]</b> → pegue uma nos <b>30 s de reserva</b> liberados em 2–4 s',th:'ถ้าเต็มให้ <b>[รอตั๋วคืน]</b> → คว้าให้ทันใน <b>30 วิที่ถูกล็อกไว้</b> ซึ่งปล่อยใน 2–4 วิ',id:'Kalau habis, <b>[Tunggu tiket batal]</b> → ambil dalam <b>30 dtk tahan</b> yang dilepas 2–4 dtk kemudian'},
+  'cap.foot':{ko:'영문·숫자 6자리 · 대소문자 구분 없이 입력하세요',en:'6 letters or numbers · case-insensitive',ja:'英字・数字6文字 · 大文字小文字は区別なし',zh:'英文·数字6位 · 不分大小写',tw:'英文·數字6位 · 不分大小寫',vi:'6 ký tự chữ hoặc số · không phân biệt hoa thường',es:'6 letras o números · sin distinguir mayúsculas',pt:'6 letras ou números · sem diferenciar maiúsculas',th:'ตัวอักษรหรือตัวเลข 6 ตัว · ไม่สนตัวพิมพ์เล็กใหญ่',id:'6 huruf atau angka · tidak bedakan huruf besar-kecil'},
+  'cap.hint':{ko:'한글 자판 그대로 쳐도 영문으로 바뀌어요',en:'Korean keyboard works too — it switches to English letters',ja:'韓国語キーボードのままでも英字に変換されます',zh:'用韩文键盘输入也会自动变成英文字母',tw:'用韓文鍵盤輸入也會自動變成英文字母',vi:'Gõ bằng bàn phím tiếng Hàn cũng tự chuyển thành chữ Anh',es:'También vale el teclado coreano: se convierte en letras inglesas',pt:'O teclado coreano também vale: vira letras em inglês',th:'พิมพ์ด้วยคีย์บอร์ดเกาหลีก็แปลงเป็นตัวอักษรอังกฤษให้',id:'Keyboard Korea juga bisa — otomatis jadi huruf Inggris'},
   foot:{ko:'실제 결제나 예매는 일어나지 않는 <b style="color:var(--muted)">시연용 게임</b>이에요.',en:'This is a <b style="color:var(--muted)">practice game</b> — no real booking or payment happens.',ja:'実際の決済や予約は起きない<b style="color:var(--muted)">体験用ゲーム</b>です。',zh:'这是<b style="color:var(--muted)">模拟游戏</b>，不会真的预订或付款。',tw:'這是<b style="color:var(--muted)">模擬遊戲</b>，不會真的預訂或付款。',vi:'Đây là <b style="color:var(--muted)">game luyện tập</b> — không có đặt vé hay thanh toán thật.',es:'Es un <b style="color:var(--muted)">juego de práctica</b>: no hay reserva ni pago real.',pt:'É um <b style="color:var(--muted)">jogo de treino</b> — não há reserva nem pagamento real.',th:'นี่คือ<b style="color:var(--muted)">เกมฝึกซ้อม</b> ไม่มีการจองหรือชำระเงินจริง',id:'Ini <b style="color:var(--muted)">game latihan</b> — tidak ada pemesanan atau pembayaran nyata.'},
   'foot.link':{ko:'도토리에게 의견 보내기',en:'Send feedback to Dotori',ja:'ドトリに意見を送る',zh:'给豆栗发送意见',tw:'給豆栗傳送意見',vi:'Gửi ý kiến cho Dotori',es:'Enviar opinión a Dotori',pt:'Enviar opinião ao Dotori',th:'ส่งความเห็นถึง Dotori',id:'Kirim masukan ke Dotori'}
 };
@@ -1409,6 +1412,75 @@ var SECTIONS = [
   {id:'G', side:'t1',      center:410, span:38, counts:[7,8,9,10,11,11,10]}
 ];
 var CAP_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/* ---------- 보안문자 입력 · 두벌식 한글 자판 자동 영문 변환 (v3.56.3) ----------
+ *  PC 브라우저에 한글 입력기(IME)가 켜져 있어도 한/영 키를 누르지 않고 그대로 치면
+ *  두벌식 자판 위치대로 QWERTY 영문 대문자가 들어갑니다.
+ *    · input · compositionend — 한글 음절/자모를 초성·중성·종성으로 풀어 영문으로 바꿔 넣습니다.
+ *      (윈도우·크롬 IME 는 keydown 의 key 가 'Process' 라, 실제 글자는 조합이 끝난 값으로만 옵니다)
+ *    · keydown — 브라우저가 자모를 key 로 주는 경우(맥 사파리 등)와 영문 자판은 여기서 바로 넣습니다.
+ *    · 조합 중(e.isComposing)에는 값을 건드리지 않아 IME 가 깨지지 않게 하고, 조합이 끝난 순간 바꿉니다. */
+var HANGUL_KEY = {   /* 두벌식 자모 → QWERTY 키(대문자) */
+  'ㅂ':'Q','ㅈ':'W','ㄷ':'E','ㄱ':'R','ㅅ':'T','ㅛ':'Y','ㅕ':'U','ㅑ':'I','ㅐ':'O','ㅔ':'P',
+  'ㅁ':'A','ㄴ':'S','ㅇ':'D','ㄹ':'F','ㅎ':'G','ㅗ':'H','ㅓ':'J','ㅏ':'K','ㅣ':'L',
+  'ㅋ':'Z','ㅌ':'X','ㅊ':'C','ㅍ':'V','ㅠ':'B','ㅜ':'N','ㅡ':'M',
+  'ㅃ':'Q','ㅉ':'W','ㄸ':'E','ㄲ':'R','ㅆ':'T','ㅒ':'O','ㅖ':'P'
+};
+var HANGUL_PART = {  /* 두 번 눌러 치는 겹모음·겹받침 */
+  'ㅘ':['ㅗ','ㅏ'],'ㅙ':['ㅗ','ㅐ'],'ㅚ':['ㅗ','ㅣ'],'ㅝ':['ㅜ','ㅓ'],'ㅞ':['ㅜ','ㅔ'],'ㅟ':['ㅜ','ㅣ'],'ㅢ':['ㅡ','ㅣ'],
+  'ㄳ':['ㄱ','ㅅ'],'ㄵ':['ㄴ','ㅈ'],'ㄶ':['ㄴ','ㅎ'],'ㄺ':['ㄹ','ㄱ'],'ㄻ':['ㄹ','ㅁ'],
+  'ㄼ':['ㄹ','ㅂ'],'ㄽ':['ㄹ','ㅅ'],'ㄾ':['ㄹ','ㅌ'],'ㄿ':['ㄹ','ㅍ'],'ㅀ':['ㄹ','ㅎ'],'ㅄ':['ㅂ','ㅅ']
+};
+var HANGUL_CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+var HANGUL_JUNG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+var HANGUL_JONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+function jamoKeys(j){                 /* 자모 하나 → 영문 키(겹자는 두 키로) */
+  if(!j) return '';
+  if(HANGUL_KEY[j]) return HANGUL_KEY[j];
+  var part = HANGUL_PART[j];
+  if(part) return jamoKeys(part[0]) + jamoKeys(part[1]);
+  return j;
+}
+function hangulKeys(text){            /* 글자열 → 두벌식 자판 위치의 영문 키열 */
+  var s = String(text == null ? '' : text), out = '';
+  for(var i=0;i<s.length;i++){
+    var c = s.charCodeAt(i);
+    if(c >= 0xAC00 && c <= 0xD7A3){   /* 완성형 한글 음절 → 초성·중성·종성 */
+      var n = c - 0xAC00;
+      out += jamoKeys(HANGUL_CHO[Math.floor(n/588)]) + jamoKeys(HANGUL_JUNG[Math.floor((n%588)/28)]) + jamoKeys(HANGUL_JONG[n%28]);
+    } else {
+      out += jamoKeys(s.charAt(i));
+    }
+  }
+  return out;
+}
+function capNorm(text){               /* 보안문자칸 값 → 영문 대문자·숫자 6자 */
+  return hangulKeys(text).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0, 6);
+}
+function capApply(el){                /* 칸 안의 한글·소문자·기타 문자를 그 자리에서 정리 */
+  if(!el) return '';
+  var before = String(el.value || ''), after = capNorm(before);
+  if(after !== before){
+    el.value = after;
+    try{ el.setSelectionRange(after.length, after.length); }catch(e){}
+  }
+  return after;
+}
+function capInsert(el, text){         /* 커서 자리에 영문 키를 직접 넣습니다 */
+  if(!el) return;
+  var add = capNorm(text);
+  if(!add) return;
+  var v = String(el.value || '');
+  var s = (typeof el.selectionStart === 'number') ? el.selectionStart : v.length;
+  var e2 = (typeof el.selectionEnd === 'number') ? el.selectionEnd : v.length;
+  if(!(s >= 0 && e2 >= s && e2 <= v.length)){ s = v.length; e2 = v.length; }
+  var head = v.slice(0, s), next = capNorm(head + add + v.slice(e2));
+  el.value = next;
+  var caret = Math.min(next.length, capNorm(head).length + add.length);
+  try{ el.setSelectionRange(caret, caret); }catch(err){}
+}
+
 
 /* ---------- 일정 ---------- */
 var SCHEDULE = [
@@ -2013,7 +2085,7 @@ function burnWhileCaptcha(){
 
 function submitCaptcha(){
   var input = $('#capInput');
-  var v = (input.value || '').trim().toUpperCase();
+  var v = capApply(input);   /* 조합 중이던 한글까지 영문으로 바꾼 뒤 비교합니다 */
   if(v.length < 6){ setCapMsg('6자리를 입력해 주세요'); shakeInput(); return; }
   if(v === S.code.toUpperCase()){
     input.blur();
@@ -3301,7 +3373,7 @@ function buildFailImage(){
 
 /* ---------- 기록 · 랭킹 (v3.56.2) ----------
  * 내 기록은 이 기기(localStorage)에, 랭킹은 서버(GET /api/ticketing)에 있습니다.
- * 가상 랭킹·가상 참가 수는 없앴습니다 — 화면의 숫자는 모두 실제 서버 기록입니다. */
+ * 예전의 가상 순위·가상 인원 수는 없앴습니다 — 화면의 숫자는 모두 실제 서버 기록입니다. */
 function nickRaw(){ return String(store.get(NICK_KEY, '') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim(); }
 function nickOf(){ return nickRaw() || T('nick.default'); }
 function nickKeyOf(s){ return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
@@ -3745,10 +3817,36 @@ function bind(){
   $('#capRefresh2').addEventListener('click', function(){ newCode(); $('#capMsg').textContent=''; });
   $('#capSound').addEventListener('click', speakCode);
   $('#capOk').addEventListener('click', submitCaptcha);
-  $('#capInput').addEventListener('input', function(){
-    this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
-  });
-  $('#capInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') submitCaptcha(); });
+  /* 보안문자칸 — 한글 자판 그대로 쳐도 영문 대문자로 (v3.56.3) */
+  var capEl = $('#capInput');
+  if(capEl){
+    capEl.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.keyCode === 13){
+        e.preventDefault();
+        if(e.isComposing){ try{ this.blur(); }catch(err){} }   /* 조합 중 Enter → 먼저 확정 */
+        setTimeout(submitCaptcha, 0);
+        return;
+      }
+      if(e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;   /* 조합 중·단축키는 그대로 */
+      var k = e.key || '';
+      if(k.length !== 1) return;                                        /* Process · Unidentified · Tab · 방향키 … */
+      var add = '';
+      if(/^[A-Za-z0-9]$/.test(k)) add = k.toUpperCase();                 /* 영문 자판 — 누른 글자 그대로 */
+      else if(HANGUL_KEY[k] || HANGUL_PART[k]) add = hangulKeys(k);                  /* 자모를 key 로 주는 브라우저 */
+      if(!add) return;
+      e.preventDefault();
+      capInsert(this, add);
+    });
+    capEl.addEventListener('input', function(e){
+      if(e.isComposing) return;      /* 조합 중에는 IME 에 맡기고, 조합이 끝난 뒤 바꿉니다 */
+      capApply(this);
+    });
+    capEl.addEventListener('compositionend', function(){
+      var el = this;
+      setTimeout(function(){ capApply(el); }, 0);
+    });
+    capEl.addEventListener('blur', function(){ capApply(this); });
+  }
 
   $('#btnAgain').addEventListener('click', resetAll);
   $('#btnHome').addEventListener('click', resetAll);

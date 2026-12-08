@@ -4,6 +4,7 @@
  *      X-Admin-Pin 헤더가 맞으면 총계·오늘·모드별·최근 30건·최고 기록·차단 목록까지
  * POST (게임) { mode, success, durationMs, failReason, lang, nickname, ts } — 한 판 결과 1건
  *      { action:'blockNick' | 'unblockNick', nickname } — 관리자 PIN 필요
+ *      { action:'resetAll' } — 관리자 PIN 필요, 테스트·검증 기록을 0판으로 초기화
  *
  * 게임은 같은 오리진(dk-signal.vercel.app)에서 부르고, 관리자 앱(dk-signal-admin.vercel.app)은
  * api/_lib/adminauth.js 의 허용 오리진·X-Admin-Pin 규칙을 그대로 씁니다.
@@ -56,6 +57,13 @@ module.exports = async function handler(req, res) {
   }
 
   const action = String(body.action || '').trim();
+
+  /* 관리자 — 기록 초기화(0판). 수아 님이 테스트한 판을 지울 때만 씁니다. */
+  if (action === 'resetAll') {
+    if (!adminOk(req)) return json(res, 401, { ok: false, error: 'admin_pin_required' }, cors);
+    const out = await tk.resetAll();
+    return json(res, out.ok ? 200 : 503, out, cors);
+  }
 
   /* 관리자 — 닉네임 차단/복구 */
   if (action === 'blockNick' || action === 'unblockNick') {

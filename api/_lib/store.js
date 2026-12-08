@@ -106,6 +106,7 @@ async function del(key) {
   if (backend() === 'redis') { await redisCmd(['DEL', key]); return true; }
   memory.delete(key);
   memoryHash.delete(key);
+  memoryZ.delete(key);
   return true;
 }
 
