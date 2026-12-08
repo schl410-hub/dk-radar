@@ -579,6 +579,8 @@ body.hc-open .hx-gear { opacity: 0; }
   .hx-gear .g-em svg { width: 12px; height: 12px; }
   .hx-gear .g-t { display: inline; }
   .feed-meta { flex-wrap: nowrap; }
+  /* v3.57.1 — PC 는 main 좌우 여백(26px) 안에서 카드와 같은 폭으로 (모바일 16px 여백 덮어쓰기) */
+  .sv-bn { margin: 12px 0 0; }
 
   /* 모달: 704px 중앙, 9행이 스크롤 없이 */
   .hc-panel {
@@ -922,7 +924,9 @@ html[data-base="white"] .ig-vs.is-with { color: var(--accent); background: color
 /* ---------- ① 진입 배너 — 홈 한 곳 (v3.57.0 슬림 1줄) ---------- */
 .sv-bn {
   display: flex; align-items: center; gap: 5px;
-  margin: 0 0 8px; padding: 6px 8px 6px 10px;
+  /* v3.57.1 — 아래 MY PICK·티켓팅 카드와 좌우 폭을 똑같이 (모바일 카드 16px · PC 는 main 여백이 있음).
+   * 예전에는 좌우 여백이 0이라 화면 끝까지 꽉 차 보였습니다(2026-12-08 수아 님). */
+  margin: 10px 16px 0; padding: 6px 8px 6px 10px;
   border-radius: 14px;
   background:
     radial-gradient(126% 92% at 6% 0%, color-mix(in srgb, var(--accent-fill) 18%, transparent) 0%, transparent 58%),

@@ -400,7 +400,8 @@ function startMockStreams() {
               is_notice: r.is_notice === undefined ? true : r.is_notice,
               reg_date: r.reg_date || '2026-11-28 15:08:31',
               content: r.content === undefined ? '' : r.content,
-              user_id: id
+              /* v3.57.1 — 팬 글(다른 user_id) 섞임 검증용으로 지정 가능 */
+              user_id: r.user_id === undefined ? id : r.user_id
             };
           })
         });
@@ -1133,6 +1134,43 @@ async function main() {
   const noticeAgain = await call(checkFn, { url: '/api/check?only=notices&token=smoke-secret' });
   check('check notices no duplicate', noticeAgain.json.notices.pushes.length === 0,
         JSON.stringify(noticeAgain.json.notices.players));
+
+  /* --- 5-1b. v3.57.1 — 선수 본인의 '일반 게시판(board_type 103)' 글도 소식으로 ---
+   *   실제 choi15778/home: 'SLL 투표 부탁드립니다~' board_type 103 · is_notice false · user_id choi15778 */
+  streamState.notices['choi15778'].unshift({ title_no: 214782487, title_name: 'SLL 투표 부탁드립니다~',
+    board_type: 103, is_notice: false, user_id: 'choi15778', reg_date: '2026-12-09 00:08:37',
+    content: 'https://gamevote.sooplive.com/?idx=157' });
+  const ownPost = await call(checkFn, { url: '/api/check?only=notices&token=smoke-secret' });
+  const ownPush = (ownPost.json.notices.pushes || []).filter(function (p) { return p.player === 'doran'; })[0];
+  check('check notices 본인 103 글도 알림', !!ownPush, JSON.stringify(ownPost.json.notices.pushes.map(function (p) { return p.player; })));
+  check('check notices 본인 103 제목', !!ownPush && ownPush.preview.title === '📢 도란 방송 공지: SLL 투표 부탁드립니다~',
+        ownPush && ownPush.preview.title);
+  check('check notices 본인 103 url', !!ownPush && ownPush.preview.url === 'https://ch.sooplive.co.kr/choi15778/post/214782487',
+        ownPush && ownPush.preview.url);
+
+  /* 팬(다른 user_id) 글이 더 큰 title_no 로 올라와도 소식으로 잡히면 안 됩니다 */
+  streamState.notices['choi15778'].unshift({ title_no: 214782999, title_name: '팬이 쓴 글입니다',
+    board_type: 103, is_notice: false, user_id: 'fan1234', reg_date: '2026-12-09 00:30:00' });
+  const fanQuiet = await call(checkFn, { url: '/api/check?only=notices&token=smoke-secret' });
+  check('check notices 팬 글은 알림 없음', (fanQuiet.json.notices.pushes || []).length === 0,
+        JSON.stringify(fanQuiet.json.notices.pushes.map(function (p) { return p.player; })));
+  const fanState = JSON.parse((kv.get('dk:state.notices') || {}).value || '{}');
+  check('check notices 팬 글은 상태도 안 바뀜',
+        !!fanState.players && fanState.players.doran && fanState.players.doran.titleNo === 214782487,
+        fanState.players && fanState.players.doran && fanState.players.doran.titleNo);
+
+  /* 몇 달 전 본인 글(스매쉬 6월 출전 안내)이 뒤늦게 잡혀도 알림은 보내지 않고 저장만 따라잡기 */
+  streamState.notices['tlsrmawo'].unshift({ title_no: 199293067, title_name: '2026 Cross Regional - LoL DAY2 DK Smash 출전 안내',
+    board_type: 103, is_notice: false, user_id: 'tlsrmawo', reg_date: '2026-06-21 18:44:21' });
+  const staleRun = await call(checkFn, { url: '/api/check?only=notices&token=smoke-secret' });
+  const smStale = (staleRun.json.notices.players || []).filter(function (p) { return p.key === 'smash'; })[0];
+  check('check notices 오래된 본인 글은 알림 없음', (staleRun.json.notices.pushes || []).length === 0,
+        JSON.stringify(staleRun.json.notices.pushes.map(function (p) { return p.player; })));
+  check('check notices 오래된 본인 글은 stale 표시', !!smStale && smStale.stale === true, smStale && JSON.stringify(smStale));
+  const staleState = JSON.parse((kv.get('dk:state.notices') || {}).value || '{}');
+  check('check notices 오래된 본인 글도 상태는 따라잡음',
+        !!staleState.players && staleState.players.smash && staleState.players.smash.titleNo === 199293067,
+        staleState.players && staleState.players.smash && staleState.players.smash.titleNo);
 
   const noticesFn = require('../api/notices');
   const noticesApi = await call(noticesFn, { url: '/api/notices' });
@@ -2030,8 +2068,9 @@ async function main() {
 
   /* 방송국 공지도 같은 규칙 — 스매쉬 새 공지는 show 목록 기기로 가지 않고,
    * show 목록에 든 도란 공지는 두 기기 모두 받습니다. */
-  streamState.notices['tlsrmawo'].unshift({ title_no: 183999999, title_name: '스매쉬 새 공지', reg_date: '2026-11-28 16:10:00' });
-  streamState.notices['choi15778'].unshift({ title_no: 202899999, title_name: '도란 새 공지', reg_date: '2026-11-28 16:12:00' });
+  /* (v3.57.1 — 앞 테스트가 스매쉬 199293067 · 도란 214782487 까지 따라잡았으므로 그보다 큰 번호) */
+  streamState.notices['tlsrmawo'].unshift({ title_no: 214000001, title_name: '스매쉬 새 공지', reg_date: '2026-12-08 16:10:00' });
+  streamState.notices['choi15778'].unshift({ title_no: 214900001, title_name: '도란 새 공지', reg_date: '2026-12-08 16:12:00' });
   const showNotice = await call(checkFn, { url: '/api/check?only=notices&dry=1&fresh=1&token=smoke-secret' });
   const smNt = (showNotice.json.notices.pushes || []).filter(function (p) { return p.player === 'smash'; })[0];
   const drNt = (showNotice.json.notices.pushes || []).filter(function (p) { return p.player === 'doran'; })[0];
@@ -2535,8 +2574,8 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.57.0 version is wired', /const VERSION = '3.57.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3.57.0'/.test(appSrc) && /dk-signal-v95/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.57.1 version is wired', /const VERSION = '3\.57\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.57\.1'/.test(appSrc) && /dk-signal-v96/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
   /* --- v3.56.2 티켓팅: 난이도 배지 제거 · 모드 전환 · 닉네임 · 실제 랭킹 · /api/ticketing --- */
   const tkGameSrc = fs.readFileSync(path.join(root, 'games/ticketing.html'), 'utf8');
   const tkApiSrc = fs.readFileSync(path.join(root, 'api/ticketing.js'), 'utf8');
@@ -3386,7 +3425,7 @@ async function main() {
   check('sw caches game assets and does not clobber index.html with iframe docs',
     swSrc.indexOf("'./game.css'") > -1 && swSrc.indexOf("'./games/ticketing.html'") > -1 &&
     swSrc.indexOf("'./friends.css'") > -1 && swSrc.indexOf("'./assets/friends/doran.webp'") > -1 &&
-    swSrc.indexOf('isShell') > -1 && /dk-signal-v95/.test(swSrc), null);
+    swSrc.indexOf('isShell') > -1 && /const CACHE = 'dk-signal-v\d+'/.test(swSrc), null);
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;
   for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {

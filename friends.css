@@ -8,6 +8,20 @@
 /* ---------- 게임 탭 2단 스위치 옆 안내 카드 ---------- */
 .gm-switch { margin-top: 4px; }
 .gm-switch .vs-btn.is-locked { opacity: .55; }
+/* v3.57.1 — 0/7(한 마리도 못 잡음)이면 게임 탭에서 도감 UI 를 통째로 숨깁니다.
+ * 첫 페인트는 index.html 이 html[data-dex] 로 미리 맞추고, 그 뒤는 app.js(dkfGate)가 맞춥니다. */
+html[data-dex="off"] .gm-switch, html[data-dex="off"] .dkf-gm-in { display: none !important; }
+.gm-switch[hidden], .dkf-gm-in[hidden] { display: none !important; }
+/* 첫 친구를 잡는 순간 —— 스위치와 안내 카드가 짠! 하고 떠오릅니다 */
+.gm-switch.is-reveal { animation: dkfReveal .58s cubic-bezier(.2, .9, .25, 1.18) both; }
+.dkf-gm-in.is-reveal { animation: dkfReveal .58s cubic-bezier(.2, .9, .25, 1.18) both; }
+@keyframes dkfReveal {
+  from { opacity: 0; transform: translateY(11px) scale(.965); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-switch.is-reveal, .dkf-gm-in.is-reveal { animation: none; }
+}
 .dkf-gm-in {
   display: flex; align-items: center; gap: 11px; width: 100%;
   padding: 11px 13px; text-align: left; font-family: inherit; color: var(--ink); cursor: pointer;
@@ -23,7 +37,8 @@
 .dkf-gm-t b { display: block; font-size: calc(13px * var(--fs)); font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dkf-gm-t b em { font-style: normal; margin-left: 3px; font-size: calc(11px * var(--fs)); font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 .dkf-gm-in.is-locked .dkf-gm-t b em { color: var(--muted-2); }
-.dkf-gm-t span { display: block; margin-top: 2px; font-size: calc(10.2px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.45; }
+/* v3.57.1 — 제목 안의 i18n span 까지 block 이 되면 '1/7' 이 둘째 줄로 떨어지므로 바로 아래 자식만 */
+.dkf-gm-t > span { display: block; margin-top: 2px; font-size: calc(10.2px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.45; }
 .dkf-gm-go { flex: none; color: var(--muted); font-size: 18px; line-height: 1; }
 
 /* ---------- 출몰 레이어 ---------- */
@@ -191,7 +206,11 @@
 .dkf-tile.is-got { border-color: var(--accent-line); background: var(--accent-soft); }
 .dkf-tile .dkf-t-img { height: 46px; display: flex; align-items: flex-end; justify-content: center; }
 .dkf-tile img { max-height: 44px; max-width: 100%; width: auto; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
-.dkf-tile img.is-lock { filter: grayscale(1) brightness(.42) opacity(.55); }
+.dkf-tile img.is-lock {
+  /* v3.57.1 — 스포일러 차단: 미수집 친구는 선·표정·로고가 전혀 안 비치게 '완전 검정 실루엣'만 (2026-12-09 수아 님) */
+  filter: brightness(0) saturate(0);
+  opacity: .26;
+}
 .dkf-tile b { display: block; margin-top: 4px; font-size: calc(9.6px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dkf-tile small { display: block; font-size: calc(8.4px * var(--fs)); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dkf-tile.is-lock b, .dkf-tile.is-lock small { color: var(--muted-2); }

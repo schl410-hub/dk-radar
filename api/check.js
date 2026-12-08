@@ -713,6 +713,19 @@ async function checkNotices(subs, dry, force) {
 
     if (Number(latest.titleNo) > Number(prev.titleNo)) {
       rec.isNew = true;
+      /* v3.57.1 — '선수 본인의 일반 게시판 글'까지 소식으로 넓히면서, 몇 달 전 글
+       * (예: 2026-06-21 스매쉬 출전 안내)이 뒤늦게 '새 공지'로 잡혀 알림이 몰리지 않게 합니다.
+       *  · 공지(104)·is_notice 글은 예전 그대로 바로 알립니다.
+       *  · 본인 일반 글만, 작성 7일이 지났으면 알리지 않고 저장만 따라잡습니다. */
+      const postedMs = latest.posted ? Date.parse(latest.posted + 'T00:00:00+09:00') : NaN;
+      if (latest.byAuthor && !isNaN(postedMs) && Date.now() - postedMs > 7 * 86400000) {
+        rec.stale = true;
+        state.players[player.key] = Object.assign({}, prev, latest, {
+          soop: player.stations.soop, checkedAt: now
+        });
+        out.players.push(rec);
+        continue;
+      }
       const noticeTitle = latest.titleName;
       /* v3.55.0 — 방송국 공지 제목도 구독자 언어로 옮겨 보냅니다(실패하면 원문). */
       const noticeTr = dry ? {} : await titletr.translateTitle(noticeTitle, langsFor(subs));

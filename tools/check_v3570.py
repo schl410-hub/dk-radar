@@ -1,8 +1,11 @@
-"""🐾 v3.57.0 로컬 검증 — 랜덤 출몰 7종 · 톡! 잡기 · 도감 · ⚡ 3초 컷 · 🚗 딮붕이1 배지 · 치지직
+"""🐾 v3.57.1 로컬 검증 — 0/7 도감 UI 완전 숨김(+첫 잡기 짠!) · 홈 설문 배너 폭
 
     python3 tools/check_v3570.py 8792
 
- · 게임 탭 2단 스위치 [🎟️ 티켓팅 연습 | 🐾 친구들 도감] · 0/7 잠김 → 1마리 잡으면 열림
+ · v3.57.1 ① 0/7 이면 게임 탭의 2단 스위치·🐾 친구들 도감 카드를 통째로 숨기고 티켓팅만
+ · v3.57.1 ② 첫 친구를 잡는 순간 게임 탭에서 스위치·카드가 짠! 하고 등장(다른 탭에선 기다림)
+ · v3.57.1 ③ 홈 30초 팬 설문 배너 좌우 폭 = MY PICK 카드와 동일 + 날짜 줄과 10px 간격
+ · 게임 탭 2단 스위치 [🎟️ 티켓팅 연습 | 🐾 친구들 도감] · 1/7 부터 열림
  · 출몰: 작은 크기(48~58px) · 움직임(위치 변화) · 10~14초 · ⚡ 초고속은 정확히 3초 뒤 사라짐
  · 잡기 팝업: 이름·종·한마디·도감 N/7 · ⚡ 3초 컷 배지
  · 7/7 완주 기념 카드 캔버스 + PNG · 딮붕이1 칭호 토글
@@ -35,7 +38,7 @@ def api(path, body=None):
     if body:
         data = json.dumps(body).encode()
         req.add_header('Content-Type', 'application/json')
-        req.add_header('X-App-Version', '3.57.0')
+        req.add_header('X-App-Version', '3.57.1')
         req.add_header('X-Forwarded-For', '127.0.0.1')
     with urllib.request.urlopen(req, data=data, timeout=10) as r:
         return json.loads(r.read().decode())
@@ -70,30 +73,148 @@ async def main():
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
         pg = await ctx.new_page()
 
-        # ---------- 1) 0/7 잠김 ----------
+        # ---------- 1) 0/7 — 도감 UI 완전 숨김 (v3.57.1) ----------
         await pg.goto(BASE + '/?tab=game&lang=ko&dkftest=1', wait_until='networkidle')
         await pg.evaluate("() => localStorage.removeItem('dk.signal.dex')")
         await pg.reload(wait_until='networkidle')
         await dismiss(pg)
-        txt = await pg.inner_text('#gpSwitch [data-gp-view="friends"]')
-        ck('0/7 잠김 — 스위치에 ??? 표시', '???' in txt, txt)
-        ck('0/7 잠김 — 🔒 0/7 배지', '🔒 0/7' in (await pg.inner_text('#gpDexN')), await pg.inner_text('#gpDexN'))
-        ck('0/7 잠김 — aria-disabled', await pg.get_attribute('#gpSwitch [data-gp-view="friends"]', 'aria-disabled') == 'true')
-        await pg.evaluate("() => document.querySelector('#gpSwitch [data-gp-view=\"friends\"]').click()")
-        await pg.wait_for_timeout(600)
-        ck('0/7 잠김 — 눌러도 도감이 열리지 않음', await pg.is_hidden('#gpPaneFriends'))
-        banner = await pg.inner_text('#pbText') if await pg.is_visible('#pushBanner') else ''
-        ck('0/7 잠김 — 안내 토스트', '한 마리' in banner, banner)
-        await pg.screenshot(path=str(OUT / 'v3570-01-locked.png'))
-        await pg.evaluate("() => { const e=document.getElementById('pushBanner'); if(e) e.hidden=true; }")
+        ck('0/7 — 2단 스위치 숨김', await pg.is_hidden('#gpSwitch'))
+        ck('0/7 — 스위치 display:none',
+           await pg.eval_on_selector('#gpSwitch', 'e => getComputedStyle(e).display') == 'none',
+           await pg.eval_on_selector('#gpSwitch', 'e => getComputedStyle(e).display'))
+        ck('0/7 — 🐾 친구들 도감 안내 카드 숨김', await pg.is_hidden('.dkf-gm-in'))
+        ck('0/7 — 안내 카드 display:none',
+           await pg.eval_on_selector('.dkf-gm-in', 'e => getComputedStyle(e).display') == 'none')
+        ck('0/7 — 도감 패널 숨김', await pg.is_hidden('#gpPaneFriends'))
+        ck('0/7 — 티켓팅 카드는 그대로', await pg.is_visible('#gpPaneTicket .gm-main'))
+        ck('0/7 — html[data-dex="off"]', await pg.get_attribute('html', 'data-dex') == 'off',
+           await pg.get_attribute('html', 'data-dex'))
+        visible_txt = await pg.evaluate("""() => {
+          const host = document.getElementById('panel-game');
+          const out = [];
+          const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+          let n;
+          while ((n = w.nextNode())) {
+            const t = (n.nodeValue || '').trim();
+            if (!t) continue;
+            const el = n.parentElement;
+            if (!el || el.closest('[hidden]')) continue;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+            if (el.getClientRects().length === 0) continue;
+            out.push(t);
+          }
+          return out;
+        }""")
+        ck('0/7 — 게임 탭 화면에 도감 글자 없음', not any('도감' in v for v in visible_txt),
+           [v for v in visible_txt if '도감' in v][:3])
+        ck('0/7 — 눌러도 도감이 열리지 않음', await pg.is_hidden('#gpPaneFriends'))
+        await pg.screenshot(path=str(OUT / 'v3571-01-game-0of7.png'))
 
-        # ---------- 2) 1마리 잡으면 열림 ----------
+        # ---------- 1-1) 출몰 — 주기 타이머 없이 '탭 이동 8%' (v3.57.1 · 12-09) ----------
+        async def n_dkf():
+            return await pg.eval_on_selector_all('.dkf', 'els => els.length')
+        await pg.evaluate("() => document.querySelector('[data-tab=\"feed\"]').click()")
+        await pg.wait_for_timeout(300)
+        tm = await pg.evaluate("() => window.__DKF_TEST__.timing()")
+        ck('출몰 — 나머지 6종 확률 8%', abs(tm['rate'] - 0.08) < 1e-9, tm['rate'])
+        ck('출몰 — 도란 2% · 팬 응원 탭 전용', abs(tm['doranRate'] - 0.02) < 1e-9 and tm['doranTab'] == 'cheer', tm)
+        ck('출몰 — 마지막 뒤 2분 쿨타임', tm['coolMs'] == 120000, tm['coolMs'])
+        await pg.wait_for_timeout(3000)
+        ck('출몰 — 가만히 있으면 타이머로 안 뜸', await n_dkf() == 0)
+        await pg.evaluate("() => window.__DKF_TEST__.cool()")
+        r1 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.05)")
+        ck('출몰 — 확률 안쪽(5%)이면 뜬다', r1 == 'spawn' and await n_dkf() == 1, r1)
+        r2 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.01)")
+        ck('출몰 — 바로 또 굴리면 쿨타임에 걸림', r2 == 'cool', r2)
+        await pg.evaluate("() => window.__DKF_TEST__.hold(true)")
+        ck('출몰 — hold 로 정리', await n_dkf() == 0)
+        await pg.evaluate("() => window.__DKF_TEST__.hold(false)")
+        await pg.evaluate("() => window.__DKF_TEST__.cool()")
+        r3 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.5)")
+        ck('출몰 — 확률 밖(50%)이면 안 뜬다', r3 == 'none' and await n_dkf() == 0, r3)
+        r4 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.0799)")
+        ck('출몰 — 경계 안쪽(7.99%)이면 뜬다', r4 == 'spawn' and await n_dkf() == 1, r4)
+        ck('출몰 — 홈 탭에서는 도란이 안 나온다(나머지 6종만)',
+           await pg.eval_on_selector('.dkf', 'e => e.getAttribute("data-dkf-id")') != 'doran',
+           await pg.eval_on_selector('.dkf', 'e => e.getAttribute("data-dkf-id")'))
+        await pg.evaluate("() => window.__DKF_TEST__.hold(true)")
+        await pg.evaluate("() => window.__DKF_TEST__.hold(false)")
+        # 팬 응원 탭 — 도란 2% / 나머지 8%
+        await pg.evaluate("() => document.querySelector('[data-tab=\"cheer\"]').click()")
+        await pg.wait_for_timeout(300)
+        await pg.evaluate("() => window.__DKF_TEST__.cool()")
+        r7 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.01)")
+        ck('출몰 — 팬 응원 탭 1%면 도란', r7 == 'doran' and
+           await pg.eval_on_selector('.dkf', 'e => e.getAttribute("data-dkf-id")') == 'doran', r7)
+        await pg.evaluate("() => window.__DKF_TEST__.hold(true)")
+        await pg.evaluate("() => window.__DKF_TEST__.hold(false)")
+        await pg.evaluate("() => window.__DKF_TEST__.cool()")
+        r8 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.05)")
+        ck('출몰 — 팬 응원 탭 5%면 도란이 아닌 친구', r8 == 'spawn' and
+           await pg.eval_on_selector('.dkf', 'e => e.getAttribute("data-dkf-id")') != 'doran', r8)
+        await pg.evaluate("() => window.__DKF_TEST__.hold(true)")
+        await pg.evaluate("() => window.__DKF_TEST__.hold(false)")
+        await pg.evaluate("() => window.__DKF_TEST__.cool()")
+        r9 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.2)")
+        ck('출몰 — 팬 응원 탭 20%면 안 뜬다', r9 == 'none' and await n_dkf() == 0, r9)
+        await pg.evaluate("() => window.__DKF_TEST__.hold(true)")
+        await pg.evaluate("() => window.__DKF_TEST__.hold(false)")
+        # 게임 탭에서는 굴리지 않음 (지금 홈 → 게임으로 옮겨서 확인)
+        await pg.evaluate("() => document.querySelector('[data-tab=\"game\"]').click()")
+        await pg.wait_for_timeout(250)
+        await pg.evaluate("() => window.__DKF_TEST__.cool()")
+        r5 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.01)")
+        ck('출몰 — 게임 탭에서는 안 뜬다', r5 == 'game', r5)
+        await pg.evaluate("() => document.querySelector('[data-tab=\"feed\"]').click()")
+        await pg.wait_for_timeout(250)
+        # 모달이 떠 있으면 안 뜸 (dismiss() 가 넣은 인라인 display:none 은 먼저 지웁니다)
+        await pg.evaluate("() => { const e=document.getElementById('notifHub'); if(e){ e.style.display=''; e.hidden=true; } }")
+        await pg.evaluate("() => document.querySelector('#notifBell').click()")
+        await pg.wait_for_timeout(450)
+        await pg.evaluate("() => window.__DKF_TEST__.cool()")
+        r6 = await pg.evaluate("() => window.__DKF_TEST__.maybe(0.01)")
+        ck('출몰 — 모달·시트가 열려 있으면 안 뜬다', r6 == 'blocked', r6)
+        await pg.evaluate("() => { const e=document.getElementById('notifHub'); if(e){ e.hidden=true; e.style.display='none'; } document.body.classList.remove('is-sheet'); }")
+        await pg.wait_for_timeout(250)
+
+        # ---------- 1-2) 첫 친구를 잡는 순간 — 다른 탭에선 기다렸다가 게임 탭에서 짠! ----------
+        await pg.evaluate("() => { const e=document.getElementById('pushBanner'); if(e) e.hidden=true; }")
+        await pg.evaluate("() => document.querySelector('[data-tab=\"feed\"]').click()")
+        await pg.wait_for_timeout(300)
+        await pg.evaluate("() => window.__DKF_TEST__.catchNow('doran')")
+        await pg.wait_for_timeout(500)
+        ck('첫 잡기 — 팝업', await pg.is_visible('#dkfCatch'))
+        ck('첫 잡기 — 다른 탭에선 아직 안 보임(기다림)', await pg.is_hidden('#gpSwitch'))
+        ck('첫 잡기 — 도감 1 / 7', '1 / 7' in (await pg.inner_text('#dkfCN')), await pg.inner_text('#dkfCN'))
+        await pg.click('#dkfCatch .dkf-btn.is-s')
+        await pg.wait_for_timeout(300)
+        await pg.click('[data-tab="game"]')
+        await pg.wait_for_timeout(120)
+        ck('첫 잡기 — 게임 탭에서 스위치 등장', await pg.is_visible('#gpSwitch'))
+        ck('첫 잡기 — 안내 카드도 등장', await pg.is_visible('.dkf-gm-in'))
+        ck('첫 잡기 — 짠! 애니메이션(is-reveal)',
+           await pg.eval_on_selector('#gpSwitch', 'e => e.classList.contains("is-reveal")'))
+        ck('첫 잡기 — 카드도 같은 애니메이션',
+           await pg.eval_on_selector('.dkf-gm-in', 'e => e.classList.contains("is-reveal")'))
+        await pg.screenshot(path=str(OUT / 'v3571-02-reveal.png'))
+        await pg.wait_for_timeout(1900)
+        ck('짠! 애니메이션 — 끝나면 클래스 정리',
+           not await pg.eval_on_selector('#gpSwitch', 'e => e.classList.contains("is-reveal")'))
+
+        # ---------- 2) 1마리 잡은 채로 다시 열면 바로 보임(애니메이션 없이) ----------
         await seed(pg, ['doran'])
         await pg.goto(BASE + '/?tab=game&lang=ko&dkftest=1', wait_until='networkidle')
         await dismiss(pg)
         await pg.wait_for_timeout(400)
+        ck('1/7 — 2단 스위치 보임', await pg.is_visible('#gpSwitch'))
         txt2 = await pg.inner_text('#gpSwitch [data-gp-view="friends"]')
-        ck('1/7 — 스위치 해금', '친구들 도감' in txt2 and '1/7' in txt2, txt2)
+        ck('1/7 — 스위치 라벨에 1/7', '친구들 도감' in txt2 and '1/7' in txt2, txt2)
+        ck('1/7 — 안내 카드 보임', await pg.is_visible('.dkf-gm-in'))
+        ck('1/7 — html[data-dex="on"]', await pg.get_attribute('html', 'data-dex') == 'on',
+           await pg.get_attribute('html', 'data-dex'))
+        ck('1/7 새로고침 — 짠! 애니메이션 없음',
+           not await pg.eval_on_selector('#gpSwitch', 'e => e.classList.contains("is-reveal")'))
         await pg.click('#gpSwitch [data-gp-view="friends"]')
         await pg.wait_for_timeout(500)
         ck('1/7 — 도감 열림', await pg.is_visible('#gpPaneFriends'))
@@ -102,7 +223,49 @@ async def main():
         ck('잡은 1 + 잠긴 6', sum(1 for t in tiles if 'is-got' in t) == 1 and sum(1 for t in tiles if 'is-lock' in t) == 6, tiles)
         locked_names = await pg.eval_on_selector_all('#dkfGrid .dkf-tile.is-lock b', 'els => els.map(e => e.textContent)')
         ck('잠긴 칸 스포일러 없음(???)', all(t == '???' for t in locked_names), locked_names)
-        await pg.screenshot(path=str(OUT / 'v3570-02-dex-1of7.png'))
+        # v3.57.1 — 미수집 칸 그림은 완전 검정 실루엣만 (선·표정·로고가 비치지 않게)
+        lk = await pg.eval_on_selector_all('#dkfGrid .dkf-tile.is-lock img', """els => els.map(e => {
+          const cs = getComputedStyle(e);
+          return { f: cs.filter, o: cs.opacity };
+        })""")
+        ck('미수집 칸 — 검정 실루엣 필터(brightness(0))',
+           len(lk) == 6 and all('brightness(0)' in x['f'] and 'grayscale' not in x['f'] for x in lk), lk[:2])
+        ck('미수집 칸 — 낮은 불투명도(0.2~0.35)',
+           len(lk) == 6 and all(0.2 <= float(x['o']) <= 0.35 for x in lk), [x['o'] for x in lk][:3])
+        # 실제 필터를 적용해 그려 보고 — 미수집 칸은 밝기 변화가 거의 없는 '단색 실루엣'인지
+        def art(idle):
+            return """(sel) => {
+              const img = document.querySelector(sel);
+              if (!img || !img.complete || !img.naturalWidth) return null;
+              const cs = getComputedStyle(img);
+              const c = document.createElement('canvas');
+              c.width = img.naturalWidth; c.height = img.naturalHeight;
+              const g = c.getContext('2d');
+              g.filter = cs.filter;               /* 화면과 같은 필터(brightness(0) 등)를 그대로 */
+              g.drawImage(img, 0, 0);
+              const d = g.getImageData(0, 0, c.width, c.height).data;
+              let mn = 255, mx = 0, sat = 0;
+              for (let i = 0; i < d.length; i += 4) {
+                if (d[i + 3] < 40) continue;
+                const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                if (y < mn) mn = y;
+                if (y > mx) mx = y;
+                const s = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+                if (s > sat) sat = s;
+              }
+              return { mn: mn, mx: mx, rng: mx - mn, sat: sat, op: cs.opacity };
+            }"""
+        lock_art = await pg.evaluate(art(0), '#dkfGrid .dkf-tile.is-lock img')
+        got_art = await pg.evaluate(art(1), '#dkfGrid .dkf-tile.is-got img')
+        await pg.locator('#dkfGrid .dkf-tile.is-lock img').first.screenshot(path=str(OUT / 'v3571-04-lock-tile.png'))
+        ck('미수집 칸 그림 — 단색 실루엣(밝기 폭 12 이하)', bool(lock_art) and lock_art['rng'] <= 12,
+           round(lock_art['rng'], 1) if lock_art else lock_art)
+        ck('미수집 칸 그림 — 검정(brightness 0)', bool(lock_art) and lock_art['mx'] <= 6,
+           round(lock_art['mx'], 1) if lock_art else lock_art)
+        ck('미수집 칸 그림 — 색기 0', bool(lock_art) and lock_art['sat'] <= 3,
+           lock_art['sat'] if lock_art else lock_art)
+        ck('잡은 칸 그림 — 디테일/색 그대로', bool(got_art) and got_art['rng'] > 55 and got_art['sat'] > 20,
+           {k: round(got_art[k], 1) for k in ('rng', 'sat')} if got_art else got_art)
 
         # ---------- 2-1) 모달·게임 탭에서는 멈춤 ----------
         await pg.evaluate("() => document.querySelector('#notifBell').click()")
@@ -294,6 +457,29 @@ async def main():
             if lang == 'en':
                 ck('i18n en — 카드 문구 영어', 'Friends dex' in joined and 'Collect' in joined, joined[:120])
                 await pg.screenshot(path=str(OUT / 'v3570-10-dex-en.png'))
+
+        # ---------- 10) 홈 30초 팬 설문 배너 — 좌우 폭을 MY PICK 카드와 똑같이 (v3.57.1) ----------
+        await pg.goto(BASE + '/?tab=feed&lang=ko', wait_until='networkidle')
+        await pg.wait_for_timeout(900)
+        # (dismiss() 는 #surveyBn 까지 숨기므로 여기서는 설문 배너를 남기고 팝업만 닫습니다)
+        await pg.evaluate("""() => {
+          ['supPop','votePop','themeModal','notifHub','installModal'].forEach(id=>{
+            const e=document.getElementById(id); if(e){ e.hidden=true; e.style.display='none'; }
+          });
+          document.body.classList.remove('is-sheet'); document.body.style.overflow='';
+        }""")
+        await pg.wait_for_timeout(400)
+        ck('설문 배너 보임', await pg.is_visible('#surveyBn'))
+        bn = await pg.eval_on_selector('#surveyBn', 'e => e.getBoundingClientRect().toJSON()')
+        pk = await pg.eval_on_selector('#pickBanner', 'e => e.getBoundingClientRect().toJSON()')
+        ck('배너 ↔ MY PICK 좌우 폭 일치(±1px)',
+           abs(bn['left'] - pk['left']) <= 1 and abs(bn['right'] - pk['right']) <= 1,
+           {'banner': (round(bn['left'], 1), round(bn['right'], 1)),
+            'pick': (round(pk['left'], 1), round(pk['right'], 1))})
+        meta = await pg.eval_on_selector('.feed-meta', 'e => e.getBoundingClientRect().toJSON()')
+        gap = bn['top'] - meta['bottom']
+        ck('배너 ↑ 날짜 줄 간격 8px 이상', gap >= 8, round(gap, 1))
+        await pg.screenshot(path=str(OUT / 'v3571-03-home-banner.png'))
 
         await pg.close()
 

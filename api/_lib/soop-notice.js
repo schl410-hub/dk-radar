@@ -2,8 +2,17 @@
  *
  *   GET https://chapi.sooplive.co.kr/api/{id}/home
  *     → boards 배열에 공지사항·최근 게시글이 함께 옵니다.
- *       공지사항 판별: board_type === 104 이거나 is_notice === true
- *       (방송국마다 공지 bbs_no 가 달라서 bbs_no 고정값 대신 이 두 신호를 씁니다)
+ *       공지사항 판별: board_type === 104 이거나 is_notice === true,
+ *       또는 **작성자(user_id)가 그 방송국 ID 와 같은 본인 글** (v3.57.1)
+ *       (방송국마다 공지 bbs_no 가 달라서 bbs_no 고정값 대신 이 신호들을 씁니다)
+ *
+ * ── 본인 일반 글도 소식으로 (2026-12-09) ──────────────────────────────────────
+ *  도란 선수가 'SLL 투표 부탁드립니다~' 를 공지(104)가 아닌 일반 게시판(board_type 103 ·
+ *  is_notice false)에 올려 /api/notices·공지 푸시에서 빠졌습니다. 그래서 boards 중
+ *  작성자 ID 가 방송국 ID 와 같은 글(선수 본인 글)도 소식으로 봅니다.
+ *  · 팬·다른 사람 글이 섞이지 않게 user_id(또는 author_id)가 정확히 같을 때만입니다.
+ *  · 실제 응답 확인: choi15778/home 의 'SLL 투표 부탁드립니다~' 는
+ *    board_type 103 · is_notice false · user_id 'choi15778' (2026-12-09 00:08:37).
  *
  * SOOP 은 브라우저가 아닌 User-Agent 를 404 로 막기 때문에 라이브 방송 상태(live.js)와
  * 같은 브라우저 헤더로 요청합니다. 검증(api_smoke.js)은 DK_SOOP_BASE 로 가짜 서버를 가리킵니다.
@@ -32,10 +41,14 @@ function kstDateOnly(value) {
   return m ? m[1] + '-' + m[2] + '-' + m[3] : null;
 }
 
-function isNoticePost(post) {
+function isNoticePost(post, stationId) {
   if (!post) return false;
   if (Number(post.board_type) === 104) return true;
-  return post.is_notice === true;
+  if (post.is_notice === true) return true;
+  /* 선수 본인이 일반 게시판에 올린 글도 소식으로 (v3.57.1) — 작성자 ID 가 방송국 ID 와 같을 때만 */
+  if (!stationId) return false;
+  const author = post.user_id || post.author_id || post.writer_id || '';
+  return String(author).toLowerCase() === String(stationId).toLowerCase();
 }
 
 function postUrl(userId, titleNo) {
@@ -216,7 +229,7 @@ function latestNotice(data, userId) {
   let best = null;
   let bestPost = null;
   boards.forEach(function (post) {
-    if (!isNoticePost(post)) return;
+    if (!isNoticePost(post, userId)) return;
     const no = Number(post.title_no);
     if (!no) return;
     if (best && no <= Number(best.titleNo)) return;
@@ -227,6 +240,8 @@ function latestNotice(data, userId) {
       posted: kstDateOnly(post.reg_date),
       bbsNo: post.bbs_no == null ? null : Number(post.bbs_no),
       boardType: post.board_type == null ? null : Number(post.board_type),
+      /* v3.57.1 — 공지(104·is_notice)가 아니라 '본인 글'이라서 소식으로 잡힌 경우 true */
+      byAuthor: Number(post.board_type) !== 104 && post.is_notice !== true,
       url: postUrl(userId, no)
     };
   });

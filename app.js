@@ -9926,7 +9926,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.57.0';
+  var FC_APP_VERSION = '3.57.1';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -15062,6 +15062,7 @@
      *  옛 탭 버튼·푸시 딥링크(?tab=records)·북마크는 그 탭의 '기록실' 보기로 이어받습니다. */
     var intoRecords = name === 'records';
     if (intoRecords) name = 'solo';
+    var prevTab = state.tab;
     state.tab = name;    $$('.tab').forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
       t.classList.toggle('is-active', on);
@@ -15073,6 +15074,10 @@
       p.classList.toggle('is-active', on);
       p.hidden = !on;
     });
+    /* v3.57.1 — 도감이 막 열린 참이면 게임 탭이 보이는 지금 짠! 하고 드러냅니다 */
+    if (name === 'game') dkfRevealPending();
+    /* v3.57.1 — 탭을 실제로 옮겼을 때 8% 확률로 친구가 뿅 (게임 탭 제외 · 2분 쿨타임) */
+    if (name !== 'game' && name !== prevTab) dkfMaybeSpawn();
     /* keepScroll: 홈 카드에서 경기로그의 인게임 섹션으로 바로 내려갈 때는 맨 위로 올리지 않습니다. */
     /* v3.46.0 — 팬 응원은 단독 탭. 들어올 때 마지막으로 보던 칸(기기 저장)을 그립니다. */
     if (name === 'cheer') {
@@ -15540,18 +15545,32 @@
 
 /* ---------- 🐾 랜덤 출몰 친구들 · 톡! 잡기 · 수집 도감 (v3.57.0) ----------
  * 화면 아래쪽을 아장아장 지나가는 7종(5인 동물 + 딮붕이 + 왕부채)을 톡 잡아 모읍니다.
- *  · 3~5초 뒤 첫 출몰, 이후 25~40초 간격 · 미수집 친구에 가중치
+ *  · 타이머로 주기적으로 뜨지 않습니다 — 앱 첫 진입/탭을 옮길 때만 굴립니다 (v3.57.1 · 12-09 수아 님)
+ *  · 도란은 '팬 응원' 탭에서만 2%(희귀) · 나머지 6종은 5개 탭에서 8%
+
+ *  · 마지막 출몰·퇴장 뒤 2분은 쿨타임 · 미수집 친구에 가중치
  *  · 20% 확률로 ⚡ 초고속 출몰 — 정확히 3초만 지나가고, 못 잡으면 슝 사라집니다
  *  · 모달이 열려 있거나 게임 탭이면 자동으로 멈추고, 도감에서 출몰을 끌 수 있습니다
  *  · 7종 완주 → 🎊 기념 카드(PNG 저장) + 🚗 딮붕이1 칭호(응원 글·티켓팅 랭킹 배지)
  * 도감은 게임 탭의 2단 스위치 [🎟️ 티켓팅 연습 | 🐾 친구들 도감] 안에 있습니다.
- * 한 마리도 못 잡았을 때(0/7)는 도감이 🔒 잠겨 있고, 한 마리를 잡는 순간 열립니다.
+ * v3.57.1 — 한 마리도 못 잡았을 때(0/7)는 도감 UI(2단 스위치·안내 카드)를 게임 탭에서 통째로 숨기고,
+ * 첫 친구를 잡는 순간 게임 탭에서 짠! 하고 드러납니다(2026-12-08 수아 님).
  * 수집 상태는 이 기기에만 저장됩니다(localStorage · 서버 전송 없음).
  */
   var DKF_KEY = 'dk.signal.dex';
   var DKF_TITLE_BADGE = 'dkb1';
   var DKF_FAST_RATE = 0.20;        /* ⚡ 초고속 출몰 확률 */
   var DKF_FAST_MS = 3000;          /* 초고속은 정확히 3초 */
+  /* v3.57.1 — '너무 자주 뜬다'는 수아 님 지적(12-09)으로 주기 타이머 출몰을 없앴습니다.
+   *  · 굴리는 순간: 앱 첫 진입, 그리고 홈·캘린더·팬응원·영상·전적·기록 탭으로 옮길 때 (게임 탭 제외)
+   *  · 도란은 '팬 응원' 탭에서만 2% (희귀 SSR) — 다른 탭에서는 도란이 나오지 않습니다.
+   *  · 나머지 6종(카나비·쇼메이커·스매쉬·딜라이트·딮붕이·왕부채)은 그 5개 탭 어디서든 8%
+   *  · 마지막 출몰(또는 퇴장) 뒤 2분은 다시 안 뜸
+   *  · 한 페이지를 가만히 보고 있으면 타이머로 튀어나오지 않습니다. */
+  var DKF_RATE = 0.08;             /* 나머지 6종 — 탭을 옮길 때 굴리는 확률 (8%) */
+  var DKF_DORAN_RATE = 0.02;       /* 도란 — '팬 응원' 탭에서만 2% */
+  var DKF_DORAN_TAB = 'cheer';
+  var DKF_COOL_MS = 120000;        /* 마지막 출몰·퇴장 뒤 최소 2분 쿨타임 */
   var DKF_FRIENDS = [
     { id: 'doran', file: 'doran.webp', motion: 'walk', lines: ['dkf.l.doran1', 'dkf.l.doran2'] },
     { id: 'kanavi', file: 'kanavi.webp', motion: 'walk', lines: ['dkf.l.kanavi1', 'dkf.l.kanavi2'] },
@@ -15567,8 +15586,10 @@
   };
   var DKF = {
     got: {}, spawn: true, title: true, doneAt: 0,
-    loaded: false, cur: null, raf: 0, timer: 0, last: '',
+    loaded: false, cur: null, raf: 0, last: '',
+    lastAt: 0, entryPending: false, testMode: false, lastResult: '',
     catchOpen: false, cardOpen: false, view: 'ticket',
+    gateLocked: null, pendingReveal: false,
     imgCache: {}
   };
 
@@ -15656,9 +15677,59 @@
     for (var i = 0; i < DKF_FRIENDS.length; i++) out += '<i' + (i < n ? ' class="on"' : '') + '></i>';
     return out;
   }
+  /* ---------- 0/7 이면 도감 UI 통째로 숨김 (v3.57.1) ----------
+   * 한 마리도 못 잡은 팬의 게임 탭에는 '롤파크 티켓팅 연습' 카드만 깔끔하게 남기고,
+   * 첫 친구를 잡는 순간 2단 스위치와 도감 안내 카드가 짠! 하고 나타납니다.
+   * 첫 페인트는 index.html 의 data-dex 로 미리 맞춰 두어 잠긴 카드가 깜빡이지 않습니다. */
+  function dkfGate(reveal) {
+    var locked = dkfLocked();
+    var was = DKF.gateLocked;
+    DKF.gateLocked = locked;
+    var sw = $('#gpSwitch');
+    var gm = $('.dkf-gm-in');
+    if (sw) { sw.hidden = locked; sw.setAttribute('aria-hidden', String(locked)); }
+    if (gm) { gm.hidden = locked; gm.setAttribute('aria-hidden', String(locked)); }
+    try { document.documentElement.setAttribute('data-dex', locked ? 'off' : 'on'); } catch (e) {}
+    if (locked) {
+      DKF.pendingReveal = false;
+      if (DKF.view !== 'ticket') {
+        DKF.view = 'ticket';
+        var ticket = $('#gpPaneTicket');
+        var friends = $('#gpPaneFriends');
+        if (ticket) ticket.hidden = false;
+        if (friends) friends.hidden = true;
+        $$('#gpSwitch [data-gp-view]').forEach(function (b) {
+          var on = b.getAttribute('data-gp-view') === 'ticket';
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+      }
+      return;
+    }
+    /* 잠김 → 열림으로 바뀐 그 순간만 짠! (나중에 게임 탭에 들어올 때 보여 줍니다) */
+    if (reveal && was === true) DKF.pendingReveal = true;
+    dkfRevealPending();
+  }
+  /* 첫 친구를 잡았을 때 — 게임 탭이 눈앞에 보이는 순간에만 드러냅니다(다른 탭에 있으면 기다립니다) */
+  function dkfRevealPending() {
+    if (!DKF.pendingReveal) return;
+    var panel = $('#panel-game');
+    if (state.tab !== 'game' || !panel || panel.hidden) return;
+    DKF.pendingReveal = false;
+    ['#gpSwitch', '.dkf-gm-in'].forEach(function (sel, i) {
+      var el = $(sel);
+      if (!el) return;
+      el.classList.remove('is-reveal');
+      void el.offsetWidth;              /* 애니메이션을 처음부터 다시 */
+      el.style.animationDelay = (i * 0.09) + 's';
+      el.classList.add('is-reveal');
+      setTimeout(function () { el.classList.remove('is-reveal'); }, 1700);
+    });
+  }
   function dkfRenderSwitch() {
     var n = dkfCount();
     var locked = n === 0;
+    dkfGate(true);
     $$('#gpSwitch [data-gp-view="friends"], .dkf-gm-in').forEach(function (b) {
       b.classList.toggle('is-locked', locked);
       if (b.hasAttribute('role')) b.setAttribute('aria-disabled', String(locked));
@@ -15766,9 +15837,10 @@
     if (!(right - left > 220)) { left = 0; right = window.innerWidth; }
     return { left: left, right: right, top: Math.max(0, r.top) };
   }
-  function dkfPick() {
+  function dkfPick(excludeId) {
     var total = 0, pool = [];
     DKF_FRIENDS.forEach(function (f) {
+      if (excludeId && f.id === excludeId) return;   /* 도란은 팬 응원 전용이라 여기서 뺍니다 */
       var w = DKF.got[f.id] ? 1 : 1.7;     /* 아직 못 모은 친구가 조금 더 자주 */
       if (f.id === DKF.last) w *= 0.45;    /* 같은 친구가 연달아 나오지 않게 */
       total += w;
@@ -15792,16 +15864,15 @@
     var y = c.y;
     if (c.motion === 'float') y += Math.sin(p * Math.PI * 6) * 15;
     c.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
-    if (p >= 1) { dkfClearSpawn(); dkfSchedule(400); return; }
+    if (p >= 1) { dkfClearSpawn(); DKF.lastAt = Date.now(); return; }
     DKF.raf = requestAnimationFrame(dkfFrame);
   }
   function dkfSpawn(opts) {
-    DKF.timer = 0;
-    if (!(opts && opts.force) && dkfBlocked()) { dkfSchedule(5000); return; }
+    if (!(opts && opts.force) && dkfBlocked()) return;
     var layer = $('#dkfLayer');
     if (!layer) return;
     dkfClearSpawn();
-    var f = (opts && opts.id) ? dkfFriendById(opts.id) : dkfPick();
+    var f = (opts && opts.id) ? dkfFriendById(opts.id) : dkfPick(opts && opts.exclude);
     if (!f) f = DKF_FRIENDS[0];
     DKF.last = f.id;
     var fast = (opts && opts.fast != null) ? !!opts.fast : Math.random() < DKF_FAST_RATE;
@@ -15843,12 +15914,45 @@
 
     DKF.raf = requestAnimationFrame(dkfFrame);
   }
-  function dkfSchedule(delay) {
-    if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
-    if (!DKF.loaded || !DKF.spawn) return;
-    if (DKF.testHold) return;   /* 검증 중에는 자연 출몰을 멈춥니다(?dkftest=1 전용) */
-    var d = delay == null ? (25000 + Math.random() * 15000) : delay;
-    DKF.timer = setTimeout(dkfSpawn, d);
+  /* ---------- 출몰 굴리기 — 페이지/탭을 옮길 때 8% ----------
+   * opts.rand: 검증용(?dkftest=1)에서 Math.random() 대신 넣는 값
+   * opts.test: 검증 손잡이가 직접 부를 때 — 테스트 모드에서도 실제로 굴립니다
+   * 돌려주는 값: spawn | cool | none | off | game | busy | blocked | hold | testmode */
+  function dkfMaybeSpawn(opts) {
+    var res;
+    if (!DKF.loaded || !DKF.spawn) res = 'off';
+    else if (DKF.testMode && !(opts && opts.test)) res = 'testmode';   /* 검증 페이지는 결정적으로만 */
+    else if (state.tab === 'game') res = 'game';
+    else if (DKF.testHold) res = 'hold';
+    else if (DKF.lastAt && Date.now() - DKF.lastAt < DKF_COOL_MS) res = 'cool';
+    else if (DKF.cur || DKF.catchOpen || DKF.cardOpen || dkfBlocked()) res = 'blocked';
+    else {
+      var r = (opts && opts.rand != null) ? opts.rand : Math.random();
+      var doranOk = state.tab === DKF_DORAN_TAB;   /* 도란은 팬 응원 탭에서만 */
+      if (doranOk && r < DKF_DORAN_RATE) {
+        DKF.lastAt = Date.now();
+        dkfSpawn({ force: true, id: 'doran' });
+        res = 'doran';
+      } else if (r < (doranOk ? DKF_DORAN_RATE : 0) + DKF_RATE) {
+        DKF.lastAt = Date.now();
+        dkfSpawn({ force: true, exclude: 'doran' });
+        res = 'spawn';
+      } else {
+        res = 'none';
+      }
+    }
+    if (res !== 'blocked' && res !== 'busy' && res !== 'hold') DKF.entryPending = false;
+    DKF.lastResult = res;
+    return res;
+  }
+  /* 앱 첫 진입 — 팝업이 떠 있어 못 굴렸으면, 첫 터치에서 한 번 더 시도합니다(타이머 아님) */
+  function dkfIntro() {
+    DKF.entryPending = true;
+    dkfMaybeSpawn();
+    document.addEventListener('pointerdown', function () {
+      if (!DKF.entryPending) return;
+      dkfMaybeSpawn();
+    }, { capture: true, passive: true });
   }
 
   /* ---------- 톡! 잡기 ---------- */
@@ -15886,7 +15990,7 @@
     if (!host) return;
     DKF.catchOpen = true;
     dkfClearSpawn();
-    if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
+    DKF.lastAt = Date.now();
     var n = dkfCount();
     var img = $('#dkfImg');
     if (img) { img.src = './assets/friends/' + f.file; img.alt = dkfNameOf(f); }
@@ -15928,7 +16032,7 @@
     if (host) host.hidden = true;
     DKF.catchOpen = false;
     document.body.classList.remove('is-sheet');
-    if (!quiet) dkfSchedule(6000);
+    if (!quiet) DKF.lastAt = Date.now();
   }
 
   /* ---------- 완주 기념 카드 ---------- */
@@ -16111,8 +16215,7 @@
       DKF.spawn = !DKF.spawn;
       dkfSave();
       dkfRenderDex();
-      if (DKF.spawn) dkfSchedule(4000);
-      else { dkfClearSpawn(); if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; } }
+      if (!DKF.spawn) dkfClearSpawn();
     });
     var swT = $('#dkfSwTitle');
     if (swT) swT.addEventListener('click', function () {
@@ -16141,9 +16244,9 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         dkfClearSpawn();
-        if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
-      } else if (!DKF.cur && DKF.spawn && !dkfBlocked()) {
-        dkfSchedule(7000);
+      } else if (!DKF.cur) {
+        /* 앱으로 다시 돌아온 것도 '진입'으로 봅니다 — 같은 확률·쿨타임 */
+        dkfMaybeSpawn();
       }
     });
   }
@@ -16151,8 +16254,8 @@
     dkfLoad();
     dkfBind();
     dkfRenderSwitch();
-    dkfSchedule(3000 + Math.random() * 2000);   /* 진입 3~5초 뒤 첫 출몰 */
-    dkfTestHook();
+    dkfTestHook();   /* 검증 페이지 판정이 먼저 — 그 뒤 첫 진입 굴리기가 결정적으로 돌게 */
+    dkfIntro();      /* 첫 진입 — 8% 확률로 한 번 굴립니다 */
   }
   /* 검증용 손잡이 — ?dkftest=1 로 열었을 때만 (라이브 화면에는 없습니다) */
   function dkfTestHook() {
@@ -16160,6 +16263,7 @@
       if (!/[?&]dkftest=1/.test(location.search)) return;
       /* 라이브(팬들이 쓰는 화면)에는 이 손잡이를 두지 않습니다 — 로컬·미리보기 검증 전용 */
       if (/(^|\.)dk-signal\.vercel\.app$/.test(location.hostname)) return;
+      DKF.testMode = true;
       window.__DKF_TEST__ = {
         spawn: function (fast, id) { DKF.spawn = true; dkfSpawn({ force: true, fast: fast, id: id }); },
         catchNow: function (id, fast) { dkfCatch(dkfFriendById(id) || DKF_FRIENDS[0], !!fast); },
@@ -16174,11 +16278,16 @@
         },
         hold: function (on) {
           DKF.testHold = !!on;
-          if (on && DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
           if (on) dkfClearSpawn();
         },
+        maybe: function (rand) { return dkfMaybeSpawn({ test: true, rand: rand }); },
+        cool: function () { DKF.lastAt = 0; return true; },
         count: dkfCount,
         blocked: dkfBlocked,
+        timing: function () {
+          return { rate: DKF_RATE, doranRate: DKF_DORAN_RATE, doranTab: DKF_DORAN_TAB,
+                   coolMs: DKF_COOL_MS, lastAt: DKF.lastAt, last: DKF.lastResult, entryPending: DKF.entryPending };
+        },
         state: function () { return { got: DKF.got, spawn: DKF.spawn, title: DKF.title, view: DKF.view, cur: !!DKF.cur }; }
       };
     } catch (e) {}
@@ -16245,7 +16354,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3570';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3571';
   }
 
   function openTicketGame() {

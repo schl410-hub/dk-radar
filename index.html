@@ -48,6 +48,15 @@
     /* 저장된 언어 코드 → html lang (10개국어 · 대만 번체는 zh-TW) */
     var LANG_HTML = { ko: 'ko', en: 'en', ja: 'ja', zh: 'zh-CN', tw: 'zh-TW', vi: 'vi', es: 'es', pt: 'pt', th: 'th', id: 'id' };
     if (LANG_HTML[l]) document.documentElement.setAttribute('lang', LANG_HTML[l]);
+    /* v3.57.1 — 🐾 도감을 한 마리도 못 잡았으면(0/7) 게임 탭의 도감 UI(2단 스위치·안내 카드)를
+     * 첫 페인트부터 숨깁니다. 앱 스크립트가 늦게 돌아도 잠긴 카드가 잠깐 보였다 사라지지 않게. */
+    var dkfN = 0;
+    try {
+      var dkfRaw = JSON.parse(localStorage.getItem('dk.signal.dex') || '{}');
+      var dkfGot = (dkfRaw && dkfRaw.got) || {};
+      dkfN = Object.keys(dkfGot).length;
+    } catch (e2) { dkfN = 0; }
+    document.documentElement.setAttribute('data-dex', dkfN > 0 ? 'on' : 'off');
   } catch (e) {}
 })();
 </script>
@@ -1048,10 +1057,12 @@
       </div>
     </section>
 
-    <!-- ================= 🎮 게임 (v3.56.0 · v3.57.0 2단 스위치) =================
+    <!-- ================= 🎮 게임 (v3.56.0 · v3.57.0 2단 스위치 · v3.57.1 0/7 숨김) =================
          상단 2단 스위치로 [🎟️ 티켓팅 연습 | 🐾 친구들 도감 (N/7)] 을 나눕니다(2026-12-08 수아 님 결정).
          · 티켓팅 연습: 아래 카드의 '지금 플레이' → games/ticketing.html 을 서브화면(#tkView)으로
-         · 친구들 도감: 잡은 친구 7칸 · 출몰 토글 · 🚗 딮붕이1 칭호 · 완주 기념 카드 -->
+         · 친구들 도감: 잡은 친구 7칸 · 출몰 토글 · 🚗 딮붕이1 칭호 · 완주 기념 카드
+         · v3.57.1 — 한 마리도 못 잡았으면(0/7) 스위치·도감 카드를 아예 숨기고 티켓팅만 보입니다.
+           첫 페인트는 head 스크립트의 html[data-dex], 그 뒤는 app.js(dkfGate)가 맞춥니다. -->
     <section class="panel" id="panel-game" role="tabpanel" data-i18n-attr="aria-label:tab.game" aria-label="게임" hidden>
       <div class="panel-head">
         <div class="eyebrow" data-i18n="game.eyebrow">MINI GAME</div>
