@@ -513,6 +513,85 @@ function test(lang) {
   return { title: t(l, 'testTitle'), body: t(l, 'testBody'), lang: l };
 }
 
+/* ---------------- v3.57.2 🗳️ SOOP 멸망전(SLL) 투표 마감 알림 ----------------
+ *  2026-12-09(수) 하루만 하는 투표(23:59 마감)의 '1시간 전·30분 전' 알림 문구.
+ *  팀 이름(뀨퍼스타k · 낙구리방범대)은 고유명사라 한국어만 그대로 쓰고,
+ *  다른 언어는 읽을 수 있게 로마자로 적습니다(알림에 한글이 섞이지 않게).
+ *  phase: '1h' | '30m' */
+const SLL = {
+  ko: {
+    h1Title: 'SLL 멸망전 투표 마감 1시간 전!',
+    h1Body: '뀨퍼스타k · 낙구리방범대 오늘 23:59까지 최대 2팀 투표 가능',
+    m30Title: 'SLL 멸망전 투표 마감 30분 전!',
+    m30Body: '오늘 23:59 마감! 아직 투표 전이면 지금 참여해 보세요'
+  },
+  en: {
+    h1Title: 'SLL fan vote closes in 1 hour!',
+    h1Body: 'Vote for Kkyu-perstar k · Nakguri — up to 2 teams until 23:59 today',
+    m30Title: 'SLL fan vote closes in 30 minutes!',
+    m30Body: 'Closes 23:59 today! Vote now if you have not yet'
+  },
+  ja: {
+    h1Title: 'SLL ファン投票 締切まで1時間！',
+    h1Body: 'Kkyu-perstar k・Nakguri に今日23:59まで最大2チーム投票できます',
+    m30Title: 'SLL ファン投票 締切まで30分！',
+    m30Body: '今日23:59締切！まだなら今すぐ投票を'
+  },
+  zh: {
+    h1Title: 'SLL 粉丝投票 距截止 1 小时！',
+    h1Body: '今天 23:59 前可为 Kkyu-perstar k · Nakguri 投最多 2 队',
+    m30Title: 'SLL 粉丝投票 距截止 30 分钟！',
+    m30Body: '今天 23:59 截止！还没投票的话现在就参与'
+  },
+  tw: {
+    h1Title: 'SLL 粉絲投票 距截止 1 小時！',
+    h1Body: '今天 23:59 前可為 Kkyu-perstar k · Nakguri 投最多 2 隊',
+    m30Title: 'SLL 粉絲投票 距截止 30 分鐘！',
+    m30Body: '今天 23:59 截止！還沒投票的話現在就參加'
+  },
+  vi: {
+    h1Title: 'Bình chọn SLL còn 1 giờ!',
+    h1Body: 'Bỏ phiếu cho Kkyu-perstar k · Nakguri — tối đa 2 đội đến 23:59 hôm nay',
+    m30Title: 'Bình chọn SLL còn 30 phút!',
+    m30Body: 'Hết hạn 23:59 hôm nay! Nếu chưa bỏ phiếu thì tham gia ngay'
+  },
+  es: {
+    h1Title: '¡El voto SLL cierra en 1 hora!',
+    h1Body: 'Vota por Kkyu-perstar k · Nakguri — hasta 2 equipos antes de las 23:59 de hoy',
+    m30Title: '¡El voto SLL cierra en 30 minutos!',
+    m30Body: '¡Cierra hoy a las 23:59! Si aún no has votado, hazlo ahora'
+  },
+  pt: {
+    h1Title: 'A votação SLL encerra em 1 hora!',
+    h1Body: 'Vote em Kkyu-perstar k · Nakguri — até 2 equipes antes das 23:59 de hoje',
+    m30Title: 'A votação SLL encerra em 30 minutos!',
+    m30Body: 'Encerra hoje às 23:59! Se ainda não votou, participe agora'
+  },
+  th: {
+    h1Title: 'โหวต SLL ปิดใน 1 ชั่วโมง!',
+    h1Body: 'โหวต Kkyu-perstar k · Nakguri ได้สูงสุด 2 ทีม ถึง 23:59 วันนี้',
+    m30Title: 'โหวต SLL ปิดใน 30 นาที!',
+    m30Body: 'ปิดวันนี้ 23:59! ถ้ายังไม่ได้โหวต รีบไปโหวตเลย'
+  },
+  id: {
+    h1Title: 'Voting SLL tutup 1 jam lagi!',
+    h1Body: 'Vote Kkyu-perstar k · Nakguri — maksimal 2 tim sampai 23:59 hari ini',
+    m30Title: 'Voting SLL tutup 30 menit lagi!',
+    m30Body: 'Tutup 23:59 hari ini! Kalau belum vote, ayo sekarang'
+  }
+};
+
+function sllVote(lang, phase) {
+  const l = normLang(lang);
+  const row = SLL[l] || SLL.ko;
+  const late = phase === '30m';
+  return {
+    title: charPrefix(late ? '⏰' : '🗳️', late ? row.m30Title : row.h1Title),
+    body: late ? row.m30Body : row.h1Body,
+    lang: l
+  };
+}
+
 /* 제목 앞 아이콘은 한국어에서 늘 쓰던 그대로 — 다른 언어에서도 같은 모양을 유지합니다. */
 function charPrefix(icon, text) {
   return icon + ' ' + String(text || '');
@@ -521,5 +600,6 @@ function charPrefix(icon, text) {
 module.exports = {
   LANGS, normLang, t, altLabel, playerName, pushName,
   modeName, posName, champName, blockName, leagueName, dayLabel, oppName,
-  soloResult, soloBatch, officialNew, officialSoon, ingameStart, liveStart, notice, test
+  soloResult, soloBatch, officialNew, officialSoon, ingameStart, liveStart, notice, test,
+  sllVote
 };

@@ -28,6 +28,8 @@
  *
  * 6) 예약 발송(2026-12-02, 관리자 v2): 관리자 화면에서 예약한 알림(dk:push-schedule)이
  *    시간이 되면 여기서 실제로 발송합니다. 발송 직전에 'sending' 으로 표시해 두 번 나가지 않게 합니다.
+ * 7) 🗳️ SLL 멸망전 투표 마감 알림(2026-12-09 하루 · v3.57.2): 23:00~23:29 에 '마감 1시간 전',
+ *    23:30~23:59 에 '마감 30분 전' — dk:sll2026w:1h · :30m 키로 각 1회만, 대상은 도란 공지 구독자.
  */
 const { json, fail, header } = require('./_lib/http');
 const store = require('./_lib/store');
@@ -53,6 +55,19 @@ const STATE_KEY = 'dk:state';
 const NOTICE_KEY = 'dk:state.notices';
 const SUBS_KEY = 'dk:subs';
 const SOON_MS = 40 * 60 * 1000; /* 경기 시작 40분 전 알림 */
+
+/* v3.57.2 — 🗳️ SOOP 멸망전(SLL) 투표 마감 알림 (2026-12-09 하루만)
+ *  수아 님 확정: "끝나기 1시간 전(23:00), 30분 전(23:30)에 알림이 울리게"
+ *   · 12/09 23:00~23:29 에 1건, 23:30~23:59 에 1건 — Redis 키(dk:sll2026w:1h · :30m)로 딱 1회만
+ *   · 대상: 방송국 공지 알림과 같은 기준(공지 알림을 끄지 않았고, 도란을 끄지 않은 기기 = 도란 구독자 + 전체 구독자)
+ *   · 시간이 지나면(12/10 0시) 스스로 아무 것도 하지 않습니다. */
+const SLL = {
+  date: '2026-12-09',
+  url: 'https://gamevote.sooplive.com/?idx=157',
+  player: 'doran',
+  keys: { '1h': 'dk:sll2026w:1h', '30m': 'dk:sll2026w:30m' },
+  keepSec: 14 * 86400
+};
 /* 1분 주기 점검에서 바깥 API를 너무 자주 치지 않도록 두 가지만 간격을 둡니다.
  *  - 공식 일정(lolesports) 2분: '경기 40분 전' 알림은 최대 2분 늦어도 충분합니다.
  *  - SOOP 방송국 공지 5분: 공지 알림은 전적·인게임보다 급하지 않습니다. */
@@ -779,6 +794,58 @@ module.exports = async function handler(req, res) {
   return json(res, 200, Object.assign({ ok: true }, summary));
 };
 
+/* v3.57.2 — 🗳️ SLL 멸망전 투표 마감 알림 2건 (23:00 · 23:30 KST · 2026-12-09 하루)
+ *  · nowMs 를 받는 이유: 검증(tools/api_smoke.js)이 시각을 바꿔 23:00·23:30 을 시험하기 위해서입니다.
+ *    HTTP 로는 시각을 바꿀 수 없습니다(누구나 일찍 보내게 만들 수 있으면 안 되니까요).
+ *  · dry 면 Redis 중복 키를 만들지 않고 보낼 내용만 돌려줍니다. */
+function kstClock(ms) {
+  const d = new Date((ms == null ? Date.now() : ms) + 9 * 3600 * 1000);
+  const p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return {
+    date: d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()),
+    hm: p(d.getUTCHours()) + ':' + p(d.getUTCMinutes())
+  };
+}
+
+async function checkSllCountdown(subs, dry, nowMs) {
+  const out = { status: 'none', pushes: [] };
+  const clock = kstClock(nowMs);
+  if (clock.date !== SLL.date) { out.status = 'closed'; return out; }
+  /* 23:00~23:29 → 1시간 전 · 23:30~23:59 → 30분 전 (그 밖의 시간은 조용히 지나갑니다) */
+  const phase = clock.hm >= '23:30' ? '30m' : (clock.hm >= '23:00' ? '1h' : '');
+  if (!phase) { out.status = 'waiting'; return out; }
+
+  /* 이미 보냈으면 다시 보내지 않습니다(크론이 1분마다 돌아도 딱 1번). */
+  if (!dry) {
+    let claimed = false;
+    try {
+      claimed = await store.setNX(SLL.keys[phase], new Date().toISOString(), SLL.keepSec);
+    } catch (e) { claimed = false; }
+    if (!claimed) { out.status = 'duplicate'; out.phase = phase; return out; }
+  }
+
+  const payload = function (lang) {
+    const tx = notiftext.sllVote(lang, phase);
+    return {
+      title: tx.title,
+      body: tx.body,
+      lang: tx.lang,
+      tag: 'sll-' + phase,
+      url: SLL.url,
+      kind: 'notice',
+      player: SLL.player
+    };
+  };
+  /* 방송국 공지 알림과 같은 대상 — 공지 알림을 끄지 않았고, 도란을 끄지 않은 기기. */
+  const res = await broadcast(subs, function (prefs) {
+    return (!prefs || prefs.notice !== false) && showOn(prefs, SLL.player);
+  }, payload, dry);
+  out.status = dry ? 'preview' : 'sent';
+  out.phase = phase;
+  out.pushes.push(Object.assign({ event: 'sll', phase: phase, at: clock.hm }, res));
+  return out;
+}
+
 /* 예약 발송 — 시간이 된 예약을 실제로 보냅니다.
  *  · dry(미리보기)일 때는 목록을 건드리지 않고 '보낼 내용'만 돌려줍니다.
  *  · 발송 직전에 claimDue() 가 status 를 'sending' 으로 바꿔 두 번 나가지 않게 합니다. */
@@ -890,6 +957,12 @@ async function runCheck(opts) {
     return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
   });
 
+  /* v3.57.2 — 🗳️ SLL 멸망전 투표 마감 알림(12/09 23:00 · 23:30 · 각 1회) */
+  const sll = !want('sll') ? { status: 'skipped', pushes: [] }
+    : await checkSllCountdown(subs, dry, opts && opts.nowMs).catch(function (e) {
+      return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
+    });
+
   /* 사라진 구독 정리 */
   const goneIds = [].concat(
     (official.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
@@ -897,7 +970,8 @@ async function runCheck(opts) {
     (live.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
     (ingame.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
     (notices.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
-    (scheduled.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, [])
+    (scheduled.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
+    (sll.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, [])
   );
   let pruned = 0;
   if (goneIds.length && store.durable()) {
@@ -914,7 +988,7 @@ async function runCheck(opts) {
     at: new Date().toISOString(),
     tookMs: Date.now() - started,
     dry: dry,
-    pushed: (official.pushes || []).length + (solo.pushes || []).length + (live.pushes || []).length + (ingame.pushes || []).length + (notices.pushes || []).length,
+    pushed: (official.pushes || []).length + (solo.pushes || []).length + (live.pushes || []).length + (ingame.pushes || []).length + (notices.pushes || []).length + (sll.pushes || []).length,
     pruned: pruned,
     targets: targets,
     daily: daily,
@@ -926,6 +1000,7 @@ async function runCheck(opts) {
     live: { status: live.status, liveCount: live.liveCount || 0, players: live.players || [], pushes: live.pushes || [] },
     ingame: { status: ingame.status, accounts: ingame.accounts || 0, inGameCount: ingame.inGameCount || 0, players: ingame.players || [], pushes: ingame.pushes || [] },
     notices: { status: notices.status, seeded: notices.seeded || 0, newCount: notices.newCount || 0, players: notices.players || [], pushes: notices.pushes || [] },
+    sll: { status: sll.status, phase: sll.phase || null, pushes: sll.pushes || [] },
     solo: { status: solo.status, accounts: solo.accounts || 0, players: (solo.players || []).map(function (p) {
       return { key: p.key, riotId: p.riotId || '', role: p.role || 'main', status: p.status, latestId: p.latestId || null, isNew: !!p.isNew };
     }), pushes: solo.pushes || [] }
@@ -941,5 +1016,6 @@ async function runCheck(opts) {
 
 module.exports.runCheck = runCheck;
 module.exports.runScheduled = runScheduled;   /* 로컬 검증용 */
+module.exports.checkSllCountdown = checkSllCountdown;   /* v3.57.2 검증용(시각을 바꿔 23:00·23:30 시험) */
 module.exports.broadcast = broadcast;   /* tools/api_smoke.js 병렬 발송 검증용 */
 module.exports.checkLive = checkLive;   /* tools/check_live_test.js 단위 검증용 */

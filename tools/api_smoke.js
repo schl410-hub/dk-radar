@@ -2574,8 +2574,8 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.57.1 version is wired', /const VERSION = '3\.57\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.57\.1'/.test(appSrc) && /dk-signal-v96/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.57.2 version is wired', /const VERSION = '3\.57\.2'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.57\.2'/.test(appSrc) && /dk-signal-v97/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
   /* --- v3.56.2 티켓팅: 난이도 배지 제거 · 모드 전환 · 닉네임 · 실제 랭킹 · /api/ticketing --- */
   const tkGameSrc = fs.readFileSync(path.join(root, 'games/ticketing.html'), 'utf8');
   const tkApiSrc = fs.readFileSync(path.join(root, 'api/ticketing.js'), 'utf8');
@@ -2593,6 +2593,91 @@ async function main() {
   check('api/ticketing: 한 판 기록 + 공개/관리자 조회 + 닉네임 차단', /function handler/.test(tkApiSrc) &&
     /blockNick/.test(tkApiSrc) && /checkNick/.test(tkApiSrc) &&
     /async function record/.test(tkLibSrc) && /async function summary/.test(tkLibSrc) && /dk:tk:lb:/.test(tkLibSrc), null);
+
+  /* --- v3.57.2 🐾 친구들 도감 7종 완주 서버 집계 (/api/ticketing action:'dex') ---
+   *  앱이 7/7 을 처음 채운 기기에서 1회 보고 → 기기 해시로 한 번만 집계 · 관리자 GET 에 dex 요약 */
+  const tkFn = require('../api/ticketing');
+  const tkPost = function (body, headers) {
+    return call(tkFn, { method: 'POST', url: '/api/ticketing', headers: headers || {}, body: body });
+  };
+  const dx1 = await tkPost({ action: 'dex', device: 'smoke-dex-a', count: 7 }, { 'x-forwarded-for': '10.0.5.1' });
+  check('dex: 7/7 첫 보고 = 완주 1명', dx1.status === 200 && dx1.json.ok === true && dx1.json.first === true &&
+    dx1.json.completers === 1, dx1.status + ' ' + JSON.stringify(dx1.json));
+  const dx1b = await tkPost({ action: 'dex', device: 'smoke-dex-a', count: 7 }, { 'x-forwarded-for': '10.0.5.1' });
+  check('dex: 같은 기기 두 번째 보고는 다시 세지 않음', dx1b.status === 200 && dx1b.json.first === false &&
+    dx1b.json.completers === 1, JSON.stringify(dx1b.json));
+  const dx2 = await tkPost({ action: 'dex', device: 'smoke-dex-b', count: 7, badge: 'dkb1' }, { 'x-forwarded-for': '10.0.5.2' });
+  check('dex: 다른 기기 + 딮붕이1 배지 → 완주 2명·배지 1명', dx2.status === 200 && dx2.json.completers === 2 &&
+    dx2.json.badgeUsers === 1, JSON.stringify(dx2.json));
+  const dx3 = await tkPost({ action: 'dex', device: 'smoke-dex-a', count: 7, badge: 'dkb1' }, { 'x-forwarded-for': '10.0.5.1' });
+  check('dex: 칭호를 켜면 배지 보유 2명', dx3.status === 200 && dx3.json.completers === 2 &&
+    dx3.json.badgeUsers === 2, JSON.stringify(dx3.json));
+  const dxPartial = await tkPost({ action: 'dex', device: 'smoke-dex-c', count: 5 }, { 'x-forwarded-for': '10.0.5.3' });
+  check('dex: 7이 아닌 수는 세지 않음(400)', dxPartial.status === 400 && dxPartial.json.error === 'not_full',
+    dxPartial.status + ' ' + JSON.stringify(dxPartial.json));
+  const dxPub = await call(tkFn, { url: '/api/ticketing', headers: {} });
+  check('dex: 공개 GET 에는 집계를 싣지 않음', dxPub.status === 200 && dxPub.json.dex === undefined, JSON.stringify(dxPub.json && dxPub.json.dex));
+  const dxAdm = await call(tkFn, { url: '/api/ticketing', headers: { 'x-admin-pin': PIN_HASH } });
+  check('dex: 관리자 GET = 완주 2명·배지 2명·최근 목록', !!dxAdm.json.dex && dxAdm.json.dex.ok === true &&
+    dxAdm.json.dex.completers === 2 && dxAdm.json.dex.badgeUsers === 2 && Array.isArray(dxAdm.json.dex.recent) &&
+    dxAdm.json.dex.recent.length === 2, JSON.stringify(dxAdm.json.dex));
+  check('dex: 오늘 처음 완주한 기기 수', dxAdm.json.dex.today === 2 && dxAdm.json.dex.week === 2, JSON.stringify(dxAdm.json.dex && { today: dxAdm.json.dex.today, week: dxAdm.json.dex.week }));
+  const dxReset = await tkPost({ action: 'resetDex' }, { 'x-admin-pin': PIN_HASH });
+  check('dex: 관리자 resetDex = 0명', dxReset.status === 200 && dxReset.json.ok === true, JSON.stringify(dxReset.json));
+  const dxAfter = await call(tkFn, { url: '/api/ticketing', headers: { 'x-admin-pin': PIN_HASH } });
+  check('dex: 초기화 뒤 완주 0명', dxAfter.json.dex.completers === 0 && dxAfter.json.dex.badgeUsers === 0, JSON.stringify(dxAfter.json.dex));
+
+  /* --- v3.57.2 🗳️ SLL 멸망전 투표 마감 알림 (KST 23:00 · 23:30 · 각 1회) --- */
+  const checkSllMod = require('../api/check');
+  const sllSubs = [
+    { id: 'sll-a', lang: 'ko', prefs: {} },
+    { id: 'sll-b', lang: 'ko', prefs: { notice: false } },              /* 공지 알림 끔 → 제외 */
+    { id: 'sll-c', lang: 'ko', prefs: { show: ['smash', 'kanavi'] } }, /* 도란 끔 → 제외 */
+    { id: 'sll-d', lang: 'en', prefs: { show: ['doran', 'smash'] } },
+    { id: 'sll-e', lang: 'zh' }                                         /* prefs 없음(옛 기기) → 포함 */
+  ];
+  const kstMs = function (s) { return Date.parse('2026-12-09T' + s + ':00+09:00'); };
+  const sllDry22 = await checkSllMod.checkSllCountdown(sllSubs, true, kstMs('22:59'));
+  check('sll: 22:59 에는 아직 안 보냄', sllDry22.status === 'waiting' && !sllDry22.pushes.length, JSON.stringify(sllDry22));
+  const sllDry23 = await checkSllMod.checkSllCountdown(sllSubs, true, kstMs('23:00'));
+  const sllPush = (sllDry23.pushes || [])[0] || {};
+  /* 대상 = 공지 알림을 끄지 않은(prefs.notice !== false) 도란 구독자 2대 —
+   *  notice:false 와 show 목록에 도란이 없는 기기는 빠지고, prefs 가 아예 없는 기기는
+   *  기존 broadcast 규칙대로(모든 푸시와 동일) 제외됩니다. */
+  check('sll: 23:00 에 1시간 전 알림 · 대상 2대(도란·공지 설정 반영)', sllDry23.status === 'preview' &&
+    sllDry23.phase === '1h' && sllPush.targets === 2 && sllPush.dryRun === true, JSON.stringify(sllDry23));
+  check('sll: 1시간 전 문구·링크', sllPush.preview && /SLL 멸망전 투표 마감 1시간 전/.test(sllPush.preview.title) &&
+    /23:59/.test(sllPush.preview.body) && sllPush.preview.url === 'https://gamevote.sooplive.com/?idx=157',
+    JSON.stringify(sllPush.preview));
+  const sllDry29 = await checkSllMod.checkSllCountdown(sllSubs, true, kstMs('23:29'));
+  check('sll: 23:29 까지는 같은 1시간 전 단계', sllDry29.phase === '1h', sllDry29.phase);
+  const sllDry30 = await checkSllMod.checkSllCountdown(sllSubs, true, kstMs('23:30'));
+  check('sll: 23:30 에 30분 전 알림', sllDry30.phase === '30m' &&
+    /SLL 멸망전 투표 마감 30분 전/.test(((sllDry30.pushes || [])[0] || {}).preview.title || ''), JSON.stringify((sllDry30.pushes || [])[0] && sllDry30.pushes[0].preview));
+  const sllDry59 = await checkSllMod.checkSllCountdown(sllSubs, true, kstMs('23:59'));
+  check('sll: 23:59 도 30분 전 단계', sllDry59.phase === '30m', sllDry59.phase);
+  const sllNext = await checkSllMod.checkSllCountdown(sllSubs, true, Date.parse('2026-12-10T00:00:00+09:00'));
+  check('sll: 다음 날(12/10)에는 아무 것도 안 함', sllNext.status === 'closed' && !sllNext.pushes.length, JSON.stringify(sllNext));
+  /* 중복 방지 — 실제 발송 경로(dry=false · 이 테스트는 PUSH_DRY_RUN=1 이라 메세지는 안 나감) */
+  const sll1 = await checkSllMod.checkSllCountdown(sllSubs, false, kstMs('23:00'));
+  const sll1b = await checkSllMod.checkSllCountdown(sllSubs, false, kstMs('23:05'));
+  check('sll: 1시간 전 알림은 딱 1회(다음 분는 duplicate)', sll1.status === 'sent' && sll1b.status === 'duplicate',
+    sll1.status + ' / ' + sll1b.status);
+  const sll2 = await checkSllMod.checkSllCountdown(sllSubs, false, kstMs('23:30'));
+  const sll2b = await checkSllMod.checkSllCountdown(sllSubs, false, kstMs('23:31'));
+  check('sll: 30분 전 알림도 딱 1회', sll2.status === 'sent' && sll2b.status === 'duplicate', sll2.status + ' / ' + sll2b.status);
+  const sllKeys = await Promise.all([
+    require('../api/_lib/store').setNX('dk:sll2026w:1h', 'probe', 10),
+    require('../api/_lib/store').setNX('dk:sll2026w:30m', 'probe', 10)
+  ]);
+  check('sll: 중복 키(dk:sll2026w:1h · :30m)가 남아 있어', sllKeys.every(function (v) { return v === false; }), JSON.stringify(sllKeys));
+  /* 10개국어 문구 — 한국어 밖에는 한글이 섞이지 않고, 치환 토큰도 없습니다. */
+  const sllBad = LANGS10.filter(function (l) {
+    const rows = [notiftext.sllVote(l, '1h'), notiftext.sllVote(l, '30m')];
+    if (l === 'ko') return !rows.every(function (r) { return HANGUL.test(r.title) || HANGUL.test(r.body); });
+    return rows.some(function (r) { return HANGUL.test(r.title) || HANGUL.test(r.body) || /\{\w+\}/.test(r.title + r.body); });
+  });
+  check('sll: 10개국어 알림 문구(한국어 밖 한글·토큰 없음)', sllBad.length === 0, sllBad.join(','));
   /* --- 9a-3c. v3.54.0 세 탭 테마 배너 통일 · 큰 제목(도착지) · 클로드 스토리 --- */
   const v354Keys = ['bk.subCheer', 'bk.subPlaylist'];
   check('v3.54.0 tab subtitles in all 10 languages', v354Keys.every(function (k) {

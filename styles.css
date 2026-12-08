@@ -542,7 +542,10 @@ html[data-base="white"] .tab.is-active svg { color: var(--accent); }
   border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, var(--accent-soft), transparent 68%);
 }
-.pick-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; row-gap: 6px; position: relative; z-index: 1; }
+.pick-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; position: relative; z-index: 1; }
+/* v3.57.2 — 제목은 한 줄로 두고 넘치면 말줄임, 버튼 영역은 절대 줄지 않게(헤더가 두 줄로 꺾이지 않게) */
+.pick-head .mypick { min-width: 0; }
+.pick-head .mp-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mypick {
   display: flex; align-items: center; gap: 5px;
   font-size: calc(10px * var(--fs)); font-weight: 800; letter-spacing: .14em; color: var(--accent);
@@ -551,7 +554,7 @@ html[data-base="white"] .tab.is-active svg { color: var(--accent); }
 .mypick .st { flex: none; }
 .mypick.is-preview { color: var(--muted); letter-spacing: .1em; }
 .mypick.is-preview i { background: var(--muted-2); box-shadow: none; }
-.pick-tools { margin-left: auto; display: flex; align-items: center; gap: 5px; }
+.pick-tools { margin-left: auto; flex: none; display: flex; align-items: center; gap: 5px; }
 
 /* 내 최애 고정 버튼 */
 .pin-btn {
@@ -5511,9 +5514,9 @@ html[data-base="white"] .rec-tabs .rt.is-active { color: var(--ink); }
     var(--chip-bg);
   border: 1px solid var(--accent-line);
 }
-.pick-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 1px; text-align: left; }
-.pick-head b { font-size: calc(12.2px * var(--fs)); font-weight: 800; letter-spacing: -.025em; color: var(--ink); }
-.pick-head span { font-size: calc(10.3px * var(--fs)); font-weight: 700; color: var(--muted-2); letter-spacing: -.01em; }
+/* v3.57.2 — MY PICK 카드 헤더는 위쪽 .pick-head 규칙을 씁니다.
+ * (예전 메시지북 카드용으로 남아 있던 세로 정렬 규칙이 MY PICK 헤더까지 덮어
+ *  제목과 버튼이 두 줄로 꿇이고 색·크기도 바뀌었습니다. 그 요소는 더 이상 없습니다.) */
 
 .mem-pick { display: flex; gap: 5px; margin-top: 8px; }
 .mp {

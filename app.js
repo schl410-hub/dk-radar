@@ -1112,12 +1112,11 @@
     host.innerHTML =
       '<div class="pick-head">' +
         (pinned
-          ? '<span class="mypick">' + STAR_ON + T('pick.mypick', { name: pName(p) }) + '</span>'
-          : '<span class="mypick is-preview"><i></i>' + T('pick.preview', { name: pName(p) }) + '</span>') +
+          ? '<span class="mypick">' + STAR_ON + '<span class="mp-tx">' + T('pick.mypick', { name: pName(p) }) + '</span></span>'
+          : '<span class="mypick is-preview"><i></i><span class="mp-tx">' + T('pick.preview', { name: pName(p) }) + '</span></span>') +
         '<div class="pick-tools">' +
           pinBtnHTML(pinned) +
           bellBtn(p.key) +
-          '<a class="pick-opgg" href="' + p.opgg + '" target="_blank" rel="noopener">' + p.statsLabel + '</a>' +
         '</div>' +
       '</div>' +
       pickSwitchHTML() +
@@ -8082,7 +8081,11 @@
     var start = voteDateTime(v.start, v.timed) || votePopMd(v.deadline);
     var end = voteDateTime(v.deadline, v.timed) || votePopMd(v.deadline);
     /* b.stage 처럼 시각까지 표기하는 투표는 시작~마감을, 나머지는 마감 시각까지(23:59) 보여 줍니다. */
-    var period = v.timed ? T('votePop.period', { start: start, end: end }) : votePeriodFullText(v);
+    /* v3.57.2 — 하루만 하는 투표(SLL 12/09)는 '12.09 ~ 12.09 23:59'처럼 같은 날짜가 두 번 나오지 않게
+     *  마감 안내 한 줄('12.09 23:59 마감')로 적습니다. */
+    var sameDayVote = String(v.start || '').slice(0, 10) === String(v.deadline || '').slice(0, 10);
+    var period = sameDayVote ? voteDeadlineText(v)
+      : (v.timed ? T('votePop.period', { start: start, end: end }) : votePeriodFullText(v));
     var isDd = voteIsDday(v);
     var done = isDd && voteIsDone(v);
     var dday = isDd && !done;
@@ -9926,7 +9929,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.57.1';
+  var FC_APP_VERSION = '3.57.2';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -15555,7 +15558,8 @@
  * 도감은 게임 탭의 2단 스위치 [🎟️ 티켓팅 연습 | 🐾 친구들 도감] 안에 있습니다.
  * v3.57.1 — 한 마리도 못 잡았을 때(0/7)는 도감 UI(2단 스위치·안내 카드)를 게임 탭에서 통째로 숨기고,
  * 첫 친구를 잡는 순간 게임 탭에서 짠! 하고 드러납니다(2026-12-08 수아 님).
- * 수집 상태는 이 기기에만 저장됩니다(localStorage · 서버 전송 없음).
+ * 수집 상태는 이 기기에만 저장됩니다. 서버에는 7/7 을 처음 채운 순간의 '완주 1건'(기기 해시·시각·칭호 여부)만
+ * 익명으로 보내 관리자 화면의 완주자 수를 셉니다(v3.57.2 · 같은 기기는 한 번만).
  */
   var DKF_KEY = 'dk.signal.dex';
   var DKF_TITLE_BADGE = 'dkb1';
@@ -15614,6 +15618,42 @@
   function dkfFull() { return dkfCount() === DKF_FRIENDS.length; }
   /* 응원 글·티켓팅 랭킹에 붙일 🚗 딮붕이1 — 7종 완주 + 칭호 켜짐 */
   function dkfTitleOn() { return dkfFull() && DKF.title; }
+
+  /* ---------- v3.57.2 서버 집계 — 7종 완주를 딱 한 번만 알립니다 ----------
+   *  수아 님(12-09): "7종 완주할 때마다 서버에 카운트가 올라가서 관리자 페이지에서 몇 명인지 보이게"
+   *  · 7/7 을 처음 채운 순간 1회 + 🚗 딮붕이1 칭호를 켜고 끈 순간만 POST /api/ticketing { action:'dex' }
+   *  · 같은 기기는 localStorage(dk.signal.dexReported · dk.signal.dexBadge)로 다시 보내지 않습니다.
+   *    (서버도 기기 해시로 한 번만 세서 두 번 집계되지 않습니다)
+   *  · 실패해도 화면에는 아무 일도 없고, 다음에 7/7 인 채로 앱을 열면 다시 시도합니다. */
+  var DKF_REPORTED_KEY = 'dk.signal.dexReported';
+  var DKF_BADGE_KEY = 'dk.signal.dexBadge';
+  var DKF_REPORTING = false;
+  function dkfReportDex() {
+    if (!dkfFull() || DKF.testMode || DKF_REPORTING) return;
+    var on = dkfTitleOn() ? '1' : '0';
+    var sent = store.get(DKF_REPORTED_KEY, '') === '1';
+    if (sent && store.get(DKF_BADGE_KEY, '') === on) return;
+    DKF_REPORTING = true;
+    var dev = '';
+    try { dev = fcDevice(); } catch (e) { dev = ''; }
+    var done = function (ok) {
+      DKF_REPORTING = false;
+      if (!ok) return;
+      store.set(DKF_REPORTED_KEY, '1');
+      store.set(DKF_BADGE_KEY, on);
+    };
+    try {
+      fetch('/api/ticketing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        keepalive: true,
+        body: JSON.stringify({ action: 'dex', device: dev, count: dkfCount(), badge: on === '1' ? DKF_TITLE_BADGE : '' })
+      }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { done(!!(d && d.ok)); })
+        .catch(function () { done(false); });
+    } catch (e) { done(false); }
+  }
   function dkfFriendById(id) {
     for (var i = 0; i < DKF_FRIENDS.length; i++) if (DKF_FRIENDS[i].id === id) return DKF_FRIENDS[i];
     return null;
@@ -15969,6 +16009,7 @@
     }
     if (changed) dkfSave();
     dkfRenderAll();
+    dkfReportDex();   /* v3.57.2 — 7/7 을 채운 그 순간 서버에 한 번 알립니다 */
     dkfOpenCatch(f, fast, isNew);
   }
   function dkfConfetti(host) {
@@ -16223,6 +16264,7 @@
       DKF.title = !DKF.title;
       dkfSave();
       dkfRenderDex();
+      dkfReportDex();   /* v3.57.2 — 칭호를 켜고 끈 것도 서버 지표에 반영 */
     });
     var cardBtn = $('#dkfCardBtn');
     if (cardBtn) cardBtn.addEventListener('click', dkfOpenCard);
@@ -16255,6 +16297,7 @@
     dkfBind();
     dkfRenderSwitch();
     dkfTestHook();   /* 검증 페이지 판정이 먼저 — 그 뒤 첫 진입 굴리기가 결정적으로 돌게 */
+    dkfReportDex();  /* v3.57.2 — 예전에 7/7 을 채운 기기도 앱을 열면 한 번 알립니다 */
     dkfIntro();      /* 첫 진입 — 8% 확률로 한 번 굴립니다 */
   }
   /* 검증용 손잡이 — ?dkftest=1 로 열었을 때만 (라이브 화면에는 없습니다) */
@@ -16354,7 +16397,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3571';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3572';
   }
 
   function openTicketGame() {

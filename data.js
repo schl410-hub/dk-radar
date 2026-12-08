@@ -1297,6 +1297,82 @@ const VOTES = [
       zh: '', tw: '', 'vi': '',
       es: '', pt: '', th: '', id: ''},
     url: 'https://lolesports.com/ko-KR/news/2026-lck-awards-voting-method-and-criteria'
+  },
+  {
+    /* 2026-12-09 (수) 하루 — SOOP 멸망전(SLL) 팬 투표 (수아 님 확정 · v3.57.2)
+     *  도란 선수가 방송국(choi15778)에 올린 'SLL 투표 부탁드립니다~' 글에서 확인했습니다.
+     *  · 12.09 00:00 ~ 23:59 · 1일 1회 최대 2팀(투표 후 변경·취소 불가) · 결과 발표 12.10(목)
+     *  · 추천 2팀: 뀨퍼스타k(najun2006·보니!·줄23·오뀨!·IgNarrr) · 낙구리방범대(너굴맨99·스맵임·미르34·최기명·안녕난정훈)
+     *  팀 이름은 고유명사라 10개국어에서도 그대로 두고, 안내 문구만 각 언어로 적습니다. */
+    id: 'sll-vote-2026-1209',
+    start: '2026-12-09T00:00:00+09:00',
+    deadline: '2026-12-09T23:59:00+09:00',
+    timed: true,
+    event: {
+      ko: 'SOOP 멸망전 (SLL)',
+      en: 'SOOP SLL Showdown',
+      ja: 'SOOP SLL 決戦',
+      zh: 'SOOP SLL 决战', tw: 'SOOP SLL 決戰', 'vi': 'SOOP SLL Quyết Chiến',
+      es: 'SOOP SLL Showdown', pt: 'SOOP SLL Showdown', th: 'SOOP SLL ประลอง', id: 'SOOP SLL Showdown'},
+    title: {
+      ko: '팬 투표',
+      en: 'Fan vote',
+      ja: 'ファン投票',
+      zh: '粉丝投票', tw: '粉絲投票', 'vi': 'Bình chọn của fan',
+      es: 'Voto de los fans', pt: 'Votação dos fãs', th: 'โหวตโดยแฟน', id: 'Voting penggemar'},
+    calLabel: {
+      ko: 'SLL 멸망전 투표',
+      en: 'SLL fan vote',
+      ja: 'SLL ファン投票',
+      zh: 'SLL 粉丝投票', tw: 'SLL 粉絲投票', vi: 'Bình chọn SLL',
+      es: 'Voto SLL', pt: 'Votação SLL', th: 'โหวต SLL', id: 'Voting SLL'},
+    calTitle: {
+      ko: 'SLL 멸망전 투표 · 오늘 23:59 마감',
+      en: 'SLL fan vote · closes today 23:59',
+      ja: 'SLL ファン投票・本日23:59締切',
+      zh: 'SLL 粉丝投票 · 今日 23:59 截止', tw: 'SLL 粉絲投票 · 今日 23:59 截止', vi: 'Bình chọn SLL · hết hạn hôm nay 23:59',
+      es: 'Voto SLL · cierra hoy a las 23:59', pt: 'Votação SLL · encerra hoje às 23:59', th: 'โหวต SLL · ปิดวันนี้ 23:59', id: 'Voting SLL · tutup hari ini 23:59'},
+    calSub: {
+      ko: '뀨퍼스타k · 낙구리방범대 · 1일 1회 최대 2팀',
+      en: 'Kkyu-perstar k · Nakguri Neighborhood Watch · once a day, up to 2 teams',
+      ja: '뀨퍼스타k・낙구리방범대・1日1回 最大2チーム',
+      zh: '뀨퍼스타k · 낙구리방범대 · 每日1次 最多2队', tw: '뀨퍼스타k · 낙구리방범대 · 每日1次 最多2隊',
+      vi: '뀨퍼스타k · 낙구리방범대 · 1 lần/ngày, tối đa 2 đội',
+      es: '뀨퍼스타k · 낙구리방범대 · una vez al día, hasta 2 equipos', pt: '뀨퍼스타k · 낙구리방범대 · uma vez ao dia, até 2 equipes',
+      th: '뀨퍼스타k · 낙구리방범대 · วันละ 1 ครั้ง สูงสุด 2 ทีม', id: '뀨퍼스타k · 낙구리방범대 · sekali sehari, maks. 2 tim'},
+    short: {
+      ko: 'SLL 멸망전',
+      en: 'SLL fan vote',
+      ja: 'SLL ファン投票',
+      zh: 'SLL 粉丝投票', tw: 'SLL 粉絲投票', vi: 'Bình chọn SLL',
+      es: 'Voto SLL', pt: 'Votação SLL', th: 'โหวต SLL', id: 'Voting SLL'},
+    candidate: {
+      ko: '뀨퍼스타k · 낙구리방범대',
+      en: '뀨퍼스타k · 낙구리방범대',
+      ja: '뀨퍼스타k・낙구리방범대',
+      zh: '뀨퍼스타k · 낙구리방범대', tw: '뀨퍼스타k · 낙구리방범대', 'vi': '뀨퍼스타k · 낙구리방범대',
+      es: '뀨퍼스타k · 낙구리방범대', pt: '뀨퍼스타k · 낙구리방범대', th: '뀨퍼스타k · 낙구리방범대', id: '뀨퍼스타k · 낙구리방범대'},
+    candidateNote: {
+      ko: '응원하는 2팀 · 결과 발표 12.10(목)',
+      en: 'our 2 teams · results on 12/10 (Thu)',
+      ja: '応援する2チーム・結果発表 12/10(木)',
+      zh: '应援的2支队伍 · 12/10(周四) 公布结果', tw: '應援的2支隊伍 · 12/10(週四) 公佈結果',
+      vi: '2 đội chúng ta cổ vũ · công bố kết quả 10/12 (Thứ 5)',
+      es: 'nuestros 2 equipos · resultados el 10/12 (jue)', pt: 'nossas 2 equipes · resultado em 10/12 (qui)',
+      th: '2 ทีมที่เราเชียร์ · ประกาศผล 10/12 (พฤ)', id: '2 tim yang kita dukung · hasil 10/12 (Kam)'},
+    method: {
+      ko: '1일 1회 · 최대 2팀',
+      en: 'once a day · up to 2 teams',
+      ja: '1日1回・最大2チーム',
+      zh: '每日1次 · 最多2队', tw: '每日1次 · 最多2隊', 'vi': '1 lần/ngày · tối đa 2 đội',
+      es: 'una vez al día · hasta 2 equipos', pt: 'uma vez ao dia · até 2 equipes', th: 'วันละ 1 ครั้ง · สูงสุด 2 ทีม', id: 'sekali sehari · maks. 2 tim'},
+    rule: {
+      ko: '투표 후 변경·취소 불가',
+      en: 'no changes once you vote',
+      ja: '投票後の変更・取消はできません',
+      zh: '投票后不可更改或取消', tw: '投票後不可更改或取消', 'vi': 'không thể đổi sau khi bỏ phiếu',
+      es: 'no se puede cambiar tras votar', pt: 'não é possível alterar após votar', th: 'เปลี่ยนไม่ได้หลังโหวต', id: 'tidak bisa diubah setelah memilih'},
+    url: 'https://gamevote.sooplive.com/?idx=157'
   }
 ];
 

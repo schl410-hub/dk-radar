@@ -1,18 +1,28 @@
 /* GET · POST /api/ticketing — 🎟️ 롤파크 티켓팅 연습 기록 (v3.56.2)
  *
  * GET  (공개) 누적 참여 수 + 모드별 최단 시간 TOP 10
- *      X-Admin-Pin 헤더가 맞으면 총계·오늘·모드별·최근 30건·최고 기록·차단 목록까지
+ *      X-Admin-Pin 헤더가 맞으면 총계·오늘·모드별·최근 30건·최고 기록·차단 목록 +
+ *      🐾 7종 도감 완주 집계(dex: completers · badgeUsers · today · week)까지
  * POST (게임) { mode, success, durationMs, failReason, lang, nickname, ts } — 한 판 결과 1건
+ *      { action:'dex', device, count:7, badge:'dkb1'|'' } — 🐾 도감 7종 완주 1회 보고(v3.57.2 · 기기당 1명)
  *      { action:'blockNick' | 'unblockNick', nickname } — 관리자 PIN 필요
  *      { action:'resetAll' } — 관리자 PIN 필요, 테스트·검증 기록을 0판으로 초기화
+ *      { action:'resetDex' } — 관리자 PIN 필요, 도감 완주 집계를 0명으로 초기화
  *
  * 게임은 같은 오리진(dk-signal.vercel.app)에서 부르고, 관리자 앱(dk-signal-admin.vercel.app)은
  * api/_lib/adminauth.js 의 허용 오리진·X-Admin-Pin 규칙을 그대로 씁니다.
  * 저장·검증은 api/_lib/ticketing.js — 익명(닉네임 선택 · IP 는 속도 제한 해시로만).
  */
-const { json, readBody } = require('./_lib/http');
+const { json, readBody, header } = require('./_lib/http');
 const { adminOk, corsHeaders } = require('./_lib/adminauth');
 const tk = require('./_lib/ticketing');
+const dex = require('./_lib/dex');
+
+/* 완주 보고는 기기 토큰(없으면 IP)으로만 사람을 셉니다 — 원문은 저장하지 않습니다. */
+function clientIp(req) {
+  const xf = String(header(req, 'x-forwarded-for') || '').split(',')[0].trim();
+  return xf || String(header(req, 'x-real-ip') || '').trim() || 'local';
+}
 
 /* 본문이 문자열로 올 때(Content-Type text/plain · form-urlencoded · sendBeacon)도 읽습니다. */
 function parseBody(raw) {
@@ -44,6 +54,10 @@ module.exports = async function handler(req, res) {
     } catch (e) {
       return json(res, 503, { ok: false, error: 'store_error' }, cors);
     }
+    /* v3.57.2 — 🐾 7종 도감 완주 집계는 관리자(PIN) 응답에만 싣습니다. */
+    if (admin) {
+      try { out.dex = await dex.summary(); } catch (e) { out.dex = { ok: false, error: 'store_error' }; }
+    }
     return json(res, 200, out, cors);
   }
 
@@ -57,6 +71,30 @@ module.exports = async function handler(req, res) {
   }
 
   const action = String(body.action || '').trim();
+
+  /* v3.57.2 — 🐾 도감 7종 완주 보고 (앱이 7/7 을 처음 채운 순간 · 칭호를 바꾼 순간 1회)
+   *  · 기기당 1명만 세고, 같은 기기가 다시 보내면 칭호 상태만 갱신합니다.
+   *  · count 가 왔는데 7이 아니면 무시합니다(부분 수집은 세지 않음). */
+  if (action === 'dex') {
+    if (body.count != null && Number(body.count) !== 7) {
+      return json(res, 400, { ok: false, error: 'not_full' }, cors);
+    }
+    if (!(await tk.rateOk(req))) return json(res, 429, { ok: false, error: 'too_many_requests' }, cors);
+    const out = await dex.report({
+      device: body.device || body.deviceId || header(req, 'x-device'),
+      ip: clientIp(req),
+      badge: body.badge,
+      app: header(req, 'x-app-version')
+    });
+    return json(res, out.ok ? 200 : 503, out, cors);
+  }
+
+  /* 관리자 — 도감 완주 집계 초기화(검증 기록 정리용) */
+  if (action === 'resetDex') {
+    if (!adminOk(req)) return json(res, 401, { ok: false, error: 'admin_pin_required' }, cors);
+    const out = await dex.resetAll();
+    return json(res, out.ok ? 200 : 503, out, cors);
+  }
 
   /* 관리자 — 기록 초기화(0판). 수아 님이 테스트한 판을 지울 때만 씁니다. */
   if (action === 'resetAll') {
