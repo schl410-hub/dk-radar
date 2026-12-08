@@ -199,7 +199,9 @@ async def run():
         ck("song cards carry amber 🎵 badge", sum(1 for i in st["items"] if i["song"]) >= 4, len(st["items"]))
         ck("24h duplicate song flagged '이미 추천된 곡'", any(i["dup"] for i in st["items"]),
            json.dumps([i["badges"] for i in st["items"] if i["dup"]])[:300])
-        ck("filter chip counts are server-side", st["filter"][0]["t"].startswith("전체") and "노래 추천만" in st["filter"][1]["t"],
+        # v3.56.4 — 칩이 4개(전체 · 오늘의 질문 · 일반 응원 · 노래 추천)가 되어 순서 대신 키로 찾습니다
+        _f = {c["k"]: c for c in st["filter"]}
+        ck("filter chip counts are server-side", _f["all"]["t"].startswith("전체") and "노래 추천" in _f["song"]["t"],
            json.dumps(st["filter"], ensure_ascii=False))
         await pg.screenshot(path=os.path.join(OUT, "v341-390-ko-list.png"), full_page=False)
 
@@ -289,8 +291,9 @@ async def run():
         ck("🎵 노래 추천만 filter shows songs only", all(i["song"] for i in sf["items"]) and len(sf["items"]) >= 4,
            json.dumps([i["song"] for i in sf["items"]]))
         ck("filter updates the header text", "노래 추천" in sf["where"], sf["where"])
-        ck("song filter count matches chip", sf["filter"][1]["on"] and sf["where"].split()[-1].strip("건") == sf["filter"][1]["t"].split()[-1],
-           json.dumps({"where": sf["where"], "chip": sf["filter"][1]["t"]}, ensure_ascii=False))
+        _sf = {c["k"]: c for c in sf["filter"]}
+        ck("song filter count matches chip", _sf["song"]["on"] and sf["where"].split()[-1].strip("건") == _sf["song"]["t"].split()[-1],
+           json.dumps({"where": sf["where"], "chip": _sf["song"]["t"]}, ensure_ascii=False))
         ck("filter rows never overflow on 390px", (await pg.evaluate(OVERFLOW))["scrollW"] <= 391, (await pg.evaluate(OVERFLOW)))
         await pg.screenshot(path=os.path.join(OUT, "v341-390-ko-filter-song.png"), full_page=False)
         await pg.click('#fcFilter [data-fc-filter="all"]')
