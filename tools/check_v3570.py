@@ -118,6 +118,7 @@ async def main():
         await pg.click('#gpSwitch [data-gp-view="ticket"]')
         await pg.click('[data-tab="feed"]')
         await pg.wait_for_timeout(400)
+        await pg.evaluate("() => window.__DKF_TEST__.hold(true)")
         await pg.evaluate("() => window.__DKF_TEST__.spawn(false, 'kanavi')")
         await pg.wait_for_timeout(2400)
         box1 = await pg.eval_on_selector('.dkf', 'e => { const r = e.getBoundingClientRect(); return {x:r.x,y:r.y,w:r.width,h:r.height}; }')
@@ -212,6 +213,7 @@ async def main():
         await pg.wait_for_timeout(300)
 
         # 출몰 토글
+        await pg.evaluate("() => window.__DKF_TEST__.hold(false)")
         await pg.click('#dkfSwSpawn')
         await pg.wait_for_timeout(300)
         st = await pg.evaluate("() => window.__DKF_TEST__.state()")

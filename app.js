@@ -15744,9 +15744,19 @@
       var m = mods[i];
       if (m.closest('.dkf-pop, .dkf-cardview')) continue;
       if (m.hidden) continue;
-      if (m.getClientRects().length) return true;
+      if (dkfVisible(m)) return true;
     }
     return false;
+  }
+  /* 닫힌 시트(#homeCustom 처럼 display:none 인 겉껍질 안)는 rect 가 남아 있어도 '안 보임'으로 봅니다. */
+  function dkfVisible(el) {
+    try {
+      if (el.checkVisibility) return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    } catch (e) {}
+    var cs = null;
+    try { cs = getComputedStyle(el); } catch (e) { cs = null; }
+    if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0)) return false;
+    return el.getClientRects().length > 0;
   }
   function dkfBounds() {
     var host = $('.app') || document.body;
@@ -15836,6 +15846,7 @@
   function dkfSchedule(delay) {
     if (DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
     if (!DKF.loaded || !DKF.spawn) return;
+    if (DKF.testHold) return;   /* 검증 중에는 자연 출몰을 멈춥니다(?dkftest=1 전용) */
     var d = delay == null ? (25000 + Math.random() * 15000) : delay;
     DKF.timer = setTimeout(dkfSpawn, d);
   }
@@ -16160,6 +16171,11 @@
           dkfSave();
           dkfRenderAll();
           dkfRenderDex();
+        },
+        hold: function (on) {
+          DKF.testHold = !!on;
+          if (on && DKF.timer) { clearTimeout(DKF.timer); DKF.timer = 0; }
+          if (on) dkfClearSpawn();
         },
         count: dkfCount,
         blocked: dkfBlocked,
