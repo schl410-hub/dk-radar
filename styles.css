@@ -6391,8 +6391,14 @@ html[data-base="white"] .sm.is-on.is-song { color: #3A2606; }
   color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line-soft);
   font-variant-numeric: tabular-nums;
 }
-.ff b { font-weight: 800; }
+.ff b { font-weight: 800; margin-left: auto; }
 .ff .em { font-size: calc(10.6px * var(--fs)); line-height: 1; }
+/* v3.56.4 — 칩이 4개가 되어 모바일 폭에서는 2×2 로 가지런하게 (넘침 없이 두 줄) */
+@media (max-width: 430px) {
+  .fc-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .fc-filter .ff { height: 30px; padding: 0 11px; }
+  .fc-filter .filter-cap { grid-column: 1 / -1; }
+}
 .ff.is-on {
   color: var(--accent-on); border-color: transparent;
   background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
