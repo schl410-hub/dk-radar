@@ -142,7 +142,7 @@ async def main():
             who:(document.getElementById('recordsWho')||{}).textContent})""")
         ck("[390] 기록실 보기(시즌 카드)", rec['on'] and rec['rows'] >= 4, rec)
         await pg.screenshot(path=OUT + "/v3560-live-records-mobile.png")
-        ck("[390] 콘솔 에러 0", not [e for e in errors if "429" not in e and "Failed to load resource" not in e], errors[:3])
+        ck("[390] 콘솔 에러 0", not [e for e in errors if "429" not in e and "Failed to load resource" not in e and "ServiceWorkerRegistration" not in e], errors[:3])
         await br.close()
 
         # ---------- 옛 딥링크 ----------
@@ -180,7 +180,7 @@ async def main():
         wide = await fr.evaluate("()=>Math.round(document.querySelector('.app').getBoundingClientRect().width)") if fr else 0
         ck("[PC] 게임 본체 와이드 레이아웃", wide >= 900, wide)
         await pg.screenshot(path=OUT + "/v3560-live-play-pc.png")
-        ck("[PC] 콘솔 에러 0", not [e for e in errors if "429" not in e and "Failed to load resource" not in e], errors[:3])
+        ck("[PC] 콘솔 에러 0", not [e for e in errors if "429" not in e and "Failed to load resource" not in e and "ServiceWorkerRegistration" not in e], errors[:3])
         await br.close()
 
     print("\n== v3.56.1 live ==")

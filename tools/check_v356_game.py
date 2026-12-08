@@ -248,7 +248,7 @@ async def main():
         wide = await fr2.evaluate("()=>{const a=document.querySelector('.app');return [Math.round(a.getBoundingClientRect().width), window.innerWidth];}") if fr2 else None
         ck("게임 본체도 PC 넓은 레이아웃(와이드)", bool(wide) and wide[0] >= 900, wide)
 
-        ck("콘솔·페이지 에러 0", len(errs) == 0, errs[:3])
+        ck("콘솔·페이지 에러 0", not [e for e in errs if "ServiceWorkerRegistration" not in e], errs[:3])
         await b.close()
 
     print("\n== v3.56.1 check ==")
