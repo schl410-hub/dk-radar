@@ -7344,3 +7344,25 @@ body.mp-sheet-open { overflow: hidden; }
   .bkv-cover { width: 104px; height: 156px; }
   .bkv-wrap { gap: 10px; }
 }
+
+/* ===== v3.57.4 ============================================================
+   ① 전적·기록 > 기록실 : 5인 버튼이 가로 스크롤로 딜라이트(SUP)까지 잘리던 것을
+      두 줄로 접어 다섯 명이 한눈에 보이게 합니다.
+   ② 영상 > 생중계 : 썸네일이 없는 선수 방송(SOOP 등)은 16:9 빈 박스를 띄우지 않고
+      방제·시청자 수만 있는 슬림 배너로 보여 줍니다.
+   ======================================================================== */
+#pillsRecords {
+  flex-wrap: wrap; overflow-x: visible; row-gap: 6px;
+  scroll-snap-type: none;
+}
+#pillsRecords .pill { scroll-snap-align: none; }
+
+.lh-thumb.is-nothumb {
+  aspect-ratio: auto; padding: 40px 12px 11px;
+  background: linear-gradient(135deg, #0b2430 0%, #0e3a34 55%, #08131a 100%);
+}
+.lh-thumb.is-nothumb .lh-scrim { display: none; }
+.lh-thumb.is-nothumb .lh-cap {
+  position: static; left: auto; right: auto; bottom: auto;
+  padding: 0; background: none;
+}

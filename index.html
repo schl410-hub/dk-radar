@@ -617,10 +617,11 @@
       </div>
 
       <div id="officialPane" class="om-pane" hidden></div>
-    </section>
 
       <div id="recordsPane" hidden>
-        <!-- 기록실(시즌 기록) — v3.56.0 에 '전적·기록' 탭 안으로 들어왔습니다. 선수 선택은 #pillsRecords. -->
+        <!-- 기록실(시즌 기록) — v3.56.0 에 '전적·기록' 탭 안으로 들어왔습니다. 선수 선택은 #pillsRecords.
+             v3.57.4 — v3.56.0 에서 </section> 이 이 판 앞에 남아 있어 기록실이 패널 밖(body 쪽)으로
+             새어 나갔습니다. 다른 탭으로 옮겨도 기록실 화면이 그대로 떠 있던 원인이라 안으로 되돌렸습니다. -->
         <div id="recSeason">
           <div class="pills pills-flat" id="pillsRecords" role="tablist" aria-label="선수 선택"></div>
           <section class="card">
@@ -641,6 +642,7 @@
         <!-- v3.46.0 팬 응원이 단독 탭으로 — 기록실에서는 새 탭으로 안내 -->
         <button class="tab-link" id="recordsCheerLink" type="button" data-tab="cheer"><span data-i18n="records.cheerLink">팬 응원 · 플레이리스트 · 메시지북은 팬 응원 탭에서</span><span class="tl-go" aria-hidden="true">›</span></button>
       </div>
+    </section>
 
     <!-- ================= 팬 응원 (v3.46.0 · 단독 탭 + 3칸 서브 목록) =================
          응원·질문 | 플레이리스트 | 메시지북 — 3칸 모두 같은 선수 선택을 씁니다. -->

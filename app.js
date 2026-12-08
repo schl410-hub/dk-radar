@@ -5134,9 +5134,10 @@
     }).join('') + extraLive.map(function (r) {
       return '<i class="is-live">● ' + esc(pName(r.p)) + '</i>';
     }).join('');
+    var noThumb = !lv.thumb;
     host.innerHTML =
-      '<div class="lh-card">' +
-        '<a class="lh-thumb" href="' + esc(lv.url || '#') + '" target="_blank" rel="noopener"' +
+      '<div class="lh-card' + (noThumb ? ' is-nothumb' : '') + '">' +
+        '<a class="lh-thumb' + (noThumb ? ' is-nothumb' : '') + '" href="' + esc(lv.url || '#') + '" target="_blank" rel="noopener"' +
           ' aria-label="' + esc(T('video.liveOpenAria', { name: pName(top.p), platform: platformText(lv.platform) })) + '">' +
           (lv.thumb ? '<img src="' + esc(lv.thumb) + '" alt="" loading="lazy">' : '') +
           '<span class="lh-scrim" aria-hidden="true"></span>' +
@@ -5157,7 +5158,12 @@
     var img = host.querySelector('.lh-thumb img');
     if (img) {
       img.addEventListener('error', function () {
+        /* v3.57.4 — 썸네일 주소가 깨져도 16:9 빈 박스를 남기지 않고 슬림 배너로 */
+        var box = img.parentNode;
         if (img.parentNode) img.parentNode.removeChild(img);
+        if (box && box.classList) box.classList.add('is-nothumb');
+        var card = host.querySelector('.lh-card');
+        if (card && card.classList) card.classList.add('is-nothumb');
       });
     }
   }
@@ -9930,7 +9936,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.57.3';
+  var FC_APP_VERSION = '3.57.4';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -15078,6 +15084,12 @@
       p.classList.toggle('is-active', on);
       p.hidden = !on;
     });
+    /* v3.57.4 — 기록실 판(#recordsPane)은 '전적·기록' 패널 안에 있습니다.
+     *  탭을 옮길 때 세 보기(솔로랭크·공식 경기·기록실)를 지금 보기 하나로 다시 맞춰
+     *  다른 탭에서는 기록실 화면이 한 줄도 남지 않게 합니다(겹침 0). */
+    var recPane = $('#recordsPane');
+    if (name === 'solo') renderMatchLog();
+    else if (recPane) recPane.hidden = true;
     /* v3.57.1 — 도감이 막 열린 참이면 게임 탭이 보이는 지금 짠! 하고 드러냅니다 */
     if (name === 'game') dkfRevealPending();
     /* v3.57.1 — 탭을 실제로 옮겼을 때 8% 확률로 친구가 뿅 (게임 탭 제외 · 2분 쿨타임) */
@@ -16398,7 +16410,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3573';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3574';
   }
 
   function openTicketGame() {
