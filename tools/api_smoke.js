@@ -2535,8 +2535,8 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.55.0 version is wired', /const VERSION = '3\.55\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.55\.0'/.test(appSrc) && /dk-signal-v89/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.56.0 version is wired', /const VERSION = '3\.56\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.56\.0'/.test(appSrc) && /dk-signal-v90/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
   /* --- 9a-3c. v3.54.0 세 탭 테마 배너 통일 · 큰 제목(도착지) · 클로드 스토리 --- */
   const v354Keys = ['bk.subCheer', 'bk.subPlaylist'];
   check('v3.54.0 tab subtitles in all 10 languages', v354Keys.every(function (k) {
@@ -3318,6 +3318,56 @@ async function main() {
   check('html[data-fs="big"] sets --fs 1.15',
     /html\[data-fs="big"\]\s*\{\s*--fs:\s*1\.15/.test(cssAll));
 
+  /* --- 9g. v3.56.0 🎮 게임 탭 + '전적·기록' 통합 --- */
+  const GAME_KEYS = ['tab.game', 'tab.solo', 'mt.tabRecords', 'game.cardTitle', 'game.cardSub', 'game.play',
+    'game.bnBadge', 'game.bnSub', 'game.bnCta', 'game.dmTitle', 'game.nextTitle', 'game.foot', 'game.close'];
+  check('v3.56.0 game keys in all 10 languages',
+    askKeyLists.every(function (list) { return GAME_KEYS.every(function (k) { return list.indexOf(k) > -1; }); }),
+    GAME_KEYS.join(','));
+  const v356Text = {};
+  LANGS_ASK.forEach(function (c) {
+    I18N.setLang(c, { silent: true });
+    v356Text[c] = GAME_KEYS.map(function (k) { return I18N.t(k); });
+  });
+  I18N.setLang('ko', { silent: true });
+  check('v3.56.0 game sentences are localized (no Korean in other languages)',
+    LANGS_ASK.filter(function (c) { return c !== 'ko'; }).every(function (c) {
+      return v356Text[c].every(function (s, i) { return s !== v356Text.ko[i] || GAME_KEYS[i] === 'game.eyebrow'; });
+    }),
+    JSON.stringify(LANGS_ASK.filter(function (c) {
+      return c !== 'ko' && v356Text[c].some(function (s, i) { return s === v356Text.ko[i] && GAME_KEYS[i] !== 'game.eyebrow'; });
+    })));
+  check('v3.56.0 merged tab is 전적·기록 (ko) and 둘째 탭 이름도 자연스럽다',
+    I18N.t('tab.solo') === '전적·기록' && I18N.t('tab.game') === '게임' && I18N.t('mt.tabRecords') === '기록실',
+    I18N.t('tab.solo') + ' / ' + I18N.t('tab.game'));
+  /* 탭 6개 · 기록실 탭 버튼 제거 · 게임 탭 마지막 · 3단 스위치 · 게임 패널 · 서브화면 */
+  const tabButtons = (idxBookSrc.match(/<button class="tab[^"]*" role="tab"[^>]*data-tab="([a-z]+)"/g) || []);
+  check('six top tabs, records merged into 전적·기록',
+    tabButtons.length === 6 && tabButtons.indexOf('data-tab="records"') < 0 && tabButtons[5].indexOf('data-tab="game"') > -1,
+    tabButtons.join(' '));
+  check('match switch has three views (solo · official · records)',
+    (idxBookSrc.match(/data-match-view="(solo|official|records)"/g) || []).length === 3 &&
+    /id="recordsPane"/.test(idxBookSrc) && !/id="panel-records"/.test(idxBookSrc), null);
+  check('records pane keeps the season cards',
+    /id="recSeason"/.test(idxBookSrc) && /id="pillsRecords"/.test(idxBookSrc) && /id="recordsCheerLink"/.test(idxBookSrc), null);
+  check('game tab panel · play card · soon card · next slot · footer',
+    /id="panel-game"/.test(idxBookSrc) && /id="gameBn"/.test(idxBookSrc) &&
+    (idxBookSrc.match(/data-game-open="1"/g) || []).length >= 2 &&
+    /assets\/game\/ticketing-thumb\.webp/.test(idxBookSrc), null);
+  check('ticketing mini-game ships as its own document (iframe) with embed theme',
+    fs.existsSync(path.join(root, 'games/ticketing.html')) &&
+    fs.statSync(path.join(root, 'games/ticketing.html')).size > 100000 &&
+    /embed=1&theme=/.test(appSrc) && /id="tkView"/.test(idxBookSrc) && /id="tkFrame"/.test(idxBookSrc), null);
+  check('old records tab / ?tab=records is forwarded to 전적·기록 records view',
+    /name === 'records'/.test(appSrc) && /mtSetView\('records'\)/.test(appSrc) &&
+    /'solo', 'records', 'game'/.test(appSrc), null);
+  check('game.css font sizes scale with var(--fs) + thumb asset present',
+    !/font-size:\s*[0-9.]+px/.test(fs.readFileSync(path.join(root, 'game.css'), 'utf8')) &&
+    fs.statSync(path.join(root, 'assets/game/ticketing-thumb.webp')).size > 5000, null);
+  const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  check('sw caches game assets and does not clobber index.html with iframe docs',
+    swSrc.indexOf("'./game.css'") > -1 && swSrc.indexOf("'./games/ticketing.html'") > -1 &&
+    swSrc.indexOf('isShell') > -1 && /dk-signal-v90/.test(swSrc), null);
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;
   for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {

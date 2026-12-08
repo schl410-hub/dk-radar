@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="./fonts/notothai.css">
 <link rel="stylesheet" href="./langmenu.css">
 <link rel="stylesheet" href="./home.css">
+<link rel="stylesheet" href="./game.css">
 <script>
 /* 저장된 테마(베이스·포인트)·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
 (function () {
@@ -118,9 +119,11 @@
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M4 19.5V13M9.3 19.5V8.5M14.7 19.5v-7M20 19.5V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span data-i18n="tab.solo">경기로그</span>
       </button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="records">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M8 4h8v2.5a4 4 0 0 1-8 0V4z" stroke="currentColor" stroke-width="1.7"/><path d="M8 5H5v1.5A3.5 3.5 0 0 0 8.5 10M16 5h3v1.5A3.5 3.5 0 0 1 15.5 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 10.5V15M9 19.5h6M10.5 15h3l.6 4.5h-4.2L10.5 15z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        <span data-i18n="tab.records">기록실</span>
+      <!-- v3.56.0 — 기록실은 '전적·기록' 탭 안 3단 스위치(솔로랭크 | 공식 경기 | 기록실)로 합쳤습니다.
+           마지막 탭은 🎮 게임 — 새 기능이라 민트 점을 붙입니다(app.js 가 첫 방문 뒤 점을 지웁니다). -->
+      <button class="tab" role="tab" aria-selected="false" data-tab="game">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><rect x="2.6" y="7" width="18.8" height="10" rx="5" stroke="currentColor" stroke-width="1.7"/><path d="M7.4 10.4v3.2M5.8 12h3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15.6" cy="11" r="1.05" fill="currentColor"/><circle cx="17.9" cy="13.1" r="1.05" fill="currentColor"/></svg>
+        <span data-i18n="tab.game">게임</span><i class="tab-new" id="gameTabDot" aria-hidden="true"></i>
       </button>
     </nav>
   </header>
@@ -161,6 +164,20 @@
                오늘 23:59 에 마감하는 진행 중 투표가 있을 때만 나타나고, '참여 완료'를 누르면
                앰버를 풀고 민트 체크로 차분해집니다. -->
           <section class="dd-bn" id="ddayBn" aria-live="polite" aria-labelledby="ddTitle" hidden></section>
+
+          <!-- 1-0-1) v3.56.0 🎟️ 롤파크 티켓팅 레이스 한 줄 배너 — MY PICK 바로 아래(오늘 마감 투표 아래)
+               누르면 게임 화면이 바로 열립니다(모바일·PC 같은 동작 · app.js data-game-open). -->
+          <section class="gk-bn" id="gameBn">
+            <button class="gk-in" type="button" data-game-open="1"
+                    data-i18n-attr="aria-label:game.openAria" aria-label="롤파크 티켓팅 레이스 바로가기">
+              <span class="gk-ic" aria-hidden="true">🎟️</span>
+              <span class="gk-tx">
+                <span class="gk-l1"><b class="gk-ti" data-i18n="game.cardTitle">롤파크 티켓팅 레이스</b><em class="gk-chip" data-i18n="game.bnBadge">새로 왔어요</em></span>
+                <span class="gk-l2" data-i18n="game.bnSub">정각 대기열부터 이선좌까지 · 20초 만에 연습</span>
+              </span>
+              <span class="gk-go"><span data-i18n="game.bnCta">플레이</span> <span aria-hidden="true">›</span></span>
+            </button>
+          </section>
 
           <!-- 1-1) v3.33.0 MY PICK 바로 아래 컴팩트 응원 배너 — 최신 공개 응원 1줄 + 응원 남기기 ›
                공개 글이 0건이면 '오똘 첫 응원의 주인공이 되어 보세요' + 바로 쓰기 › 로 바뀝니다. -->
@@ -521,11 +538,14 @@
     </section>
 
     <!-- ================= 경기로그 ================= -->
-    <section class="panel" id="panel-solo" role="tabpanel" data-i18n-attr="aria-label:tab.solo" aria-label="경기로그" hidden>
+    <!-- ================= 전적·기록 (v3.56.0 · 경기로그 + 기록실 통합) =================
+         3단 스위치 — 솔로랭크 | 공식 경기 | 기록실 한 패널 안에서 바뀝니다.
+         ?tab=records · 옛 기록실 링크는 app.js 가 이 탭 + 기록실 보기로 이어받습니다. -->
+    <section class="panel" id="panel-solo" role="tabpanel" data-i18n-attr="aria-label:tab.solo" aria-label="전적·기록" hidden>
       <div class="panel-head ml-head">
         <div class="ml-head-l">
-          <div class="eyebrow">MATCH LOG</div>
-          <h2 class="panel-title" data-i18n="tab.solo">경기로그</h2>
+          <div class="eyebrow">MATCH &amp; RECORDS</div>
+          <h2 class="panel-title" data-i18n="tab.solo">전적·기록</h2>
           <p class="panel-sub" id="soloPanelMeta">선수를 고르면 솔로랭크 최근 경기가 바뀌어요.</p>
         </div>
         <button class="sum-btn ml-sum" id="summaryBtn2" type="button" data-i18n-attr="aria-label:summary.aria" aria-label="오늘의 DK 요약 카드 만들기">
@@ -539,6 +559,9 @@
         </button>
         <button class="vs-btn" type="button" role="tab" aria-selected="false" data-match-view="official">
           <span data-i18n="mt.tabOfficial">공식 경기</span><span class="vs-count">DK</span>
+        </button>
+        <button class="vs-btn" type="button" role="tab" aria-selected="false" data-match-view="records">
+          <span data-i18n="mt.tabRecords">기록실</span>
         </button>
       </div>
 
@@ -586,34 +609,29 @@
       <div id="officialPane" class="om-pane" hidden></div>
     </section>
 
-    <!-- ================= 기록실 ================= -->
-    <section class="panel" id="panel-records" role="tabpanel" data-i18n-attr="aria-label:tab.records" aria-label="기록실" hidden>
-      <div class="panel-head">
-        <div class="eyebrow" data-i18n="records.eyebrow">RECORDS · 2026 시즌</div>
-        <h2 class="panel-title" data-i18n="records.title">기록실</h2>
-        <p class="panel-sub" data-i18n="records.sub">2026 시즌 기록과 5인에게 쌓인 팬 응원을 한곳에서 봐요</p>
+      <div id="recordsPane" hidden>
+        <!-- 기록실(시즌 기록) — v3.56.0 에 '전적·기록' 탭 안으로 들어왔습니다. 선수 선택은 #pillsRecords. -->
+        <div id="recSeason">
+          <div class="pills pills-flat" id="pillsRecords" role="tablist" aria-label="선수 선택"></div>
+          <section class="card">
+            <div class="eyebrow" data-i18n="records.season">2026 시즌</div>
+            <h3 class="card-title" id="recordsWho">도란 · 2026 시즌</h3>
+            <ul class="rec-profile" id="recordsProfile" data-i18n-attr="aria-label:records.profileAria" aria-label="선수 기본 정보"></ul>
+            <div class="link-row" id="recordsLinks"></div>
+            <ul class="records" id="recordsList"></ul>
+          </section>
+          <section class="card">
+            <div class="eyebrow">ALL PLAYERS</div>
+            <h3 class="card-title" data-i18n="records.worlds">2026 월즈 결과</h3>
+            <ul class="worlds-list" id="worldsList"></ul>
+          </section>
+          <footer class="foot"><p data-i18n="foot.records">2026 시즌 대회 기록은 KO.LOL 공개 데이터를 옮겼어요.</p></footer>
+        </div>
+
+        <!-- v3.46.0 팬 응원이 단독 탭으로 — 기록실에서는 새 탭으로 안내 -->
+        <button class="tab-link" id="recordsCheerLink" type="button" data-tab="cheer"><span data-i18n="records.cheerLink">팬 응원 · 플레이리스트 · 메시지북은 팬 응원 탭에서</span><span class="tl-go" aria-hidden="true">›</span></button>
       </div>
 
-      <div id="recSeason">
-        <div class="pills pills-flat" id="pillsRecords" role="tablist" aria-label="선수 선택"></div>
-        <section class="card">
-          <div class="eyebrow" data-i18n="records.season">2026 시즌</div>
-          <h3 class="card-title" id="recordsWho">도란 · 2026 시즌</h3>
-          <ul class="rec-profile" id="recordsProfile" data-i18n-attr="aria-label:records.profileAria" aria-label="선수 기본 정보"></ul>
-          <div class="link-row" id="recordsLinks"></div>
-          <ul class="records" id="recordsList"></ul>
-        </section>
-        <section class="card">
-          <div class="eyebrow">ALL PLAYERS</div>
-          <h3 class="card-title" data-i18n="records.worlds">2026 월즈 결과</h3>
-          <ul class="worlds-list" id="worldsList"></ul>
-        </section>
-        <footer class="foot"><p data-i18n="foot.records">2026 시즌 대회 기록은 KO.LOL 공개 데이터를 옮겼어요.</p></footer>
-      </div>
-
-      <!-- v3.46.0 팬 응원이 단독 탭으로 — 기록실에서는 새 탭으로 안내 -->
-      <button class="tab-link" id="recordsCheerLink" type="button" data-tab="cheer"><span data-i18n="records.cheerLink">팬 응원 · 플레이리스트 · 메시지북은 팬 응원 탭에서</span><span class="tl-go" aria-hidden="true">›</span></button>
-    </section>
     <!-- ================= 팬 응원 (v3.46.0 · 단독 탭 + 3칸 서브 목록) =================
          응원·질문 | 플레이리스트 | 메시지북 — 3칸 모두 같은 선수 선택을 씁니다. -->
     <section class="panel" id="panel-cheer" role="tabpanel" data-i18n-attr="aria-label:tab.cheer" aria-label="팬 응원" hidden>
@@ -1023,6 +1041,57 @@
         </section>
 
         <footer class="foot"><p data-i18n="bk.foot">메시지북에는 공개된 응원이 담겨요 · 내 글은 응원·질문 탭의 내 카드에서 빼거나 삭제할 수 있어요</p></footer>
+      </div>
+    </section>
+
+    <!-- ================= 🎮 게임 (v3.56.0) =================
+         시안 downloads/dk-signal/mockup-signal-game-tab.png 그대로 —
+         위: 롤파크 티켓팅 레이스(바로 플레이) · 아래: 데스크메이트(준비 중) · 다음 게임 자리.
+         '지금 플레이'는 games/ticketing.html 을 서브화면(#tkView)으로 띄웁니다. -->
+    <section class="panel" id="panel-game" role="tabpanel" data-i18n-attr="aria-label:tab.game" aria-label="게임" hidden>
+      <div class="panel-head">
+        <div class="eyebrow" data-i18n="game.eyebrow">MINI GAME</div>
+        <h2 class="panel-title" data-i18n="game.title">게임</h2>
+        <p class="panel-sub" data-i18n="game.sub">딮기 시그널에서 바로 즐기는 팬 미니게임이에요. 설치 없이 20초면 끝나요.</p>
+      </div>
+      <div class="gm-wrap">
+        <article class="gm-card gm-main">
+          <div class="gm-thumb">
+            <img src="./assets/game/ticketing-thumb.webp" alt="" loading="lazy" decoding="async">
+            <span class="gm-top">
+              <span class="gm-live"><i aria-hidden="true"></i><b data-i18n="game.now">바로 플레이</b></span>
+              <span class="gm-diff" data-i18n="game.diff">🔥 지옥 난이도</span>
+            </span>
+            <span class="gm-seatcap" data-i18n="game.seats">잔여 140석 · 실시간으로 줄고 있어요</span>
+          </div>
+          <div class="gm-body">
+            <h3><span aria-hidden="true">🎟️</span><span data-i18n="game.cardTitle">롤파크 티켓팅 레이스</span></h3>
+            <p data-i18n="game.cardSub">정각 대기열 · 보안문자 · 이선좌까지 그대로. 20초 안에 포도알을 눌러 좌석을 잡아 보세요.</p>
+            <div class="gm-meta">
+              <span data-i18n="game.chip1">⏱ 20초 한 판</span>
+              <span data-i18n="game.chip2">🎯 대기열·이선좌 체험</span>
+              <span data-i18n="game.chip3">🏟 DK vs T1</span>
+            </div>
+            <button class="gm-play" type="button" data-game-open="1"><span data-i18n="game.play">지금 플레이</span> <span aria-hidden="true">›</span></button>
+            <div class="gm-sub"><span aria-hidden="true">🎟️</span><span data-i18n="game.note">성공하면 난이도 배지 · 칭호가 붙어요</span></div>
+          </div>
+        </article>
+
+        <article class="gm-card gm-soon">
+          <span class="gm-ic" aria-hidden="true">🐿️</span>
+          <span class="gm-tx">
+            <h3><span data-i18n="game.dmTitle">데스크메이트</span> <span class="gm-badge" data-i18n="game.dmSoon">준비 중</span></h3>
+            <p data-i18n="game.dmBody">5인 민트 고양이가 바탕화면에 놀러 와요 · 위젯 · 스티커 메모</p>
+          </span>
+          <button class="gm-btn" type="button" disabled data-i18n="game.dmBtn">곧 만나요</button>
+        </article>
+
+        <article class="gm-card gm-next">
+          <b data-i18n="game.nextTitle">다른 미니게임도 이 자리에</b>
+          <p data-i18n="game.nextBody">데스크메이트와 다음 게임이 순서대로 들어와요.</p>
+          <div class="gm-slots"><i data-i18n="game.nextBtn">＋ 다음 게임 자리</i></div>
+        </article>
+        <p class="gm-foot" data-i18n="game.foot">실제 롤파크 예매와는 무관한 연습용 게임이에요 · 기록은 이 기기에만 남아요</p>
       </div>
     </section>
 
@@ -1755,6 +1824,20 @@
       <button class="fcs-send" type="button" id="mpSend" data-i18n="bk.mapSend" disabled>등록하기</button>
     </div>
   </div>
+</div>
+
+<!-- 🎟️ 롤파크 티켓팅 레이스 실행 서브화면 (v3.56.0)
+     미니게임 본체는 games/ticketing.html — 별도 문서(iframe)라 앱 CSS/JS 와 섞이지 않습니다.
+     처음 열 때 src 를 넣어 내려받고(첫 화면 가볍게), 닫으면 그대로 두어 다시 열 때 바로 뜹니다. -->
+<div class="tk-view" id="tkView" role="dialog" aria-modal="true" aria-labelledby="tkTitle" hidden>
+  <div class="tk-shell">
+    <button class="tk-back" type="button" id="tkBack" data-i18n-attr="aria-label:game.close">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="tab.game">게임</span>
+    </button>
+    <span class="tk-title" id="tkTitle"><span data-i18n="game.shellTitle">롤파크 티켓팅 레이스</span><em aria-hidden="true">DEMO</em></span>
+  </div>
+  <iframe class="tk-frame" id="tkFrame" title="롤파크 티켓팅 레이스" allow="fullscreen" loading="lazy"></iframe>
 </div>
 
 <!-- 언어 선택 팝오버 (헤더 밖 · body 끝에 두어 backdrop-filter 영향 없이 fixed 배치) -->

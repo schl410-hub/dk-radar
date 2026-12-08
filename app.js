@@ -1656,21 +1656,24 @@
   function packHomeLanes(cols, list) {
     var pick = $('#pickBanner');
     var dday = $('#ddayBn');
+    var gbn = $('#gameBn');
     var chb = $('#cheerBn');
     var board = $('.hm-block-board');
     var install = $('#installCard');
     var ig = $('#igHomeCard');
-    [pick, dday, chb, install, board, ig].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
+    [pick, dday, gbn, chb, install, board, ig].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
     if (pick) cols[0].appendChild(pick);
     /* 오늘 마감 투표 한 줄 배너 (v3.45.0) — MY PICK 바로 아래 */
     if (dday) cols[0].appendChild(dday);
+    /* 🎟️ 롤파크 티켓팅 레이스 배너 (v3.56.0) — MY PICK 바로 아래 */
+    if (gbn) cols[0].appendChild(gbn);
     /* MY PICK 바로 아래 컴팩트 응원 배너 (v3.33.0) */
     if (chb) cols[0].appendChild(chb);
     /* 인게임 중일 때만: 1열 MY PICK 바로 아래 */
     if (ig && !ig.hidden) cols[0].appendChild(ig);
     if (install) cols[0].appendChild(install);
     if (board) cols[1].appendChild(board);
-    var h = [360 + (dday && !dday.hidden ? 78 : 0) + (install && !install.hidden ? 96 : 0) + (ig && !ig.hidden ? 620 : 0), 430, 0];
+    var h = [360 + (dday && !dday.hidden ? 78 : 0) + (gbn ? 64 : 0) + (install && !install.hidden ? 96 : 0) + (ig && !ig.hidden ? 620 : 0), 430, 0];
     list.forEach(function (el) {
       var id = el.getAttribute('data-card');
       var li = 0;
@@ -1711,14 +1714,16 @@
 
     if (!isWideHome()) {
       /* 모바일 1열: MY PICK → 오늘 마감 투표 배너 → 응원 배너 → (인게임 중이면 인게임 카드) → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
-      var pick = $('#pickBanner'), dday = $('#ddayBn'), chb = $('#cheerBn'), board = $('.hm-block-board'), install = $('#installCard'), igHome = $('#igHomeCard');
+      var pick = $('#pickBanner'), dday = $('#ddayBn'), gbn = $('#gameBn'), chb = $('#cheerBn'), board = $('.hm-block-board'), install = $('#installCard'), igHome = $('#igHomeCard');
       if (pick) { pick.style.order = '1'; cols[0].appendChild(pick); }
       if (dday) { dday.style.order = '2'; cols[0].appendChild(dday); }
-      if (chb) { chb.style.order = '3'; cols[0].appendChild(chb); }
-      if (igHome) { igHome.style.order = '4'; cols[0].appendChild(igHome); }
-      if (board) { board.style.order = '5'; cols[1].appendChild(board); }
-      if (install) { install.style.order = '6'; cols[0].appendChild(install); }
-      list.forEach(function (el, i) { el.style.order = String(i + 7); cols[2].appendChild(el); });
+      /* v3.56.0 — 🎟️ 티켓팅 레이스 배너는 MY PICK 바로 아래(오늘 마감 투표 다음) */
+      if (gbn) { gbn.style.order = '3'; cols[0].appendChild(gbn); }
+      if (chb) { chb.style.order = '4'; cols[0].appendChild(chb); }
+      if (igHome) { igHome.style.order = '5'; cols[0].appendChild(igHome); }
+      if (board) { board.style.order = '6'; cols[1].appendChild(board); }
+      if (install) { install.style.order = '7'; cols[0].appendChild(install); }
+      list.forEach(function (el, i) { el.style.order = String(i + 8); cols[2].appendChild(el); });
       return;
     }
     packHomeLanes(cols, list);
@@ -9396,7 +9401,11 @@
   var MT_ID_KEY = 'dk.signal.matchId';
   var mtCache = {};
   var mtState = {
-    view: store.get(MT_VIEW_KEY, 'solo') === 'official' ? 'official' : 'solo',
+    /* v3.56.0 — '전적·기록' 탭의 3단 보기: solo(솔로랭크) | official(공식 경기) | records(기록실) */
+    view: (function () {
+      var v = store.get(MT_VIEW_KEY, 'solo');
+      return (v === 'official' || v === 'records') ? v : 'solo';
+    })(),
     id: store.get(MT_ID_KEY, ''),
     set: 0,
     loading: false,
@@ -9713,14 +9722,21 @@
         b.setAttribute('aria-selected', String(on));
       });
     }
-    if (meta) meta.textContent = mtState.view === 'official' ? T('mt.panelSub') : T('solo.panelMetaMerged', { name: pName(current()), c: mergedAcctCount(current()), n: siRows().length });
+    if (meta) {
+      meta.textContent = mtState.view === 'official' ? T('mt.panelSub')
+        : (mtState.view === 'records' ? T('records.sub')
+          : T('solo.panelMetaMerged', { name: pName(current()), c: mergedAcctCount(current()), n: siRows().length }));
+    }
     if (solo) solo.hidden = mtState.view !== 'solo';
     if (off) off.hidden = mtState.view !== 'official';
+    /* v3.56.0 — 기록실(시즌 기록)은 같은 탭 안 3번째 보기입니다. */
+    var rec = $('#recordsPane');
+    if (rec) rec.hidden = mtState.view !== 'records';
     if (mtState.view === 'official') renderOfficialPane();
   }
 
   function mtSetView(view) {
-    mtState.view = view === 'official' ? 'official' : 'solo';
+    mtState.view = (view === 'official' || view === 'records') ? view : 'solo';
     store.set(MT_VIEW_KEY, mtState.view);
     renderMatchLog();
   }
@@ -9910,7 +9926,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.55.0';
+  var FC_APP_VERSION = '3.56.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -14913,8 +14929,16 @@
       closePlayer();
       return;
     }
+    /* v3.56.0 — 🎟️ 롤파크 티켓팅 레이스: 홈 배너·게임 카드 어디서 눌러도 바로 열립니다. */
+    if (e.target.closest('[data-game-open]')) { openTicketGame(); return; }
+    if (e.target.closest('#tkBack')) { closeTicketGame(); return; }
     var tab = e.target.closest('[data-tab]');
-    if (tab) { switchTab(tab.getAttribute('data-tab')); return; }
+    if (tab) {
+      var tabName = tab.getAttribute('data-tab');
+      if (tabName === 'game') markGameSeen();
+      switchTab(tabName);
+      return;
+    }
   });
 
   /* 한국어 IME: 조합 중에는 다시 그리지 않고, 조합이 끝나면 한 번만 그립니다. */
@@ -14976,6 +15000,9 @@
     /* v3.49.0 — 곡 팝업이 열려 있으면 그것부터 닫습니다. */
     var plm = $('#plModal');
     if (plm && !plm.hidden) { plmClose(); return; }
+    /* v3.56.0 — 게임 서브화면이 열려 있으면 그것부터 닫습니다. */
+    var tkv = $('#tkView');
+    if (tkv && !tkv.hidden) { closeTicketGame(); return; }
     closePlayer();
   });
 
@@ -15007,6 +15034,10 @@
   }
 
   function switchTab(name, opts) {
+    /* v3.56.0 — 기록실은 '전적·기록' 탭 안으로 합쳤습니다.
+     *  옛 탭 버튼·푸시 딥링크(?tab=records)·북마크는 그 탭의 '기록실' 보기로 이어받습니다. */
+    var intoRecords = name === 'records';
+    if (intoRecords) name = 'solo';
     state.tab = name;    $$('.tab').forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
       t.classList.toggle('is-active', on);
@@ -15024,6 +15055,7 @@
       var sv = store.get(FC_VIEW_KEY, '');
       fcSetView(sv || 'cheer');
     }
+    if (intoRecords) mtSetView('records');
     if (opts && opts.keepScroll) return;
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
   }
@@ -15526,6 +15558,57 @@
     if (hub && !hub.hidden) nfFitHead();
   });
 
+  /* ---------- 🎮 게임 탭 · 🎟️ 롤파크 티켓팅 레이스 (v3.56.0) ----------
+   * 미니게임 본체는 games/ticketing.html 한 문서(iframe)라 앱의 CSS/JS 와 섞이지 않습니다.
+   * 처음 열 때만 src 를 넣고(첫 화면 가벼움), 닫아도 그대로 두어 다시 열면 바로 뜹니다.
+   * 앱의 지금 테마(화이트면 light)를 ?theme= 으로 넘겨 게임 화면도 같은 톤으로 시작합니다. */
+  var TK_SEEN_KEY = 'dk.signal.gameSeen';
+  var TK = { open: false, loaded: false };
+
+  function markGameSeen() {
+    var dot = $('#gameTabDot');
+    if (dot) dot.hidden = true;
+    store.set(TK_SEEN_KEY, 1);
+  }
+
+  function tkFrameSrc() {
+    var base = document.documentElement.getAttribute('data-base');
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&v=3560';
+  }
+
+  function openTicketGame() {
+    var host = $('#tkView'), frame = $('#tkFrame');
+    if (!host || !frame) return;
+    if (!TK.loaded) { frame.src = tkFrameSrc(); TK.loaded = true; }
+    host.hidden = false;
+    document.body.classList.add('tk-open');
+    TK.open = true;
+    markGameSeen();
+    /* 안드로이드 뒤로가기·브라우저 뒤로가기로도 게임만 닫히게 한 칸 쌓아 둡니다. */
+    try { history.pushState({ tk: 1 }, '', location.pathname + location.search + location.hash); } catch (e) {}
+    /* 키보드 사용자는 게임 화면으로 바로 들어가게 (돌아가기 버튼은 Tab 으로) */
+    if (frame) { try { frame.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  function closeTicketGame(keepHistory) {
+    var host = $('#tkView');
+    if (!host || host.hidden) return;
+    host.hidden = true;
+    document.body.classList.remove('tk-open');
+    TK.open = false;
+    if (!keepHistory) { try { history.back(); } catch (e) {} }
+  }
+
+  window.addEventListener('popstate', function () { if (TK.open) closeTicketGame(true); });
+
+  /* 게임 문서(iframe)가 Esc 를 눌렀을 때 — 게임 안 모달이 없으면 게임 화면을 닫습니다. */
+  window.addEventListener('message', function (ev) {
+    if (ev.origin !== location.origin) return;
+    if (ev.data && ev.data.type === 'tk-close') closeTicketGame();
+  });
+
+  if (store.get(TK_SEEN_KEY, 0)) markGameSeen();
+
   try {
     var params = new URLSearchParams(location.search);
     var initial = params.get('tab');
@@ -15533,7 +15616,7 @@
     if ((initial === 'records' || initial === 'cheer') && (params.get('cheer') === '1' || params.get('sub') || initial === 'cheer')) {
       initial = 'cheer';
     }
-    if (initial && ['feed', 'official', 'cheer', 'video', 'solo', 'records'].indexOf(initial) > -1) switchTab(initial);
+    if (initial && ['feed', 'official', 'cheer', 'video', 'solo', 'records', 'game'].indexOf(initial) > -1) switchTab(initial);
     var sub = params.get('sub') || params.get('cheer');
     if (initial === 'cheer') {
       /* ?tab=records&cheer=1 로 오던 옛 링크는 늘 응원·질문 칸으로 (마지막 칸 기억보다 우선) */

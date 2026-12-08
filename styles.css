@@ -490,6 +490,15 @@ h1, h2, h3, p { margin: 0; }
 .tab.is-active svg { opacity: 1; color: var(--accent); }
 html[data-base="white"] .tab.is-active svg { color: var(--accent); }
 
+/* v3.56.0 — 새 기능(🎮 게임) 민트 점 · 한 번 열어 보면 사라집니다(app.js markGameSeen) */
+.tab-new {
+  flex: none; width: 4px; height: 4px; margin-left: 2px; margin-top: -6px;
+  border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.tab-new[hidden] { display: none; }
+.tab.is-active .tab-new { display: none; }
+
 /* ---------- 패널 ---------- */
 .panel { display: none; animation: fade .3s ease; }
 .panel.is-active { display: block; }
@@ -3545,6 +3554,8 @@ html[data-base="white"] .sup-cta.is-msg { color: #A8305A; background: rgba(255, 
 
 .om-pane { display: block; }
 .om-pane[hidden] { display: none !important; }
+/* v3.56.0 — 기록실은 '전적·기록' 탭의 세 번째 보기(#recordsPane) */
+#recordsPane[hidden] { display: none !important; }
 .om-feed { display: flex; flex-direction: column; }
 .om-col-a, .om-col-b { display: contents; }
 /* 모바일 순서: 목록 → 스코어 → 세트 → 밴 → 5인 스탯 */

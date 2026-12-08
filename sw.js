@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v89';
+const CACHE = 'dk-signal-v90';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,9 @@ const ASSETS = [
   './desktop.css',
   './langmenu.css',
   './home.css',
+  './game.css',
+  './games/ticketing.html',
+  './assets/game/ticketing-thumb.webp',
   './i18n.js',
   './data.js',
   './app.js',
@@ -66,6 +69,24 @@ self.addEventListener('fetch', (event) => {
    * 이 저장소에는 /admin 경로가 없으므로 여기서 가로챌 것도 없습니다. */
 
   if (req.mode === 'navigate') {
+    /* v3.56.0 — 앱 셸(index.html)만 '앱 문서'로 캐시합니다.
+     * 게임 탭의 미니게임(games/ticketing.html)은 iframe 문서라 mode 가 똑같이 'navigate' 인데,
+     * 이것까지 index.html 자리에 저장하면 앱 첫 화면이 게임으로 덮입니다. 따로 다룹니다. */
+    const isShell = url.pathname === '/' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/dk-radar/');
+    if (!isShell) {
+      event.respondWith(
+        fetch(req)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => caches.match(req))
+      );
+      return;
+    }
     event.respondWith(
       fetch(req)
         .then((res) => {
