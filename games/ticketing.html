@@ -740,9 +740,9 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
           <div class="dbar">
             <span class="db-lb" data-tk="diff.label">난이도</span>
             <div class="dchips" id="diffChips" role="radiogroup" aria-label="난이도">
-              <button class="dchip" type="button" data-diff="easy" role="radio" aria-checked="false"><span data-tk="diff.easy">여유</span></button>
-              <button class="dchip is-on" type="button" data-diff="chaos" role="radio" aria-checked="true"><span data-tk="diff.chaos">대란</span></button>
-              <button class="dchip" type="button" data-diff="hell" role="radio" aria-checked="false"><span data-tk="diff.hell">결승전</span> <em data-tk="diff.extreme">(극악)</em></button>
+              <button class="dchip" type="button" data-diff="easy" role="radio" aria-checked="false"><span data-tk="diff.easy">쉬움</span></button>
+              <button class="dchip is-on" type="button" data-diff="chaos" role="radio" aria-checked="true"><span data-tk="diff.chaos">보통</span></button>
+              <button class="dchip" type="button" data-diff="hell" role="radio" aria-checked="false"><span data-tk="diff.hell">어려움</span></button>
             </div>
           </div>
           <div id="schedList"></div>
@@ -784,9 +784,9 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
         <div class="sec-title"><span data-tk="lb.title">모드별 랭킹</span> <span class="tag" data-tk="lb.tag">실제 기록</span><span class="right" data-tk="lb.right">TOP 10</span></div>
         <div class="card lbcard">
           <div class="dchips lbtabs" id="lbChips" role="tablist" aria-label="랭킹 모드">
-            <button class="dchip" type="button" data-lb="easy" role="tab" aria-selected="false"><span data-tk="diff.easy">여유</span></button>
-            <button class="dchip is-on" type="button" data-lb="chaos" role="tab" aria-selected="true"><span data-tk="diff.chaos">대란</span></button>
-            <button class="dchip" type="button" data-lb="hell" role="tab" aria-selected="false"><span data-tk="diff.hell">결승전</span> <em data-tk="diff.extreme">(극악)</em></button>
+            <button class="dchip" type="button" data-lb="easy" role="tab" aria-selected="false"><span data-tk="diff.easy">쉬움</span></button>
+            <button class="dchip is-on" type="button" data-lb="chaos" role="tab" aria-selected="true"><span data-tk="diff.chaos">보통</span></button>
+            <button class="dchip" type="button" data-lb="hell" role="tab" aria-selected="false"><span data-tk="diff.hell">어려움</span></button>
           </div>
           <ol class="rank" id="lbList"></ol>
           <div class="rank-cap" id="lbCap"></div>
@@ -1300,10 +1300,9 @@ var K = {
   'round.1':{ko:'1경기',en:'Match 1',ja:'第1試合',zh:'第1场',tw:'第1場',vi:'Trận 1',es:'Partido 1',pt:'Jogo 1',th:'แมตช์ 1',id:'Laga 1'},
   'round.2':{ko:'2경기',en:'Match 2',ja:'第2試合',zh:'第2场',tw:'第2場',vi:'Trận 2',es:'Partido 2',pt:'Jogo 2',th:'แมตช์ 2',id:'Laga 2'},
   'diff.label':{ko:'난이도',en:'Difficulty',ja:'難易度',zh:'难度',tw:'難度',vi:'Độ khó',es:'Dificultad',pt:'Dificuldade',th:'ระดับความยาก',id:'Tingkat kesulitan'},
-  'diff.easy':{ko:'여유',en:'Calm',ja:'余裕',zh:'轻松',tw:'輕鬆',vi:'Thoải mái',es:'Tranquilo',pt:'Tranquilo',th:'ชิล',id:'Santai'},
-  'diff.chaos':{ko:'대란',en:'Rush',ja:'大混乱',zh:'抢票高峰',tw:'搶票高峰',vi:'Cao điểm',es:'Avalancha',pt:'Correria',th:'ล้นหลาม',id:'Rebutan'},
-  'diff.hell':{ko:'결승전',en:'Final',ja:'決勝',zh:'决赛',tw:'決賽',vi:'Chung kết',es:'Final',pt:'Final',th:'รอบชิง',id:'Final'},
-  'diff.extreme':{ko:'(극악)',en:'(brutal)',ja:'(極悪)',zh:'(地狱级)',tw:'(地獄級)',vi:'(cực khó)',es:'(extremo)',pt:'(extremo)',th:'(โหด)',id:'(ekstrem)'},
+  'diff.easy':{ko:'쉬움',en:'Easy',ja:'かんたん',zh:'简单',tw:'簡單',vi:'Dễ',es:'Fácil',pt:'Fácil',th:'ง่าย',id:'Mudah'},
+  'diff.chaos':{ko:'보통',en:'Normal',ja:'ふつう',zh:'普通',tw:'普通',vi:'Thường',es:'Normal',pt:'Normal',th:'ปกติ',id:'Normal'},
+  'diff.hell':{ko:'어려움',en:'Hard',ja:'むずかしい',zh:'困难',tw:'困難',vi:'Khó',es:'Difícil',pt:'Difícil',th:'ยาก',id:'Sulit'},
   'diff.lock':{ko:'난이도는 시작 전에만 바꿀 수 있어요',en:'You can change difficulty before starting',ja:'難易度は開始前だけ変更できます',zh:'难度只能在开始前更换',tw:'難度只能在開始前更換',vi:'Chỉ đổi được độ khó trước khi bắt đầu',es:'La dificultad se cambia antes de empezar',pt:'A dificuldade muda antes de começar',th:'เปลี่ยนระดับความยากได้ก่อนเริ่มเท่านั้น',id:'Kesulitan hanya bisa diubah sebelum mulai'},
   'nick.label':{ko:'내 닉네임',en:'My nickname',ja:'マイニックネーム',zh:'我的昵称',tw:'我的暱稱',vi:'Biệt danh',es:'Mi apodo',pt:'Meu apelido',th:'ชื่อเล่นของฉัน',id:'Nama panggilan'},
   'nick.edit':{ko:'변경',en:'Edit',ja:'変更',zh:'修改',tw:'修改',vi:'Đổi',es:'Cambiar',pt:'Alterar',th:'แก้ไข',id:'Ubah'},
@@ -1370,17 +1369,17 @@ var MODES = {
   practice:{ key:'practice', label:'연습', pre:3,  qDurMin:4700, qDurMax:6400, rate:4.0, fail:0.55 },
   real:    { key:'real',     label:'실전', pre:10, qDurMin:6200, qDurMax:8800, rate:7.6, fail:0.70 }
 };
-/* 정각 기준 지연(초) → 좌석도가 열렸을 때 남아 있는 좌석 수 (대란 = 기본) */
+/* 정각 기준 지연(초) → 좌석도가 열렸을 때 남아 있는 좌석 수 (보통 = 기본) */
 var AVAIL_CURVE = [[0,64],[0.15,50],[0.3,38],[0.5,28],[0.8,18],[1.2,11],[1.5,7],[2.2,4],[3.0,2],[4.0,1],[6.5,1]];
 var AVAIL_EASY = [[0,196],[0.15,176],[0.3,152],[0.5,126],[0.8,98],[1.2,72],[1.5,54],[2.2,36],[3.0,24],[4.0,15],[6.5,9]];
 var AVAIL_HELL = [[0,34],[0.15,24],[0.3,16],[0.5,11],[0.8,7],[1.2,4.5],[1.5,3],[2.2,2],[3.0,1],[4.0,1],[6.5,1]];
-/* 정각 기준 지연(초) → 내 대기 순번 : 대란 = 몇천~만 번대 */
+/* 정각 기준 지연(초) → 내 대기 순번 : 보통 = 몇천~만 번대 */
 var QUEUE_CURVE = [[0,2400],[0.15,5200],[0.3,8400],[0.5,11500],[0.8,14600],[1.0,16800],[1.5,21000],[2.0,25000],[3.0,31000],[5.0,33000]];
 var QUEUE_EASY = [[0,480],[0.15,780],[0.3,1080],[0.5,1380],[0.8,1640],[1.2,1860],[1.5,1990],[2.2,2120],[3.0,2220],[5.0,2400]];
 var QUEUE_HELL = [[0,15000],[0.15,19000],[0.3,23000],[0.5,27000],[0.8,31000],[1.2,36000],[1.5,40000],[2.0,46000],[3.0,52000],[5.0,60000]];
 var QUEUE_SERVE = 118;   /* 초당 대기열 처리 인원 · 예상 대기시간 계산용 */
 var CANCEL_HOLD_SEC = 30; /* 취소표 보류 30초 */
-/* 난이도 (v3.56.2) — 이제 경기마다 배지로 고정하지 않고, 팬이 '난이도'에서 고릅니다. 기본값 대란.
+/* 난이도 (v3.56.2) — 이제 경기마다 배지로 고정하지 않고, 팬이 '난이도'에서 고릅니다. 기본값 보통.
  *   risk   이선좌 확률 가산
  *   fail   자동배정 실패 확률 가산
  *   burn   보안문자 푸는 동안 · 좌석 감소 속도 배율
@@ -1827,9 +1826,9 @@ function enterQueue(){
 }
 
 /* 정각 이후 지연(초) → 대기 순번 (난이도별)
- *  여유: 정각 200~700번 · 늦어도 2천 번대
- *  대란: 정각 2,000~5,500번 · 0.3~0.8초 8,000~15,000번 · 1.5초+ 18,000번 이상
- *  결승전(극악): 정각에도 1만~3만 번대 · 늦을수록 3만~6만 번대 */
+ *  쉬움: 정각 200~700번 · 늦어도 2천 번대
+ *  보통: 정각 2,000~5,500번 · 0.3~0.8초 8,000~15,000번 · 1.5초+ 18,000번 이상
+ *  어려움: 정각에도 1만~3만 번대 · 늦을수록 3만~6만 번대 */
 function queueStartFor(delay, m){
   var d = Math.max(0, delay || 0);
   var diff = S.diff;
@@ -3582,7 +3581,7 @@ function bind(){
     });
   });
 
-  /* v3.56.2 — 난이도 모드(여유 · 대란 · 결승전 극악) */
+  /* v3.56.2 — 난이도 모드(쉬움 · 보통 · 어려움) */
   $$('#diffChips [data-diff]').forEach(function(b){
     b.addEventListener('click', function(){
       if(S.phase !== 'ready'){ toast(T('diff.lock')); return; }

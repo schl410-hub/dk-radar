@@ -114,7 +114,7 @@ async def main():
             ck('경기 목록·오픈 경기 난이도 배지 0개', await pg.eval_on_selector_all('.sr-diff', 'e=>e.length') == 0,
                await pg.eval_on_selector_all('.sr-diff', 'e=>e.length'))
             chips = await pg.eval_on_selector_all('#diffChips [data-diff]', 'els=>els.map(e=>[e.dataset.diff, e.textContent.trim(), e.classList.contains("is-on")])')
-            ck('난이도 칩 3개 · 기본 대란', chips == [['easy', '여유', False], ['chaos', '대란', True], ['hell', '결승전 (극악)', False]], chips)
+            ck('난이도 칩 3개(쉬움·보통·어려움) · 기본 보통', chips == [['easy', '쉬움', False], ['chaos', '보통', True], ['hell', '어려움', False]], chips)
             ck('난이도 라벨 있음', (await pg.text_content('#diffChips')).strip() != '')
             speed = await pg.eval_on_selector_all('.mchip', 'els=>els.map(e=>e.textContent.trim())')
             ck('서버시간 모드 = 대기 3초 / 대기 10초', speed == ['대기 3초', '대기 10초'], speed)
@@ -125,7 +125,7 @@ async def main():
 
             # 3) 실제 랭킹
             lb = await pg.eval_on_selector_all('#lbList li', 'els=>els.map(e=>e.innerText.replace(/\\n/g,"|"))')
-            ck('모드별 랭킹 실제 기록 5줄(대란 기본은 2줄)', lb == ['1|쵸비팬클럽|12.88초', '2|T1도란사랑|14.22초'], lb)
+            ck('모드별 랭킹 실제 기록(보통 기본은 2줄)', lb == ['1|쵸비팬클럽|12.88초', '2|T1도란사랑|14.22초'], lb)
             ck('참여 = 서버 누적 1,284', (await pg.text_content('#bestPct')).strip() == '1,284', await pg.text_content('#bestPct'))
             await pg.screenshot(path=str(OUT / 'v3562-book-ko.png'), full_page=False)
             await pg.eval_on_selector('#recCard', 'e=>e.scrollIntoView({block:"start"})')
@@ -201,7 +201,7 @@ async def main():
                 tok = [t for t in txt if re.search(r'\{[a-zA-Z]+\}', t)]
                 ck('치환 토큰 잔여 없음 [' + lang + ']', not tok, tok[:3])
                 chips_l = await p2.eval_on_selector_all('#diffChips [data-diff]', 'els=>els.map(e=>e.textContent.trim())')
-                ck('난이도 칩 번역 [' + lang + ']', len(chips_l) == 3 and (chips_l[1] == '대란' if lang == 'ko' else chips_l[1] != '대란'), chips_l)
+                ck('난이도 칩 번역 [' + lang + ']', len(chips_l) == 3 and (chips_l[1] == '보통' if lang == 'ko' else chips_l[1] != '보통'), chips_l)
                 lbcap = await p2.text_content('#lbCap')
                 ck('랭킹 안내 번역 [' + lang + ']', (lbcap or '').strip() != '' and (lang == 'ko' or not HANGUL.search(lbcap or '')), lbcap)
                 if lang == 'en':

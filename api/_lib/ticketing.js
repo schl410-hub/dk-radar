@@ -36,7 +36,7 @@ const RATE_MAX = 120;        /* 한 판이 20~40초라 10분에 120판이면 충
 const MS_MAX = 600000;       /* 10분 — 비정상 값은 잘라 냅니다 */
 
 const MODES = ['easy', 'normal', 'final'];
-const MODE_LABEL = { easy: '여유', normal: '대란', final: '🔥 결승전(극악)' };
+const MODE_LABEL = { easy: '쉬움', normal: '보통', final: '어려움' };
 const MODE_ALIAS = {
   easy: 'easy', normal: 'normal', final: 'final',
   chaos: 'normal', hell: 'final', hard: 'final', basic: 'easy'

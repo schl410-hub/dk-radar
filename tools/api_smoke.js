@@ -2542,7 +2542,7 @@ async function main() {
   const tkApiSrc = fs.readFileSync(path.join(root, 'api/ticketing.js'), 'utf8');
   const tkLibSrc = fs.readFileSync(path.join(root, 'api/_lib/ticketing.js'), 'utf8');
   check('ticketing: 경기 옆 난이도 배지(sr-diff) 완전 제거', !/sr-diff/.test(tkGameSrc), null);
-  check('ticketing: 난이도 칩(여유·대란·결승전) + 대기 3초/10초', /id="diffChips"/.test(tkGameSrc) &&
+  check('ticketing: 난이도 칩(쉬움·보통·어려움) + 대기 3초/10초', /id="diffChips"/.test(tkGameSrc) &&
     /data-diff="easy"/.test(tkGameSrc) && /data-diff="hell"/.test(tkGameSrc) &&
     /data-tk="speed\.3"/.test(tkGameSrc) && /data-tk="speed\.10"/.test(tkGameSrc), null);
   check('ticketing: 가상 랭킹·가상 참가 문구 제거', !/가상 랭킹/.test(tkGameSrc) && !/가상 참가/.test(tkGameSrc) &&
