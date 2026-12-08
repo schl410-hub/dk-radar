@@ -26666,6 +26666,106 @@
     Object.keys(V352d[code]).forEach(function (k) { DICT[code][k] = V352d[code][k]; });
   });
 
+  /* ================= v3.56.4 FAN CHEER 종류 칩 4칸 (10개국어) =================
+   *  전체 · 💬 오늘의 질문 · 💌 일반 응원 · 🎵 노래 추천
+   *  '노래 추천만' 은 칩이 4개가 되며 '노래 추천' 으로 다듬었습니다. */
+  var V3564 = {
+    ko: {
+      'fc.fSong': "노래 추천",
+      'fc.fQ': "오늘의 질문",
+      'fc.fCheer': "일반 응원",
+      'fc.whereQ': "{name}에게 남긴 오늘의 질문 답변 {n}건",
+      'fc.whereCheer': "{name}에게 온 일반 응원 {n}건",
+      'fc.emptyQ': "{name}에게 아직 오늘의 질문 답변이 없어요. 오늘의 질문에 답해 보세요!",
+      'fc.emptyCheer': "{name}에게 아직 일반 응원이 없어요. 첫 응원을 남겨 보세요!"
+    },
+    en: {
+      'fc.fSong': "Songs",
+      'fc.fQ': "Today’s question",
+      'fc.fCheer': "General cheer",
+      'fc.whereQ': "Answers to today’s question for {name}: {n}",
+      'fc.whereCheer': "General cheers for {name}: {n}",
+      'fc.emptyQ': "No answers to today’s question for {name} yet. Answer today’s question!",
+      'fc.emptyCheer': "No general cheers for {name} yet. Leave the first one!"
+    },
+    ja: {
+      'fc.fSong': "おすすめ曲",
+      'fc.fQ': "今日の質問",
+      'fc.fCheer': "ふつうの応援",
+      'fc.whereQ': "{name}への今日の質問の答え {n}件",
+      'fc.whereCheer': "{name}へのふつうの応援 {n}件",
+      'fc.emptyQ': "{name}への今日の質問の答えはまだありません。今日の質問に答えてみましょう！",
+      'fc.emptyCheer': "{name}へのふつうの応援はまだありません。最初の応援をどうぞ！"
+    },
+    zh: {
+      'fc.fSong': "推荐歌曲",
+      'fc.fQ': "今日提问",
+      'fc.fCheer': "普通应援",
+      'fc.whereQ': "{name}收到的今日提问回答 {n}条",
+      'fc.whereCheer': "{name}收到的普通应援 {n}条",
+      'fc.emptyQ': "{name}还没有今日提问的回答。来回答今日提问吧！",
+      'fc.emptyCheer': "{name}还没有普通应援。来留下第一条吧！"
+    },
+    tw: {
+      'fc.fSong': "推薦歌曲",
+      'fc.fQ': "今日提問",
+      'fc.fCheer': "一般應援",
+      'fc.whereQ': "{name}收到的今日提問回答 {n}則",
+      'fc.whereCheer': "{name}收到的一般應援 {n}則",
+      'fc.emptyQ': "{name}還沒有今日提問的回答。來回答今日提問吧！",
+      'fc.emptyCheer': "{name}還沒有普通應援。來留下第一則吧！"
+    },
+    vi: {
+      'fc.fSong': "Gợi ý bài hát",
+      'fc.fQ': "Câu hỏi hôm nay",
+      'fc.fCheer': "Cổ vũ thường",
+      'fc.whereQ': "Câu trả lời cho câu hỏi hôm nay của {name}: {n}",
+      'fc.whereCheer': "Lời cổ vũ thường cho {name}: {n}",
+      'fc.emptyQ': "{name} chưa có câu trả lời cho câu hỏi hôm nay. Hãy trả lời nhé!",
+      'fc.emptyCheer': "{name} chưa có lời cổ vũ thường nào. Hãy là người đầu tiên!"
+    },
+    es: {
+      'fc.fSong': "Canciones",
+      'fc.fQ': "Pregunta de hoy",
+      'fc.fCheer': "Apoyo general",
+      'fc.whereQ': "Respuestas a la pregunta de hoy para {name}: {n}",
+      'fc.whereCheer': "Apoyo general para {name}: {n}",
+      'fc.emptyQ': "{name} aún no tiene respuestas a la pregunta de hoy. ¡Responde hoy!",
+      'fc.emptyCheer': "{name} aún no tiene apoyo general. ¡Deja el primero!"
+    },
+    pt: {
+      'fc.fSong': "Músicas",
+      'fc.fQ': "Pergunta de hoje",
+      'fc.fCheer': "Apoio geral",
+      'fc.whereQ': "Respostas à pergunta de hoje para {name}: {n}",
+      'fc.whereCheer': "Apoio geral para {name}: {n}",
+      'fc.emptyQ': "{name} ainda não tem respostas à pergunta de hoje. Responda hoje!",
+      'fc.emptyCheer': "{name} ainda não tem apoio geral. Deixe o primeiro!"
+    },
+    th: {
+      'fc.fSong': "เพลงแนะนำ",
+      'fc.fQ': "คำถามวันนี้",
+      'fc.fCheer': "กำลังใจทั่วไป",
+      'fc.whereQ': "คำตอบคำถามวันนี้ถึง {name}: {n}",
+      'fc.whereCheer': "กำลังใจทั่วไปถึง {name}: {n}",
+      'fc.emptyQ': "{name} ยังไม่มีคำตอบคำถามวันนี้ ลองตอบคำถามวันนี้ดูสิ!",
+      'fc.emptyCheer': "{name} ยังไม่มีกำลังใจทั่วไป มาฝากคนแรกกัน!"
+    },
+    id: {
+      'fc.fSong': "Lagu pilihan",
+      'fc.fQ': "Pertanyaan hari ini",
+      'fc.fCheer': "Dukungan umum",
+      'fc.whereQ': "Jawaban pertanyaan hari ini untuk {name}: {n}",
+      'fc.whereCheer': "Dukungan umum untuk {name}: {n}",
+      'fc.emptyQ': "{name} belum punya jawaban pertanyaan hari ini. Jawab pertanyaan hari ini!",
+      'fc.emptyCheer': "{name} belum punya dukungan umum. Tinggalkan yang pertama!"
+    }
+  };
+  Object.keys(V3564).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3564[code]).forEach(function (k) { DICT[code][k] = V3564[code][k]; });
+  });
+
   /* 복수형 고르기 — en·es·pt 는 one/many 를 나눠 쓰고, 나머지 언어는 두 벌이 같은 문장입니다. */
   function pluralKey(base, n) {
     var one = n === 1;

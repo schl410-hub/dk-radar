@@ -101,8 +101,7 @@ async def main():
             await pg.goto('http://127.0.0.1:8846/games/ticketing.html?lang=ko', wait_until='domcontentloaded')
             await pg.wait_for_timeout(500)
             await pg.click('#diffChips [data-diff="easy"]')
-            await pg.click('#nickEdit')
-            await pg.fill('#nickInput', '테스터')
+            await pg.fill('#nickInput', '테스터')   # v3.56.4 — 닉네임 칸은 늘 위쪽에 보입니다
             await pg.click('#nickSave')
             await pg.wait_for_timeout(300)
 

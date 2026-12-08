@@ -9918,7 +9918,7 @@
     notice: null,              /* 서포트 팝업에서 들어왔을 때 안내 바 { id, dday } */
     /* v3.41.0 🎵 노래 추천 */
     kind: 'cheer',             /* 작성 모드 — cheer | song */
-    kindFilter: 'all',         /* 목록 필터 — all | song (서버 기준) */
+    kindFilter: 'all',         /* 목록 필터 — all | q(오늘의 질문) | cheer(일반 응원) | song(노래 추천) · 서버 기준 */
     trQ: [],                   /* 번역 자동 펼침 대기열(외국어 글 id) */
     trBusy: 0
   };
@@ -9926,7 +9926,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.56.3';
+  var FC_APP_VERSION = '3.56.4';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -9984,6 +9984,20 @@
   function fcLangLabel(code) { return FC_LANG_LABEL[code] || String(code || '').toUpperCase(); }
   /* v3.41.0 🎵 노래 추천 — 작성 모드별 상한(응원 300 · 노래 한 줄 60) */
   function fcKindOf(it) { return it && it.kind === 'song' ? 'song' : 'cheer'; }
+  /* v3.56.4 — 목록 칩 4칸: 전체 · 💬 오늘의 질문 · 💌 일반 응원 · 🎵 노래 추천 */
+  function fcFilterOf(it) {
+    if (fcKindOf(it) === 'song') return 'song';
+    return (it && it.q) ? 'q' : 'cheer';
+  }
+  function fcMatchFilter(it) { return FC.kindFilter === 'all' || fcFilterOf(it) === FC.kindFilter; }
+  function fcFilterTotal() {
+    var c = FC.counts || {};
+    var p = FC.player;
+    if (FC.kindFilter === 'song') return Number((c.songByPlayer || {})[p]) || 0;
+    if (FC.kindFilter === 'q') return Number((c.qByPlayer || {})[p]) || 0;
+    if (FC.kindFilter === 'cheer') return Number((c.plainByPlayer || {})[p]) || 0;
+    return Number((c.players || {})[p]) || 0;
+  }
   function fcMax() { return FC.kind === 'song' ? FC_SONG_MAX : FC_TEXT_MAX; }
   function fcLen(s) { return Array.from(String(s == null ? '' : s)).length; }
   function fcNum(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -10157,14 +10171,21 @@
     }
     var where = $('#fcWhere');
     if (where) {
-      where.innerHTML = T(FC.kindFilter === 'song' ? 'fc.whereSong' : 'fc.where', { name: esc(fcPlayerName(FC.player)) })
+      /* v3.56.4 — 지금 보는 종류에 맞는 줄 (전체·오늘의 질문·일반 응원·노래 추천) */
+      var whereKey = FC.kindFilter === 'song' ? 'fc.whereSong'
+        : FC.kindFilter === 'q' ? 'fc.whereQ'
+        : FC.kindFilter === 'cheer' ? 'fc.whereCheer' : 'fc.where';
+      where.innerHTML = T(whereKey, { name: esc(fcPlayerName(FC.player)) })
         .replace('{n}', '<b>' + fcNum(FC.total) + '</b>');
     }
-    /* v3.41.0 — 종류 필터 칩 숫자(서버 기준 · 삭제·숨김·신고 제외) */
-    var fAll = $('#fcFAll');
-    if (fAll) fAll.textContent = fcNum(FC.counts && FC.counts.players ? (Number(FC.counts.players[FC.player]) || 0) : 0);
-    var fSong = $('#fcFSong');
-    if (fSong) fSong.textContent = fcNum(FC.counts && FC.counts.songByPlayer ? (Number(FC.counts.songByPlayer[FC.player]) || 0) : 0);
+    /* v3.41.0 — 종류 필터 칩 숫자(서버 기준 · 삭제·숨김·신고 제외)
+     *  v3.56.4 — 전체 · 💬 오늘의 질문 · 💌 일반 응원 · 🎵 노래 추천 */
+    var fcCnt = FC.counts || {};
+    var setChip = function (sel, n) { var el = $(sel); if (el) el.textContent = fcNum(Number(n) || 0); };
+    setChip('#fcFAll', (fcCnt.players || {})[FC.player]);
+    setChip('#fcFQ', (fcCnt.qByPlayer || {})[FC.player]);
+    setChip('#fcFCheer', (fcCnt.plainByPlayer || {})[FC.player]);
+    setChip('#fcFSong', (fcCnt.songByPlayer || {})[FC.player]);
     $$('#fcFilter [data-fc-filter]').forEach(function (b) {
       var on = b.getAttribute('data-fc-filter') === FC.kindFilter;
       b.classList.toggle('is-on', on);
@@ -10180,8 +10201,10 @@
     var empty = $('#fcEmpty');
     if (empty) {
       empty.hidden = !(FC.loaded && !FC.items.length);
-      empty.textContent = FC.err ? T(FC.err)
-        : (FC.kindFilter === 'song' ? T('fc.emptySong', { name: fcPlayerName(FC.player) }) : T('fc.empty', { name: fcPlayerName(FC.player) }));
+      var emptyKey = FC.kindFilter === 'song' ? 'fc.emptySong'
+        : FC.kindFilter === 'q' ? 'fc.emptyQ'
+        : FC.kindFilter === 'cheer' ? 'fc.emptyCheer' : 'fc.empty';
+      empty.textContent = FC.err ? T(FC.err) : T(emptyKey, { name: fcPlayerName(FC.player) });
     }
     fcRenderTabCounts();
   }
@@ -10914,12 +10937,10 @@
       FC.msg = d.bookAdjusted ? 'fc.bookClosed' : 'fc.sent';
       FC.err = '';
       /* 지금 보이는 필터와 다른 종류를 쓰면 항목은 서버에서 다시 받습니다 */
-      var showIt = !(FC.kindFilter === 'song' && fcKindOf(d.item) !== 'song');
+      var showIt = fcMatchFilter(d.item);
       if (showIt) FC.items.unshift(d.item);
       FC.counts = d.counts || FC.counts;
-      FC.total = FC.kindFilter === 'song'
-        ? Number(FC.counts && FC.counts.songByPlayer ? FC.counts.songByPlayer[FC.player] : FC.total) || 0
-        : Number(FC.counts && FC.counts.players ? FC.counts.players[FC.player] : FC.total + 1) || FC.total + 1;
+      FC.total = fcFilterTotal();
       FC.today = Number(d.counts && d.counts.today) || FC.today;
       /* 홈 배너의 '오늘 N개'·미리보기도 새 글에 맞춰 다음에 그릴 때 다시 받습니다 */
       chbClear();
@@ -13135,7 +13156,8 @@
     /* v3.41.0 필터 변경 — 서버 기준 카운트로 다시 불러옵니다 */
     var filt = e.target.closest('[data-fc-filter]');
     if (filt) {
-      var f = filt.getAttribute('data-fc-filter') === 'song' ? 'song' : 'all';
+      var fv = filt.getAttribute('data-fc-filter');
+      var f = (fv === 'song' || fv === 'q' || fv === 'cheer') ? fv : 'all';
       if (f !== FC.kindFilter) {
         FC.kindFilter = f;
         FC.items = [];
@@ -13726,11 +13748,9 @@
       SH.q = d.question || SH.q;
       if (FC.player === SH.player) {
         if (d.question) fcTakeQuestion(d.question);
-        if (!(FC.kindFilter === 'song' && fcKindOf(d.item) !== 'song')) FC.items.unshift(d.item);
+        if (fcMatchFilter(d.item)) FC.items.unshift(d.item);
         FC.counts = d.counts || FC.counts;
-        FC.total = FC.kindFilter === 'song'
-          ? Number(FC.counts && FC.counts.songByPlayer ? FC.counts.songByPlayer[FC.player] : FC.total) || 0
-          : Number(FC.counts && FC.counts.players ? FC.counts.players[FC.player] : FC.total + 1) || FC.total + 1;
+        FC.total = fcFilterTotal();
         fcRenderAll();
       }
       chbClear();
@@ -15573,7 +15593,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3563';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3564';
   }
 
   function openTicketGame() {

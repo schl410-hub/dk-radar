@@ -18,6 +18,7 @@
  *   dk:tk:all          해시 { n, ok, easy:n, easy:ok, normal:n, normal:ok, final:n, final:ok }  (누적)
  *   dk:tk:{KST날짜}    해시 같은 필드 (TTL 30일)
  *   dk:tk:lb:{mode}    정렬 집합 score = 결제까지 ms · member = `닉네임\u0001시각\u0001id` (최대 200개 유지)
+ *                      · 익명(닉네임 없음·기본값)은 `\u0002anon:시각:id` 로 판마다 따로 쌓입니다(조회 때 '익명 팬')
  *   dk:tk:best         해시 { mode: JSON { ms, nick, at } }
  *   dk:tk:recent       JSON 배열 (최근 30건 · TTL 30일)
  *   dk:tk:blocked      해시 { 닉네임키: JSON { nick, at } } — 관리자가 내린 닉네임(랭킹에서 숨김)
@@ -108,9 +109,33 @@ function nickKey(nick) {
   return String(nick == null ? '' : nick).toLowerCase().replace(/\s+/g, '');
 }
 
+/* 익명 팬 한 판의 멤버 키 — 서로 다른 팬이므로 판마다 새로 만듭니다.
+ *  앞의 \u0002 는 닉네임에 절대 들어갈 수 없는 글자( checkNickname 이 지웁니다)라
+ *  'anon:...' 이라는 닉네임을 직접 적은 팬과 섞이지 않습니다. → `\u0002anon:{ms}:{rand}` */
+const ANON_MARK = '\u0002';
+
+function isAnonNick(nick) {
+  return !nick || nickKey(nick) === nickKey(ANON);
+}
+
+function anonMember() {
+  return ANON_MARK + 'anon:' + Date.now() + ':' + Math.random().toString(36).slice(2, 8);
+}
+
 function parseMember(member) {
-  const parts = String(member || '').split('\u0001');
-  return { nick: parts[0] || ANON, at: parts[1] || '', id: parts[2] || '' };
+  const raw = String(member || '');
+  if (raw.charAt(0) === ANON_MARK) {
+    const parts = raw.slice(1).split(':');
+    const ms = Number(parts[1]);
+    return {
+      nick: ANON,
+      anon: true,
+      at: Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : '',
+      id: raw
+    };
+  }
+  const parts = raw.split('\u0001');
+  return { nick: parts[0] || ANON, anon: false, at: parts[1] || '', id: parts[2] || '' };
 }
 
 function ipOf(req) {
@@ -189,27 +214,36 @@ async function record(body, req) {
   }
 
   /* 모드별 랭킹 — 성공한 판만, 결제까지 걸린 시간(ms)이 작을수록 위.
-   *  같은 닉네임은 가장 빠른 기록 하나만 남깁니다(더 느린 기록은 넣지 않고, 더 빠르면 예전 것을 지움). */
+   *  · 직접 적은 닉네임은 같은 닉네임의 가장 빠른 기록 하나만 남깁니다
+   *    (더 느린 기록은 넣지 않고, 더 빠르면 예전 것을 지움).
+   *  · 닉네임을 비우거나 기본값(익명 팬)으로 성공한 판은 서로 다른 팬이므로
+   *    멤버 키를 판마다 새로 만들어 각각 한 줄씩 올립니다(합치지 않음 · 조회 때 '익명 팬').
+   *    이미 들어가 있던 예전 '익명 팬' 기록은 건드리지 않고 그대로 둡니다. */
   if (success && ms > 0) {
     try {
-      const key = nickKey(nick || ANON);
-      let rows = [];
-      try { rows = await store.zrange(K_LB + mode, 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
-      let drop = null, keep = false;
-      for (let i = 0; i < (rows || []).length; i++) {
-        const m = parseMember(rows[i].member);
-        if (nickKey(m.nick) !== key) continue;
-        if (Number(rows[i].score) <= ms) { keep = true; break; }
-        drop = rows[i].member;
-        break;
-      }
-      if (!keep) {
-        if (drop) { try { await store.zrem(K_LB + mode, drop); } catch (e) {} }
-        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        await store.zadd(K_LB + mode, ms, (nick || ANON) + '\u0001' + now + '\u0001' + id);
-        if (store.backend() === 'redis') {
-          try { await store.cmd(['ZREMRANGEBYRANK', K_LB + mode, String(LEADER_KEEP), '-1']); } catch (e) {}
+      if (isAnonNick(nick)) {
+        await store.zadd(K_LB + mode, ms, anonMember());
+      } else {
+        const key = nickKey(nick);
+        let rows = [];
+        try { rows = await store.zrange(K_LB + mode, 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
+        let drop = null, keep = false;
+        for (let i = 0; i < (rows || []).length; i++) {
+          const m = parseMember(rows[i].member);
+          if (m.anon) continue;
+          if (nickKey(m.nick) !== key) continue;
+          if (Number(rows[i].score) <= ms) { keep = true; break; }
+          drop = rows[i].member;
+          break;
         }
+        if (!keep) {
+          if (drop) { try { await store.zrem(K_LB + mode, drop); } catch (e) {} }
+          const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+          await store.zadd(K_LB + mode, ms, nick + '\u0001' + now + '\u0001' + id);
+        }
+      }
+      if (store.backend() === 'redis') {
+        try { await store.cmd(['ZREMRANGEBYRANK', K_LB + mode, String(LEADER_KEEP), '-1']); } catch (e) {}
       }
     } catch (e) { /* 랭킹 실패는 기록을 막지 않습니다 */ }
   }
@@ -253,7 +287,9 @@ function totals(hash) {
   return { plays: n, ok: ok, fail: Math.max(0, n - ok), rate: rateOf(ok, n) };
 }
 
-/* 정렬 집합 하나 → TOP 10 (닉네임 하나당 가장 빠른 기록만) */
+/* 정렬 집합 하나 → TOP 10
+ *  · 직접 적은 닉네임은 하나당 가장 빠른 기록만
+ *  · 익명 팬은 판마다 따로(멤버 키가 달라 각각 한 줄) */
 async function board(mode, blocked) {
   let rows = [];
   try { rows = await store.zrange(K_LB + mode, 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
@@ -261,9 +297,10 @@ async function board(mode, blocked) {
   const out = [];
   (rows || []).forEach(function (r) {
     const m = parseMember(r.member);
-    const key = nickKey(m.nick);
+    const key = m.anon ? m.id : nickKey(m.nick);
+    const blockKey = nickKey(m.nick);
     if (seen[key]) return;
-    if (blocked && blocked[key]) return;
+    if (blocked && blocked[blockKey]) return;
     seen[key] = 1;
     out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at });
   });

@@ -2535,8 +2535,8 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.56.3 version is wired', /const VERSION = '3.56.3'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3.56.3'/.test(appSrc) && /dk-signal-v93/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.56.4 version is wired', /const VERSION = '3.56.4'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3.56.4'/.test(appSrc) && /dk-signal-v94/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
   /* --- v3.56.2 티켓팅: 난이도 배지 제거 · 모드 전환 · 닉네임 · 실제 랭킹 · /api/ticketing --- */
   const tkGameSrc = fs.readFileSync(path.join(root, 'games/ticketing.html'), 'utf8');
   const tkApiSrc = fs.readFileSync(path.join(root, 'api/ticketing.js'), 'utf8');
@@ -3385,7 +3385,7 @@ async function main() {
   const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   check('sw caches game assets and does not clobber index.html with iframe docs',
     swSrc.indexOf("'./game.css'") > -1 && swSrc.indexOf("'./games/ticketing.html'") > -1 &&
-    swSrc.indexOf('isShell') > -1 && /dk-signal-v93/.test(swSrc), null);
+    swSrc.indexOf('isShell') > -1 && /dk-signal-v94/.test(swSrc), null);
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;
   for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {

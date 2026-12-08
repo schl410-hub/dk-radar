@@ -82,7 +82,8 @@ const HANDLERS = {
   '/api/dk-youtube': require('../api/dk-youtube'),
   '/api/notices': require('../api/notices'),
   '/api/pop': require('../api/pop'),
-  '/api/cheer': require('../api/cheer')
+  '/api/cheer': require('../api/cheer'),
+  '/api/ticketing': require('../api/ticketing')
 };
 
 /* DK_MATCH_FIXTURE=1: 실제 API 대신 tools/fixtures/match-detail.json 을 돌려줍니다.

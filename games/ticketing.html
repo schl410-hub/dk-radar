@@ -555,19 +555,24 @@ html[data-theme="light"] .dchip[data-diff="easy"].is-on{color:#0A6B77}
 html[data-theme="light"] .dchip[data-diff="chaos"].is-on{color:#96600F}
 html[data-theme="light"] .dchip[data-diff="hell"].is-on{color:#BF3A2F}
 
-/* ================= 내 닉네임 ================= */
-.nickcard{padding:12px 15px}
-.nk-top{display:flex;align-items:center;gap:8px}
-.nk-lb{font-size:10px;font-weight:800;color:var(--dim);letter-spacing:.02em}
-.nk-edit{margin-left:auto;font-size:10px;font-weight:800;color:var(--mint);border:1px solid rgba(136,219,225,.35);background:rgba(136,219,225,.08);border-radius:999px;padding:3px 9px;font-family:inherit}
-html[data-theme="light"] .nk-edit{color:var(--mint2);border-color:rgba(14,140,155,.3);background:rgba(14,140,155,.07)}
-.nk-name{font-size:15px;font-weight:900;letter-spacing:-.02em;margin-top:4px;word-break:break-word}
-.nk-hint{font-size:9.5px;color:var(--dim);margin-top:3px;line-height:1.45}
-.nk-row{display:flex;gap:6px;margin-top:7px}
-.nk-input{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;padding:0 10px}
-.nk-input:focus{outline:none;border-color:rgba(136,219,225,.55)}
-.nk-save{height:34px;padding:0 13px;border-radius:10px;background:var(--mint);color:#04212A;font-size:11.5px;font-weight:900;font-family:inherit}
-.nk-cancel{height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel3);color:var(--muted);font-size:11.5px;font-weight:800;font-family:inherit}
+/* ================= 내 닉네임 칩 (v3.56.4 · 시작 버튼 바로 위) ================= */
+.nickbar{position:relative;overflow:hidden;margin:2px 0 8px;padding:11px 13px 10px;border-radius:16px;border:1px solid rgba(136,219,225,.45);background:linear-gradient(135deg,rgba(136,219,225,.14),rgba(139,92,246,.1));box-shadow:0 8px 22px rgba(40,140,155,.12)}
+html[data-theme="light"] .nickbar{border-color:rgba(14,140,155,.38);background:linear-gradient(135deg,#E6FAFB,#F0EBFF);box-shadow:0 8px 20px rgba(14,120,140,.1)}
+.nickbar.is-call{animation:nbpulse 1s 2}
+@keyframes nbpulse{50%{border-color:rgba(255,196,107,.85);box-shadow:0 0 0 3px rgba(255,196,107,.18)}}
+.nb-top{display:flex;align-items:center;gap:6px}
+.nb-lb{font-size:10.5px;font-weight:800;color:var(--mint);letter-spacing:-.01em;flex:0 0 auto}
+html[data-theme="light"] .nb-lb{color:var(--mint2)}
+.nb-now{margin-left:auto;max-width:56%;font-size:13px;font-weight:900;letter-spacing:-.02em;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nickbar.is-anon .nb-now{color:var(--dim);font-weight:800}
+.nb-row{display:flex;gap:6px;margin-top:6px}
+.nb-input{flex:1;min-width:0;height:38px;border-radius:11px;border:1.5px solid rgba(136,219,225,.4);background:var(--panel);color:var(--text);font-family:inherit;font-size:13px;font-weight:800;padding:0 11px;letter-spacing:-.01em}
+.nb-input::placeholder{color:var(--dim);font-weight:700}
+.nb-input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(136,219,225,.16)}
+html[data-theme="light"] .nb-input:focus{box-shadow:0 0 0 3px rgba(14,140,155,.14)}
+.nb-save{flex:0 0 auto;height:38px;padding:0 15px;border-radius:11px;background:linear-gradient(180deg,#B2EEF0,#7FD8E0);color:#04222B;font-family:inherit;font-size:12.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 14px rgba(90,201,214,.22)}
+.nb-save:active{transform:scale(.97)}
+.nb-hint{font-size:9.5px;color:var(--dim);margin-top:5px;line-height:1.4}
 
 /* ================= 모드별 랭킹 ================= */
 .lbcard{padding:12px 15px 11px}
@@ -700,6 +705,19 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
     <div class="bookgrid">
       <div class="col main">
 
+        <!-- 🏷️ 내 닉네임 칩 (v3.56.4) — 시작 버튼 바로 위. 랭킹에 올릴 이름을 여기서 정합니다. 이 기기에만 저장. -->
+        <div class="card nickbar is-anon" id="nickBar">
+          <div class="nb-top">
+            <span class="nb-lb">🏷️ <span data-tk="nick.label">내 닉네임</span></span>
+            <span class="nb-now" id="nickNow">익명 팬</span>
+          </div>
+          <div class="nb-row">
+            <input class="nb-input" id="nickInput" maxlength="12" autocomplete="off" spellcheck="false" aria-label="내 닉네임">
+            <button class="nb-save" type="button" id="nickSave" data-tk="nick.save">저장</button>
+          </div>
+          <div class="nb-hint" data-tk="nick.hint">랭킹에 이 이름으로 올라가요 · 12자까지 · 금칙어는 익명 처리</div>
+        </div>
+
         <!-- 서버시간 -->
         <div class="clockcard" id="clockCard">
           <div class="cc-glow"></div><div class="cc-glow g2"></div>
@@ -766,20 +784,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
           </div>
         </div>
 
-        <!-- 내 닉네임 (v3.56.2) — 랭킹에 올라갈 이름. 이 기기에만 저장합니다. -->
-        <div class="card nickcard">
-          <div class="nk-top">
-            <span class="nk-lb" data-tk="nick.label">내 닉네임</span>
-            <button class="nk-edit" type="button" id="nickEdit" data-tk="nick.edit">변경</button>
-          </div>
-          <div class="nk-name" id="nickNow">익명 팬</div>
-          <div class="nk-hint" data-tk="nick.hint">랭킹에 이 이름으로 올라가요 · 12자까지 · 금칙어는 익명 처리</div>
-          <div class="nk-row" id="nickRow" hidden>
-            <input class="nk-input" id="nickInput" maxlength="12" autocomplete="off" spellcheck="false">
-            <button class="nk-save" type="button" id="nickSave" data-tk="nick.save">저장</button>
-            <button class="nk-cancel" type="button" id="nickCancel" data-tk="nick.cancel">취소</button>
-          </div>
-        </div>
+        <!-- 내 닉네임은 위쪽 칩(v3.56.4)에서 바로 정합니다 — 아래 중복 카드는 없앴습니다. -->
 
         <!-- 모드별 랭킹 (v3.56.2) — GET /api/ticketing 실제 기록. 모드 칩은 난이도와 별개로 볼 모드만 바꿉니다. -->
         <div class="sec-title"><span data-tk="lb.title">모드별 랭킹</span> <span class="tag" data-tk="lb.tag">실제 기록</span><span class="right" data-tk="lb.right">TOP 10</span></div>
@@ -1314,6 +1319,7 @@ var K = {
   'nick.saved':{ko:'닉네임을 저장했어요',en:'Nickname saved',ja:'ニックネームを保存しました',zh:'昵称已保存',tw:'暱稱已儲存',vi:'Đã lưu biệt danh',es:'Apodo guardado',pt:'Apelido salvo',th:'บันทึกชื่อเล่นแล้ว',id:'Nama panggilan disimpan'},
   'nick.bad':{ko:'쓸 수 없는 말이 들어 있어요 · 다른 이름으로 해주세요',en:'That name is not allowed · please choose another',ja:'使えない言葉が入っています · 別の名前にしてください',zh:'含有违禁词 · 请换一个名字',tw:'含有違禁詞 · 請換一個名字',vi:'Tên có từ không được phép · hãy chọn tên khác',es:'Ese nombre no está permitido · elige otro',pt:'Esse nome não é permitido · escolha outro',th:'ชื่อนี้ใช้ไม่ได้ · โปรดเลือกชื่ออื่น',id:'Nama itu tidak diizinkan · pilih nama lain'},
   'nick.long':{ko:'12자까지 쓸 수 있어요',en:'Up to 12 characters',ja:'12文字までです',zh:'最多12个字',tw:'最多12個字',vi:'Tối đa 12 ký tự',es:'Máximo 12 caracteres',pt:'Até 12 caracteres',th:'ไม่เกิน 12 ตัวอักษร',id:'Maksimal 12 karakter'},
+  'nick.nudge':{ko:'닉네임을 적으면 내 이름으로 랭킹에 올라가요 · 지금은 익명 팬으로 올라가요',en:'Add a nickname to appear on the ranking with your name · right now it goes as Anonymous fan',ja:'ニックネームを入れると自分の名前でランキングに載ります · 今は匿名ファンで載ります',zh:'写上昵称就会用你的名字上榜 · 现在是匿名粉丝',tw:'寫上昵稱就會用你的名字上榜 · 現在是匿名粉絲',vi:'Nhập biệt danh để tên bạn lên bảng xếp hạng · bây giờ sẽ là Fan ẩn danh',es:'Escribe un apodo y tu nombre aparece en el ranking · ahora va como Fan anónimo',pt:'Escreva um apelido e seu nome entra no ranking · agora vai como Fã anônimo',th:'ใส่ชื่อเล่นเพื่อให้ชื่อคุณขึ้นอันดับ · ตอนนี้จะขึ้นเป็นแฟนไม่ระบุชื่อ',id:'Isi nama panggilan agar namamu masuk peringkat · sekarang jadi Fan anonim'},
   'lb.title':{ko:'모드별 랭킹',en:'Ranking by mode',ja:'モード別ランキング',zh:'各模式排行榜',tw:'各模式排行榜',vi:'Bảng xếp hạng theo chế độ',es:'Ranking por modo',pt:'Ranking por modo',th:'อันดับตามโหมด',id:'Peringkat per mode'},
   'lb.tag':{ko:'실제 기록',en:'Live records',ja:'実際の記録',zh:'真实记录',tw:'真實紀錄',vi:'Kỷ lục thật',es:'Registros reales',pt:'Registros reais',th:'สถิติจริง',id:'Rekor asli'},
   'lb.right':{ko:'TOP 10',en:'TOP 10',ja:'TOP 10',zh:'TOP 10',tw:'TOP 10',vi:'TOP 10',es:'TOP 10',pt:'TOP 10',th:'TOP 10',id:'TOP 10'},
@@ -1504,7 +1510,8 @@ var store = {
  *  미니앱처럼 서버가 없는 곳에서는 TK_API 를 '' 로 두어 기록·랭킹을 끕니다. */
 var TK_API = '/api/ticketing';
 var NICK_KEY = 'tk_nick';
-var LB = { data:null, mode:'chaos', busy:false, err:false, at:'' };
+var ANON_NICK = '익명 팬';   /* 서버가 랭킹에 내려주는 익명 이름(언어와 상관없이 이 값) */
+var LB = { data:null, mode:'chaos', busy:false, err:false, at:'', last:null };
 
 /* ---------- 상태 ---------- */
 var S = {
@@ -1835,7 +1842,7 @@ function doRefresh(){
   btn.classList.add('is-spin');
   setTimeout(function(){ btn.classList.remove('is-spin'); }, 520);
 
-  if(S.phase === 'ready'){ startClock(); return; }
+  if(S.phase === 'ready'){ nudgeNick(); startClock(); return; }
 
   if(S.phase === 'counting'){
     toast('아직 오픈 전이에요 · 14:00:00 정각에 새로고침하면 열려요');
@@ -3404,34 +3411,44 @@ function renderRecords(){
   renderBoard();
 }
 
-/* 내 닉네임 카드 */
+/* 내 닉네임 칩 (v3.56.4) — 시작 버튼 바로 위 바에서 바로 적고 저장합니다. */
 function renderNick(){
   var el = $('#nickNow');
   if(el) el.textContent = nickOf();
-  var b = $('#nickEdit');
-  if(b) b.textContent = T('nick.edit');
+  var bar = $('#nickBar');
+  if(bar) bar.classList.toggle('is-anon', !nickRaw());
+  var inp = $('#nickInput');
+  if(inp){
+    inp.setAttribute('maxlength', '12');
+    inp.placeholder = T('nick.default');
+    inp.setAttribute('aria-label', T('nick.label'));
+    if(document.activeElement !== inp) inp.value = nickRaw();
+  }
 }
-function openNickEdit(){
-  var row = $('#nickRow'), inp = $('#nickInput');
-  if(!row || !inp) return;
-  row.hidden = false;
-  inp.value = nickRaw();
-  inp.placeholder = T('nick.default');
-  inp.setAttribute('maxlength', '12');
-  try{ inp.focus(); }catch(e){}
-}
-function closeNickEdit(){ var row = $('#nickRow'); if(row) row.hidden = true; }
 function saveNick(){
   var inp = $('#nickInput');
   var v = String((inp && inp.value) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   if(v.length > 12) v = v.slice(0, 12);
+  if(inp) inp.value = v;
   store.set(NICK_KEY, v);
-  closeNickEdit();
+  try{ if(inp) inp.blur(); }catch(e){}
   renderNick();
   renderBuyer();
   renderRecords();
   toast(T('nick.saved'));
   checkNickServer(v);
+}
+/* 시작을 눌렀는데 닉네임을 안 적었으면 한 번만 알려 줍니다(모두 익명 팬으로 올라가는 걸 막으려고). */
+var NICK_NUDGED = false;
+function nudgeNick(){
+  if(NICK_NUDGED || nickRaw()) return;
+  NICK_NUDGED = true;
+  var bar = $('#nickBar');
+  if(bar){
+    bar.classList.add('is-call');
+    setTimeout(function(){ bar.classList.remove('is-call'); }, 2200);
+  }
+  setTimeout(function(){ toast(T('nick.nudge')); }, 800);
 }
 /* 서버에 닉네임만 물어봅니다(기록 없이) — 금칙어·예약어면 바로 알려 줍니다. */
 function checkNickServer(v){
@@ -3473,13 +3490,13 @@ function renderBoard(){
     if(cap) cap.textContent = T('lb.cap');
     return;
   }
-  var me = nickKeyOf(nickOf());
+  var me = nickRaw() ? nickKeyOf(nickOf()) : '';   /* 익명 팬은 판마다 따로 올라가서 내 줄을 고를 수 없어요 */
   var html = '';
   rows.forEach(function(r, i){
     var mine = me && nickKeyOf(r.nick) === me;
     html += '<li class="' + (mine ? 'me' : '') + '">'
       + '<span class="rk">' + (i + 1) + '</span>'
-      + '<span class="rk-name">' + esc(r.nick) + '</span>'
+      + '<span class="rk-name">' + esc(r.nick === ANON_NICK ? T('nick.default') : r.nick) + '</span>'
       + '<span class="rk-time">' + (Number(r.ms) / 1000).toFixed(2) + T('unit.sec') + '</span></li>';
   });
   ol.innerHTML = html;
@@ -3508,15 +3525,22 @@ function loadBoard(){
   }
 }
 
-/* 결제 완료 화면의 '모드 랭킹 N위' — 서버 랭킹에 내 닉네임이 있을 때만 */
+/* 결제 완료 화면의 '모드 랭킹 N위' — 서버 랭킹에서 내 기록을 찾을 수 있을 때만
+ *  · 닉네임을 적었으면 이름으로, 익명 팬이면 방금 판의 시간(ms)으로 찾습니다. */
 function updateDoneRank(){
   if(S.screen !== 'done') return;
   var el = $('#tkPct');
   if(!el || !LB.data || !LB.data.leaderboard) return;
   var rows = LB.data.leaderboard[apiMode(LB.mode)] || [];
-  var me = nickKeyOf(nickOf());
   var hit = 0;
-  rows.forEach(function(r, i){ if(me && nickKeyOf(r.nick) === me && !hit) hit = i + 1; });
+  if(nickRaw()){
+    var me = nickKeyOf(nickOf());
+    rows.forEach(function(r, i){ if(!hit && nickKeyOf(r.nick) === me) hit = i + 1; });
+  }else if(LB.last && LB.last.ms > 0){
+    rows.forEach(function(r, i){
+      if(!hit && nickKeyOf(r.nick) === nickKeyOf(ANON_NICK) && Number(r.ms) === Number(LB.last.ms)) hit = i + 1;
+    });
+  }
   el.textContent = LB.basePct + (hit ? ' · ' + diffLabel() + ' 랭킹 ' + hit + '위' : '');
 }
 
@@ -3535,6 +3559,7 @@ function recordPlay(success, ms, reason){
       .then(function(r){ return r.json(); })
       .then(function(out){
         if(out && (out.nickError === 'nick_word' || out.nickError === 'nick_reserved')) toast(T('nick.bad'));
+        if(out && out.ok && out.success && Number(out.ms) > 0 && !nickRaw()) LB.last = { ms: Number(out.ms) };
       })
       .catch(function(){})
       .then(function(){ setTimeout(loadBoard, 260); });
@@ -3552,6 +3577,7 @@ function resetAll(){
   S.clickDelay = 0; S.qActual = 0; S.qStart = 0; S.qTotal = 0; S.qDurMs = 0; S.availOpen = 0;
   S.selVia = null; S.confirmed = false; S.confirming = false;
   S.capTypos = 0; S.capLost = 0; S.payDelay = 0; S.failReason = null; S.qHot = false;
+  LB.last = null;
   S.holdSec = HOLD_SEC;
   S.terms = {refund:false, tos:false};
   S.get = 'mobile';
@@ -3675,18 +3701,20 @@ function bind(){
     });
   });
 
-  /* 내 닉네임 */
-  var ne = $('#nickEdit');
-  if(ne) ne.addEventListener('click', function(){
-    var row = $('#nickRow');
-    if(row && row.hidden) openNickEdit(); else closeNickEdit();
-  });
+  /* 내 닉네임 (v3.56.4) — 위쪽 바에서 바로 적고 저장 */
   var ns = $('#nickSave');
   if(ns) ns.addEventListener('click', saveNick);
-  var nc = $('#nickCancel');
-  if(nc) nc.addEventListener('click', function(){ closeNickEdit(); renderNick(); });
   var ni = $('#nickInput');
-  if(ni) ni.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); saveNick(); } });
+  if(ni){
+    ni.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); saveNick(); }
+    });
+    ni.addEventListener('input', function(){
+      if(this.value.length > 12) this.value = this.value.slice(0, 12);
+      var bar = $('#nickBar');
+      if(bar) bar.classList.remove('is-call');
+    });
+  }
 
   $('#btnRefresh').addEventListener('click', doRefresh);
 
@@ -3786,8 +3814,8 @@ function bind(){
     if(wrap.getAttribute('data-editing') === '1') return;
     var cur = nickRaw();
     wrap.setAttribute('data-editing','1');
-    wrap.innerHTML = '<input class="nickinput" id="nickInput" maxlength="12" value="'+cur+'">';
-    var inp = $('#nickInput');
+    wrap.innerHTML = '<input class="nickinput" id="buyerNickInput" maxlength="12" value="'+cur+'">';
+    var inp = $('#buyerNickInput');
     inp.focus(); inp.select();
     function save(){
       var v = (inp.value || '').trim();

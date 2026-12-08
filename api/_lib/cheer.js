@@ -123,6 +123,8 @@ const KEYS = {
   hot: function (p) { return 'dk:cheer:hot:' + p; },
   counts: 'dk:cheer:counts',
   songCounts: 'dk:cheer:songc',
+  /* v3.56.4 응원 종류별 공개 글 수 — 필드 `{선수}:q`(오늘의 질문) · `{선수}:p`(일반 응원) · `{선수}:s`(노래·중복 포함) · `{선수}:ok`(한 번 맞춤) */
+  kindCounts: 'dk:cheer:kindc',
   songSeen: function (p) { return 'dk:cheer:songt:' + p; },
   today: function (date) { return 'dk:cheer:t:' + date; },
   hearts: function (id) { return 'dk:cheer:hl:' + id; },
@@ -400,6 +402,45 @@ function countedSong(rec) {
 async function bumpSongCount(rec, delta) {
   if (!rec || normKind(rec.kind) !== 'song' || rec.dupSong === true) return;
   try { await store.hincrby(KEYS.songCounts, rec.player, delta); } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+}
+
+/* v3.56.4 — 💬 오늘의 질문 / 💌 일반 응원 / 🎵 노래(중복 포함) 공개 글 수.
+ *  전체(total)에서 빼서 짐작하지 않고, 글을 쓸 때·지울 때 직접 셉니다. */
+function kindOfRec(rec) {
+  if (!rec) return 'cheer';
+  if (normKind(rec.kind) === 'song') return 'song';
+  return (rec.q && rec.q.date) ? 'q' : 'cheer';
+}
+const KIND_FIELD = { song: 's', q: 'q', cheer: 'p' };
+
+function kindField(rec) { return KIND_FIELD[kindOfRec(rec)]; }
+
+async function bumpKindCounts(rec, delta) {
+  if (!rec || !rec.player) return;
+  try { await store.hincrby(KEYS.kindCounts, rec.player + ':' + kindField(rec), delta); } catch (e) { /* 집계를 못 바꿔도 글 상태는 그대로 */ }
+}
+
+/* 이미 쌓여 있던 글은 그 선수의 응원 탭을 처음 열 때 한 번만 훑어 종류별 수를 맞춥니다.
+ *  (전체 수는 예전과 같고, 새로 더한 두 숫자만 채우는 것) */
+async function kindBackfill(player) {
+  try {
+    if (await store.hget(KEYS.kindCounts, player + ':ok')) return;
+  } catch (e) { return; }
+  let raws = null;
+  try { raws = await store.hgetall(KEYS.rec(player)); } catch (e) { return; }   /* 못 읽으면 맞춤 표시도 하지 않습니다(다음에 다시) */
+  const n = { q: 0, p: 0, s: 0 };
+  Object.keys(raws || {}).forEach(function (id) {
+    let rec = null;
+    try { rec = JSON.parse(raws[id]); } catch (e) { return; }
+    if (!rec || rec.status !== 'active') return;
+    n[kindField(rec)]++;
+  });
+  try {
+    await store.hset(KEYS.kindCounts, player + ':q', String(n.q));
+    await store.hset(KEYS.kindCounts, player + ':p', String(n.p));
+    await store.hset(KEYS.kindCounts, player + ':s', String(n.s));
+    await store.hset(KEYS.kindCounts, player + ':ok', nowISO());
+  } catch (e) { /* 못 채워도 나머지 집계는 그대로 */ }
 }
 
 /* YYYY-MM-DD 두 날짜의 차이(일). to - from */
@@ -943,6 +984,7 @@ async function create(input) {
   await store.hincrby(KEYS.counts, player, 1);
   await store.hincrby(KEYS.today(kstDate(ts)), player, 1, 3 * 86400);
   if (kind === 'song' && !dupSong) await store.hincrby(KEYS.songCounts, player, 1);
+  await bumpKindCounts(rec, 1);
   if (kind === 'song' && songKey && !dupSong) await markSong(player, songKey, ts);
   let absorbed = false;
   if (rec.q) {
@@ -1002,15 +1044,21 @@ async function page(input) {
   const player = String(input.player || '');
   if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
   const sort = input.sort === 'hot' ? 'hot' : 'new';
-  /* v3.41.0 — kind=song 이면 🎵 노래 추천만(서버가 걸러 셀 수 있는 만큼) · offset/limit 은 걸러낸 목록 기준 */
-  const kindFilter = input.kind === 'song' ? 'song' : 'all';
+  /* v3.41.0 — kind=song 이면 🎵 노래 추천만
+   *  v3.56.4 — kind=q 는 💬 오늘의 질문 답변만, kind=cheer 는 그것도 노래도 아닌 💌 일반 응원만.
+   *  각 필터 기준으로 offset/limit 을 셉니다. */
+  const kindIn = String(input.kind || '');
+  const kindFilter = (kindIn === 'song' || kindIn === 'q' || kindIn === 'cheer') ? kindIn : 'all';
   const offset = Math.max(0, Math.min(5000, Number(input.offset) || 0));
   const limit = Math.max(1, Math.min(PAGE_MAX, Number(input.limit) || PAGE));
 
+  /* 종류별 수를 처음 한 번 맞춰 둡니다(예전 글 포함 · 지금 당장만) */
+  await kindBackfill(player);
+
   const key = sort === 'hot' ? KEYS.hot(player) : KEYS.fresh(player);
-  /* 노래만 보기(kind=song)는 글 사이에 몰려 있어도 놓치지 않게 넓게(최대 400) 훔고,
+  /* 종류만 보기는 글 사이에 몰려 있어도 놓치지 않게 넓게(최대 400) 훔고,
    * 전체 보기는 offset+limit*3 만큼만 읽습니다. */
-  const scanEnd = kindFilter === 'song' ? 399 : Math.min(offset + limit * 3, 399);
+  const scanEnd = kindFilter === 'all' ? Math.min(offset + limit * 3, 399) : 399;
   const rows = await store.zrevrange(key, 0, scanEnd);
   const ids = rows.map(function (r) { return r.member; });
   const raws = await store.hmget(KEYS.rec(player), ids);
@@ -1023,7 +1071,7 @@ async function page(input) {
     let rec = null;
     try { rec = JSON.parse(raw); } catch (e) { continue; }
     if (!rec || rec.status !== 'active' || rec.player !== player) continue;
-    if (kindFilter === 'song' && normKind(rec.kind) !== 'song') continue;
+    if (kindFilter !== 'all' && kindOfRec(rec) !== kindFilter) continue;
     if (skipped < offset) { skipped++; continue; }
     items.push(publicItem(rec));
     if (items.length >= limit) break;
@@ -1032,8 +1080,15 @@ async function page(input) {
   const all = await store.hgetall(KEYS.counts);
   let songAll = {};
   try { songAll = await store.hgetall(KEYS.songCounts); } catch (e) { songAll = {}; }
+  let kindRaw = {};
+  try { kindRaw = await store.hgetall(KEYS.kindCounts); } catch (e) { kindRaw = {}; }
   const songTotal = Math.max(0, Number(songAll[player]) || 0);
-  const total = kindFilter === 'song' ? songTotal : Math.max(0, Number(all[player]) || 0);
+  const qTotal = Math.max(0, Number(kindRaw[player + ':q']) || 0);
+  const plainTotal = Math.max(0, Number(kindRaw[player + ':p']) || 0);
+  const total = kindFilter === 'song' ? songTotal
+    : kindFilter === 'q' ? qTotal
+    : kindFilter === 'cheer' ? plainTotal
+    : Math.max(0, Number(all[player]) || 0);
   const todayRaw = await store.hgetall(KEYS.today(kstDate()));
   const today = {};
   PLAYERS.forEach(function (p) { today[p] = Math.max(0, Number(todayRaw[p]) || 0); });
@@ -1047,6 +1102,8 @@ async function page(input) {
     limit: limit,
     total: total,
     songTotal: songTotal,
+    qTotal: qTotal,
+    plainTotal: plainTotal,
     remaining: Math.max(0, total - offset - items.length),
     today: today[player] || 0,
     items: items,
@@ -1182,6 +1239,7 @@ async function authorUpdate(input) {
     await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
     await bumpChip(rec, -1);
     await bumpSongCount(rec, -1);
+    await bumpKindCounts(rec, -1);
     return { ok: true, id: id, status: 'deleted' };
   }
   return { ok: false, error: 'action', status: 400 };
@@ -1281,17 +1339,26 @@ async function counts() {
   /* v3.41.0 — 🎵 노래 추천은 글 응원(total)과 함께 서버가 따로 셉니다(같은 곡 24시간 중복 제외 · 삭제·숨김 제외). */
   let songRaw = {};
   try { songRaw = await store.hgetall(KEYS.songCounts); } catch (e) { songRaw = {}; }
-  const out = { players: {}, total: 0, today: 0, todayByPlayer: {}, song: 0, songByPlayer: {} };
+  /* v3.56.4 — 응원 종류(💬 오늘의 질문 · 💌 일반 응원 · 🎵 노래 전체)별 공개 글 수 */
+  let kindRaw = {};
+  try { kindRaw = await store.hgetall(KEYS.kindCounts); } catch (e) { kindRaw = {}; }
+  const out = { players: {}, total: 0, today: 0, todayByPlayer: {}, song: 0, songByPlayer: {}, q: 0, qByPlayer: {}, plain: 0, plainByPlayer: {} };
   PLAYERS.forEach(function (p) {
     const n = Math.max(0, Number(all[p]) || 0);
     const t = Math.max(0, Number(todayRaw[p]) || 0);
     const s = Math.max(0, Number(songRaw[p]) || 0);
+    const q = Math.max(0, Number(kindRaw[p + ':q']) || 0);
+    const pl = Math.max(0, Number(kindRaw[p + ':p']) || 0);
     out.players[p] = n;
     out.todayByPlayer[p] = t;
     out.songByPlayer[p] = s;
+    out.qByPlayer[p] = q;
+    out.plainByPlayer[p] = pl;
     out.total += n;
     out.today += t;
     out.song += s;
+    out.q += q;
+    out.plain += pl;
   });
   /* v3.33.0 — ⚡ 1초 응원은 글 응원과 따로 셉니다(합산 금지). 선수 칩은 💬 글 수 그대로입니다. */
   out.react = { today: 0, byPlayer: {}, byKind: {} };
@@ -1477,6 +1544,7 @@ async function report(input) {
       await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
       await bumpChip(rec, -1);
       await bumpSongCount(rec, -1);
+      await bumpKindCounts(rec, -1);
     }
     doc.status = 'hidden';
     doc.hiddenAt = rec.hiddenAt;
@@ -1593,6 +1661,7 @@ async function resolve(id, action) {
           await store.hincrby(KEYS.today(kstDate(rec.ts)), player, -1, 3 * 86400);
           await bumpChip(rec, -1);
           await bumpSongCount(rec, -1);
+          await bumpKindCounts(rec, -1);
         }
         await store.hdel(KEYS.rec(player), rec.id);
         await store.zrem(KEYS.fresh(player), rec.id);

@@ -815,10 +815,13 @@
             </span>
           </div>
 
-          <!-- v3.41.0 서버 기준 종류 필터 — 삭제·숨김·신고 제외한 공개 글 수 -->
+          <!-- v3.41.0 서버 기준 종류 필터 — 삭제·숨김·신고 제외한 공개 글 수
+               v3.56.4 — 전체 / 💬 오늘의 질문 / 💌 일반 응원 / 🎵 노래 추천 4칸 -->
           <div class="fc-filter" id="fcFilter" role="tablist" data-i18n-attr="aria-label:fc.fAria" aria-label="응원 종류 필터">
             <button class="ff is-on" type="button" role="tab" aria-selected="true" data-fc-filter="all"><span data-i18n="fc.fAll">전체</span> <b id="fcFAll">0</b></button>
-            <button class="ff ff-song" type="button" role="tab" aria-selected="false" data-fc-filter="song"><span class="em" aria-hidden="true">🎵</span><span data-i18n="fc.fSong">노래 추천만</span> <b id="fcFSong">0</b></button>
+            <button class="ff" type="button" role="tab" aria-selected="false" data-fc-filter="q"><span class="em" aria-hidden="true">💬</span><span data-i18n="fc.fQ">오늘의 질문</span> <b id="fcFQ">0</b></button>
+            <button class="ff" type="button" role="tab" aria-selected="false" data-fc-filter="cheer"><span class="em" aria-hidden="true">💌</span><span data-i18n="fc.fCheer">일반 응원</span> <b id="fcFCheer">0</b></button>
+            <button class="ff ff-song" type="button" role="tab" aria-selected="false" data-fc-filter="song"><span class="em" aria-hidden="true">🎵</span><span data-i18n="fc.fSong">노래 추천</span> <b id="fcFSong">0</b></button>
             <span class="filter-cap" data-i18n="fc.fCap">서버 기준 · 삭제·숨김·신고 제외</span>
           </div>
 

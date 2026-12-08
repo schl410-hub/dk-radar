@@ -6382,11 +6382,12 @@ html[data-base="white"] .sm.is-on.is-song { color: #3A2606; }
 .ovr[hidden] { display: none; }
 
 /* ---------- 목록: 종류 필터 + 서버 기준 표기 ---------- */
-.fc-filter { display: flex; align-items: center; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+.fc-filter { display: flex; align-items: center; gap: 4px; margin-top: 8px; flex-wrap: wrap; row-gap: 5px; }
+.fc-filter .filter-cap { flex: 0 0 100%; margin-left: 0; }
 .ff {
-  display: inline-flex; align-items: center; gap: 4px; height: 27px; padding: 0 10px;
+  display: inline-flex; align-items: center; gap: 4px; height: 27px; padding: 0 9px;
   border-radius: 999px; font-family: inherit; cursor: pointer;
-  font-size: calc(10.6px * var(--fs)); font-weight: 800; letter-spacing: -.01em; white-space: nowrap;
+  font-size: calc(10.2px * var(--fs)); font-weight: 800; letter-spacing: -.01em; white-space: nowrap;
   color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line-soft);
   font-variant-numeric: tabular-nums;
 }
