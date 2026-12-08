@@ -539,17 +539,40 @@ html[data-theme="light"] .bd-row.total b{color:var(--grape)}
 .bestnote b{color:var(--grape2)}
 html[data-theme="light"] .bestnote b{color:var(--grape)}
 
-/* ================= 난이도 배지 ================= */
-.sr-diff{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:800;border-radius:999px;padding:1.5px 7px;letter-spacing:-.01em;border:1px solid var(--line);color:var(--muted);background:var(--panel3);white-space:nowrap}
-html[data-theme="light"] .sr-diff.hell{color:#BF3A2F;border-color:rgba(191,58,47,.32);background:rgba(191,58,47,.07)}
-.sr-diff.hell{color:#FF9E92;border-color:rgba(255,158,146,.42);background:rgba(255,158,146,.1)}
-.sr-diff.chaos{color:#F0C07C;border-color:rgba(233,178,107,.44);background:rgba(233,178,107,.1)}
-.sr-diff.hot{color:#C9B8FF;border-color:rgba(139,92,246,.4);background:var(--grape-soft)}
-.sr-diff.easy{color:#9EEBF0;border-color:rgba(136,219,225,.36);background:rgba(136,219,225,.09)}
-html[data-theme="light"] .sr-diff.chaos{color:#96600F}
-html[data-theme="light"] .sr-diff.hot{color:#5322D6}
-html[data-theme="light"] .sr-diff.easy{color:#0A6B77}
-.om-diff{margin-left:6px;vertical-align:2px}
+/* ================= 난이도 모드 전환 (v3.56.2) ================= */
+/* 경기 카드 옆 난이도 배지는 없앴습니다 — 난이도는 일정 카드 위 '난이도' 줄에서만 고릅니다. */
+.dbar{display:flex;align-items:center;gap:8px;padding:0 15px 11px;flex-wrap:wrap;row-gap:6px}
+.dbar .db-lb{font-size:10px;font-weight:800;color:var(--dim);letter-spacing:.02em;flex:0 0 auto}
+.dchips{display:flex;gap:5px;flex-wrap:wrap}
+.dchip{font-size:10.5px;font-weight:800;padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel3);color:var(--muted);letter-spacing:-.01em;white-space:nowrap}
+.dchip em{font-style:normal;font-size:8.5px;font-weight:800;color:var(--dim);margin-left:2px}
+.dchip.is-on{color:var(--text);border-color:rgba(136,219,225,.5);background:rgba(136,219,225,.12)}
+.dchip[data-diff="easy"].is-on{color:#9EEBF0;border-color:rgba(136,219,225,.45);background:rgba(136,219,225,.1)}
+.dchip[data-diff="chaos"].is-on{color:#F0C07C;border-color:rgba(233,178,107,.5);background:rgba(233,178,107,.12)}
+.dchip[data-diff="hell"].is-on{color:#FF9E92;border-color:rgba(255,158,146,.5);background:rgba(255,158,146,.12)}
+html[data-theme="light"] .dchip[data-diff="easy"].is-on{color:#0A6B77}
+html[data-theme="light"] .dchip[data-diff="chaos"].is-on{color:#96600F}
+html[data-theme="light"] .dchip[data-diff="hell"].is-on{color:#BF3A2F}
+
+/* ================= 내 닉네임 ================= */
+.nickcard{padding:12px 15px}
+.nk-top{display:flex;align-items:center;gap:8px}
+.nk-lb{font-size:10px;font-weight:800;color:var(--dim);letter-spacing:.02em}
+.nk-edit{margin-left:auto;font-size:10px;font-weight:800;color:var(--mint);border:1px solid rgba(136,219,225,.35);background:rgba(136,219,225,.08);border-radius:999px;padding:3px 9px;font-family:inherit}
+html[data-theme="light"] .nk-edit{color:var(--mint2);border-color:rgba(14,140,155,.3);background:rgba(14,140,155,.07)}
+.nk-name{font-size:15px;font-weight:900;letter-spacing:-.02em;margin-top:4px;word-break:break-word}
+.nk-hint{font-size:9.5px;color:var(--dim);margin-top:3px;line-height:1.45}
+.nk-row{display:flex;gap:6px;margin-top:7px}
+.nk-input{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;padding:0 10px}
+.nk-input:focus{outline:none;border-color:rgba(136,219,225,.55)}
+.nk-save{height:34px;padding:0 13px;border-radius:10px;background:var(--mint);color:#04212A;font-size:11.5px;font-weight:900;font-family:inherit}
+.nk-cancel{height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel3);color:var(--muted);font-size:11.5px;font-weight:800;font-family:inherit}
+
+/* ================= 모드별 랭킹 ================= */
+.lbcard{padding:12px 15px 11px}
+.lbtabs{margin-bottom:3px}
+.lb-empty{font-size:10.5px;color:var(--dim);line-height:1.55;padding:7px 2px 3px}
+.rank li .rk-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ================= 진단 ================= */
 .diagcard{padding:12px 14px;margin-top:11px}
@@ -663,10 +686,10 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
     <div class="brand">
       <span class="brandmark"></span>
       <span class="brandname">DK SIGNAL</span>
-      <span class="brandsub">롤파크 티켓팅 연습</span>
+      <span class="brandsub" data-tk="brand">롤파크 티켓팅 연습</span>
     </div>
     <div class="top-actions">
-      <span class="demo-tag">시연용</span>
+      <span class="demo-tag" data-tk="demo">시연용</span>
       <button class="iconbtn" id="themeBtn" aria-label="밝은 화면으로 바꾸기">☀️</button>
     </div>
   </header>
@@ -680,75 +703,108 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
         <div class="clockcard" id="clockCard">
           <div class="cc-glow"></div><div class="cc-glow g2"></div>
           <div class="cc-head">
-            <span class="cc-live"><i></i>서버시간</span>
-            <span class="cc-note">네이비즘 감성 · 밀리초</span>
+            <span class="cc-live"><i></i><span data-tk="clock.live">서버시간</span></span>
+            <span class="cc-note" data-tk="clock.note">네이비즘 감성 · 밀리초</span>
           </div>
           <div class="cc-row">
             <div class="cc-time mono" id="serverTime">13:59:57<span class="cc-ms">.00</span></div>
             <button class="refreshbtn is-start" id="btnRefresh" aria-label="티켓팅 시작">
               <span class="rf-ico">↻</span>
-              <span id="rfLabel">시작</span>
+              <span id="rfLabel" data-tk="clock.start">시작</span>
             </button>
           </div>
-          <div class="cc-status" id="ccStatus">시작을 누르면 서버시간이 흐르고, 14:00:00 정각에 [새로고침]으로 예매를 열어요</div>
+          <div class="cc-status" id="ccStatus"></div>
           <div class="cc-bar"><i id="ccBar"></i></div>
           <div class="cc-foot">
-            <div class="cc-modes" role="radiogroup" aria-label="모드">
-              <button class="mchip is-on" data-mode="practice" role="radio" aria-checked="true">연습 3초</button>
-              <button class="mchip" data-mode="real" role="radio" aria-checked="false">실전 10초</button>
+            <div class="cc-modes" role="radiogroup" aria-label="대기 시간">
+              <button class="mchip is-on" data-mode="practice" role="radio" aria-checked="true" data-tk="speed.3">대기 3초</button>
+              <button class="mchip" data-mode="real" role="radio" aria-checked="false" data-tk="speed.10">대기 10초</button>
             </div>
-            <span class="cc-sync" id="ccSync">동기화 대기</span>
+            <span class="cc-sync" id="ccSync" data-tk="clock.syncWait">동기화 대기</span>
           </div>
         </div>
 
         <!-- 오픈 경기 -->
         <div class="openmatch">
-          <div class="om-top"><span class="live">● 예매 오픈</span>2026 LCK 스프링 · 1경기</div>
+          <div class="om-top"><span class="live" data-tk="open.live">● 예매 오픈</span><span data-tk="open.sub">2026 LCK 스프링 · 1경기</span></div>
           <div class="om-match"><span>DK</span><i>vs</i><span>T1</span></div>
-          <div class="om-meta"><b>12.10 (목) 17:00</b> · 지지직 롤파크 · A~G구역 450석 <span class="sr-diff chaos om-diff">🔥 대란</span></div>
-          <div class="om-meta" style="margin-top:2px">전석 <b>25,000원</b> · 1인 1매 · 예매수수료 1,000원</div>
+          <div class="om-meta"><b data-tk="match.date">12.10 (목) 17:00</b> · <span data-tk="venue">지지직 롤파크</span> · <span data-tk="seats">A~G구역 450석</span></div>
+          <div class="om-meta" style="margin-top:2px" data-tk="open.price" data-tk-html="1">전석 <b>25,000원</b> · 1인 1매 · 예매수수료 1,000원</div>
           <div class="om-dots"><i></i><i></i><i></i></div>
         </div>
 
         <!-- 경기 일정 리스트 -->
-        <div class="sec-title">경기 일정 <span class="tag">LCK · 스포츠</span><span class="right">가상 일정</span></div>
+        <div class="sec-title"><span data-tk="sched.title">경기 일정</span> <span class="tag" data-tk="sched.tag">LCK · 스포츠</span><span class="right" data-tk="sched.right">가상 일정</span></div>
         <div class="card schedcard">
-          <div class="sched-head"><b>12월 롤파크</b><span>· DK 홈 경기</span><span class="tag">NOL 티켓</span></div>
+          <div class="sched-head"><b data-tk="sched.month">12월 롤파크</b><span data-tk="sched.home">· DK 홈 경기</span><span class="tag" data-tk="sched.nol">NOL 티켓</span></div>
+          <div class="dbar">
+            <span class="db-lb" data-tk="diff.label">난이도</span>
+            <div class="dchips" id="diffChips" role="radiogroup" aria-label="난이도">
+              <button class="dchip" type="button" data-diff="easy" role="radio" aria-checked="false"><span data-tk="diff.easy">여유</span></button>
+              <button class="dchip is-on" type="button" data-diff="chaos" role="radio" aria-checked="true"><span data-tk="diff.chaos">대란</span></button>
+              <button class="dchip" type="button" data-diff="hell" role="radio" aria-checked="false"><span data-tk="diff.hell">결승전</span> <em data-tk="diff.extreme">(극악)</em></button>
+            </div>
+          </div>
           <div id="schedList"></div>
-          <div class="sched-foot">정각이 되어도 자동으로 열리지 않아요 · 상단 <b>새로고침(↻)</b>을 눌러야 <b>예매하기</b>가 떠요</div>
+          <div class="sched-foot" data-tk="sched.foot" data-tk-html="1">정각이 되어도 자동으로 열리지 않아요 · 상단 <b>새로고침(↻)</b>을 눌러야 <b>예매하기</b>가 떠요</div>
         </div>
       </div>
 
       <div class="col side">
-        <div class="sec-title">내 기록 <span class="tag">결제까지 총 시간</span></div>
+        <div class="sec-title"><span data-tk="rec.title">내 기록</span> <span class="tag" data-tk="rec.tag">결제까지 총 시간</span></div>
         <div class="card record blank" id="recCard">
-          <div class="rec-num"><b id="bestTime">—</b><span>초</span></div>
+          <div class="rec-num"><b id="bestTime">—</b><span data-tk="unit.sec">초</span></div>
           <div class="rec-mid">
-            <div class="rec-label">최고 기록</div>
+            <div class="rec-label" data-tk="rec.best">최고 기록</div>
             <div class="rec-sub" id="bestMeta">아직 기록이 없어요</div>
           </div>
           <div class="rec-right">
-            <div class="rec-label">상위</div>
+            <div class="rec-label" data-tk="rec.join">참여</div>
             <div class="rec-pct" id="bestPct">—</div>
-            <div class="rec-pct-sub">가상 참가 1,208명</div>
+            <div class="rec-pct-sub" data-tk="rec.joinSub">서버 누적 참여</div>
           </div>
         </div>
-        <ol class="rank" id="rankList" aria-label="가상 랭킹"></ol>
-        <div class="rank-cap">가상 랭킹 · 시연용 예시예요</div>
 
-        <div class="sec-title">실제 NOL 순서 <span class="tag">이대로 진행돼요</span></div>
+        <!-- 내 닉네임 (v3.56.2) — 랭킹에 올라갈 이름. 이 기기에만 저장합니다. -->
+        <div class="card nickcard">
+          <div class="nk-top">
+            <span class="nk-lb" data-tk="nick.label">내 닉네임</span>
+            <button class="nk-edit" type="button" id="nickEdit" data-tk="nick.edit">변경</button>
+          </div>
+          <div class="nk-name" id="nickNow">익명 팬</div>
+          <div class="nk-hint" data-tk="nick.hint">랭킹에 이 이름으로 올라가요 · 12자까지 · 금칙어는 익명 처리</div>
+          <div class="nk-row" id="nickRow" hidden>
+            <input class="nk-input" id="nickInput" maxlength="12" autocomplete="off" spellcheck="false">
+            <button class="nk-save" type="button" id="nickSave" data-tk="nick.save">저장</button>
+            <button class="nk-cancel" type="button" id="nickCancel" data-tk="nick.cancel">취소</button>
+          </div>
+        </div>
+
+        <!-- 모드별 랭킹 (v3.56.2) — GET /api/ticketing 실제 기록. 모드 칩은 난이도와 별개로 볼 모드만 바꿉니다. -->
+        <div class="sec-title"><span data-tk="lb.title">모드별 랭킹</span> <span class="tag" data-tk="lb.tag">실제 기록</span><span class="right" data-tk="lb.right">TOP 10</span></div>
+        <div class="card lbcard">
+          <div class="dchips lbtabs" id="lbChips" role="tablist" aria-label="랭킹 모드">
+            <button class="dchip" type="button" data-lb="easy" role="tab" aria-selected="false"><span data-tk="diff.easy">여유</span></button>
+            <button class="dchip is-on" type="button" data-lb="chaos" role="tab" aria-selected="true"><span data-tk="diff.chaos">대란</span></button>
+            <button class="dchip" type="button" data-lb="hell" role="tab" aria-selected="false"><span data-tk="diff.hell">결승전</span> <em data-tk="diff.extreme">(극악)</em></button>
+          </div>
+          <ol class="rank" id="lbList"></ol>
+          <div class="rank-cap" id="lbCap"></div>
+        </div>
+
+        <div class="sec-title"><span data-tk="flow.title">실제 NOL 순서</span> <span class="tag" data-tk="flow.tag">이대로 진행돼요</span></div>
         <ol class="flow">
-          <li><span class="fn">1</span><span>서버시간을 보며 <b>14:00:00 정각</b>을 기다려요</span></li>
-          <li><span class="fn">2</span><span>정각에 <b>[새로고침 ↻]</b> → 오픈 경기에 <b>[예매하기]</b>가 떠요</span></li>
-          <li><span class="fn">3</span><span><b>[예매하기]</b>를 직접 누르면 <b>대기열</b>로 들어가요</span></li>
-          <li><span class="fn">4</span><span>대기열 통과 직후 <b>안심예매 보안문자</b> (좌석보다 먼저!)</span></li>
-          <li><span class="fn">5</span><span>진영(<b>HOME·일반·AWAY</b>) 고르고 <b>[자동배정]</b> 또는 <b>[좌석선택]</b> → 포도알 클릭 → <b>[좌석선택완료]</b></span></li>
-          <li><span class="fn">6</span><span><b>매수·수령방법·예매자</b> 확인 → <b>약관 동의</b> → <b>결제</b></span></li>
-          <li><span class="fn">7</span><span>매진되면 <b>[취소표 기다리기]</b> → 2~4초 뒤 풀리는 <b>취소표 보류 30초</b> 안에 잡기</span></li>
+          <li><span class="fn">1</span><span data-tk="flow.1" data-tk-html="1">서버시간을 보며 <b>14:00:00 정각</b>을 기다려요</span></li>
+          <li><span class="fn">2</span><span data-tk="flow.2" data-tk-html="1">정각에 <b>[새로고침 ↻]</b> → 오픈 경기에 <b>[예매하기]</b>가 떠요</span></li>
+          <li><span class="fn">3</span><span data-tk="flow.3" data-tk-html="1"><b>[예매하기]</b>를 직접 누르면 <b>대기열</b>로 들어가요</span></li>
+          <li><span class="fn">4</span><span data-tk="flow.4" data-tk-html="1">대기열 통과 직후 <b>안심예매 보안문자</b> (좌석보다 먼저!)</span></li>
+          <li><span class="fn">5</span><span data-tk="flow.5" data-tk-html="1">진영(<b>HOME·일반·AWAY</b>) 고르고 <b>[자동배정]</b> 또는 <b>[좌석선택]</b> → 포도알 클릭 → <b>[좌석선택완료]</b></span></li>
+          <li><span class="fn">6</span><span data-tk="flow.6" data-tk-html="1"><b>매수·수령방법·예매자</b> 확인 → <b>약관 동의</b> → <b>결제</b></span></li>
+          <li><span class="fn">7</span><span data-tk="flow.7" data-tk-html="1">매진되면 <b>[취소표 기다리기]</b> → 2~4초 뒤 풀리는 <b>취소표 보류 30초</b> 안에 잡기</span></li>
         </ol>
         <div class="footnote">
-          실제 결제나 예매는 일어나지 않는 <b style="color:var(--muted)">시연용 게임</b>이에요.<br>
-          <a class="linkbtn" style="display:inline-block;margin-top:3px" href="prompt:롤파크 티켓팅 연습 실제 NOL 순서로 해봤어 — 이거 딮기 시그널에 넣을까?">도토리에게 의견 보내기</a>
+          <span data-tk="foot" data-tk-html="1">실제 결제나 예매는 일어나지 않는 <b style="color:var(--muted)">시연용 게임</b>이에요.</span><br>
+          <a class="linkbtn" style="display:inline-block;margin-top:3px" data-tk="foot.link" href="prompt:롤파크 티켓팅 연습 실제 NOL 순서로 해봤어 — 이거 딮기 시그널에 넣을까?">도토리에게 의견 보내기</a>
         </div>
       </div>
     </div>
@@ -1193,6 +1249,119 @@ var $ = function(s,r){ return (r||document).querySelector(s); };
 var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
 var NS = 'http://www.w3.org/2000/svg';
 
+/* ================= 10개국어 (v3.56.2) =================
+ * 앱이 iframe 으로 열 때 ?lang= 으로 지금 언어를 넘깁니다(없으면 ko).
+ * 이번에 새로 만든 화면(난이도 모드 · 대기 3초/10초 · 닉네임 · 모드별 랭킹)과
+ * 그 화면이 있는 '예매 페이지(경기 목록)'의 문구를 10개국어로 번역했습니다.
+ * 대기열·좌석·결제 등 게임 진행 화면은 예전처럼 한국어입니다. */
+var LANGS = ['ko','en','ja','zh','tw','vi','es','pt','th','id'];
+var K = {
+  brand:{ko:'롤파크 티켓팅 연습',en:'LoL Park Ticketing Practice',ja:'LoLパーク チケット練習',zh:'LoL公园抢票练习',tw:'LoL公園搶票練習',vi:'Luyện đặt vé LoL Park',es:'Práctica de entradas LoL Park',pt:'Treino de ingressos do LoL Park',th:'ฝึกจองตั๋ว LoL Park',id:'Latihan Tiket LoL Park'},
+  demo:{ko:'시연용',en:'SIM',ja:'体験版',zh:'模拟',tw:'模擬',vi:'Mô phỏng',es:'SIM',pt:'SIM',th:'จำลอง',id:'SIM'},
+  'clock.live':{ko:'서버시간',en:'Server time',ja:'サーバー時刻',zh:'服务器时间',tw:'伺服器時間',vi:'Giờ máy chủ',es:'Hora del servidor',pt:'Hora do servidor',th:'เวลาเซิร์ฟเวอร์',id:'Waktu server'},
+  'clock.note':{ko:'네이비즘 감성 · 밀리초',en:'Millisecond precision',ja:'ミリ秒まで表示',zh:'精确到毫秒',tw:'精確到毫秒',vi:'Chính xác đến mili giây',es:'Precisión de milisegundos',pt:'Precisão de milissegundos',th:'ละเอียดถึงมิลลิวินาที',id:'Presisi milidetik'},
+  'clock.start':{ko:'시작',en:'Start',ja:'開始',zh:'开始',tw:'開始',vi:'Bắt đầu',es:'Empezar',pt:'Iniciar',th:'เริ่ม',id:'Mulai'},
+  'clock.refresh':{ko:'새로고침',en:'Refresh',ja:'更新',zh:'刷新',tw:'重新整理',vi:'Làm mới',es:'Actualizar',pt:'Atualizar',th:'รีเฟรช',id:'Muat ulang'},
+  'clock.syncWait':{ko:'동기화 대기',en:'Not synced',ja:'同期待ち',zh:'未同步',tw:'未同步',vi:'Chưa đồng bộ',es:'Sin sincronizar',pt:'Sem sincronizar',th:'ยังไม่ซิงค์',id:'Belum sinkron'},
+  'clock.syncOk':{ko:'동기화 완료 · 14:00:00 오픈',en:'Synced · opens 14:00:00',ja:'同期完了 · 14:00:00 開始',zh:'同步完成 · 14:00:00 开票',tw:'同步完成 · 14:00:00 開票',vi:'Đã đồng bộ · mở 14:00:00',es:'Sincronizado · abre 14:00:00',pt:'Sincronizado · abre 14:00:00',th:'ซิงค์แล้ว · เปิด 14:00:00',id:'Tersinkron · buka 14:00:00'},
+  'clock.wait':{ko:'대기 {n}s',en:'Wait {n}s',ja:'待機 {n}s',zh:'等待 {n}s',tw:'等待 {n}s',vi:'Chờ {n}s',es:'Espera {n}s',pt:'Espera {n}s',th:'รอ {n}s',id:'Tunggu {n}s'},
+  'status.ready':{ko:'시작을 누르면 서버시간이 흐르고, 14:00:00 정각에 [새로고침]으로 예매를 열어요',en:'Press Start to run the server clock. At exactly 14:00:00 press [Refresh] to open booking.',ja:'開始を押すとサーバー時刻が流れ、14:00:00ちょうどに[更新]で予約が開きます',zh:'按开始后服务器时间开始走，14:00:00 整点按[刷新]即可开票',tw:'按開始後伺服器時間開始走，14:00:00 整點按[重新整理]即可開票',vi:'Bấm Bắt đầu để chạy giờ máy chủ. Đúng 14:00:00 bấm [Làm mới] để mở đặt vé.',es:'Pulsa Empezar para mover la hora del servidor. A las 14:00:00 en punto pulsa [Actualizar].',pt:'Toque em Iniciar para rodar a hora do servidor. Às 14:00:00 em ponto toque em [Atualizar].',th:'กดเริ่มเพื่อให้เวลาเซิร์ฟเวอร์เดิน พอถึง 14:00:00 ตรงให้กด [รีเฟรช]',id:'Tekan Mulai agar waktu server berjalan. Pukul 14:00:00 tepat tekan [Muat ulang].'},
+  'status.counting':{ko:'오픈까지 <b>{n}</b>초 · 정각이 되면 [새로고침]을 누르세요',en:'<b>{n}</b>s to open · press [Refresh] at 14:00:00',ja:'開始まで<b>{n}</b>秒 · 定刻に[更新]を押してください',zh:'距开票<b>{n}</b>秒 · 到点请按[刷新]',tw:'距開票<b>{n}</b>秒 · 到點請按[重新整理]',vi:'Còn <b>{n}</b> giây · đúng giờ hãy bấm [Làm mới]',es:'Faltan <b>{n}</b> s · pulsa [Actualizar] a la hora',pt:'Faltam <b>{n}</b> s · toque em [Atualizar] na hora',th:'อีก <b>{n}</b> วินาที · ถึงเวลากด [รีเฟรช]',id:'<b>{n}</b> dtk lagi · tekan [Muat ulang] tepat waktu'},
+  'status.open':{ko:'🟢 14:00:00 정각! 지금 <b>[새로고침]</b>을 누르세요',en:'🟢 14:00:00 sharp! Press <b>[Refresh]</b> now',ja:'🟢 14:00:00ちょうど！今すぐ<b>[更新]</b>を',zh:'🟢 14:00:00 整点！现在按<b>[刷新]</b>',tw:'🟢 14:00:00 整點！現在按<b>[重新整理]</b>',vi:'🟢 Đúng 14:00:00! Bấm <b>[Làm mới]</b> ngay',es:'🟢 ¡14:00:00 en punto! Pulsa <b>[Actualizar]</b> ya',pt:'🟢 14:00:00 em ponto! Toque em <b>[Atualizar]</b> agora',th:'🟢 14:00:00 ตรง! กด <b>[รีเฟรช]</b> เลย',id:'🟢 Tepat 14:00:00! Tekan <b>[Muat ulang]</b> sekarang'},
+  'status.refreshed':{ko:'[예매하기]가 열렸어요 · 지금 바로 누르세요!',en:'[Book] is open · press it right now!',ja:'[予約する]が開きました · 今すぐ押してください！',zh:'[预订]已开放 · 马上按！',tw:'[預訂]已開放 · 馬上按！',vi:'[Đặt vé] đã mở · bấm ngay!',es:'[Reservar] está abierto · ¡púlsalo ya!',pt:'[Reservar] está aberto · toque agora!',th:'[จอง] เปิดแล้ว · กดเลย!',id:'[Pesan] sudah terbuka · tekan sekarang!'},
+  'speed.3':{ko:'대기 3초',en:'Wait 3s',ja:'待機3秒',zh:'等待3秒',tw:'等待3秒',vi:'Chờ 3 giây',es:'Espera 3 s',pt:'Espera 3 s',th:'รอ 3 วิ',id:'Tunggu 3 dtk'},
+  'speed.10':{ko:'대기 10초',en:'Wait 10s',ja:'待機10秒',zh:'等待10秒',tw:'等待10秒',vi:'Chờ 10 giây',es:'Espera 10 s',pt:'Espera 10 s',th:'รอ 10 วิ',id:'Tunggu 10 dtk'},
+  'open.live':{ko:'● 예매 오픈',en:'● Booking open',ja:'● 予約受付',zh:'● 开票',tw:'● 開票',vi:'● Mở bán',es:'● Venta abierta',pt:'● Vendas abertas',th:'● เปิดจอง',id:'● Penjualan dibuka'},
+  'open.sub':{ko:'2026 LCK 스프링 · 1경기',en:'2026 LCK Spring · Match 1',ja:'2026 LCK スプリング · 第1試合',zh:'2026 LCK 春季赛 · 第1场',tw:'2026 LCK 春季賽 · 第1場',vi:'LCK Xuân 2026 · Trận 1',es:'LCK Primavera 2026 · Partido 1',pt:'LCK Primavera 2026 · Jogo 1',th:'LCK สปริง 2026 · แมตช์ 1',id:'LCK Spring 2026 · Laga 1'},
+  'match.date':{ko:'12.10 (목) 17:00',en:'Dec 10 (Thu) 17:00',ja:'12.10 (木) 17:00',zh:'12.10 (周四) 17:00',tw:'12.10 (週四) 17:00',vi:'10.12 (Th 5) 17:00',es:'10 dic (jue) 17:00',pt:'10 dez (qui) 17:00',th:'10 ธ.ค. (พฤ) 17:00',id:'10 Des (Kam) 17:00'},
+  venue:{ko:'지지직 롤파크',en:'LoL Park',ja:'LoLパーク',zh:'LoL公园',tw:'LoL公園',vi:'LoL Park',es:'LoL Park',pt:'LoL Park',th:'LoL Park',id:'LoL Park'},
+  seats:{ko:'A~G구역 450석',en:'Sections A–G · 450 seats',ja:'A〜Gエリア 450席',zh:'A~G区 450座',tw:'A~G區 450席',vi:'Khu A–G · 450 chỗ',es:'Zonas A–G · 450 asientos',pt:'Setores A–G · 450 lugares',th:'โซน A–G · 450 ที่นั่ง',id:'Zona A–G · 450 kursi'},
+  'open.price':{ko:'전석 <b>25,000원</b> · 1인 1매 · 예매수수료 1,000원',en:'All seats <b>KRW 25,000</b> · 1 per person · booking fee KRW 1,000',ja:'全席 <b>25,000ウォン</b> · 1人1枚 · 予約手数料 1,000ウォン',zh:'全场 <b>25,000韩元</b> · 每人1张 · 预订费 1,000韩元',tw:'全場 <b>25,000韓元</b> · 每人1張 · 預訂費 1,000韓元',vi:'Toàn bộ <b>25.000 KRW</b> · 1 vé/người · phí đặt 1.000 KRW',es:'Todas <b>25.000 KRW</b> · 1 por persona · comisión 1.000 KRW',pt:'Todos <b>KRW 25.000</b> · 1 por pessoa · taxa KRW 1.000',th:'ทุกที่นั่ง <b>25,000 วอน</b> · 1 ที่นั่ง/คน · ค่าจอง 1,000 วอน',id:'Semua kursi <b>KRW 25.000</b> · 1 per orang · biaya 1.000 KRW'},
+  'sched.title':{ko:'경기 일정',en:'Match schedule',ja:'試合日程',zh:'赛程',tw:'賽程',vi:'Lịch thi đấu',es:'Calendario',pt:'Calendário',th:'ตารางแข่ง',id:'Jadwal laga'},
+  'sched.tag':{ko:'LCK · 스포츠',en:'LCK · Esports',ja:'LCK · eスポーツ',zh:'LCK · 电竞',tw:'LCK · 電競',vi:'LCK · Esports',es:'LCK · Esports',pt:'LCK · Esports',th:'LCK · อีสปอร์ต',id:'LCK · Esports'},
+  'sched.right':{ko:'가상 일정',en:'Simulated',ja:'仮想日程',zh:'模拟赛程',tw:'模擬賽程',vi:'Lịch mô phỏng',es:'Simulado',pt:'Simulado',th:'จำลอง',id:'Simulasi'},
+  'sched.month':{ko:'12월 롤파크',en:'December · LoL Park',ja:'12月 LoLパーク',zh:'12月 LoL公园',tw:'12月 LoL公園',vi:'Tháng 12 · LoL Park',es:'Diciembre · LoL Park',pt:'Dezembro · LoL Park',th:'ธันวาคม · LoL Park',id:'Desember · LoL Park'},
+  'sched.home':{ko:'· DK 홈 경기',en:'· DK home games',ja:'· DK ホーム戦',zh:'· DK 主场比赛',tw:'· DK 主場比賽',vi:'· Trận sân nhà DK',es:'· Partidos en casa DK',pt:'· Jogos em casa DK',th:'· แมตช์เหย้า DK',id:'· Laga kandang DK'},
+  'sched.nol':{ko:'NOL 티켓',en:'NOL Ticket',ja:'NOLチケット',zh:'NOL票务',tw:'NOL票務',vi:'Vé NOL',es:'NOL Ticket',pt:'NOL Ticket',th:'NOL Ticket',id:'NOL Ticket'},
+  'sched.foot':{ko:'정각이 되어도 자동으로 열리지 않아요 · 상단 <b>새로고침(↻)</b>을 눌러야 <b>예매하기</b>가 떠요',en:'It does not open by itself at 14:00 · press <b>Refresh (↻)</b> above so <b>Book</b> appears',ja:'定刻になっても自動では開きません · 上の<b>更新(↻)</b>を押すと<b>予約する</b>が出ます',zh:'到点也不会自动开票 · 要按上方<b>刷新(↻)</b>才会出现<b>预订</b>',tw:'到點也不會自動開票 · 要按上方<b>重新整理(↻)</b>才會出現<b>預訂</b>',vi:'Đến giờ hệ thống không tự mở · bấm <b>Làm mới (↻)</b> ở trên để hiện <b>Đặt vé</b>',es:'No se abre solo a las 14:00 · pulsa <b>Actualizar (↻)</b> arriba para que aparezca <b>Reservar</b>',pt:'Não abre sozinho às 14:00 · toque em <b>Atualizar (↻)</b> acima para ver <b>Reservar</b>',th:'ถึงเวลาแล้วระบบไม่เปิดเอง · กด <b>รีเฟรช (↻)</b> ด้านบนเพื่อให้ปุ่ม <b>จอง</b> ขึ้น',id:'Tidak terbuka sendiri pada 14:00 · tekan <b>Muat ulang (↻)</b> di atas agar <b>Pesan</b> muncul'},
+  'row.book':{ko:'예매하기',en:'Book',ja:'予約する',zh:'预订',tw:'預訂',vi:'Đặt vé',es:'Reservar',pt:'Reservar',th:'จอง',id:'Pesan'},
+  'row.sold':{ko:'매진',en:'Sold out',ja:'完売',zh:'售罄',tw:'售罄',vi:'Hết vé',es:'Agotado',pt:'Esgotado',th:'เต็ม',id:'Habis'},
+  'row.soon':{ko:'오픈 예정',en:'Opens soon',ja:'販売前',zh:'未开售',tw:'未開售',vi:'Sắp mở',es:'Próximamente',pt:'Em breve',th:'ยังไม่เปิด',id:'Segera'},
+  'row.openAt':{ko:'{t} 오픈',en:'Opens {t}',ja:'{t} 販売',zh:'{t} 开售',tw:'{t} 開售',vi:'Mở {t}',es:'Abre {t}',pt:'Abre {t}',th:'เปิด {t}',id:'Buka {t}'},
+  'sec.normal':{ko:'일반석 25,000원',en:'Standard · KRW 25,000',ja:'一般席 25,000ウォン',zh:'普通席 25,000韩元',tw:'普通席 25,000韓元',vi:'Ghế thường · 25.000 KRW',es:'General · 25.000 KRW',pt:'Padrão · KRW 25.000',th:'ที่นั่งทั่วไป · 25,000 วอน',id:'Reguler · KRW 25.000'},
+  'rec.title':{ko:'내 기록',en:'My record',ja:'マイ記録',zh:'我的记录',tw:'我的紀錄',vi:'Kỷ lục của tôi',es:'Mi récord',pt:'Meu recorde',th:'สถิติของฉัน',id:'Rekor saya'},
+  'rec.tag':{ko:'결제까지 총 시간',en:'Time to payment',ja:'決済までの合計時間',zh:'到付款总时间',tw:'到付款總時間',vi:'Tổng thời gian đến khi thanh toán',es:'Tiempo hasta el pago',pt:'Tempo até o pagamento',th:'เวลาถึงชำระเงิน',id:'Waktu sampai bayar'},
+  'rec.best':{ko:'최고 기록',en:'Best time',ja:'ベスト記録',zh:'最佳成绩',tw:'最佳成績',vi:'Kỷ lục tốt nhất',es:'Mejor tiempo',pt:'Melhor tempo',th:'สถิติที่ดีที่สุด',id:'Waktu terbaik'},
+  'rec.none':{ko:'아직 기록이 없어요',en:'No record yet',ja:'まだ記録がありません',zh:'还没有记录',tw:'還沒有紀錄',vi:'Chưa có kỷ lục',es:'Aún no hay registro',pt:'Ainda sem registro',th:'ยังไม่มีสถิติ',id:'Belum ada rekor'},
+  'rec.join':{ko:'참여',en:'Plays',ja:'参加',zh:'参与',tw:'參與',vi:'Lượt chơi',es:'Partidas',pt:'Partidas',th:'ครั้งที่เล่น',id:'Main'},
+  'rec.joinSub':{ko:'서버 누적 참여',en:'All-time plays',ja:'サーバー累計',zh:'服务器累计',tw:'伺服器累計',vi:'Tổng lượt trên máy chủ',es:'Total en el servidor',pt:'Total no servidor',th:'รวมทั้งเซิร์ฟเวอร์',id:'Total di server'},
+  'rec.runs':{ko:'{n}회 도전 · 대기 {sec}초',en:'{n} tries · wait {sec}s',ja:'{n}回挑戦 · 待機{sec}秒',zh:'{n}次挑战 · 等待{sec}秒',tw:'{n}次挑戰 · 等待{sec}秒',vi:'{n} lần thử · chờ {sec} giây',es:'{n} intentos · espera {sec} s',pt:'{n} tentativas · espera {sec} s',th:'ลอง {n} ครั้ง · รอ {sec} วิ',id:'{n} kali · tunggu {sec} dtk'},
+  'unit.sec':{ko:'초',en:'s',ja:'秒',zh:'秒',tw:'秒',vi:'giây',es:'s',pt:'s',th:'วิ',id:'dtk'},
+  'round.1':{ko:'1경기',en:'Match 1',ja:'第1試合',zh:'第1场',tw:'第1場',vi:'Trận 1',es:'Partido 1',pt:'Jogo 1',th:'แมตช์ 1',id:'Laga 1'},
+  'round.2':{ko:'2경기',en:'Match 2',ja:'第2試合',zh:'第2场',tw:'第2場',vi:'Trận 2',es:'Partido 2',pt:'Jogo 2',th:'แมตช์ 2',id:'Laga 2'},
+  'diff.label':{ko:'난이도',en:'Difficulty',ja:'難易度',zh:'难度',tw:'難度',vi:'Độ khó',es:'Dificultad',pt:'Dificuldade',th:'ระดับความยาก',id:'Tingkat kesulitan'},
+  'diff.easy':{ko:'여유',en:'Calm',ja:'余裕',zh:'轻松',tw:'輕鬆',vi:'Thoải mái',es:'Tranquilo',pt:'Tranquilo',th:'ชิล',id:'Santai'},
+  'diff.chaos':{ko:'대란',en:'Rush',ja:'大混乱',zh:'抢票高峰',tw:'搶票高峰',vi:'Cao điểm',es:'Avalancha',pt:'Correria',th:'ล้นหลาม',id:'Rebutan'},
+  'diff.hell':{ko:'결승전',en:'Final',ja:'決勝',zh:'决赛',tw:'決賽',vi:'Chung kết',es:'Final',pt:'Final',th:'รอบชิง',id:'Final'},
+  'diff.extreme':{ko:'(극악)',en:'(brutal)',ja:'(極悪)',zh:'(地狱级)',tw:'(地獄級)',vi:'(cực khó)',es:'(extremo)',pt:'(extremo)',th:'(โหด)',id:'(ekstrem)'},
+  'diff.lock':{ko:'난이도는 시작 전에만 바꿀 수 있어요',en:'You can change difficulty before starting',ja:'難易度は開始前だけ変更できます',zh:'难度只能在开始前更换',tw:'難度只能在開始前更換',vi:'Chỉ đổi được độ khó trước khi bắt đầu',es:'La dificultad se cambia antes de empezar',pt:'A dificuldade muda antes de começar',th:'เปลี่ยนระดับความยากได้ก่อนเริ่มเท่านั้น',id:'Kesulitan hanya bisa diubah sebelum mulai'},
+  'nick.label':{ko:'내 닉네임',en:'My nickname',ja:'マイニックネーム',zh:'我的昵称',tw:'我的暱稱',vi:'Biệt danh',es:'Mi apodo',pt:'Meu apelido',th:'ชื่อเล่นของฉัน',id:'Nama panggilan'},
+  'nick.edit':{ko:'변경',en:'Edit',ja:'変更',zh:'修改',tw:'修改',vi:'Đổi',es:'Cambiar',pt:'Alterar',th:'แก้ไข',id:'Ubah'},
+  'nick.save':{ko:'저장',en:'Save',ja:'保存',zh:'保存',tw:'儲存',vi:'Lưu',es:'Guardar',pt:'Salvar',th:'บันทึก',id:'Simpan'},
+  'nick.cancel':{ko:'취소',en:'Cancel',ja:'キャンセル',zh:'取消',tw:'取消',vi:'Hủy',es:'Cancelar',pt:'Cancelar',th:'ยกเลิก',id:'Batal'},
+  'nick.hint':{ko:'랭킹에 이 이름으로 올라가요 · 12자까지 · 금칙어는 익명 처리',en:'This name goes on the ranking · up to 12 characters · banned words become anonymous',ja:'ランキングにこの名前で載ります · 12文字まで · 禁止語は匿名処理',zh:'排行榜显示这个名字 · 最多12字 · 违禁词按匿名处理',tw:'排行榜顯示這個名字 · 最多12字 · 違禁詞按匿名處理',vi:'Tên này hiện trên bảng xếp hạng · tối đa 12 ký tự · từ cấm sẽ thành ẩn danh',es:'Este nombre aparece en el ranking · hasta 12 caracteres · las palabras prohibidas pasan a anónimo',pt:'Este nome aparece no ranking · até 12 caracteres · palavras proibidas viram anônimo',th:'ชื่อนี้จะขึ้นบนอันดับ · ไม่เกิน 12 ตัวอักษร · คำต้องห้ามจะถูกทำให้ไม่ระบุชื่อ',id:'Nama ini tampil di peringkat · maks 12 karakter · kata terlarang jadi anonim'},
+  'nick.default':{ko:'익명 팬',en:'Anonymous fan',ja:'匿名ファン',zh:'匿名粉丝',tw:'匿名粉絲',vi:'Fan ẩn danh',es:'Fan anónimo',pt:'Fã anônimo',th:'แฟนไม่ระบุชื่อ',id:'Fan anonim'},
+  'nick.saved':{ko:'닉네임을 저장했어요',en:'Nickname saved',ja:'ニックネームを保存しました',zh:'昵称已保存',tw:'暱稱已儲存',vi:'Đã lưu biệt danh',es:'Apodo guardado',pt:'Apelido salvo',th:'บันทึกชื่อเล่นแล้ว',id:'Nama panggilan disimpan'},
+  'nick.bad':{ko:'쓸 수 없는 말이 들어 있어요 · 다른 이름으로 해주세요',en:'That name is not allowed · please choose another',ja:'使えない言葉が入っています · 別の名前にしてください',zh:'含有违禁词 · 请换一个名字',tw:'含有違禁詞 · 請換一個名字',vi:'Tên có từ không được phép · hãy chọn tên khác',es:'Ese nombre no está permitido · elige otro',pt:'Esse nome não é permitido · escolha outro',th:'ชื่อนี้ใช้ไม่ได้ · โปรดเลือกชื่ออื่น',id:'Nama itu tidak diizinkan · pilih nama lain'},
+  'nick.long':{ko:'12자까지 쓸 수 있어요',en:'Up to 12 characters',ja:'12文字までです',zh:'最多12个字',tw:'最多12個字',vi:'Tối đa 12 ký tự',es:'Máximo 12 caracteres',pt:'Até 12 caracteres',th:'ไม่เกิน 12 ตัวอักษร',id:'Maksimal 12 karakter'},
+  'lb.title':{ko:'모드별 랭킹',en:'Ranking by mode',ja:'モード別ランキング',zh:'各模式排行榜',tw:'各模式排行榜',vi:'Bảng xếp hạng theo chế độ',es:'Ranking por modo',pt:'Ranking por modo',th:'อันดับตามโหมด',id:'Peringkat per mode'},
+  'lb.tag':{ko:'실제 기록',en:'Live records',ja:'実際の記録',zh:'真实记录',tw:'真實紀錄',vi:'Kỷ lục thật',es:'Registros reales',pt:'Registros reais',th:'สถิติจริง',id:'Rekor asli'},
+  'lb.right':{ko:'TOP 10',en:'TOP 10',ja:'TOP 10',zh:'TOP 10',tw:'TOP 10',vi:'TOP 10',es:'TOP 10',pt:'TOP 10',th:'TOP 10',id:'TOP 10'},
+  'lb.empty':{ko:'아직 이 모드 첫 기록이 없어요! 첫 1등에 도전해 보세요',en:'No record in this mode yet! Be the first No.1',ja:'このモードはまだ記録なし！最初の1位に挑戦しよう',zh:'这个模式还没有记录！来抢第一个第一名',tw:'這個模式還沒有紀錄！來搶第一個第一名',vi:'Chế độ này chưa có kỷ lục! Hãy là người đầu tiên',es:'¡Aún no hay récord en este modo! Sé el primer N.º 1',pt:'Ainda sem recorde neste modo! Seja o primeiro nº 1',th:'โหมดนี้ยังไม่มีสถิติ! มาเป็นที่ 1 คนแรกกัน',id:'Belum ada rekor di mode ini! Jadilah juara pertama'},
+  'lb.cap':{ko:'결제까지 걸린 시간이 짧을수록 위로 올라와요 · 닉네임당 가장 빠른 기록',en:'Faster payment time ranks higher · best time per nickname',ja:'決済までの時間が短いほど上に · ニックネームごとに最速記録',zh:'到付款用时越短排名越高 · 每个昵称取最快成绩',tw:'到付款用時越短排名越高 · 每個暱稱取最快成績',vi:'Thời gian đến thanh toán càng ngắn càng cao · mỗi biệt danh lấy kỷ lục nhanh nhất',es:'Cuanto menos tardes en pagar, más arriba · mejor tiempo por apodo',pt:'Quanto mais rápido pagar, mais alto · melhor tempo por apelido',th:'ยิ่งใช้เวลาถึงชำระเงินน้อยยิ่งอยู่อันดับสูง · เอาสถิติที่ดีที่สุดต่อชื่อ',id:'Makin cepat sampai bayar makin tinggi · waktu terbaik per nama'},
+  'lb.loading':{ko:'랭킹을 불러오는 중…',en:'Loading ranking…',ja:'ランキングを読み込み中…',zh:'正在加载排行榜…',tw:'正在載入排行榜…',vi:'Đang tải bảng xếp hạng…',es:'Cargando ranking…',pt:'Carregando ranking…',th:'กำลังโหลดอันดับ…',id:'Memuat peringkat…'},
+  'lb.off':{ko:'랭킹 기록은 딮기 시그널 앱에서 볼 수 있어요',en:'Rankings are available in the DK SIGNAL app',ja:'ランキングはDK SIGNALアプリで見られます',zh:'排行榜请在DK SIGNAL应用中查看',tw:'排行榜請在DK SIGNAL應用中查看',vi:'Bảng xếp hạng có trong ứng dụng DK SIGNAL',es:'El ranking está en la app DK SIGNAL',pt:'O ranking está no app DK SIGNAL',th:'ดูอันดับได้ในแอป DK SIGNAL',id:'Peringkat ada di aplikasi DK SIGNAL'},
+  'flow.title':{ko:'실제 NOL 순서',en:'Real NOL steps',ja:'実際のNOLの流れ',zh:'真实NOL流程',tw:'真實NOL流程',vi:'Quy trình NOL thật',es:'Pasos reales de NOL',pt:'Passos reais da NOL',th:'ขั้นตอน NOL จริง',id:'Alur NOL asli'},
+  'flow.tag':{ko:'이대로 진행돼요',en:'This is how it works',ja:'この順番で進みます',zh:'就按这个顺序',tw:'就按這個順序',vi:'Diễn ra đúng như vậy',es:'Así funciona',pt:'É assim que funciona',th:'เป็นแบบนี้จริง',id:'Beginilah urutannya'},
+  'flow.1':{ko:'서버시간을 보며 <b>14:00:00 정각</b>을 기다려요',en:'Watch the server clock and wait for <b>14:00:00 sharp</b>',ja:'サーバー時刻を見て<b>14:00:00ちょうど</b>を待つ',zh:'看服务器时间，等到<b>14:00:00 整点</b>',tw:'看伺服器時間，等到<b>14:00:00 整點</b>',vi:'Xem giờ máy chủ và chờ đúng <b>14:00:00</b>',es:'Mira la hora del servidor y espera las <b>14:00:00 en punto</b>',pt:'Olhe a hora do servidor e espere as <b>14:00:00 em ponto</b>',th:'ดูเวลาเซิร์ฟเวอร์แล้วรอ <b>14:00:00 ตรง</b>',id:'Pantau waktu server dan tunggu <b>pukul 14:00:00 tepat</b>'},
+  'flow.2':{ko:'정각에 <b>[새로고침 ↻]</b> → 오픈 경기에 <b>[예매하기]</b>가 떠요',en:'At 14:00 press <b>[Refresh ↻]</b> → <b>[Book]</b> appears on the match',ja:'定刻に<b>[更新 ↻]</b> → 対象試合に<b>[予約する]</b>が出る',zh:'整点按<b>[刷新 ↻]</b> → 比赛旁出现<b>[预订]</b>',tw:'整點按<b>[重新整理 ↻]</b> → 比賽旁出現<b>[預訂]</b>',vi:'Đúng giờ bấm <b>[Làm mới ↻]</b> → hiện <b>[Đặt vé]</b>',es:'A las 14:00 pulsa <b>[Actualizar ↻]</b> → aparece <b>[Reservar]</b>',pt:'Às 14:00 toque em <b>[Atualizar ↻]</b> → aparece <b>[Reservar]</b>',th:'ถึงเวลากด <b>[รีเฟรช ↻]</b> → ปุ่ม <b>[จอง]</b> จะขึ้น',id:'Tepat waktu tekan <b>[Muat ulang ↻]</b> → muncul <b>[Pesan]</b>'},
+  'flow.3':{ko:'<b>[예매하기]</b>를 직접 누르면 <b>대기열</b>로 들어가요',en:'Pressing <b>[Book]</b> yourself puts you in the <b>queue</b>',ja:'<b>[予約する]</b>を自分で押すと<b>待機列</b>に入る',zh:'自己按<b>[预订]</b>就进入<b>排队</b>',tw:'自己按<b>[預訂]</b>就進入<b>排隊</b>',vi:'Tự bấm <b>[Đặt vé]</b> để vào <b>hàng chờ</b>',es:'Si pulsas <b>[Reservar]</b> entras en la <b>cola</b>',pt:'Ao tocar <b>[Reservar]</b> você entra na <b>fila</b>',th:'กด <b>[จอง]</b> เองเพื่อเข้าคิว',id:'Tekan <b>[Pesan]</b> sendiri untuk masuk <b>antrean</b>'},
+  'flow.4':{ko:'대기열 통과 직후 <b>안심예매 보안문자</b> (좌석보다 먼저!)',en:'Right after the queue, a <b>booking captcha</b> (before seats!)',ja:'待機列の直後に<b>安心予約の認証文字</b>（席より先！）',zh:'排队通过后先出<b>安全验证码</b>（在选座之前！）',tw:'排隊通過後先出<b>安全驗證碼</b>（在選座之前！）',vi:'Ngay sau hàng chờ là <b>mã bảo mật</b> (trước cả chọn ghế!)',es:'Justo tras la cola, un <b>captcha de reserva</b> (¡antes que los asientos!)',pt:'Logo após a fila, um <b>captcha de reserva</b> (antes dos assentos!)',th:'หลังผ่านคิวจะมี<b>รหัสยืนยัน</b> (ก่อนเลือกที่นั่ง!)',id:'Tepat setelah antrean ada <b>kode keamanan</b> (sebelum kursi!)'},
+  'flow.5':{ko:'진영(<b>HOME·일반·AWAY</b>) 고르고 <b>[자동배정]</b> 또는 <b>[좌석선택]</b> → 포도알 클릭 → <b>[좌석선택완료]</b>',en:'Pick a side (<b>HOME · Neutral · AWAY</b>), then <b>[Auto-assign]</b> or <b>[Select seat]</b> → tap a seat → <b>[Confirm seat]</b>',ja:'陣営(<b>HOME・一般・AWAY</b>)を選び <b>[自動割当]</b> か <b>[席を選ぶ]</b> → 席をタップ → <b>[席選択完了]</b>',zh:'选阵营(<b>HOME·普通·AWAY</b>)后 <b>[自动分配]</b> 或 <b>[选座]</b> → 点座位 → <b>[选择完成]</b>',tw:'選陣營(<b>HOME·一般·AWAY</b>)後 <b>[自動分配]</b> 或 <b>[選位]</b> → 點座位 → <b>[選擇完成]</b>',vi:'Chọn khu (<b>HOME · Thường · AWAY</b>) rồi <b>[Tự chia]</b> hoặc <b>[Chọn ghế]</b> → chạm ghế → <b>[Xong]</b>',es:'Elige lado (<b>HOME · General · AWAY</b>), luego <b>[Autoasignar]</b> o <b>[Elegir asiento]</b> → toca un asiento → <b>[Confirmar]</b>',pt:'Escolha o lado (<b>HOME · Geral · AWAY</b>), depois <b>[Automático]</b> ou <b>[Escolher assento]</b> → toque no assento → <b>[Confirmar]</b>',th:'เลือกฝั่ง (<b>HOME · ทั่วไป · AWAY</b>) แล้วกด <b>[จัดที่ให้]</b> หรือ <b>[เลือกที่นั่ง]</b> → แตะที่นั่ง → <b>[ยืนยัน]</b>',id:'Pilih sisi (<b>HOME · Umum · AWAY</b>) lalu <b>[Otomatis]</b> atau <b>[Pilih kursi]</b> → ketuk kursi → <b>[Selesai]</b>'},
+  'flow.6':{ko:'<b>매수·수령방법·예매자</b> 확인 → <b>약관 동의</b> → <b>결제</b>',en:'Check <b>quantity · delivery · booker</b> → <b>agree to terms</b> → <b>pay</b>',ja:'<b>枚数・受取方法・予約者</b>を確認 → <b>規約に同意</b> → <b>決済</b>',zh:'确认<b>数量·取票方式·预订人</b> → <b>同意条款</b> → <b>付款</b>',tw:'確認<b>張數·取票方式·預訂人</b> → <b>同意條款</b> → <b>付款</b>',vi:'Kiểm tra <b>số vé · cách nhận · người đặt</b> → <b>đồng ý điều khoản</b> → <b>thanh toán</b>',es:'Revisa <b>cantidad · entrega · comprador</b> → <b>acepta términos</b> → <b>paga</b>',pt:'Confira <b>quantidade · entrega · comprador</b> → <b>aceite os termos</b> → <b>pague</b>',th:'ตรวจ <b>จำนวน · วิธีรับ · ผู้จอง</b> → <b>ยอมรับข้อกำหนด</b> → <b>ชำระเงิน</b>',id:'Cek <b>jumlah · pengambilan · pemesan</b> → <b>setuju ketentuan</b> → <b>bayar</b>'},
+  'flow.7':{ko:'매진되면 <b>[취소표 기다리기]</b> → 2~4초 뒤 풀리는 <b>취소표 보류 30초</b> 안에 잡기',en:'If sold out, <b>[Wait for cancelled seats]</b> → grab one within the <b>30s hold</b> released 2–4s later',ja:'完売なら<b>[キャンセル席を待つ]</b> → 2〜4秒後に出る<b>キャンセル席の30秒確保</b>の中で取る',zh:'售罄就<b>[等退票]</b> → 2~4秒后放出的<b>退票保留30秒</b>内抢到',tw:'售罄就<b>[等退票]</b> → 2~4秒後放出的<b>退票保留30秒</b>內搶到',vi:'Nếu hết vé, <b>[Chờ vé hủy]</b> → giữ trong <b>30 giây giữ vé</b> sau 2–4 giây',es:'Si se agota, <b>[Esperar cancelaciones]</b> → consigue una en los <b>30 s de reserva</b> que se liberan en 2–4 s',pt:'Se esgotar, <b>[Esperar cancelamentos]</b> → pegue uma nos <b>30 s de reserva</b> liberados em 2–4 s',th:'ถ้าเต็มให้ <b>[รอตั๋วคืน]</b> → คว้าให้ทันใน <b>30 วิที่ถูกล็อกไว้</b> ซึ่งปล่อยใน 2–4 วิ',id:'Kalau habis, <b>[Tunggu tiket batal]</b> → ambil dalam <b>30 dtk tahan</b> yang dilepas 2–4 dtk kemudian'},
+  foot:{ko:'실제 결제나 예매는 일어나지 않는 <b style="color:var(--muted)">시연용 게임</b>이에요.',en:'This is a <b style="color:var(--muted)">practice game</b> — no real booking or payment happens.',ja:'実際の決済や予約は起きない<b style="color:var(--muted)">体験用ゲーム</b>です。',zh:'这是<b style="color:var(--muted)">模拟游戏</b>，不会真的预订或付款。',tw:'這是<b style="color:var(--muted)">模擬遊戲</b>，不會真的預訂或付款。',vi:'Đây là <b style="color:var(--muted)">game luyện tập</b> — không có đặt vé hay thanh toán thật.',es:'Es un <b style="color:var(--muted)">juego de práctica</b>: no hay reserva ni pago real.',pt:'É um <b style="color:var(--muted)">jogo de treino</b> — não há reserva nem pagamento real.',th:'นี่คือ<b style="color:var(--muted)">เกมฝึกซ้อม</b> ไม่มีการจองหรือชำระเงินจริง',id:'Ini <b style="color:var(--muted)">game latihan</b> — tidak ada pemesanan atau pembayaran nyata.'},
+  'foot.link':{ko:'도토리에게 의견 보내기',en:'Send feedback to Dotori',ja:'ドトリに意見を送る',zh:'给豆栗发送意见',tw:'給豆栗傳送意見',vi:'Gửi ý kiến cho Dotori',es:'Enviar opinión a Dotori',pt:'Enviar opinião ao Dotori',th:'ส่งความเห็นถึง Dotori',id:'Kirim masukan ke Dotori'}
+};
+var LANG = (function(){
+  try{
+    var q = new URLSearchParams(location.search).get('lang');
+    return LANGS.indexOf(q) > -1 ? q : 'ko';
+  }catch(e){ return 'ko'; }
+})();
+function T(key, vars){
+  var row = K[key];
+  var s = row ? (row[LANG] != null ? row[LANG] : (row.en != null ? row.en : row.ko)) : '';
+  if(s === '') s = (K[key] && K[key].ko) || key;
+  if(vars) Object.keys(vars).forEach(function(n){ s = s.split('{'+n+'}').join(String(vars[n])); });
+  return s;
+}
+/* data-tk 가 붙은 요소를 지금 언어로 채웁니다(data-tk-html="1" 이면 태그 유지). */
+function applyI18n(root){
+  $$('[data-tk]', root || document).forEach(function(el){
+    var k = el.getAttribute('data-tk');
+    var v = T(k);
+    if(el.hasAttribute('data-tk-html')) el.innerHTML = v; else el.textContent = v;
+  });
+}
+var WEEKDAYS = {
+  ko:['일','월','화','수','목','금','토'], en:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+  ja:['日','月','火','水','木','金','土'], zh:['周日','周一','周二','周三','周四','周五','周六'],
+  tw:['週日','週一','週二','週三','週四','週五','週六'], vi:['CN','T2','T3','T4','T5','T6','T7'],
+  es:['dom','lun','mar','mié','jue','vie','sáb'], pt:['dom','seg','ter','qua','qui','sex','sáb'],
+  th:['อา','จ','อ','พ','พฤ','ศ','ส'], id:['Min','Sen','Sel','Rab','Kam','Jum','Sab']
+};
+
 /* ---------- 상수 ---------- */
 var PRICE = 25000, FEE = 1000, TOTAL = PRICE + FEE, HOLD_SEC = 420;
 var OPEN_MS = (14*3600 + 0)*1000;               /* 14:00:00.000 */
@@ -1201,18 +1370,25 @@ var MODES = {
   practice:{ key:'practice', label:'연습', pre:3,  qDurMin:4700, qDurMax:6400, rate:4.0, fail:0.55 },
   real:    { key:'real',     label:'실전', pre:10, qDurMin:6200, qDurMax:8800, rate:7.6, fail:0.70 }
 };
-/* 정각 기준 지연(초) → 좌석도가 열렸을 때 남아 있는 좌석 수 */
+/* 정각 기준 지연(초) → 좌석도가 열렸을 때 남아 있는 좌석 수 (대란 = 기본) */
 var AVAIL_CURVE = [[0,64],[0.15,50],[0.3,38],[0.5,28],[0.8,18],[1.2,11],[1.5,7],[2.2,4],[3.0,2],[4.0,1],[6.5,1]];
-/* 정각 기준 지연(초) → 내 대기 순번 : 실제 입장 시간 평균치 비율로 몇천~만 번대 */
+var AVAIL_EASY = [[0,196],[0.15,176],[0.3,152],[0.5,126],[0.8,98],[1.2,72],[1.5,54],[2.2,36],[3.0,24],[4.0,15],[6.5,9]];
+var AVAIL_HELL = [[0,34],[0.15,24],[0.3,16],[0.5,11],[0.8,7],[1.2,4.5],[1.5,3],[2.2,2],[3.0,1],[4.0,1],[6.5,1]];
+/* 정각 기준 지연(초) → 내 대기 순번 : 대란 = 몇천~만 번대 */
 var QUEUE_CURVE = [[0,2400],[0.15,5200],[0.3,8400],[0.5,11500],[0.8,14600],[1.0,16800],[1.5,21000],[2.0,25000],[3.0,31000],[5.0,33000]];
+var QUEUE_EASY = [[0,480],[0.15,780],[0.3,1080],[0.5,1380],[0.8,1640],[1.2,1860],[1.5,1990],[2.2,2120],[3.0,2220],[5.0,2400]];
+var QUEUE_HELL = [[0,15000],[0.15,19000],[0.3,23000],[0.5,27000],[0.8,31000],[1.2,36000],[1.5,40000],[2.0,46000],[3.0,52000],[5.0,60000]];
 var QUEUE_SERVE = 118;   /* 초당 대기열 처리 인원 · 예상 대기시간 계산용 */
 var CANCEL_HOLD_SEC = 30; /* 취소표 보류 30초 */
-/* 경기 난이도 : 대기열 숫자는 그대로 두고, 좌석 소진·이선좌 확률만 바뀐다 */
+/* 난이도 (v3.56.2) — 이제 경기마다 배지로 고정하지 않고, 팬이 '난이도'에서 고릅니다. 기본값 대란.
+ *   risk   이선좌 확률 가산
+ *   fail   자동배정 실패 확률 가산
+ *   burn   보안문자 푸는 동안 · 좌석 감소 속도 배율
+ *   dur    대기열 통과 시간 배율 */
 var DIFFICULTY = {
-  hell: { key:'hell',  label:'지옥', icon:'🔥🔥', cls:'hell',  rate:1.22, risk:0.06 },
-  chaos:{ key:'chaos', label:'대란', icon:'🔥',  cls:'chaos', rate:1.12, risk:0.03 },
-  hot:  { key:'hot',   label:'인기', icon:'🔥',  cls:'hot',   rate:1.04, risk:0.01 },
-  easy: { key:'easy',  label:'여유', icon:'🟢',  cls:'easy',  rate:0.84, risk:-0.05 }
+  easy: { key:'easy',  cls:'easy',  risk:-0.12, fail:-0.22, burn:0.62, dur:0.86 },
+  chaos:{ key:'chaos', cls:'chaos', risk: 0.03, fail: 0.00, burn:1.00, dur:1.00 },
+  hell: { key:'hell',  cls:'hell',  risk: 0.16, fail: 0.18, burn:1.75, dur:1.18 }
 };
 var CHEERS = [
   '도란 티켓까지 확보! 오늘도 도란 따라 간다 🦦',
@@ -1232,29 +1408,31 @@ var SECTIONS = [
   {id:'F', side:'t1',      center:0,   span:42, counts:[7,8,9,10,11,11,10]},
   {id:'G', side:'t1',      center:410, span:38, counts:[7,8,9,10,11,11,10]}
 ];
-var RANKING = [
-  {name:'도토리단장', t:11.24},{name:'민트초코러버', t:12.68},{name:'현준이최고', t:13.82},
-  {name:'T1도란사랑', t:15.10},{name:'쵸비팬클럽', t:16.44},{name:'새벽직관러', t:18.22},
-  {name:'판다월드', t:20.55},{name:'우리팀화이팅', t:23.40}
-];
 var CAP_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-var WEEKDAY = ['일','월','화','수','목','금','토'];
 
 /* ---------- 일정 ---------- */
 var SCHEDULE = [
-  { date:'2026-12-09', time:'20:00', a:'DK',  b:'GEN', round:'2경기', state:'sold', diff:'hell' },
-  { date:'2026-12-10', time:'17:00', a:'DK',  b:'T1',  round:'1경기', state:'target', diff:'chaos' },
-  { date:'2026-12-11', time:'17:00', a:'GEN', b:'HLE', round:'1경기', state:'soon', openLabel:'12.11 14:00 오픈', diff:'easy' },
-  { date:'2026-12-12', time:'15:00', a:'DK',  b:'KT',  round:'1경기', state:'soon', openLabel:'12.12 14:00 오픈', diff:'hot' },
-  { date:'2026-12-13', time:'18:00', a:'DK',  b:'BRO', round:'2경기', state:'soon', openLabel:'12.13 14:00 오픈', diff:'easy' }
+  { date:'2026-12-09', time:'20:00', a:'DK',  b:'GEN', round:'2', state:'sold' },
+  { date:'2026-12-10', time:'17:00', a:'DK',  b:'T1',  round:'1', state:'target' },
+  { date:'2026-12-11', time:'17:00', a:'GEN', b:'HLE', round:'1', state:'soon', openTime:'12.11 14:00' },
+  { date:'2026-12-12', time:'15:00', a:'DK',  b:'KT',  round:'1', state:'soon', openTime:'12.12 14:00' },
+  { date:'2026-12-13', time:'18:00', a:'DK',  b:'BRO', round:'2', state:'soon', openTime:'12.13 14:00' }
 ];
-var MATCH = { date:'2026-12-10', time:'17:00', a:'DK', b:'T1', round:'1경기', venue:'지지직 롤파크' };
+var MATCH = { date:'2026-12-10', time:'17:00', a:'DK', b:'T1', round:'1', venue:'지지직 롤파크' };
 
 /* ---------- 저장 ---------- */
 var store = {
   get:function(k,d){ try{ var v = localStorage.getItem(k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
   set:function(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
+
+/* ---------- 서버 기록 · 랭킹 (v3.56.2) ----------
+ *  GET  /api/ticketing → 서버 누적 참여 수 + 모드별 최단 시간 TOP 10 (진짜 기록만)
+ *  POST /api/ticketing → 한 판 결과(결제 완료 · 매진/이선좌 실패)
+ *  미니앱처럼 서버가 없는 곳에서는 TK_API 를 '' 로 두어 기록·랭킹을 끕니다. */
+var TK_API = '/api/ticketing';
+var NICK_KEY = 'tk_nick';
+var LB = { data:null, mode:'chaos', busy:false, err:false, at:'' };
 
 /* ---------- 상태 ---------- */
 var S = {
@@ -1266,7 +1444,7 @@ var S = {
   clickDelay:0, qActual:0, qStart:0, qTotal:0, qDurMs:0, availOpen:0, qHot:false,
   selVia:null, confirmed:false, confirming:false, manualFails:0, gEls:{}, grade:'home',
   get:'mobile', qty:1, pm:'bank', terms:{refund:false, tos:false},
-  paying:false, t:{}, lastUrl:null, failUrl:null, nick:'도토리단', preview:false,
+  paying:false, t:{}, lastUrl:null, failUrl:null, nick:'', preview:false,
   capTypos:0, payDelay:0, failReason:null, randTimers:[],
   cancel:{ active:false, phase:null, seats:[], endAt:0, timer:null }
 };
@@ -1283,11 +1461,16 @@ function buzz(ms){ try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} 
 function dateLabel(iso){
   var p = iso.split('-').map(Number);
   var d = new Date(p[0], p[1]-1, p[2]);
-  return pad2(p[1])+'.'+pad2(p[2])+' ('+WEEKDAY[d.getDay()]+')';
+  var wd = (WEEKDAYS[LANG] || WEEKDAYS.ko)[d.getDay()];
+  return pad2(p[1])+'.'+pad2(p[2])+' ('+wd+')';
 }
 function matchLabel(m){ return m.a+' vs '+m.b; }
 function matchTime(){ return dateLabel(MATCH.date)+' '+MATCH.time; }
 function DIFF(){ return DIFFICULTY[S.diff] || DIFFICULTY.chaos; }
+/* 난이도 이름 — 화면과 함께 10개국어로 바뀝니다. */
+function diffLabel(key){ return T('diff.' + (key || S.diff)); }
+/* 난이도 키 → 기록 API 모드 이름 (easy · normal · final) */
+function apiMode(key){ return key === 'easy' ? 'easy' : (key === 'hell' ? 'final' : 'normal'); }
 function etaLabel(n){ var s = Math.max(0, Math.round((n||0)/QUEUE_SERVE)); return s >= 60 ? (Math.floor(s/60)+'분 '+(s%60)+'초') : (s+'초'); }
 function capSeconds(){ return (S.t.captcha && S.t.queue) ? Math.max(0, (S.t.captcha - S.t.queue)/1000) : 0; }
 function refDelaySec(){ return (S.t.refresh && S.t.open) ? Math.max(0, (S.t.refresh - S.t.open)/1000) : 0; }
@@ -1423,7 +1606,8 @@ function interpCurve(pts, x){
 }
 function availTarget(){
   var late = (S.clickDelay || 0) + Math.max(0, (S.qActual || 0) - 6.0) * 0.18;
-  var v = interpCurve(AVAIL_CURVE, late) * (0.92 + Math.random()*0.16);
+  var curve = S.diff === 'easy' ? AVAIL_EASY : (S.diff === 'hell' ? AVAIL_HELL : AVAIL_CURVE);
+  var v = interpCurve(curve, late) * (0.92 + Math.random()*0.16);
   if(S.mode === 'real') v *= 0.9;
   return Math.max(1, Math.min(TOTAL_SEATS - 30, Math.round(v)));
 }
@@ -1474,9 +1658,9 @@ function clockLoop(){
       var p = span > 0 ? Math.min(1, (now - S.clockOrigin)/span) : 1;
       var bar = $('#ccBar'); if(bar) bar.style.width = (p*100).toFixed(1)+'%';
       var st = $('#ccStatus');
-      if(st) st.innerHTML = '오픈까지 <b>' + left.toFixed(1) + '</b>초 · 정각이 되면 [새로고침]을 누르세요';
+      if(st) st.innerHTML = T('status.counting', { n: left.toFixed(1) });
       var lbl = $('#rfLabel');
-      if(lbl) lbl.textContent = '대기 ' + left.toFixed(0) + 's';
+      if(lbl) lbl.textContent = T('clock.wait', { n: left.toFixed(0) });
       if(left <= 0) openNow();
     }
   }
@@ -1493,11 +1677,11 @@ function startClock(){
   S.openAt = S.clockOrigin + m.pre*1000;
   var btn = $('#btnRefresh');
   btn.classList.remove('is-start'); btn.classList.add('is-idle');
-  var lbl = $('#rfLabel'); if(lbl) lbl.textContent = '새로고침';
-  $('#ccSync').textContent = '동기화 완료 · 14:00:00 오픈';
+  var lbl = $('#rfLabel'); if(lbl) lbl.textContent = T('clock.refresh');
+  $('#ccSync').textContent = T('clock.syncOk');
   var st = $('#ccStatus');
   st.classList.remove('hot');
-  st.innerHTML = '오픈까지 <b>' + m.pre.toFixed(1) + '</b>초 · 정각이 되면 [새로고침]을 누르세요';
+  st.innerHTML = T('status.counting', { n: m.pre.toFixed(1) });
   buzz(20);
   clockLoop();
 }
@@ -1510,10 +1694,10 @@ function openNow(){
   var btn = $('#btnRefresh');
   btn.classList.remove('is-idle');
   btn.classList.add('is-pulse');
-  var lbl = $('#rfLabel'); if(lbl) lbl.textContent = '새로고침';
+  var lbl = $('#rfLabel'); if(lbl) lbl.textContent = T('clock.refresh');
   var st = $('#ccStatus');
   st.classList.add('hot');
-  st.innerHTML = '🟢 14:00:00 정각! 지금 <b>[새로고침]</b>을 누르세요';
+  st.innerHTML = T('status.open');
   $('#ccSync').textContent = 'OPEN · 14:00:00';
   $('#serverTime').classList.add('is-open');
   renderSchedule();
@@ -1532,24 +1716,38 @@ function renderSchedule(){
     if(target){
       var live = S.refreshed && (S.phase === 'open' || S.phase === 'queue' || S.phase === 'seat' || S.phase === 'order' || S.phase === 'pay');
       btn = live
-        ? '<button class="sr-btn is-live" data-book="1">예매하기</button>'
-        : '<button class="sr-btn is-soon" data-book="0">오픈 예정<span class="sb-sub">14:00 오픈</span></button>';
+        ? '<button class="sr-btn is-live" data-book="1">'+T('row.book')+'</button>'
+        : '<button class="sr-btn is-soon" data-book="0">'+T('row.soon')+'<span class="sb-sub">'+T('row.openAt',{t:'14:00'})+'</span></button>';
     }else if(g.state === 'sold'){
-      btn = '<button class="sr-btn is-sold" data-sold="1">매진</button>';
+      btn = '<button class="sr-btn is-sold" data-sold="1">'+T('row.sold')+'</button>';
     }else{
-      btn = '<button class="sr-btn is-soon" data-soon="1">오픈 예정<span class="sb-sub">'+(g.openLabel||'')+'</span></button>';
+      btn = '<button class="sr-btn is-soon" data-soon="1">'+T('row.soon')+'<span class="sb-sub">'+(g.openTime ? T('row.openAt',{t:g.openTime}) : '')+'</span></button>';
     }
+    /* v3.56.2 — 경기 옆 난이도 배지는 없앴습니다(난이도는 일정 카드 위에서 한 번만). */
     html += '<div class="'+cls+'" data-row="'+i+'">'
       + '<div class="sr-main">'
-      +   '<div class="sr-when"><b>'+dateLabel(g.date)+'</b><span>'+g.time+'</span><span class="round">'+g.round+'</span>'
-      +   '<span class="sr-diff '+(DIFFICULTY[g.diff]||DIFFICULTY.hot).cls+'">'+(DIFFICULTY[g.diff]||DIFFICULTY.hot).icon+' '+(DIFFICULTY[g.diff]||DIFFICULTY.hot).label+'</span></div>'
+      +   '<div class="sr-when"><b>'+dateLabel(g.date)+'</b><span>'+g.time+'</span><span class="round">'+T('round.'+g.round)+'</span></div>'
       +   '<div class="sr-vs"><span>'+g.a+'</span><i>vs</i><span>'+g.b+'</span></div>'
-      +   '<div class="sr-venue">지지직 롤파크 · 일반석 25,000원</div>'
+      +   '<div class="sr-venue">'+T('venue')+' · '+T('sec.normal')+'</div>'
       + '</div>'
       + btn
       + '</div>';
   });
   wrap.innerHTML = html;
+}
+
+/* 난이도 선택 — 시작 전에만 바꿀 수 있습니다(대기열 숫자·좌석 수는 진행 중에 바뀌면 안 됨). */
+function setDiff(key){
+  if(!DIFFICULTY[key]) return;
+  S.diff = key;
+  LB.mode = key;
+  $$('#diffChips [data-diff]').forEach(function(b){
+    var on = b.getAttribute('data-diff') === key;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  renderBoard();
+  renderSchedule();
 }
 
 function flashList(){
@@ -1578,7 +1776,7 @@ function doRefresh(){
       btn.classList.remove('is-pulse');
       var st = $('#ccStatus');
       st.classList.remove('hot');
-      st.innerHTML = '[예매하기]가 열렸어요 · <b>지금 바로 누르세요!</b>';
+      st.innerHTML = T('status.refreshed');
       renderSchedule();
       flashList();
       toast('새로고침 완료 · [예매하기]가 열렸어요!');
@@ -1623,28 +1821,43 @@ function enterQueue(){
   $('#qEta').textContent = '약 ' + etaLabel(S.qStart);
   $('#qRing').style.strokeDashoffset = '540.4';
   var pf = $('#qPerf');
-  if(pf) pf.innerHTML = '<b>DK vs T1</b> · 12.10 (목) 17:00 · 1경기 <span class="sr-diff '+DIFF().cls+'">'+DIFF().icon+' '+DIFF().label+'</span><br>지지직 롤파크 · 일반석 25,000원<br>'
+  if(pf) pf.innerHTML = '<b>DK vs T1</b> · 12.10 (목) 17:00 · 1경기 · ' + T('diff.label') + ' ' + diffLabel() + '<br>지지직 롤파크 · 일반석 25,000원<br>'
     + '정각 <b>+' + S.clickDelay.toFixed(2) + '초</b>에 [예매하기] · 내 대기 <b>' + S.qStart.toLocaleString('ko-KR') + '번</b> · 예상 <b>' + etaLabel(S.qStart) + '</b>';
   runQueue();
 }
 
-/* 정각 이후 지연(초) → 대기 순번 : 정각 2,000~5,500번 · 0.3~0.8초 8,000~15,000번 · 1.5초+ 18,000번 이상 */
+/* 정각 이후 지연(초) → 대기 순번 (난이도별)
+ *  여유: 정각 200~700번 · 늦어도 2천 번대
+ *  대란: 정각 2,000~5,500번 · 0.3~0.8초 8,000~15,000번 · 1.5초+ 18,000번 이상
+ *  결승전(극악): 정각에도 1만~3만 번대 · 늦을수록 3만~6만 번대 */
 function queueStartFor(delay, m){
   var d = Math.max(0, delay || 0);
-  var base = interpCurve(QUEUE_CURVE, d);
-  var v = base * (0.93 + Math.random()*0.14) * (m && m.key === 'real' ? 1.05 : 1);
-  if(d <= 0.15) v = Math.min(5500, Math.max(2000, v));
-  else if(d >= 0.3 && d <= 0.8) v = Math.min(15000, Math.max(8000, v));
-  else if(d >= 1.5) v = Math.min(36000, Math.max(18000, v));
+  var diff = S.diff;
+  var curve = diff === 'easy' ? QUEUE_EASY : (diff === 'hell' ? QUEUE_HELL : QUEUE_CURVE);
+  var base = interpCurve(curve, d);
+  var v = base * (0.93 + Math.random()*0.14) * (m && m.key === 'real' ? 1.03 : 1);
+  if(diff === 'hell'){
+    if(d <= 0.15) v = Math.min(30000, Math.max(10000, v));
+    else if(d <= 0.8) v = Math.min(45000, Math.max(20000, v));
+    else v = Math.min(60000, Math.max(30000, v));
+  }else if(diff === 'easy'){
+    if(d <= 0.15) v = Math.min(700, Math.max(180, v));
+    else if(d <= 0.8) v = Math.min(1400, Math.max(600, v));
+    else v = Math.min(2400, Math.max(1200, v));
+  }else{
+    if(d <= 0.15) v = Math.min(5500, Math.max(2000, v));
+    else if(d >= 0.3 && d <= 0.8) v = Math.min(15000, Math.max(8000, v));
+    else if(d >= 1.5) v = Math.min(36000, Math.max(18000, v));
+  }
   return Math.round(v);
 }
 
-/* 대기열 통과 시간 : 5~10초 안에 끝나는 압축 비율, 늦게 들어올수록 길다 */
+/* 대기열 통과 시간 : 5~10초 안에 끝나는 압축 비율, 늦게 들어올수록 길다 (극악은 조금 더 길다) */
 function queueDurationFor(delay, m){
   var t = Math.min(1, Math.max(0, delay)/4);
   var lo = m.qDurMin + (m.qDurMax - m.qDurMin) * t * 0.5;
   var hi = m.qDurMax * (1 + 0.22*t);
-  return lo + Math.random()*(hi-lo);
+  return (lo + Math.random()*(hi-lo)) * (DIFF().dur || 1);
 }
 
 /* 숫자가 수천 단위로 뚝뚝 끊기며 줄어드는 타임라인 */
@@ -1780,7 +1993,7 @@ function captchaPass(){
 /* 보안문자 푸는 동안에도 남들은 계속 사간다 */
 function burnWhileCaptcha(){
   var sec = Math.max(0, (S.t.captcha - (S.t.queue || S.t.captcha))/1000);
-  var want = Math.round(sec * MODES[S.mode].rate * 0.55);
+  var want = Math.round(sec * MODES[S.mode].rate * DIFF().burn * 0.55);
   var cap = Math.floor(S.avail.length * 0.65);
   var n = Math.min(want, cap);
   var last = null;
@@ -1862,7 +2075,7 @@ function speakCode(){
 function startAttrition(){
   stopAttrition();
   if(S.phase !== 'seat') return;
-  var rate = MODES[S.mode].rate * DIFF().rate;
+  var rate = MODES[S.mode].rate * DIFF().burn;
   S.attLast = performance.now(); S.attAcc = 0;
   S.attTimer = setInterval(function(){
     var now = performance.now();
@@ -1933,6 +2146,8 @@ function showFail(reason){
   if(S.qRaf){ cancelAnimationFrame(S.qRaf); S.qRaf = null; }
   S.failReason = reason || 'soldout';
   S.phase = 'fail';
+  /* v3.56.2 — 실패도 한 판으로 서버에 남깁니다(같은 모드 랭킹·성공률 통계용). */
+  recordPlay(false, performance.now() - (S.t.open || performance.now()), S.failReason);
   var q = S.qStart || 0, f = failCount();
   var R = FAIL_REASON[S.failReason] || FAIL_REASON.soldout;
   var qtxt = q ? q.toLocaleString('ko-KR') : '—';
@@ -2378,7 +2593,7 @@ function seatRushRisk(seat){
   p += (Math.random()*0.08 - 0.04);
   if(S.mode === 'real') p += 0.05;
   p += DIFF().risk;
-  return Math.max(0.18, Math.min(0.62, p));
+  return Math.max(0.08, Math.min(0.74, p));
 }
 
 /* 이선좌 연쇄 : 그 좌석 주변 1~2석도 같이 회색이 된다 */
@@ -2433,7 +2648,7 @@ function confirmSeat(){
       flashSold(seat);
       buzz([25,50,25]);
       toast('이미 선택된 좌석입니다 · 다시 시도해 주세요');
-      chainSold(seat, 1 + Math.floor(Math.random()*2));
+      chainSold(seat, (S.diff === 'hell' ? 2 : 1) + Math.floor(Math.random()*(S.diff === 'hell' ? 3 : 2)));
       if(!S.avail.length){ stopAttrition(); soldOut(); }
       return;
     }
@@ -2502,7 +2717,7 @@ function autoAssign(scope, fromGrade){
       if(fromGrade) setGradeNote('이 구역은 이미 매진이에요 · 다른 진영을 골라 주세요');
       return;
     }
-    var failRate = Math.min(0.88, MODES[S.mode].fail + DIFF().risk);
+    var failRate = Math.min(0.92, MODES[S.mode].fail + DIFF().fail);
     if(Math.random() < failRate){
       /* 실패 : 그 구역 앞열 후보가 회색으로 나간다 */
       var take = Math.min(pool.length, 2 + Math.floor(Math.random()*3));
@@ -2698,11 +2913,14 @@ function finish(){
   var prev = store.get('tk_best', null);
   var isBest = !prev || !prev.total || total < Number(prev.total) - 0.001;
   if(isBest){
-    store.set('tk_best', { total:round2(total), seat:seatLabel(seat), date:new Date().toISOString(), mode:S.mode, get:S.get });
+    store.set('tk_best', { total:round2(total), seat:seatLabel(seat), date:new Date().toISOString(), mode:S.mode, get:S.get, diff:S.diff });
   }
   var runs = (store.get('tk_runs',0) || 0) + 1;
   store.set('tk_runs', runs);
-  var pct = rankInfo(total).pct;
+  /* v3.56.2 — 진짜 모드 랭킹은 서버가 셉니다. 화면은 서버 순위가 확인되면 '모드 랭킹 N위'를 덧붙입니다. */
+  LB.basePct = '초 만에 잡았어요';
+  LB.mode = S.diff;
+  recordPlay(true, total * 1000, null);
   var title = titleFor({ ok:true });
   var grade = seatGrade(seat);
   var cheer = cheerFor(seat);
@@ -2714,7 +2932,7 @@ function finish(){
   var ch = $('#tkCheer');
   if(cheer){ ch.hidden = false; ch.textContent = cheer; } else { ch.hidden = true; }
   $('#tkTime').textContent = total.toFixed(2);
-  $('#tkPct').textContent = '초 만에 잡았어요 · 상위 ' + pct + '%';
+  $('#tkPct').textContent = LB.basePct;
   $('#tkPerf').textContent = seatCode(seat);
   $('#tkOrdinal').textContent = 'DK SIGNAL · 나의 ' + runs + '번째 직관';
   $('#tkGet').textContent = S.get === 'mobile' ? '모바일 티켓' : '현장수령';
@@ -2746,15 +2964,9 @@ function finish(){
 
   setScreen('done');
   renderDiag($('#diag'), true);
-  buildTicketImage(seat, total, pct, rows, { title:title, grade:grade.short, cheer:cheer });
+  buildTicketImage(seat, total, rows, { title:title, grade:grade.short, cheer:cheer });
   renderRecords();
   buzz([25,50,25]);
-}
-
-function rankInfo(t){
-  var arr = RANKING.map(function(r){ return r.t; }).concat([t]).sort(function(a,b){ return a-b; });
-  var idx = arr.indexOf(t);
-  return { idx:idx, pct: Math.max(1, Math.round((idx+1)/arr.length*100)) };
 }
 
 function drawBarcode(el, seedStr){
@@ -2781,7 +2993,7 @@ function rrect(x, X, Y, W, H, R){
   x.closePath();
 }
 
-function buildTicketImage(seat, total, pct, rows, meta){
+function buildTicketImage(seat, total, rows, meta){
   meta = meta || {};
   var W = 1080, H = 1420;
   var c = document.createElement('canvas');
@@ -2853,7 +3065,7 @@ function buildTicketImage(seat, total, pct, rows, meta){
   x.fillText('초 만에 잡았어요', 66 + tWidth + 20, 620);
   x.fillStyle = '#4E3A8C';
   x.font = '700 32px Pretendard, system-ui, sans-serif';
-  x.fillText('상위 ' + pct + '% · 14:00:00 오픈부터 결제까지', 66 + tWidth + 20, 668);
+  x.fillText('14:00:00 오픈부터 결제까지', 66 + tWidth + 20, 668);
 
   var chips = [matchTime(), MATCH.round, '25,000원'];
   var cx = 74, cy = 706, ch = 58;
@@ -2884,7 +3096,7 @@ function buildTicketImage(seat, total, pct, rows, meta){
   var subY = meta.cheer ? 906 : 872;
   x.fillStyle = '#4E3A8C';
   x.font = '700 26px Pretendard, system-ui, sans-serif';
-  x.fillText('DK SIGNAL · ' + (store.get('tk_nick','도토리단')) + ' · ' + (S.get === 'mobile' ? '모바일 티켓' : '현장수령'), 74, subY);
+  x.fillText('DK SIGNAL · ' + (nickOf()) + ' · ' + (S.get === 'mobile' ? '모바일 티켓' : '현장수령'), 74, subY);
   x.font = '700 26px "JetBrains Mono", ui-monospace, monospace';
   x.textAlign = 'right';
   x.fillText(seatCode(seat), W-74, subY);
@@ -3087,45 +3299,170 @@ function buildFailImage(){
   }
 }
 
-/* ---------- 기록 ---------- */
+/* ---------- 기록 · 랭킹 (v3.56.2) ----------
+ * 내 기록은 이 기기(localStorage)에, 랭킹은 서버(GET /api/ticketing)에 있습니다.
+ * 가상 랭킹·가상 참가 수는 없앴습니다 — 화면의 숫자는 모두 실제 서버 기록입니다. */
+function nickRaw(){ return String(store.get(NICK_KEY, '') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim(); }
+function nickOf(){ return nickRaw() || T('nick.default'); }
+function nickKeyOf(s){ return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+  });
+}
+
 function renderRecords(){
   var best = store.get('tk_best', null);
   var runs = store.get('tk_runs', 0) || 0;
   var card = $('#recCard');
-  card.classList.toggle('blank', !(best && best.total));
+  if(card) card.classList.toggle('blank', !(best && best.total));
   if(best && best.total){
     $('#bestTime').textContent = Number(best.total).toFixed(2);
-    var meta = runs + '회 도전 · ' + (best.mode === 'real' ? '실전' : '연습') + ' 모드';
+    var meta = T('rec.runs', { n: runs, sec: (best.mode === 'real' ? 10 : 3) });
     if(best.seat) meta += ' · ' + best.seat;
+    if(best.diff) meta += ' · ' + diffLabel(best.diff);
     $('#bestMeta').textContent = meta;
-    $('#bestPct').textContent = rankInfo(Number(best.total)).pct + '%';
   }else{
-    $('#bestMeta').textContent = '아직 기록이 없어요';
-    $('#bestPct').textContent = '—';
+    $('#bestMeta').textContent = T('rec.none');
   }
-  renderRank(best);
+  /* 참여 = 서버 누적 플레이 수 (아직 불러오기 전엔 —) */
+  var pct = $('#bestPct');
+  if(pct) pct.textContent = LB.data && LB.data.total ? Number(LB.data.total.plays || 0).toLocaleString('ko-KR') : '—';
+  renderNick();
+  renderBoard();
 }
 
-function renderRank(best){
-  var ol = $('#rankList');
-  var rows = RANKING.map(function(r){ return { name:r.name, t:r.t }; });
-  if(best && best.total) rows.push({ name:store.get('tk_nick','도토리단')+' (나)', t:Number(best.total), me:true });
-  rows.sort(function(a,b){ return a.t - b.t; });
+/* 내 닉네임 카드 */
+function renderNick(){
+  var el = $('#nickNow');
+  if(el) el.textContent = nickOf();
+  var b = $('#nickEdit');
+  if(b) b.textContent = T('nick.edit');
+}
+function openNickEdit(){
+  var row = $('#nickRow'), inp = $('#nickInput');
+  if(!row || !inp) return;
+  row.hidden = false;
+  inp.value = nickRaw();
+  inp.placeholder = T('nick.default');
+  inp.setAttribute('maxlength', '12');
+  try{ inp.focus(); }catch(e){}
+}
+function closeNickEdit(){ var row = $('#nickRow'); if(row) row.hidden = true; }
+function saveNick(){
+  var inp = $('#nickInput');
+  var v = String((inp && inp.value) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  if(v.length > 12) v = v.slice(0, 12);
+  store.set(NICK_KEY, v);
+  closeNickEdit();
+  renderNick();
+  renderBuyer();
+  renderRecords();
+  toast(T('nick.saved'));
+  checkNickServer(v);
+}
+/* 서버에 닉네임만 물어봅니다(기록 없이) — 금칙어·예약어면 바로 알려 줍니다. */
+function checkNickServer(v){
+  if(!TK_API || !v) return;
+  try{
+    fetch(TK_API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'checkNick', nickname: v }) })
+      .then(function(r){ return r.json(); })
+      .then(function(out){ if(out && out.ok === false) toast(T('nick.bad')); })
+      .catch(function(){});
+  }catch(e){}
+}
+
+/* 모드별 랭킹 — 서버 기록만 */
+function renderBoard(){
+  var ol = $('#lbList'), cap = $('#lbCap');
+  if(!ol) return;
+  $$('#lbChips [data-lb]').forEach(function(b){
+    var on = b.getAttribute('data-lb') === LB.mode;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  if(!TK_API){
+    ol.innerHTML = '';
+    if(cap) cap.textContent = T('lb.off');
+    return;
+  }
+  if(!LB.data && !LB.err){
+    ol.innerHTML = '';
+    if(cap) cap.textContent = T('lb.loading');
+    return;
+  }
+  var rows = (LB.data && LB.data.leaderboard && LB.data.leaderboard[apiMode(LB.mode)]) || [];
+  if(!rows.length){
+    ol.innerHTML = '<li class="lb-empty">' + esc(T('lb.empty')) + '</li>';
+    if(cap) cap.textContent = T('lb.cap');
+    return;
+  }
+  var me = nickKeyOf(nickOf());
   var html = '';
-  var meIdx = -1;
-  rows.forEach(function(r,i){ if(r.me) meIdx = i; });
-  rows.slice(0,3).forEach(function(r,i){ html += rankRow(r, i+1); });
-  if(meIdx >= 3) html += rankRow(rows[meIdx], meIdx+1);
-  if(!(best && best.total)){
-    html += '<li style="color:var(--dim);font-size:10.5px"><span class="rk">·</span><span class="rk-name">도전하면 내 기록이 여기에 올라가요</span></li>';
-  }
+  rows.forEach(function(r, i){
+    var mine = me && nickKeyOf(r.nick) === me;
+    html += '<li class="' + (mine ? 'me' : '') + '">'
+      + '<span class="rk">' + (i + 1) + '</span>'
+      + '<span class="rk-name">' + esc(r.nick) + '</span>'
+      + '<span class="rk-time">' + (Number(r.ms) / 1000).toFixed(2) + T('unit.sec') + '</span></li>';
+  });
   ol.innerHTML = html;
+  if(cap) cap.textContent = T('lb.cap');
 }
 
-function rankRow(r, n){
-  return '<li class="'+(r.me?'me':'')+'"><span class="rk">'+n+'</span>'
-    + '<span class="rk-name">'+r.name+'</span>'
-    + '<span class="rk-time">'+Number(r.t).toFixed(2)+'초</span></li>';
+function loadBoard(){
+  if(!TK_API){ renderBoard(); return; }
+  if(LB.busy) return;
+  LB.busy = true;
+  try{
+    fetch(TK_API + '?_=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(out){
+        if(out && out.ok){ LB.data = out; LB.err = false; }
+        else LB.err = true;
+      })
+      .catch(function(){ LB.err = true; })
+      .then(function(){
+        LB.busy = false;
+        renderRecords();
+        updateDoneRank();
+      });
+  }catch(e){
+    LB.busy = false; LB.err = true; renderBoard();
+  }
+}
+
+/* 결제 완료 화면의 '모드 랭킹 N위' — 서버 랭킹에 내 닉네임이 있을 때만 */
+function updateDoneRank(){
+  if(S.screen !== 'done') return;
+  var el = $('#tkPct');
+  if(!el || !LB.data || !LB.data.leaderboard) return;
+  var rows = LB.data.leaderboard[apiMode(LB.mode)] || [];
+  var me = nickKeyOf(nickOf());
+  var hit = 0;
+  rows.forEach(function(r, i){ if(me && nickKeyOf(r.nick) === me && !hit) hit = i + 1; });
+  el.textContent = LB.basePct + (hit ? ' · ' + diffLabel() + ' 랭킹 ' + hit + '위' : '');
+}
+
+/* 한 판 결과를 서버에 남깁니다 — 실패해도 게임 화면에는 영향이 없습니다. */
+function recordPlay(success, ms, reason){
+  if(!TK_API) return;
+  LB.mode = S.diff;
+  var body = {
+    mode: apiMode(S.diff), success: !!success,
+    durationMs: Math.max(0, Math.round(ms || 0)),
+    failReason: success ? null : (reason || 'soldout'),
+    lang: LANG, nickname: nickRaw(), ts: Date.now()
+  };
+  try{
+    fetch(TK_API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), keepalive: true })
+      .then(function(r){ return r.json(); })
+      .then(function(out){
+        if(out && (out.nickError === 'nick_word' || out.nickError === 'nick_reserved')) toast(T('nick.bad'));
+      })
+      .catch(function(){})
+      .then(function(){ setTimeout(loadBoard, 260); });
+  }catch(e){}
 }
 
 /* ---------- 리셋 ---------- */
@@ -3147,13 +3484,13 @@ function resetAll(){
   $('#cancelBar').hidden = true;
   $('#holdBar').hidden = true; $('#orderHold').hidden = true; $('#payHold').hidden = true;
   $('#serverTime').classList.remove('is-open');
-  $('#ccSync').textContent = '동기화 대기';
+  $('#ccSync').textContent = T('clock.syncWait');
   var st = $('#ccStatus'); st.classList.remove('hot');
   var m = MODES[S.mode];
-  st.innerHTML = '시작을 누르면 서버시간이 흐르고, 14:00:00 정각에 [새로고침]으로 예매를 열어요';
+  st.innerHTML = T('status.ready');
   var btn = $('#btnRefresh');
   btn.classList.remove('is-idle','is-pulse','is-spin'); btn.classList.add('is-start');
-  $('#rfLabel').textContent = '시작';
+  $('#rfLabel').textContent = T('clock.start');
   $('#ccBar').style.width = '0%';
   $('#qMsg').textContent = '순서가 되면 자동으로 입장해요 · 이 화면에서 나가면 순서가 사라져요';
   var qp = $('#qPerf');
@@ -3216,7 +3553,7 @@ function applyTheme(t){
 function byId(sel){ return document.querySelector(sel); }
 
 function renderBuyer(){
-  var nick = store.get('tk_nick','도토리단');
+  var nick = nickOf();
   S.nick = nick;
   var el = $('#buyerName');
   el.removeAttribute('data-editing');
@@ -3241,9 +3578,39 @@ function bind(){
       });
       var m = MODES[S.mode];
       renderServerTime(OPEN_MS - m.pre*1000);
-      $('#ccStatus').innerHTML = '시작을 누르면 서버시간이 흐르고, 14:00:00 정각에 [새로고침]으로 예매를 열어요';
+      $('#ccStatus').innerHTML = T('status.ready');
     });
   });
+
+  /* v3.56.2 — 난이도 모드(여유 · 대란 · 결승전 극악) */
+  $$('#diffChips [data-diff]').forEach(function(b){
+    b.addEventListener('click', function(){
+      if(S.phase !== 'ready'){ toast(T('diff.lock')); return; }
+      setDiff(b.getAttribute('data-diff'));
+      buzz(12);
+    });
+  });
+
+  /* 모드별 랭킹 — 보기만 바꿉니다(게임 난이도와 별개) */
+  $$('#lbChips [data-lb]').forEach(function(b){
+    b.addEventListener('click', function(){
+      LB.mode = b.getAttribute('data-lb');
+      renderBoard();
+    });
+  });
+
+  /* 내 닉네임 */
+  var ne = $('#nickEdit');
+  if(ne) ne.addEventListener('click', function(){
+    var row = $('#nickRow');
+    if(row && row.hidden) openNickEdit(); else closeNickEdit();
+  });
+  var ns = $('#nickSave');
+  if(ns) ns.addEventListener('click', saveNick);
+  var nc = $('#nickCancel');
+  if(nc) nc.addEventListener('click', function(){ closeNickEdit(); renderNick(); });
+  var ni = $('#nickInput');
+  if(ni) ni.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); saveNick(); } });
 
   $('#btnRefresh').addEventListener('click', doRefresh);
 
@@ -3341,13 +3708,13 @@ function bind(){
   $('#buyerName').addEventListener('click', function(){
     var wrap = $('#buyerName');
     if(wrap.getAttribute('data-editing') === '1') return;
-    var cur = store.get('tk_nick','도토리단');
+    var cur = nickRaw();
     wrap.setAttribute('data-editing','1');
     wrap.innerHTML = '<input class="nickinput" id="nickInput" maxlength="12" value="'+cur+'">';
     var inp = $('#nickInput');
     inp.focus(); inp.select();
     function save(){
-      var v = (inp.value || '').trim() || '도토리단';
+      var v = (inp.value || '').trim();
       if(v.length > 12) v = v.slice(0,12);
       store.set('tk_nick', v);
       renderBuyer();
@@ -3384,7 +3751,7 @@ function bind(){
 
   $('#btnCancel').addEventListener('click', function(){ startCancelHunt(); });
   $('#btnFailCopy').addEventListener('click', function(){ copyText(failShareText(), '공유 문구를 복사했어요 · X에 붙여넣기'); });  $('#btnFailRetry').addEventListener('click', function(){
-    toast('같은 난이도(' + DIFF().label + ')로 다시 도전!');
+    toast('같은 난이도(' + diffLabel() + ')로 다시 도전!');
     resetAll();
   });
   $('#btnFailHome').addEventListener('click', resetAll);
@@ -3411,6 +3778,10 @@ function bind(){
 }
 
 /* ---------- 시작 ---------- */
+/* v3.56.2 — 언어(?lang=)에 맞춰 제목·정적 문구를 먼저 채웁니다. */
+document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : (LANG === 'tw' ? 'zh-TW' : LANG);
+document.title = T('brand');
+applyI18n();
 buildGeometry();
 renderSeatMap();
 renderBadges();
@@ -3433,6 +3804,8 @@ if (EMBED) {
 }
 renderBuyer();
 renderRecords();
+renderNick();
+loadBoard();
 setGet('mobile');
 updatePayBtn();
 renderServerTime(OPEN_MS - MODES[S.mode].pre*1000);

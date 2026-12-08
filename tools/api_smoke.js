@@ -2535,8 +2535,25 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.56.1 version is wired', /const VERSION = '3\.56\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.56\.1'/.test(appSrc) && /dk-signal-v91/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.56.2 version is wired', /const VERSION = '3.56.2'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3.56.2'/.test(appSrc) && /dk-signal-v92/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  /* --- v3.56.2 티켓팅: 난이도 배지 제거 · 모드 전환 · 닉네임 · 실제 랭킹 · /api/ticketing --- */
+  const tkGameSrc = fs.readFileSync(path.join(root, 'games/ticketing.html'), 'utf8');
+  const tkApiSrc = fs.readFileSync(path.join(root, 'api/ticketing.js'), 'utf8');
+  const tkLibSrc = fs.readFileSync(path.join(root, 'api/_lib/ticketing.js'), 'utf8');
+  check('ticketing: 경기 옆 난이도 배지(sr-diff) 완전 제거', !/sr-diff/.test(tkGameSrc), null);
+  check('ticketing: 난이도 칩(여유·대란·결승전) + 대기 3초/10초', /id="diffChips"/.test(tkGameSrc) &&
+    /data-diff="easy"/.test(tkGameSrc) && /data-diff="hell"/.test(tkGameSrc) &&
+    /data-tk="speed\.3"/.test(tkGameSrc) && /data-tk="speed\.10"/.test(tkGameSrc), null);
+  check('ticketing: 가상 랭킹·가상 참가 문구 제거', !/가상 랭킹/.test(tkGameSrc) && !/가상 참가/.test(tkGameSrc) &&
+    !/도토리단장/.test(tkGameSrc) && !/RANKING/.test(tkGameSrc), null);
+  check('ticketing: 닉네임·TOP 10 랭킹 UI + 서버 연동', /id="nickInput"/.test(tkGameSrc) && /id="lbList"/.test(tkGameSrc) &&
+    /var TK_API = '.\/api\/ticketing'/.test(tkGameSrc) && /function recordPlay\(/.test(tkGameSrc), null);
+  check('ticketing: 화면 문구 10개국어(?lang=) 키', /'diff\.hell':\{ko:/.test(tkGameSrc) && /'lb\.empty':\{ko:/.test(tkGameSrc) &&
+    /'nick\.hint':\{ko:/.test(tkGameSrc), null);
+  check('api/ticketing: 한 판 기록 + 공개/관리자 조회 + 닉네임 차단', /function handler/.test(tkApiSrc) &&
+    /blockNick/.test(tkApiSrc) && /checkNick/.test(tkApiSrc) &&
+    /async function record/.test(tkLibSrc) && /async function summary/.test(tkLibSrc) && /dk:tk:lb:/.test(tkLibSrc), null);
   /* --- 9a-3c. v3.54.0 세 탭 테마 배너 통일 · 큰 제목(도착지) · 클로드 스토리 --- */
   const v354Keys = ['bk.subCheer', 'bk.subPlaylist'];
   check('v3.54.0 tab subtitles in all 10 languages', v354Keys.every(function (k) {

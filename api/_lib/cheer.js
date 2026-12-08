@@ -743,10 +743,13 @@ const LINK_PATTERNS = [
 ];
 
 /* 닉네임: 선택 · 최대 10자 · 비우면 익명('') · 예약어/공백·이모지만 차단 */
-function checkNick(raw) {
+/* v3.56.2 — maxLen 을 주면 그 길이까지 허용합니다(티켓팅 게임 랭킹 닉네임 12자).
+ *  기존 호출(checkNick(raw))은 그대로 NICK_MAX(10) 로 동작해 FAN CHEER 규칙은 바뀌지 않습니다. */
+function checkNick(raw, maxLen) {
   const s = clean(raw).replace(/\s+/g, ' ').trim();
   if (!s) return { ok: true, nick: '' };
-  if (len(s) > NICK_MAX) return { ok: false, error: 'nick_length' };
+  const cap = Number(maxLen) > 0 ? Math.floor(Number(maxLen)) : NICK_MAX;
+  if (len(s) > cap) return { ok: false, error: 'nick_length' };
   const visible = s.replace(/[\p{Extended_Pictographic}\p{Emoji_Component}\p{P}\p{S}\s]/gu, '');
   if (!visible) return { ok: false, error: 'nick_blank' };
   const key = nickKey(s);

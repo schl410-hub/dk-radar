@@ -1,0 +1,372 @@
+/* 딮기 시그널 · 🎟️ 롤파크 티켓팅 연습 기록 (v3.56.2)
+ *
+ * 게임(games/ticketing.html)이 한 판이 끝날 때(결제 완료 · 매진 · 선점 시간 초과) 결과 한 건을 보냅니다.
+ *   POST /api/ticketing  { mode, success, durationMs, failReason, lang, nickname, ts }
+ *   GET  /api/ticketing  → 누적 참여 수 + 모드별 최단 시간 TOP 10 (공개)
+ *                          X-Admin-Pin 이 있으면 총계·오늘·모드별·최근 30건·최고 기록·차단 목록까지
+ *   POST { action:'blockNick' | 'unblockNick', nickname }  (관리자 PIN)
+ *
+ * 개인정보
+ *   · 이름·전화번호 같은 개인정보는 받지도 남기지도 않습니다.
+ *   · 남는 것은 팬이 직접 정한 닉네임(선택) · 모드 · 성공 여부 · 결제까지 걸린 시간뿐입니다.
+ *   · IP 는 속도 제한 키의 해시로만 쓰고 원문을 저장하지 않습니다.
+ *   · 닉네임은 FAN CHEER 와 같은 금칙어·예약어 검사(api/_lib/cheer.js checkNick)를 12자 기준으로 통과해야 합니다.
+ *     걸리면 기록은 남기되 이름 대신 '익명 팬' 으로 올립니다(닉네임 원문은 저장하지 않습니다).
+ *
+ * 저장 (Upstash Redis · api/_lib/store.js)
+ *   dk:tk:all          해시 { n, ok, easy:n, easy:ok, normal:n, normal:ok, final:n, final:ok }  (누적)
+ *   dk:tk:{KST날짜}    해시 같은 필드 (TTL 30일)
+ *   dk:tk:lb:{mode}    정렬 집합 score = 결제까지 ms · member = `닉네임\u0001시각\u0001id` (최대 200개 유지)
+ *   dk:tk:best         해시 { mode: JSON { ms, nick, at } }
+ *   dk:tk:recent       JSON 배열 (최근 30건 · TTL 30일)
+ *   dk:tk:blocked      해시 { 닉네임키: JSON { nick, at } } — 관리자가 내린 닉네임(랭킹에서 숨김)
+ *   dk:tk:rl:{IP해시}  속도 제한(INCR · 10분)
+ */
+
+const crypto = require('crypto');
+const store = require('./store');
+const cheer = require('./cheer');
+
+const TTL = 30 * 86400;
+const RECENT_MAX = 30;
+const LEADER_MAX = 10;
+const LEADER_KEEP = 200;
+const RATE_WINDOW = 600;     /* 10분 */
+const RATE_MAX = 120;        /* 한 판이 20~40초라 10분에 120판이면 충분합니다 */
+const MS_MAX = 600000;       /* 10분 — 비정상 값은 잘라 냅니다 */
+
+const MODES = ['easy', 'normal', 'final'];
+const MODE_LABEL = { easy: '여유', normal: '대란', final: '🔥 결승전(극악)' };
+const MODE_ALIAS = {
+  easy: 'easy', normal: 'normal', final: 'final',
+  chaos: 'normal', hell: 'final', hard: 'final', basic: 'easy'
+};
+const FAIL_REASONS = ['soldout', 'cancel', 'hold'];
+const LANG_CODES = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+const NICK_MAX = 12;
+const ANON = '익명 팬';
+
+const K_ALL = 'dk:tk:all';
+const K_DAY = 'dk:tk:';
+const K_LB = 'dk:tk:lb:';
+const K_BEST = 'dk:tk:best';
+const K_RECENT = 'dk:tk:recent';
+const K_BLOCK = 'dk:tk:blocked';
+const K_RL = 'dk:tk:rl:';
+
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+/* KST 기준 날짜 — 서버가 UTC 로 돌아도 팬이 보는 '오늘'과 맞춥니다. */
+function kstDate(offsetDays) {
+  const d = new Date(Date.now() + 9 * 3600 * 1000 - (Number(offsetDays) || 0) * 86400000);
+  return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+}
+
+function normMode(raw) {
+  const v = String(raw == null ? '' : raw).trim().toLowerCase();
+  return MODE_ALIAS[v] || 'normal';
+}
+
+function normLang(raw) {
+  const v = String(raw == null ? '' : raw).trim().toLowerCase();
+  return LANG_CODES.indexOf(v) > -1 ? v : 'unknown';
+}
+
+function normFail(raw, success) {
+  if (success) return '';
+  const v = String(raw == null ? '' : raw).trim().toLowerCase();
+  return FAIL_REASONS.indexOf(v) > -1 ? v : 'other';
+}
+
+function normMs(raw) {
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.min(MS_MAX, n);
+}
+
+function num(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+
+function rateOf(ok, plays) {
+  if (!plays) return 0;
+  return Math.round((ok / plays) * 1000) / 10;   /* 소수 한 자리 % */
+}
+
+/* 닉네임 — FAN CHEER 검사(금칙어·예약어·빈 이름)를 12자 기준으로. 걸리면 '' (익명). */
+function checkNickname(raw) {
+  const out = cheer.checkNick(raw, NICK_MAX);
+  if (!out.ok) return { nick: '', error: out.error };
+  const nick = String(out.nick || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  return { nick: nick, error: '' };
+}
+
+/* 차단·중복 비교용 키 — 대소문자·공백만 무시합니다(닉네임 표시는 원문 그대로). */
+function nickKey(nick) {
+  return String(nick == null ? '' : nick).toLowerCase().replace(/\s+/g, '');
+}
+
+function parseMember(member) {
+  const parts = String(member || '').split('\u0001');
+  return { nick: parts[0] || ANON, at: parts[1] || '', id: parts[2] || '' };
+}
+
+function ipOf(req) {
+  if (!req || !req.headers) return '';
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  if (fwd) return fwd;
+  const sock = req.socket || req.connection;
+  return String((sock && (sock.remoteAddress || sock.remoteAddr)) || '');
+}
+
+/* 속도 제한 — IP 원문 대신 해시를 키로 씁니다. true = 통과 */
+async function rateOk(req) {
+  try {
+    const ip = ipOf(req);
+    if (!ip) return true;
+    const key = K_RL + crypto.createHash('sha256').update('dk-tk-ip:' + ip).digest('hex').slice(0, 16);
+    const n = await store.incr(key, RATE_WINDOW);
+    return n <= RATE_MAX;
+  } catch (e) {
+    return true;   /* 저장소가 없으면 기록을 막지 않습니다 */
+  }
+}
+
+function counterFields(mode, success) {
+  return [
+    ['n', 1],
+    [success ? 'ok' : 'fail', 1],
+    [mode + ':n', 1],
+    [mode + ':' + (success ? 'ok' : 'fail'), 1]
+  ];
+}
+
+/* 한 판 기록 — { ok, mode, success, ms, nick, nickError } */
+async function record(body, req) {
+  const b = body || {};
+  const mode = normMode(b.mode);
+  const success = b.success === true || String(b.success) === 'true';
+  const ms = normMs(b.durationMs || b.ms);
+  const failReason = normFail(b.failReason, success);
+  const lang = normLang(b.lang);
+
+  const checked = checkNickname(b.nickname);
+  let nick = checked.nick;
+  let nickError = checked.error;
+  if (nick) {
+    try {
+      const blocked = await store.hget(K_BLOCK, nickKey(nick));
+      if (blocked) { nick = ''; nickError = 'nick_blocked'; }
+    } catch (e) { /* 차단 확인 실패는 기록을 막지 않습니다 */ }
+  }
+
+  const now = new Date().toISOString();
+  const day = kstDate(0);
+
+  try {
+    const cmds = [];
+    counterFields(mode, success).forEach(function (f) {
+      cmds.push(store.hincrby(K_ALL, f[0], f[1]));
+      cmds.push(store.hincrby(K_DAY + day, f[0], f[1], TTL));
+    });
+    await Promise.all(cmds);
+  } catch (e) {
+    return { ok: false, error: 'store_error' };
+  }
+
+  /* 최고 기록(모드별 최단) — 작을수록 좋습니다 */
+  if (success && ms > 0) {
+    try {
+      const raw = await store.hget(K_BEST, mode);
+      let cur = null;
+      try { cur = raw ? JSON.parse(raw) : null; } catch (e) { cur = null; }
+      if (!cur || !cur.ms || ms < Number(cur.ms)) {
+        await store.hset(K_BEST, mode, JSON.stringify({ ms: ms, nick: nick || ANON, at: now }));
+      }
+    } catch (e) { /* 최고 기록 실패는 기록을 막지 않습니다 */ }
+  }
+
+  /* 모드별 랭킹 — 성공한 판만, 결제까지 걸린 시간(ms)이 작을수록 위.
+   *  같은 닉네임은 가장 빠른 기록 하나만 남깁니다(더 느린 기록은 넣지 않고, 더 빠르면 예전 것을 지움). */
+  if (success && ms > 0) {
+    try {
+      const key = nickKey(nick || ANON);
+      let rows = [];
+      try { rows = await store.zrange(K_LB + mode, 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
+      let drop = null, keep = false;
+      for (let i = 0; i < (rows || []).length; i++) {
+        const m = parseMember(rows[i].member);
+        if (nickKey(m.nick) !== key) continue;
+        if (Number(rows[i].score) <= ms) { keep = true; break; }
+        drop = rows[i].member;
+        break;
+      }
+      if (!keep) {
+        if (drop) { try { await store.zrem(K_LB + mode, drop); } catch (e) {} }
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        await store.zadd(K_LB + mode, ms, (nick || ANON) + '\u0001' + now + '\u0001' + id);
+        if (store.backend() === 'redis') {
+          try { await store.cmd(['ZREMRANGEBYRANK', K_LB + mode, String(LEADER_KEEP), '-1']); } catch (e) {}
+        }
+      }
+    } catch (e) { /* 랭킹 실패는 기록을 막지 않습니다 */ }
+  }
+
+  /* 최근 기록(관리자 화면) */
+  try {
+    const list = (await store.getJSON(K_RECENT)) || [];
+    const arr = Array.isArray(list) ? list : [];
+    arr.unshift({
+      nick: nick || ANON,
+      nickError: nickError || null,
+      mode: mode,
+      success: success,
+      ms: ms,
+      failReason: failReason,
+      lang: lang,
+      at: now
+    });
+    await store.setJSON(K_RECENT, arr.slice(0, RECENT_MAX), TTL);
+  } catch (e) { /* 최근 기록 실패는 기록을 막지 않습니다 */ }
+
+  return {
+    ok: true,
+    mode: mode,
+    success: success,
+    ms: ms,
+    nick: nick || ANON,
+    nickError: nickError || null
+  };
+}
+
+function bucket(hash, prefix) {
+  const h = hash || {};
+  return { plays: num(h[prefix + 'n']), ok: num(h[prefix + 'ok']) };
+}
+
+/* 해시 → { plays, ok, fail, rate } */
+function totals(hash) {
+  const n = num((hash || {}).n);
+  const ok = num((hash || {}).ok);
+  return { plays: n, ok: ok, fail: Math.max(0, n - ok), rate: rateOf(ok, n) };
+}
+
+/* 정렬 집합 하나 → TOP 10 (닉네임 하나당 가장 빠른 기록만) */
+async function board(mode, blocked) {
+  let rows = [];
+  try { rows = await store.zrange(K_LB + mode, 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
+  const seen = {};
+  const out = [];
+  (rows || []).forEach(function (r) {
+    const m = parseMember(r.member);
+    const key = nickKey(m.nick);
+    if (seen[key]) return;
+    if (blocked && blocked[key]) return;
+    seen[key] = 1;
+    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at });
+  });
+  return out.slice(0, LEADER_MAX).map(function (r, i) {
+    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at };
+  });
+}
+
+/* 요약 — withAdmin 이면 최근 기록·최고 기록·차단 목록까지 */
+async function summary(withAdmin) {
+  let allHash = {}, dayHash = {}, blockedHash = {};
+  try {
+    const got = await Promise.all([store.hgetall(K_ALL), store.hgetall(K_DAY + kstDate(0)), store.hgetall(K_BLOCK)]);
+    allHash = got[0] || {};
+    dayHash = got[1] || {};
+    blockedHash = got[2] || {};
+  } catch (e) { /* 저장소가 없으면 0으로 — 화면이 깨지지 않게 */ }
+
+  const boards = {};
+  const rawBlocked = {};
+  Object.keys(blockedHash || {}).forEach(function (k) { rawBlocked[k] = 1; });
+  for (let i = 0; i < MODES.length; i++) {
+    boards[MODES[i]] = await board(MODES[i], rawBlocked);
+  }
+
+  const byMode = {};
+  MODES.forEach(function (m) {
+    const t = bucket(allHash, m + ':');
+    byMode[m] = { plays: t.plays, ok: t.ok, fail: Math.max(0, t.plays - t.ok), rate: rateOf(t.ok, t.plays), label: MODE_LABEL[m] };
+  });
+
+  const out = {
+    ok: true,
+    at: new Date().toISOString(),
+    total: totals(allHash),
+    today: totals(dayHash),
+    byMode: byMode,
+    modes: MODES.map(function (m) { return { key: m, label: MODE_LABEL[m] }; }),
+    leaderboard: boards
+  };
+
+  if (withAdmin) {
+    let recent = [];
+    let best = {};
+    try { recent = (await store.getJSON(K_RECENT)) || []; } catch (e) { recent = []; }
+    try {
+      const bh = (await store.hgetall(K_BEST)) || {};
+      Object.keys(bh).forEach(function (m) {
+        try { best[m] = JSON.parse(bh[m]); } catch (e) { best[m] = null; }
+      });
+    } catch (e) { best = {}; }
+    const blocked = [];
+    Object.keys(blockedHash || {}).forEach(function (k) {
+      let v = null;
+      try { v = JSON.parse(blockedHash[k]); } catch (e) { v = null; }
+      blocked.push({ nick: (v && v.nick) || k, at: (v && v.at) || '' });
+    });
+    out.recent = Array.isArray(recent) ? recent.slice(0, RECENT_MAX) : [];
+    out.best = best;
+    out.blocked = blocked;
+    out.limits = { recentMax: RECENT_MAX, leaderMax: LEADER_MAX, nickMax: NICK_MAX };
+  }
+
+  return out;
+}
+
+/* 관리자 — 닉네임 차단(랭킹·최근 기록에서 숨김) */
+async function blockNick(raw) {
+  const checked = checkNickname(raw);
+  const nick = checked.nick || String(raw == null ? '' : raw).trim().slice(0, NICK_MAX);
+  if (!nick) return { ok: false, error: 'empty' };
+  const key = nickKey(nick);
+  const at = new Date().toISOString();
+  try {
+    await store.hset(K_BLOCK, key, JSON.stringify({ nick: nick, at: at }));
+  } catch (e) {
+    return { ok: false, error: 'store_error' };
+  }
+  /* 이미 올라간 랭킹에서 같은 닉네임을 지웁니다 */
+  let removed = 0;
+  for (let i = 0; i < MODES.length; i++) {
+    let rows = [];
+    try { rows = await store.zrange(K_LB + MODES[i], 0, LEADER_KEEP - 1); } catch (e) { rows = []; }
+    for (let j = 0; j < (rows || []).length; j++) {
+      if (nickKey(parseMember(rows[j].member).nick) !== key) continue;
+      try { await store.zrem(K_LB + MODES[i], rows[j].member); removed++; } catch (e) {}
+    }
+  }
+  return { ok: true, nick: nick, removed: removed, at: at };
+}
+
+async function unblockNick(raw) {
+  const nick = String(raw == null ? '' : raw).trim();
+  if (!nick) return { ok: false, error: 'empty' };
+  try {
+    await store.hdel(K_BLOCK, nickKey(nick));
+  } catch (e) {
+    return { ok: false, error: 'store_error' };
+  }
+  return { ok: true, nick: nick };
+}
+
+module.exports = {
+  TTL, RECENT_MAX, LEADER_MAX, LEADER_KEEP, NICK_MAX, ANON, MODES, MODE_LABEL, FAIL_REASONS, LANG_CODES,
+  kstDate, normMode, normLang, normFail, normMs, checkNickname, nickKey, parseMember,
+  rateOk, record, summary, board, totals, blockNick, unblockNick
+};

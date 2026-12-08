@@ -270,6 +270,27 @@ async function zrevrange(key, start, stop, withScores) {
   return rows.slice(from, to + 1);
 }
 
+/* ZRANGE key start stop — 점수 작은 순(오름차순). 티켓팅 랭킹(빠른 기록이 위)에서 씁니다. */
+async function zrange(key, start, stop, withScores) {
+  if (backend() === 'redis') {
+    const args = ['ZRANGE', key, String(start), String(stop)];
+    if (withScores) args.push('WITHSCORES');
+    const raw = await redisCmd(args);
+    const arr = Array.isArray(raw) ? raw : [];
+    if (!withScores) return arr.map(function (m) { return { member: String(m), score: 0 }; });
+    const out = [];
+    for (let i = 0; i + 1 < arr.length; i += 2) out.push({ member: String(arr[i]), score: Number(arr[i + 1]) || 0 });
+    return out;
+  }
+  const z = memoryZ.get(key) || new Map();
+  const rows = Array.from(z.entries())
+    .map(function (e) { return { member: e[0], score: e[1] }; })
+    .sort(function (a, b) { return a.score - b.score || (a.member < b.member ? -1 : a.member > b.member ? 1 : 0); });
+  const from = start < 0 ? Math.max(0, rows.length + start) : start;
+  const to = stop < 0 ? rows.length + stop : stop;
+  return rows.slice(from, to + 1);
+}
+
 /* SET NX EX — 쿨다운 잠금(이미 있으면 false) */
 async function setNX(key, value, ttlSec) {
   if (backend() === 'redis') {
@@ -296,6 +317,6 @@ async function incr(key, ttlSec) {
 module.exports = {
   backend, durable, getJSON, getJSONMany, setJSON, del, incr, hincrby, hgetall,
   cmd, hget, hset, hsetnx, hdel, hmget,
-  zadd, zincrby, zrem, zrevrange,
+  zadd, zincrby, zrem, zrevrange, zrange,
   setNX
 };
