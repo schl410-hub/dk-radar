@@ -14,6 +14,7 @@ const { json, fail } = require('./_lib/http');
 const store = require('./_lib/store');
 const { PLAYERS } = require('./_lib/players');
 const { stationNotice } = require('./_lib/soop-notice');
+const titletr = require('./_lib/titletr');
 
 const NOTICE_KEY = 'dk:state.notices';
 const CACHE_MS = 10 * 60 * 1000;
@@ -38,6 +39,45 @@ function toList(state) {
       url: row.url || ('https://ch.sooplive.co.kr/' + encodeURIComponent(p.stations.soop) + '/post/' + row.titleNo)
     };
   }).filter(Boolean);
+}
+
+/* v3.55.0 — ?lang=zh 처럼 화면 언어를 주면 제목·일정 발췌를 그 언어로 옮긴 값을 titleTr·summaryTr 로
+ *  함께 돌려줍니다. 원문(titleName·summary)은 그대로 두어 앱이 방송 시간을 읽어 내는 데 계속 씁니다.
+ *  · 번역은 titletr 이 Redis 에 30일 캐시하므로 같은 제목은 다시 부르지 않습니다.
+ *  · 실패한 항목은 값이 없고, 앱은 원문을 그대로 보여 줍니다. */
+async function withTr(list, lang) {
+  const l = String(lang || '').toLowerCase();
+  if (!l || l === 'ko' || titletr.LANGS.indexOf(l) < 0) return list;
+  const jobs = [];
+  list.forEach(function (n) {
+    if (n.titleName) {
+      jobs.push(function () {
+        return titletr.translateTitle(n.titleName, [l]).then(function (tr) {
+          if (tr && tr[l]) { n.titleTr = tr[l]; n.trLang = l; }
+        }).catch(function () {});
+      });
+    }
+    (n.schedules || []).forEach(function (s) {
+      if (!s || !s.summary) return;
+      jobs.push(function () {
+        return titletr.translateTitle(s.summary, [l]).then(function (tr) {
+          if (tr && tr[l]) { s.summaryTr = tr[l]; s.trLang = l; }
+        }).catch(function () {});
+      });
+    });
+  });
+  /* 한꺼번에 부르면 무료 번역 API 가 막히므로 2개씩만 진행합니다(제목은 첫 요청 뒤 캐시됩니다). */
+  let i = 0;
+  async function worker() {
+    while (i < jobs.length) {
+      const job = jobs[i++];
+      await job();
+    }
+  }
+  const pool = [];
+  for (let w = 0; w < Math.min(2, jobs.length); w++) pool.push(worker());
+  await Promise.all(pool);
+  return list;
 }
 
 async function readAll() {
@@ -82,11 +122,12 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  const list = await withTr(toList(state), url.searchParams.get('lang'));
   return json(res, 200, {
     ok: true,
     source: source,
     fetchedAt: state && state.checkedAt ? state.checkedAt : null,
-    notices: toList(state),
+    notices: list,
     errors: errors
   });
 };

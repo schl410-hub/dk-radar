@@ -47,6 +47,7 @@ const { buildLiveGame } = require('./_lib/ingame');
 const { championKey, championIcon, championSplash } = require('./_lib/champions');
 const { stationNotice } = require('./_lib/soop-notice');
 const notiftext = require('./_lib/notiftext');
+const titletr = require('./_lib/titletr');
 
 const STATE_KEY = 'dk:state';
 const NOTICE_KEY = 'dk:state.notices';
@@ -128,8 +129,19 @@ function langOf(sub) {
   return notiftext.LANGS.indexOf(l) > -1 ? l : 'ko';
 }
 
+/* v3.55.0 — 방송 제목·공지 제목을 번역할 언어 목록.
+ *  구독 기기가 실제로 쓰는 한국어 외 언어만 옮깁니다(쓰는 사람 없는 언어를 위해 호출하지 않게). */
+function langsFor(subs) {
+  const seen = {};
+  (subs || []).forEach(function (s) {
+    const l = langOf(s);
+    if (l !== 'ko') seen[l] = 1;
+  });
+  return Object.keys(seen);
+}
+
 /* payload 는 고정 객체(관리자 공지·예약 발송처럼 사람이 쓴 글)이거나,
- * function(lang) → {title, body, lang, …} 인 언어별 빌더입니다. */
+ *  function(lang) → {title, body, lang, …} 인 언어별 빌더입니다. */
 function payloadFor(payload, lang) {
   const row = typeof payload === 'function' ? payload(lang) : payload;
   const out = Object.assign({}, row || {});
@@ -614,7 +626,9 @@ async function checkLive(state, subs, dry) {
         rec.skipped = 'cooldown';   /* 30분 안에 같은 선수 알림을 보냈음 */
       } else {
         const platform = (cur.platform || prev.platform) === 'soop' ? 'SOOP' : 'CHZZK';
-        const liveVars = { player: player, isAlt: false, platform: platform, streamTitle: cur.title || '' };
+        /* v3.55.0 — SOOP 방송 제목(한국어 원문)을 구독자 언어로. 실패하면 비어 있고, 그때는 원문 그대로 나갑니다. */
+        const liveTr = dry ? {} : await titletr.translateTitle(cur.title || '', langsFor(subs));
+        const liveVars = { player: player, isAlt: false, platform: platform, streamTitle: cur.title || '', titleTr: liveTr };
         const payload = function (lang) {
           const tx = notiftext.liveStart(lang, liveVars);
           return {
@@ -700,8 +714,10 @@ async function checkNotices(subs, dry, force) {
     if (Number(latest.titleNo) > Number(prev.titleNo)) {
       rec.isNew = true;
       const noticeTitle = latest.titleName;
+      /* v3.55.0 — 방송국 공지 제목도 구독자 언어로 옮겨 보냅니다(실패하면 원문). */
+      const noticeTr = dry ? {} : await titletr.translateTitle(noticeTitle, langsFor(subs));
       const payload = function (lang) {
-        const tx = notiftext.notice(lang, { player: player, isAlt: false, noticeTitle: noticeTitle });
+        const tx = notiftext.notice(lang, { player: player, isAlt: false, noticeTitle: noticeTitle, titleTr: noticeTr });
         return {
           title: tx.title,
           body: tx.body,

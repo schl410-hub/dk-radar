@@ -1428,7 +1428,7 @@ const SUPPORTS = [
     deliver: { date: '2027-01-19', note: { ko: '2군 챌코 기준 9주년', en: '9th year by Challengers (2nd team)', ja: '2軍チャレンジャーズ基準9周年', zh: '以二队挑战者联赛计第9年', tw: '以二隊挑戰者聯賽計第9年', 'vi': 'Năm thứ 9 tính theo đội 2 Challengers', es: '9.º año según Challengers (equipo B)', pt: '9.º ano pelos Challengers (time B)', th: 'ปีที่ 9 ตาม Challengers (ทีมชุดสอง)', id: 'Tahun ke-9 menurut Challengers (tim kedua)' } },
     /* 포스터에 적힌 입금·문의 정보 — 한 곳만 고치면 팝업·캘린더 상세에 모두 반영됩니다. */
     account: {
-      bank: '카카오뱅크', bankNo: '3333-23-2643386 ㅈㄱㅁ',
+      bank: { ko: '카카오뱅크', en: 'KakaoBank', ja: 'カカオバンク', zh: 'KakaoBank', tw: 'KakaoBank', 'vi': 'KakaoBank', es: 'KakaoBank', pt: 'KakaoBank', th: 'KakaoBank', id: 'KakaoBank' }, bankNo: '3333-23-2643386 ㅈㄱㅁ',
       paypal: 'smk23zip@gmail.com', email: 'smk23zip@gmail.com',
       minKrw: 10000, perks: true
     },
@@ -1472,7 +1472,7 @@ const SUPPORTS = [
     /* 주최자 공지에 적힌 입금 계좌 — PayPal·이메일 언급은 없어 계좌만 보여 줍니다.
      * 특전 안내가 없으므로 perks 는 false (특전 박스를 그리지 않습니다). */
     account: {
-      bank: '하나은행', bankNo: '213-910226-96107 ㅇㅅㅈ',
+      bank: { ko: '하나은행', en: 'Hana Bank', ja: 'ハナ銀行', zh: '韩亚银行', tw: '韓亞銀行', 'vi': 'Hana Bank', es: 'Hana Bank', pt: 'Hana Bank', th: 'Hana Bank', id: 'Hana Bank' }, bankNo: '213-910226-96107 ㅇㅅㅈ',
       paypal: '', email: '',
       minKrw: 10000, perks: false
     },

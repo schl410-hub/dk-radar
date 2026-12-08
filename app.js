@@ -1318,7 +1318,7 @@
     var html = '<div class="sup-info">' +
       '<div class="sup-block">' +
         '<span class="sup-bl">' + esc(T('sup.accounts')) + '</span>' +
-        '<div class="sup-kv"><span>' + esc(a.bank || T('sup.bank')) + '</span><b>' + esc(a.bankNo) + '</b></div>' +
+        '<div class="sup-kv"><span>' + esc(L(a.bank) || T('sup.bank')) + '</span><b>' + esc(a.bankNo) + '</b></div>' +
         (a.paypal ? '<div class="sup-kv"><span>PayPal</span><b>' + esc(a.paypal) + '</b></div>' : '') +
         (a.minKrw ? '<i class="sup-note">' + esc(T('sup.accNote', { n: Number(a.minKrw).toLocaleString('en-US') })) + '</i>' : '') +
       '</div>';
@@ -1739,7 +1739,11 @@
   /* ---------- ① 오늘의 방송 공지 · 최근 소식 ---------- */
   function noticeTitleOf(n) {
     if (!n) return '';
-    return n.titleName || L(n.title) || T('hc.noticeTitle');
+    /* v3.55.0 — 서버(/api/notices?lang=)가 제목을 화면 언어로 옮겨 주면 그 값을 씁니다.
+     *  · trLang 이 지금 화면 언어와 같을 때만 — 언어를 바꿔도 엇갈린 언어가 남지 않게.
+     *  · 그다음은 data.js 스냅샷의 번역 제목, 마지막이 SOOP 원문(titleName). */
+    var tr = (n.titleTr && (!n.trLang || n.trLang === lang())) ? n.titleTr : '';
+    return tr || L(n.title) || n.titleName || T('hc.noticeTitle');
   }
   function noticeWhen(n) {
     var d = n && n.posted ? dateOf(n.posted) : null;
@@ -3541,6 +3545,9 @@
           if (item.titleName) prev.titleName = item.titleName;
           /* 제목에서 읽은 방송 날짜가 있으면 그 날짜로 (오래된 스냅샷 날짜에 묶이지 않게) */
           if (item.date) prev.date = item.date;
+          /* v3.55.0 — 화면 언어로 옮긴 제목이 오면 함께 바꿉니다(다른 언어 값은 지움). */
+          prev.titleTr = (item.trLang && item.trLang === lang()) ? item.titleTr : '';
+          prev.trLang = prev.titleTr ? item.trLang : '';
           /* 본문에서 읽은 방송 예정 날짜(/api/notices 의 schedules)도 최신 값으로 */
           if (item.schedules && item.schedules.length) prev.schedules = item.schedules;
           return;
@@ -3564,7 +3571,7 @@
       /* 본문에 방송 예정 날짜가 적혀 있으면 작성일 대신 그 날짜부터 (12/3 공지 → 12/4·12/6) */
       if (sch.length && sch[0].date) day = sch[0].date;
       merge({ player: n.player, titleNo: n.titleNo, posted: n.posted, date: day,
-        title: null, titleName: name, url: n.url, schedules: sch });
+        title: null, titleName: name, titleTr: n.titleTr || '', trLang: n.trLang || '', url: n.url, schedules: sch });
     });
     return out;
   }
@@ -3644,7 +3651,8 @@
 
   /* 일정 줄의 부제 — 본문 발췌(summary)에서 제목에 이미 쓴 시간("05:00 ")은 덜어 냅니다. */
   function castScheduleSub(s, handle) {
-    var text = String((s && s.summary) || '').trim();
+    /* v3.55.0 — 본문 발췌는 한국어 원문이라, 서버가 옮긴 summaryTr 이 있으면 그걸 씁니다. */
+    var text = String((s && (s.summaryTr || s.summary)) || '').trim();
     var m = /^(\d{1,2})[:：](\d{2})\s+/.exec(text);
     if (m && s && s.time) {
       var parts = String(s.time).split(':');
@@ -5108,7 +5116,9 @@
     var lv = top.lv;
     var others = rows.filter(function (r) { return !r.lv; });
     var extraLive = onAir.slice(1);
-    var title = lv.title || (pName(top.p) + ' ' + T('live.badge'));
+    /* v3.55.0 — 서버가 방송 제목을 화면 언어로 옮겨 주면 그 값을 씁니다(lv.title 은 한국어 원문). */
+    var lvTr = (lv.titleTr && (!lv.titleTrLang || lv.titleTrLang === lang())) ? lv.titleTr : '';
+    var title = lvTr || lv.title || (pName(top.p) + ' ' + T('live.badge'));
     var metaParts = [esc(pName(top.p))];
     if (lv.category) metaParts.push(esc(liveCatText(lv.category)));
     if (lv.startedAt && elapsedText(lv.startedAt)) {
@@ -5167,7 +5177,7 @@
         '<span class="st-head">' +
           '<span class="st-av" aria-hidden="true">' + pAvatar(p) + '</span>' +
           '<span class="st-id"><b>' + pName(p) + '<em>' + pReal(p) + '</em><span class="st-pos">' + p.pos + '</span></b>' +
-            (lv && lv.title ? '<span class="st-title">' + esc(lv.title) + '</span>' : '') +
+            (lv && (lv.titleTr || lv.title) ? '<span class="st-title">' + esc((lv.titleTrLang && lv.titleTrLang !== lang() ? '' : lv.titleTr) || lv.title) + '</span>' : '') +
             '<span class="st-handle">' + esc(handles || p.riotId) + '</span>' +
           '</span>' +
           (lv ? '<span class="onair st-onair"><i></i>' + T('live.badge') + '</span>' : '') +
@@ -9900,7 +9910,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.54.0';
+  var FC_APP_VERSION = '3.55.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -13355,7 +13365,7 @@
         dedup = true;
         qState = '<div class="cb-qp">' +
           '<div class="qp-t">' + T('fc.qpTitle', { name: '<b>' + esc(name) + '</b>' }) + '</div>' +
-          '<div class="qp-d">' + esc(T('fc.qpDesc')) + '</div>' +
+          '<div class="qp-d">' + esc(T('fc.qpDesc', { name: name })) + '</div>' +
           '<div class="qp-row"><button class="qp-go" type="button" data-cheer-sheet="' + esc(p.key) + '">' + esc(T('fc.qpGo')) + '</button></div>' +
         '</div>';
       } else if (mine.length) {
@@ -14206,21 +14216,26 @@
       applyLiveStatus();
       return Promise.resolve();
     }
+    /* v3.55.0 — 응답이 늦게 도착했을 때 언어가 엇갈리지 않게, 이 요청을 시작할 때의 화면 언어를 기억해 둡니다.
+     *  (언어를 바꾸면 그 전 요청이 뒤늦게 도착해 다른 언어의 제목으로 덮어쓸 수 있습니다.) */
+    var reqLang = lang();
     return Promise.all([
       LIVE.config ? Promise.resolve(LIVE.config) : apiGet('./api/config'),
-      apiGet('./api/official?lang=' + lang()),
+      apiGet('./api/official?lang=' + reqLang),
       apiGet('./api/solo'),
-      apiGet('./api/live'),
+      apiGet('./api/live?lang=' + reqLang),
       apiGet('./api/dk-youtube'),
-      apiGet('./api/notices')
+      apiGet('./api/notices?lang=' + reqLang)
     ]).then(function (res) {
       var cfg = res[0], off = res[1], solo = res[2], live = res[3], dkYt = res[4], notes = res[5];
+      var still = reqLang === lang();
       if (cfg && cfg.ok) LIVE.config = cfg;
       if (!cfg && !off && !solo) {
         LIVE.offline = true;
         applyLiveStatus();
         return;
       }
+      if (!still) return;   /* 그사이 언어를 바꿨으면 이 응답은 버립니다(새 요청이 다시 받아 옵니다) */
       if (off) { LIVE.official = off; invalidateCalendar(); }
       if (live && live.ok) LIVE.live = live;
       if (dkYt) LIVE.dkYt = dkYt;
@@ -14248,7 +14263,7 @@
     var liveNow = LIVE.live && LIVE.live.liveCount > 0;
     livePollTimer = setTimeout(function () {
       if (document.hidden) { scheduleLivePoll(); return; }
-      apiGet('./api/live').then(function (d) {
+      apiGet('./api/live?lang=' + lang()).then(function (d) {
         if (d && d.ok) {
           var was = LIVE.live && LIVE.live.liveCount;
           LIVE.live = d;

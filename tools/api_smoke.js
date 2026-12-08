@@ -1324,6 +1324,24 @@ async function main() {
       notiftext.champName('es', 58, 'Renekton') === 'Renekton' && notiftext.champName('ko', 0, 'Ahri') === '아리',
     [notiftext.champName('zh', 58, 'Renekton'), notiftext.champName('ko', 0, 'Ahri')].join(' | '));
 
+  /* v3.55.0 — 방송 제목·공지 제목 번역(titletr)이 알림 문구에 반영되는지 */
+  const titletr = require('../api/_lib/titletr');
+  check('titletr → 번역할 글 판정(한국어·일본어만)',
+    titletr.needsTranslation('토트넘 vs 아스날 입중계') && titletr.needsTranslation('トッテナム戦') &&
+      !titletr.needsTranslation('T1 Doran [CC]') && !titletr.needsTranslation(''),
+    [titletr.needsTranslation('토트넘'), titletr.needsTranslation('T1 Doran [CC]')].join(','));
+  const trP = { nameKo: '쇼메이커', names: { ko: '쇼메이커', en: 'ShowMaker', zh: '秀梅克' } };
+  const trLive = notiftext.liveStart('zh', { player: trP, platform: 'SOOP', streamTitle: '토트넘 vs 아스날', titleTr: { zh: '热刺 vs 阿森纳' } });
+  const trLiveKo = notiftext.liveStart('ko', { player: trP, platform: 'SOOP', streamTitle: '토트넘 vs 아스날', titleTr: { zh: '热刺 vs 阿森纳' } });
+  const trNotice = notiftext.notice('en', { player: trP, noticeTitle: '원문 제목', titleTr: { en: 'Notice title' } });
+  const trNoticeKo = notiftext.notice('ko', { player: trP, noticeTitle: '원문 제목', titleTr: { en: 'Notice title' } });
+  check('v3.55.0 알림 → 옮긴 제목은 그 언어에만, 한국어는 원문 그대로',
+    trLive.body.indexOf('热刺') === 0 && trLiveKo.body.indexOf('토트넘') === 0 &&
+      trNotice.title.indexOf('Notice title') > -1 && trNoticeKo.title.indexOf('원문 제목') > -1,
+    [trLive.body, trLiveKo.body, trNotice.title].join(' | '));
+  const trNone = notiftext.liveStart('zh', { player: trP, platform: 'SOOP', streamTitle: '토트넘 vs 아스날', titleTr: {} });
+  check('v3.55.0 알림 → 번역이 없으면 원문 유지', trNone.body.indexOf('토트넘') === 0, trNone.body);
+
   /* 실제 발송 경로: sub.lang 으로 묶여 언어별 페이로드가 나가는지 (가짜 web-push 로 body 를 모음) */
   const checkModL = require('../api/check');
   const pushMod0 = require('../api/_lib/push');
@@ -1369,7 +1387,7 @@ async function main() {
     JSON.stringify(langRes.langs));
   check('broadcast → 기기별 그 언어 문구·lang',
     byId['l-en'] && byId['l-en'].payload.lang === 'en' && byId['l-en'].payload.title === '🏁 Doran · Renekton won! (3/1/4)' &&
-      byId['l-zh'] && byId['l-zh'].payload.title === '🏁 多兰 · 荒漠屠夫 胜利！(3/1/4)' &&
+      byId['l-zh'] && byId['l-zh'].payload.title === '🏁 多兰 · 荒漠屠夫 胜利！（3/1/4）' &&
       byId['l-ko'] && byId['l-ko'].payload.title === '🏁 도란 · 레넥톤 승리! (3/1/4)',
     [byId['l-en'] && byId['l-en'].payload.title, byId['l-zh'] && byId['l-zh'].payload.title].join(' | '));
   check('broadcast → lang 없는·모르는 값은 ko 로',
@@ -2517,8 +2535,8 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.54.0 version is wired', /const VERSION = '3\.54\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.54\.0'/.test(appSrc) && /dk-signal-v88/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.55.0 version is wired', /const VERSION = '3\.55\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.55\.0'/.test(appSrc) && /dk-signal-v89/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
   /* --- 9a-3c. v3.54.0 세 탭 테마 배너 통일 · 큰 제목(도착지) · 클로드 스토리 --- */
   const v354Keys = ['bk.subCheer', 'bk.subPlaylist'];
   check('v3.54.0 tab subtitles in all 10 languages', v354Keys.every(function (k) {

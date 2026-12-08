@@ -89,7 +89,7 @@ const TEXT = {
   },
   zh: {
     altName: '小号',
-    soloWin: '{name} · {champ} 胜利！({kda})',
+    soloWin: '{name} · {champ} 胜利！（{kda}）',
     soloLose: '{name} · {champ} 失败（{kda}）',
     soloBatchTitle: '{name} · 单双排 {n}局',
     soloBatchBody: '有 {n} 局刚刚结束，去看看。',
@@ -108,7 +108,7 @@ const TEXT = {
   },
   tw: {
     altName: '小號',
-    soloWin: '{name} · {champ} 勝利！({kda})',
+    soloWin: '{name} · {champ} 勝利！（{kda}）',
     soloLose: '{name} · {champ} 失敗（{kda}）',
     soloBatchTitle: '{name} · 單雙排 {n}局',
     soloBatchBody: '有 {n} 局剛剛結束，去看看。',
@@ -484,11 +484,19 @@ function ingameStart(lang, o) {
   return { title: charPrefix('🔴', title), body: line, lang: l };
 }
 
+/* v3.55.0 — 방송 제목은 SOOP 이 준 한국어 원문입니다. titletr 이 그 언어로 옮긴 값(o.titleTr[lang])이
+ *  있으면 그걸 쓰고, 없으면(번역 실패·번역이 필요 없는 제목) 원문 그대로 씁니다. */
+function trOf(o, l) {
+  const tr = o && o.titleTr;
+  return (tr && tr[l]) ? tr[l] : '';
+}
+
 function liveStart(lang, o) {
   const l = normLang(lang);
   const name = pushName(l, o.player, o.isAlt);
-  const body = o.streamTitle
-    ? t(l, 'liveBody', { title: o.streamTitle })
+  const streamTitle = trOf(o, l) || o.streamTitle;
+  const body = streamTitle
+    ? t(l, 'liveBody', { title: streamTitle })
     : t(l, 'liveBodyNoTitle');
   return { title: charPrefix('🔴', t(l, 'liveTitle', { name: name, platform: o.platform })), body: body, lang: l };
 }
@@ -496,7 +504,8 @@ function liveStart(lang, o) {
 function notice(lang, o) {
   const l = normLang(lang);
   const name = pushName(l, o.player, o.isAlt);
-  return { title: charPrefix('📢', t(l, 'noticeTitle', { name: name, title: o.noticeTitle })), body: t(l, 'noticeBody'), lang: l };
+  const noticeTitle = trOf(o, l) || o.noticeTitle;
+  return { title: charPrefix('📢', t(l, 'noticeTitle', { name: name, title: noticeTitle })), body: t(l, 'noticeBody'), lang: l };
 }
 
 function test(lang) {
