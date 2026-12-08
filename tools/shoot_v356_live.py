@@ -1,4 +1,4 @@
-"""v3.56.0 라이브 확인 — https://dk-signal.vercel.app (읽기 전용 · 아무것도 쓰지 않음)
+"""v3.56.1 라이브 확인 — https://dk-signal.vercel.app (읽기 전용 · 아무것도 쓰지 않음)
 
     python3 tools/shoot_v356_live.py
 
@@ -76,7 +76,7 @@ async def new_page(p, w, h, mobile=True):
 
 async def main():
     cfg = get_json("/api/config?t=" + str(int(time.time())))
-    ck("live /api/config version 3.56.0", cfg.get("version") == "3.56.0", cfg.get("version"))
+    ck("live /api/config version 3.56.1", cfg.get("version") == "3.56.1", cfg.get("version"))
     ck("live games/ticketing.html 200", head_status("/games/ticketing.html") == 200, head_status("/games/ticketing.html"))
     ck("live game.css 200", head_status("/game.css") == 200, head_status("/game.css"))
     ck("live assets/game/ticketing-thumb.webp 200", head_status("/assets/game/ticketing-thumb.webp") == 200, None)
@@ -103,8 +103,9 @@ async def main():
         await pg.evaluate("()=>document.querySelector('.tab[data-tab=\"game\"]').click()")
         await pg.wait_for_timeout(800)
         gp = await pg.evaluate("""()=>{const g=document.getElementById('panel-game');
-            return {on:!g.hidden, cards:g.querySelectorAll('.gm-card').length, play:!!g.querySelector('.gm-play')};}""")
-        ck("[390] 게임 탭 카드 3장 · 지금 플레이", gp['on'] and gp['cards'] == 3 and gp['play'], gp)
+            return {on:!g.hidden, cards:g.querySelectorAll('.gm-card').length, play:!!g.querySelector('.gm-play'),
+                    soon:!!g.querySelector('.gm-soon'), next:!!g.querySelector('.gm-next')};}""")
+        ck("[390] 게임 탭 — 티켓팅 카드 한 장 · 지금 플레이", gp['on'] and gp['cards'] == 1 and gp['play'] and not gp['soon'] and not gp['next'], gp)
         await pg.screenshot(path=OUT + "/v3560-live-game-tab-mobile.png")
         await pg.evaluate("()=>document.querySelector('.gm-play').click()")
         await pg.wait_for_timeout(3200)
@@ -159,10 +160,11 @@ async def main():
         await pg.goto(SITE + "/index.html?tab=game", wait_until="domcontentloaded")
         await pg.wait_for_timeout(3200)
         await kill_popups(pg)
-        pc = await pg.evaluate("""()=>{const g=document.getElementById('panel-game');
-            const m=g.querySelector('.gm-main').getBoundingClientRect(), s=g.querySelector('.gm-soon').getBoundingClientRect();
-            return {two:s.x > m.x + m.width - 5, ovf:document.documentElement.scrollWidth-window.innerWidth};}""")
-        ck("[PC] 게임 탭 2열 · 넘침 0", pc['two'] and pc['ovf'] <= 0, pc)
+        pc = await pg.evaluate("""()=>{const w=document.querySelector('.gm-wrap'), m=document.querySelector('.gm-main');
+            const r=w.getBoundingClientRect(), c=m.getBoundingClientRect();
+            return {cardW:Math.round(c.width), centered:Math.abs((r.left+r.right)/2-window.innerWidth/2)<30,
+                    ovf:document.documentElement.scrollWidth-window.innerWidth};}""")
+        ck("[PC] 게임 탭 카드 한 장 가운데 · 넘침 0", pc['centered'] and pc['cardW'] <= 860 and pc['ovf'] <= 0, pc)
         await pg.screenshot(path=OUT + "/v3560-live-game-pc.png")
         await pg.evaluate("()=>document.querySelector('.gm-play').click()")
         await pg.wait_for_timeout(3600)
@@ -181,7 +183,7 @@ async def main():
         ck("[PC] 콘솔 에러 0", not [e for e in errors if "429" not in e and "Failed to load resource" not in e], errors[:3])
         await br.close()
 
-    print("\n== v3.56.0 live ==")
+    print("\n== v3.56.1 live ==")
     print("%d passed, %d failed" % (len(PASS), len(FAIL)))
     if FAIL:
         print("failed:", ", ".join(FAIL))

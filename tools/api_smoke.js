@@ -2535,8 +2535,8 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.56.0 version is wired', /const VERSION = '3\.56\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.56\.0'/.test(appSrc) && /dk-signal-v90/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.56.1 version is wired', /const VERSION = '3\.56\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.56\.1'/.test(appSrc) && /dk-signal-v91/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
   /* --- 9a-3c. v3.54.0 세 탭 테마 배너 통일 · 큰 제목(도착지) · 클로드 스토리 --- */
   const v354Keys = ['bk.subCheer', 'bk.subPlaylist'];
   check('v3.54.0 tab subtitles in all 10 languages', v354Keys.every(function (k) {
@@ -3350,10 +3350,11 @@ async function main() {
     /id="recordsPane"/.test(idxBookSrc) && !/id="panel-records"/.test(idxBookSrc), null);
   check('records pane keeps the season cards',
     /id="recSeason"/.test(idxBookSrc) && /id="pillsRecords"/.test(idxBookSrc) && /id="recordsCheerLink"/.test(idxBookSrc), null);
-  check('game tab panel · play card · soon card · next slot · footer',
+  check('game tab panel · play card · footer (준비 중·다음 자리 카드는 뺌)',
     /id="panel-game"/.test(idxBookSrc) && /id="gameBn"/.test(idxBookSrc) &&
     (idxBookSrc.match(/data-game-open="1"/g) || []).length >= 2 &&
-    /assets\/game\/ticketing-thumb\.webp/.test(idxBookSrc), null);
+    /assets\/game\/ticketing-thumb\.webp/.test(idxBookSrc) &&
+    !/class="gm-card gm-soon"/.test(idxBookSrc) && !/class="gm-card gm-next"/.test(idxBookSrc), null);
   check('ticketing mini-game ships as its own document (iframe) with embed theme',
     fs.existsSync(path.join(root, 'games/ticketing.html')) &&
     fs.statSync(path.join(root, 'games/ticketing.html')).size > 100000 &&
@@ -3367,7 +3368,7 @@ async function main() {
   const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   check('sw caches game assets and does not clobber index.html with iframe docs',
     swSrc.indexOf("'./game.css'") > -1 && swSrc.indexOf("'./games/ticketing.html'") > -1 &&
-    swSrc.indexOf('isShell') > -1 && /dk-signal-v90/.test(swSrc), null);
+    swSrc.indexOf('isShell') > -1 && /dk-signal-v91/.test(swSrc), null);
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;
   for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {

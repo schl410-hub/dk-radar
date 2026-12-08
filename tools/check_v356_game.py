@@ -1,4 +1,4 @@
-"""v3.56.0 로컬 확인 — 🎮 게임 탭 + 🎟️ 롤파크 티켓팅 레이스 통합 · '전적·기록' 6탭
+"""v3.56.1 로컬 확인 — 🎮 게임 탭 + 🎟️ 롤파크 티켓팅 연습 통합 · '전적·기록' 6탭
 
   tools/with_dev.sh 8812 python3 tools/check_v356_game.py 8812
 
@@ -80,7 +80,7 @@ async def main():
           return {vis:!b.hidden && r.height>20, below: r.top > p.top, close: Math.abs(r.top - (p.bottom)) < 60,
                   title: b.querySelector('.gk-ti').textContent.trim(), sub: b.querySelector('.gk-l2').textContent.trim()};}""")
         ck("홈 MY PICK 바로 아래 배너", bool(bn) and bn['vis'] and bn['below'] and bn['close'], bn)
-        ck("배너 문구", bool(bn) and bn['title'] == '롤파크 티켓팅 레이스' and '20초' in bn['sub'], bn)
+        ck("배너 문구", bool(bn) and bn['title'] == '롤파크 티켓팅 연습' and '20초' in bn['sub'], bn)
         await pg.screenshot(path=OUT + "/preview-v3560-home.png", full_page=False)
 
         # ---- 3) 게임 탭 ----
@@ -90,8 +90,8 @@ async def main():
           return {on:!g.hidden, cards:g.querySelectorAll('.gm-card').length,
                   play:!!g.querySelector('.gm-play'), img:!!g.querySelector('.gm-thumb img'),
                   soon:!!g.querySelector('.gm-soon'), next:!!g.querySelector('.gm-next')};}""")
-        ck("게임 패널 — 카드 3장 · 지금 플레이 · 썸네일", panel['on'] and panel['cards'] == 3 and panel['play'] and panel['img'], panel)
-        ck("데스크메이트(준비 중) · 다음 게임 자리", panel['soon'] and panel['next'], panel)
+        ck("게임 패널 — 티켓팅 카드 한 장 · 지금 플레이 · 썸네일", panel['on'] and panel['cards'] == 1 and panel['play'] and panel['img'], panel)
+        ck("준비 중·다음 자리 카드는 없음(2026-12-08 결정)", not panel['soon'] and not panel['next'], panel)
         dot2 = await pg.evaluate("()=>{const d=document.getElementById('gameTabDot');return d? !d.hidden : null;}")
         ck("게임 탭을 열면 민트 점이 사라짐", dot2 is False, dot2)
         h0 = await pg.evaluate("()=>document.querySelector('.gm-thumb').getBoundingClientRect().height")
@@ -227,10 +227,12 @@ async def main():
         await p5.goto(BASE + "/?lang=ko&tab=game", wait_until="networkidle")
         await p5.wait_for_timeout(1600)
         await kill_popups(p5, 3)
-        pc = await p5.evaluate("""()=>{const w=document.querySelector('.gm-wrap'); const cs=getComputedStyle(w);
-          const main=document.querySelector('.gm-main').getBoundingClientRect(), soon=document.querySelector('.gm-soon').getBoundingClientRect();
-          return {cols:cs.gridTemplateColumns, two: soon.x > main.x + main.width - 5, doc:[document.documentElement.scrollWidth, window.innerWidth]};}""")
-        ck("PC 게임 탭 2열 · 넘침 0", pc['two'] and len(pc['cols'].split()) == 2 and pc['doc'][0] <= pc['doc'][1], pc)
+        pc = await p5.evaluate("""()=>{const w=document.querySelector('.gm-wrap'); const r=w.getBoundingClientRect();
+          const main=document.querySelector('.gm-main').getBoundingClientRect();
+          return {wrapW:Math.round(r.width), cardW:Math.round(main.width), centered:Math.abs((r.left+r.right)/2 - window.innerWidth/2) < 30,
+                  doc:[document.documentElement.scrollWidth, window.innerWidth]};}""")
+        # PC 는 desktop.css 의 zoom 1.2 때문에 실측 rect 가 1.2배입니다(700 CSS → 840 rect)
+        ck("PC 게임 탭 — 카드 한 장 가운데(≤700 CSS) · 넘침 0", pc['centered'] and pc['cardW'] <= 860 and pc['doc'][0] <= pc['doc'][1], pc)
         await p5.evaluate("()=>document.querySelector('.gm-play').click()")
         await p5.wait_for_timeout(2000)
         pcf = await p5.evaluate("""()=>{const f=document.getElementById('tkFrame'); const r=f.getBoundingClientRect();
@@ -249,7 +251,7 @@ async def main():
         ck("콘솔·페이지 에러 0", len(errs) == 0, errs[:3])
         await b.close()
 
-    print("\n== v3.56.0 check ==")
+    print("\n== v3.56.1 check ==")
     print(len(PASS), "passed,", len(FAIL), "failed")
     if FAIL:
         print("failed: " + " | ".join(FAIL))

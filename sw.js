@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v90';
+const CACHE = 'dk-signal-v91';
 const ASSETS = [
   './',
   './index.html',

@@ -1665,7 +1665,7 @@
     if (pick) cols[0].appendChild(pick);
     /* 오늘 마감 투표 한 줄 배너 (v3.45.0) — MY PICK 바로 아래 */
     if (dday) cols[0].appendChild(dday);
-    /* 🎟️ 롤파크 티켓팅 레이스 배너 (v3.56.0) — MY PICK 바로 아래 */
+    /* 🎟️ 롤파크 티켓팅 연습 배너 (v3.56.0) — MY PICK 바로 아래 */
     if (gbn) cols[0].appendChild(gbn);
     /* MY PICK 바로 아래 컴팩트 응원 배너 (v3.33.0) */
     if (chb) cols[0].appendChild(chb);
@@ -9926,7 +9926,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.56.0';
+  var FC_APP_VERSION = '3.56.1';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -14929,7 +14929,7 @@
       closePlayer();
       return;
     }
-    /* v3.56.0 — 🎟️ 롤파크 티켓팅 레이스: 홈 배너·게임 카드 어디서 눌러도 바로 열립니다. */
+    /* v3.56.0 — 🎟️ 롤파크 티켓팅 연습: 홈 배너·게임 카드 어디서 눌러도 바로 열립니다. */
     if (e.target.closest('[data-game-open]')) { openTicketGame(); return; }
     if (e.target.closest('#tkBack')) { closeTicketGame(); return; }
     var tab = e.target.closest('[data-tab]');
@@ -15558,7 +15558,7 @@
     if (hub && !hub.hidden) nfFitHead();
   });
 
-  /* ---------- 🎮 게임 탭 · 🎟️ 롤파크 티켓팅 레이스 (v3.56.0) ----------
+  /* ---------- 🎮 게임 탭 · 🎟️ 롤파크 티켓팅 연습 (v3.56.0) ----------
    * 미니게임 본체는 games/ticketing.html 한 문서(iframe)라 앱의 CSS/JS 와 섞이지 않습니다.
    * 처음 열 때만 src 를 넣고(첫 화면 가벼움), 닫아도 그대로 두어 다시 열면 바로 뜹니다.
    * 앱의 지금 테마(화이트면 light)를 ?theme= 으로 넘겨 게임 화면도 같은 톤으로 시작합니다. */

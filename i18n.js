@@ -26290,7 +26290,7 @@
 
   /* ================= v3.56.0 게임 탭 · 전적·기록 =================
    * 6번째 탭 '전적·기록'(tab.solo 를 덮어씀) · 7번째 자리 대신 마지막 탭 '게임'(tab.game),
-   * 홈 한 줄 배너, 게임 소개 카드, 게임 실행 서브화면(롤파크 티켓팅 레이스)의 10개국어 문구입니다.
+   * 홈 한 줄 배너, 게임 소개 카드, 게임 실행 서브화면(롤파크 티켓팅 연습)의 10개국어 문구입니다.
    * 미니게임 본체(games/ticketing.html)는 한국어 전용이고, 여기 문구는 그 게임으로 들어가는 입구만 담당합니다. */
   var V356 = {
     ko: {
@@ -26304,7 +26304,7 @@
       'game.now': '바로 플레이',
       'game.diff': '지옥 난이도',
       'game.seats': '잔여 140석 · 실시간으로 줄고 있어요',
-      'game.cardTitle': '롤파크 티켓팅 레이스',
+      'game.cardTitle': '롤파크 티켓팅 연습',
       'game.cardSub': '정각 대기열 · 보안문자 · 이선좌까지 그대로. 20초 안에 포도알을 눌러 좌석을 잡아 보세요.',
       'game.chip1': '⏱ 20초 한 판',
       'game.chip2': '🎯 대기열·이선좌 체험',
@@ -26313,7 +26313,7 @@
       'game.note': '성공하면 난이도 배지 · 칭호가 붙어요',
       'game.dmTitle': '데스크메이트',
       'game.dmSoon': '준비 중',
-      'game.dmBody': '5인 민트 고양이가 바탕화면에 놀러 와요 · 위젯 · 스티커 메모',
+      'game.dmBody': '5인 동물 친구들이 놀러 와요 · 위젯 · 스티커 메모',
       'game.dmBtn': '곧 만나요',
       'game.nextTitle': '다른 미니게임도 이 자리에',
       'game.nextBody': '데스크메이트와 다음 게임이 순서대로 들어와요.',
@@ -26322,8 +26322,8 @@
       'game.bnBadge': '새로 왔어요',
       'game.bnSub': '정각 대기열부터 이선좌까지 · 20초 만에 연습',
       'game.bnCta': '플레이',
-      'game.openAria': '롤파크 티켓팅 레이스 바로가기',
-      'game.shellTitle': '롤파크 티켓팅 레이스',
+      'game.openAria': '롤파크 티켓팅 연습 바로가기',
+      'game.shellTitle': '롤파크 티켓팅 연습',
       'game.close': '게임 닫기'
     },
     en: {
@@ -26337,7 +26337,7 @@
       'game.now': 'Play now',
       'game.diff': 'Hell difficulty',
       'game.seats': '140 seats left · dropping in real time',
-      'game.cardTitle': 'Roll Park Ticketing Race',
+      'game.cardTitle': 'Roll Park Ticketing Practice',
       'game.cardSub': 'Queue on the hour, security code, seats taken from under you — just like the real thing. Grab a seat in 20 seconds.',
       'game.chip1': '⏱ 20 sec a round',
       'game.chip2': '🎯 Queue · seat-taken drill',
@@ -26346,7 +26346,7 @@
       'game.note': 'Clear it to earn a difficulty badge and title',
       'game.dmTitle': 'Deskmate',
       'game.dmSoon': 'Coming soon',
-      'game.dmBody': 'Five mint cats drop by your desktop · widget · sticky notes',
+      'game.dmBody': 'Five animal friends drop by your desktop · widget · sticky notes',
       'game.dmBtn': 'Soon',
       'game.nextTitle': 'Other mini-games land here too',
       'game.nextBody': 'Deskmate and the next game will arrive in order.',
@@ -26355,8 +26355,8 @@
       'game.bnBadge': 'New',
       'game.bnSub': 'From the on-the-hour queue to the seat-taken moment · practice in 20 seconds',
       'game.bnCta': 'Play',
-      'game.openAria': 'Go to Roll Park Ticketing Race',
-      'game.shellTitle': 'Roll Park Ticketing Race',
+      'game.openAria': 'Go to Roll Park Ticketing Practice',
+      'game.shellTitle': 'Roll Park Ticketing Practice',
       'game.close': 'Close game'
     },
     ja: {
@@ -26370,7 +26370,7 @@
       'game.now': 'すぐプレイ',
       'game.diff': '地獄難易度',
       'game.seats': '残り140席 · リアルタイムで減っています',
-      'game.cardTitle': 'ロルパーク チケッティングレース',
+      'game.cardTitle': 'ロルパーク チケッティング練習',
       'game.cardSub': '定刻の待機列・セキュリティコード・座席の取り違えまでそのまま。20秒で座席を取ってみましょう。',
       'game.chip1': '⏱ 20秒で1回',
       'game.chip2': '🎯 待機列・取り違え体験',
@@ -26379,7 +26379,7 @@
       'game.note': '成功すると難易度バッジ・称号が付きます',
       'game.dmTitle': 'デスクメイト',
       'game.dmSoon': '準備中',
-      'game.dmBody': '5人のミント猫がデスクトップに遊びに来ます · ウィジェット · 付箋',
+      'game.dmBody': '5人の動物の仲間たちがデスクトップに遊びに来ます · ウィジェット · 付箋',
       'game.dmBtn': 'お楽しみに',
       'game.nextTitle': 'ほかのミニゲームもこの場所に',
       'game.nextBody': 'デスクメイトと次のゲームが順番に並びます。',
@@ -26388,8 +26388,8 @@
       'game.bnBadge': '新登場',
       'game.bnSub': '定刻の待機列から取り違えまで · 20秒で練習',
       'game.bnCta': 'プレイ',
-      'game.openAria': 'ロルパーク チケッティングレースへ',
-      'game.shellTitle': 'ロルパーク チケッティングレース',
+      'game.openAria': 'ロルパーク チケッティング練習へ',
+      'game.shellTitle': 'ロルパーク チケッティング練習',
       'game.close': 'ゲームを閉じる'
     },
     zh: {
@@ -26403,7 +26403,7 @@
       'game.now': '马上开玩',
       'game.diff': '地狱难度',
       'game.seats': '剩余 140 席 · 正在实时减少',
-      'game.cardTitle': 'Roll Park 抢票竞速',
+      'game.cardTitle': 'Roll Park 抢票练习',
       'game.cardSub': '准点排队、验证码、座位被抢——全都还原。20 秒内点中座位试试看。',
       'game.chip1': '⏱ 20 秒一局',
       'game.chip2': '🎯 排队·座位被抢体验',
@@ -26412,7 +26412,7 @@
       'game.note': '通关可获得难度徽章和称号',
       'game.dmTitle': '桌宠',
       'game.dmSoon': '准备中',
-      'game.dmBody': '五只薄荷猫会来桌面串门 · 小组件 · 便签',
+      'game.dmBody': '五位动物朋友会来桌面串门 · 小组件 · 便签',
       'game.dmBtn': '敬请期待',
       'game.nextTitle': '其他小游戏也会放在这里',
       'game.nextBody': '桌宠和下一款游戏会依次登场。',
@@ -26421,8 +26421,8 @@
       'game.bnBadge': '新上线',
       'game.bnSub': '从准点排队到座位被抢 · 20 秒练习',
       'game.bnCta': '开玩',
-      'game.openAria': '前往 Roll Park 抢票竞速',
-      'game.shellTitle': 'Roll Park 抢票竞速',
+      'game.openAria': '前往 Roll Park 抢票练习',
+      'game.shellTitle': 'Roll Park 抢票练习',
       'game.close': '关闭游戏'
     },
     tw: {
@@ -26436,7 +26436,7 @@
       'game.now': '馬上開玩',
       'game.diff': '地獄難度',
       'game.seats': '剩餘 140 席 · 正在即時減少',
-      'game.cardTitle': 'Roll Park 搶票競速',
+      'game.cardTitle': 'Roll Park 搶票練習',
       'game.cardSub': '準點排隊、驗證碼、座位被搶——全都還原。20 秒內點中座位試試看。',
       'game.chip1': '⏱ 20 秒一局',
       'game.chip2': '🎯 排隊·座位被搶體驗',
@@ -26445,7 +26445,7 @@
       'game.note': '過關可獲得難度徽章與稱號',
       'game.dmTitle': '桌寵',
       'game.dmSoon': '準備中',
-      'game.dmBody': '五隻薄荷貓會來桌面串門 · 小工具 · 便條',
+      'game.dmBody': '五位動物朋友會來桌面串門 · 小工具 · 便條',
       'game.dmBtn': '敬請期待',
       'game.nextTitle': '其他小遊戲也會放在這裡',
       'game.nextBody': '桌寵和下一款遊戲會依序登場。',
@@ -26454,8 +26454,8 @@
       'game.bnBadge': '新上線',
       'game.bnSub': '從準點排隊到座位被搶 · 20 秒練習',
       'game.bnCta': '開玩',
-      'game.openAria': '前往 Roll Park 搶票競速',
-      'game.shellTitle': 'Roll Park 搶票競速',
+      'game.openAria': '前往 Roll Park 搶票練習',
+      'game.shellTitle': 'Roll Park 搶票練習',
       'game.close': '關閉遊戲'
     },
     vi: {
@@ -26469,7 +26469,7 @@
       'game.now': 'Chơi ngay',
       'game.diff': 'Độ khó địa ngục',
       'game.seats': 'Còn 140 ghế · đang giảm theo thời gian thực',
-      'game.cardTitle': 'Cuộc đua mua vé Roll Park',
+      'game.cardTitle': 'Luyện mua vé Roll Park',
       'game.cardSub': 'Xếp hàng đúng giờ, mã bảo mật, bị giật ghế — y như thật. Trong 20 giây hãy bấm chọn một ghế.',
       'game.chip1': '⏱ 20 giây một ván',
       'game.chip2': '🎯 Xếp hàng · mất ghế',
@@ -26478,7 +26478,7 @@
       'game.note': 'Thắng sẽ nhận huy hiệu độ khó và danh hiệu',
       'game.dmTitle': 'Bạn bàn',
       'game.dmSoon': 'Sắp ra mắt',
-      'game.dmBody': 'Năm chú mèo mint ghé thăm màn hình · widget · ghi chú',
+      'game.dmBody': 'Năm người bạn động vật ghé thăm màn hình · widget · ghi chú',
       'game.dmBtn': 'Sắp có',
       'game.nextTitle': 'Mini game khác cũng ở đây',
       'game.nextBody': 'Bạn bàn và game tiếp theo sẽ lần lượt xuất hiện.',
@@ -26487,8 +26487,8 @@
       'game.bnBadge': 'Mới ra mắt',
       'game.bnSub': 'Từ xếp hàng đúng giờ đến bị giật ghế · luyện trong 20 giây',
       'game.bnCta': 'Chơi',
-      'game.openAria': 'Đến Cuộc đua mua vé Roll Park',
-      'game.shellTitle': 'Cuộc đua mua vé Roll Park',
+      'game.openAria': 'Đến Luyện mua vé Roll Park',
+      'game.shellTitle': 'Luyện mua vé Roll Park',
       'game.close': 'Đóng game'
     },
     es: {
@@ -26502,7 +26502,7 @@
       'game.now': 'Jugar ya',
       'game.diff': 'Dificultad infernal',
       'game.seats': 'Quedan 140 asientos · bajan en tiempo real',
-      'game.cardTitle': 'Carrera de entradas de Roll Park',
+      'game.cardTitle': 'Práctica de entradas de Roll Park',
       'game.cardSub': 'Cola a la hora exacta, código de seguridad y asientos que te quitan: igual que en la realidad. Consigue un asiento en 20 segundos.',
       'game.chip1': '⏱ 20 segundos por ronda',
       'game.chip2': '🎯 Cola · asiento perdido',
@@ -26511,7 +26511,7 @@
       'game.note': 'Si lo logras, ganas una insignia de dificultad y un título',
       'game.dmTitle': 'Compañero de escritorio',
       'game.dmSoon': 'Próximamente',
-      'game.dmBody': 'Cinco gatos menta visitan tu escritorio · widget · notas',
+      'game.dmBody': 'Cinco amigos animales visitan tu escritorio · widget · notas',
       'game.dmBtn': 'Muy pronto',
       'game.nextTitle': 'Otros minijuegos llegarán aquí',
       'game.nextBody': 'El compañero de escritorio y el siguiente juego irán llegando en orden.',
@@ -26520,8 +26520,8 @@
       'game.bnBadge': 'Nuevo',
       'game.bnSub': 'De la cola de la hora exacta al asiento perdido · practica en 20 segundos',
       'game.bnCta': 'Jugar',
-      'game.openAria': 'Ir a la Carrera de entradas de Roll Park',
-      'game.shellTitle': 'Carrera de entradas de Roll Park',
+      'game.openAria': 'Ir a la Práctica de entradas de Roll Park',
+      'game.shellTitle': 'Práctica de entradas de Roll Park',
       'game.close': 'Cerrar juego'
     },
     pt: {
@@ -26535,7 +26535,7 @@
       'game.now': 'Jogar agora',
       'game.diff': 'Dificuldade infernal',
       'game.seats': 'Restam 140 assentos · caindo em tempo real',
-      'game.cardTitle': 'Corrida de ingressos do Roll Park',
+      'game.cardTitle': 'Treino de ingressos do Roll Park',
       'game.cardSub': 'Fila na hora exata, código de segurança e assento tomado: igual à realidade. Garanta um assento em 20 segundos.',
       'game.chip1': '⏱ 20 segundos por rodada',
       'game.chip2': '🎯 Fila · assento perdido',
@@ -26544,7 +26544,7 @@
       'game.note': 'Se conseguir, ganha selo de dificuldade e título',
       'game.dmTitle': 'Companheiro de mesa',
       'game.dmSoon': 'Em breve',
-      'game.dmBody': 'Cinco gatos menta visitam sua área de trabalho · widget · lembretes',
+      'game.dmBody': 'Cinco amigos animais visitam sua área de trabalho · widget · lembretes',
       'game.dmBtn': 'Em breve',
       'game.nextTitle': 'Outros minijogos vêm para cá',
       'game.nextBody': 'O companheiro de mesa e o próximo jogo chegam em ordem.',
@@ -26553,8 +26553,8 @@
       'game.bnBadge': 'Novo',
       'game.bnSub': 'Da fila da hora exata ao assento perdido · treine em 20 segundos',
       'game.bnCta': 'Jogar',
-      'game.openAria': 'Ir para a Corrida de ingressos do Roll Park',
-      'game.shellTitle': 'Corrida de ingressos do Roll Park',
+      'game.openAria': 'Ir para o Treino de ingressos do Roll Park',
+      'game.shellTitle': 'Treino de ingressos do Roll Park',
       'game.close': 'Fechar jogo'
     },
     th: {
@@ -26568,7 +26568,7 @@
       'game.now': 'เล่นเลย',
       'game.diff': 'ระดับนรก',
       'game.seats': 'เหลือ 140 ที่นั่ง · ลดลงแบบเรียลไทม์',
-      'game.cardTitle': 'แรซซิ่งจองตั๋ว Roll Park',
+      'game.cardTitle': 'ซ้อมจองตั๋ว Roll Park',
       'game.cardSub': 'คิวตรงเวลา รหัสความปลอดภัย โดนแย่งที่นั่ง — เหมือนจริงทุกอย่าง ลองกดเลือกที่นั่งให้ได้ใน 20 วินาที',
       'game.chip1': '⏱ 20 วินาทีต่อรอบ',
       'game.chip2': '🎯 ลองคิว · โดนแย่งที่นั่ง',
@@ -26577,7 +26577,7 @@
       'game.note': 'ถ้าสำเร็จจะได้ป้ายระดับความยากและฉายา',
       'game.dmTitle': 'เดสก์เมต',
       'game.dmSoon': 'เร็ว ๆ นี้',
-      'game.dmBody': 'แมวมินต์ 5 ตัวแวะมาที่หน้าจอ · วิดเจ็ต · สติกเกอร์โน้ต',
+      'game.dmBody': 'เพื่อนสัตว์ทั้งห้าตัวแวะมาที่หน้าจอ · วิดเจ็ต · สติกเกอร์โน้ต',
       'game.dmBtn': 'เร็ว ๆ นี้',
       'game.nextTitle': 'มินิเกมอื่นก็จะมาอยู่ตรงนี้',
       'game.nextBody': 'เดสก์เมตและเกมถัดไปจะเข้ามาตามลำดับ',
@@ -26586,8 +26586,8 @@
       'game.bnBadge': 'มาใหม่',
       'game.bnSub': 'จากคิวตรงเวลาถึงโดนแย่งที่นั่ง · ซ้อมใน 20 วินาที',
       'game.bnCta': 'เล่น',
-      'game.openAria': 'ไปที่แรซซิ่งจองตั๋ว Roll Park',
-      'game.shellTitle': 'แรซซิ่งจองตั๋ว Roll Park',
+      'game.openAria': 'ไปที่ซ้อมจองตั๋ว Roll Park',
+      'game.shellTitle': 'ซ้อมจองตั๋ว Roll Park',
       'game.close': 'ปิดเกม'
     },
     id: {
@@ -26601,7 +26601,7 @@
       'game.now': 'Main sekarang',
       'game.diff': 'Tingkat neraka',
       'game.seats': 'Tersisa 140 kursi · berkurang real-time',
-      'game.cardTitle': 'Balapan Tiket Roll Park',
+      'game.cardTitle': 'Latihan Tiket Roll Park',
       'game.cardSub': 'Antrean tepat waktu, kode keamanan, kursi direbut — persis aslinya. Rebut kursi dalam 20 detik.',
       'game.chip1': '⏱ 20 detik per babak',
       'game.chip2': '🎯 Antrean · kursi direbut',
@@ -26610,7 +26610,7 @@
       'game.note': 'Kalau berhasil, dapat lencana tingkat kesulitan dan gelar',
       'game.dmTitle': 'Teman Meja',
       'game.dmSoon': 'Segera',
-      'game.dmBody': 'Lima kucing mint mampir ke layarmu · widget · catatan tempel',
+      'game.dmBody': 'Lima sahabat hewan mampir ke layarmu · widget · catatan tempel',
       'game.dmBtn': 'Segera',
       'game.nextTitle': 'Mini game lain juga di sini',
       'game.nextBody': 'Teman Meja dan game berikutnya datang berurutan.',
@@ -26619,8 +26619,8 @@
       'game.bnBadge': 'Baru',
       'game.bnSub': 'Dari antrean tepat waktu sampai kursi direbut · latihan 20 detik',
       'game.bnCta': 'Main',
-      'game.openAria': 'Buka Balapan Tiket Roll Park',
-      'game.shellTitle': 'Balapan Tiket Roll Park',
+      'game.openAria': 'Buka Latihan Tiket Roll Park',
+      'game.shellTitle': 'Latihan Tiket Roll Park',
       'game.close': 'Tutup game'
     }
   };

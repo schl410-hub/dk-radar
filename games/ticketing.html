@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070C10">
-<title>롤파크 티켓팅 레이스</title>
+<title>롤파크 티켓팅 연습</title>
 <style>
 /* ================= tokens ================= */
 :root{
@@ -663,7 +663,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
     <div class="brand">
       <span class="brandmark"></span>
       <span class="brandname">DK SIGNAL</span>
-      <span class="brandsub">롤파크 티켓팅</span>
+      <span class="brandsub">롤파크 티켓팅 연습</span>
     </div>
     <div class="top-actions">
       <span class="demo-tag">시연용</span>
@@ -748,7 +748,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
         </ol>
         <div class="footnote">
           실제 결제나 예매는 일어나지 않는 <b style="color:var(--muted)">시연용 게임</b>이에요.<br>
-          <a class="linkbtn" style="display:inline-block;margin-top:3px" href="prompt:롤파크 티켓팅 레이스 실제 NOL 순서로 해봤어 — 이거 딮기 시그널에 넣을까?">도토리에게 의견 보내기</a>
+          <a class="linkbtn" style="display:inline-block;margin-top:3px" href="prompt:롤파크 티켓팅 연습 실제 NOL 순서로 해봤어 — 이거 딮기 시그널에 넣을까?">도토리에게 의견 보내기</a>
         </div>
       </div>
     </div>
@@ -2009,10 +2009,10 @@ function failShareText(){
   var q = S.qStart || 0, f = failCount();
   var tail = S.failReason === 'cancel' ? '취소표 30초 놓침' : (S.failReason === 'hold' ? '결제 직전 시간 초과' : '매진');
   return '아쉽다! 대기 ' + q.toLocaleString('ko-KR') + '번에서 이선좌 ' + f + '회 끝에 ' + tail + ' 😭\n'
-    + '롤파크 티켓팅 레이스 · ' + matchLabel(MATCH) + ' ' + matchTime() + '\n#LCK #롤파크 #DK';
+    + '롤파크 티켓팅 연습 · ' + matchLabel(MATCH) + ' ' + matchTime() + '\n#LCK #롤파크 #DK';
 }
 function successShareText(seat, total, title, grade){
-  return '롤파크 티켓팅 레이스 🎟️\n' + matchLabel(MATCH) + ' · ' + matchTime() + '\n'
+  return '롤파크 티켓팅 연습 🎟️\n' + matchLabel(MATCH) + ' · ' + matchTime() + '\n'
     + seatLabel(seat) + ' · ' + grade + ' · 결제까지 ' + total.toFixed(2) + '초\n'
     + title + '\n#LCK #롤파크 #DK';
 }

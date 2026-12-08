@@ -165,14 +165,14 @@
                앰버를 풀고 민트 체크로 차분해집니다. -->
           <section class="dd-bn" id="ddayBn" aria-live="polite" aria-labelledby="ddTitle" hidden></section>
 
-          <!-- 1-0-1) v3.56.0 🎟️ 롤파크 티켓팅 레이스 한 줄 배너 — MY PICK 바로 아래(오늘 마감 투표 아래)
+          <!-- 1-0-1) v3.56.0 🎟️ 롤파크 티켓팅 연습 한 줄 배너 — MY PICK 바로 아래(오늘 마감 투표 아래)
                누르면 게임 화면이 바로 열립니다(모바일·PC 같은 동작 · app.js data-game-open). -->
           <section class="gk-bn" id="gameBn">
             <button class="gk-in" type="button" data-game-open="1"
-                    data-i18n-attr="aria-label:game.openAria" aria-label="롤파크 티켓팅 레이스 바로가기">
+                    data-i18n-attr="aria-label:game.openAria" aria-label="롤파크 티켓팅 연습 바로가기">
               <span class="gk-ic" aria-hidden="true">🎟️</span>
               <span class="gk-tx">
-                <span class="gk-l1"><b class="gk-ti" data-i18n="game.cardTitle">롤파크 티켓팅 레이스</b><em class="gk-chip" data-i18n="game.bnBadge">새로 왔어요</em></span>
+                <span class="gk-l1"><b class="gk-ti" data-i18n="game.cardTitle">롤파크 티켓팅 연습</b><em class="gk-chip" data-i18n="game.bnBadge">새로 왔어요</em></span>
                 <span class="gk-l2" data-i18n="game.bnSub">정각 대기열부터 이선좌까지 · 20초 만에 연습</span>
               </span>
               <span class="gk-go"><span data-i18n="game.bnCta">플레이</span> <span aria-hidden="true">›</span></span>
@@ -1045,8 +1045,8 @@
     </section>
 
     <!-- ================= 🎮 게임 (v3.56.0) =================
-         시안 downloads/dk-signal/mockup-signal-game-tab.png 그대로 —
-         위: 롤파크 티켓팅 레이스(바로 플레이) · 아래: 데스크메이트(준비 중) · 다음 게임 자리.
+         지금 실제로 플레이할 수 있는 '롤파크 티켓팅 연습' 한 장만 올립니다(2026-12-08 수아 님 결정 —
+         준비 중인 데스크메이트·다음 게임 자리 카드는 뺐습니다).
          '지금 플레이'는 games/ticketing.html 을 서브화면(#tkView)으로 띄웁니다. -->
     <section class="panel" id="panel-game" role="tabpanel" data-i18n-attr="aria-label:tab.game" aria-label="게임" hidden>
       <div class="panel-head">
@@ -1065,7 +1065,7 @@
             <span class="gm-seatcap" data-i18n="game.seats">잔여 140석 · 실시간으로 줄고 있어요</span>
           </div>
           <div class="gm-body">
-            <h3><span aria-hidden="true">🎟️</span><span data-i18n="game.cardTitle">롤파크 티켓팅 레이스</span></h3>
+            <h3><span aria-hidden="true">🎟️</span><span data-i18n="game.cardTitle">롤파크 티켓팅 연습</span></h3>
             <p data-i18n="game.cardSub">정각 대기열 · 보안문자 · 이선좌까지 그대로. 20초 안에 포도알을 눌러 좌석을 잡아 보세요.</p>
             <div class="gm-meta">
               <span data-i18n="game.chip1">⏱ 20초 한 판</span>
@@ -1077,20 +1077,6 @@
           </div>
         </article>
 
-        <article class="gm-card gm-soon">
-          <span class="gm-ic" aria-hidden="true">🐿️</span>
-          <span class="gm-tx">
-            <h3><span data-i18n="game.dmTitle">데스크메이트</span> <span class="gm-badge" data-i18n="game.dmSoon">준비 중</span></h3>
-            <p data-i18n="game.dmBody">5인 민트 고양이가 바탕화면에 놀러 와요 · 위젯 · 스티커 메모</p>
-          </span>
-          <button class="gm-btn" type="button" disabled data-i18n="game.dmBtn">곧 만나요</button>
-        </article>
-
-        <article class="gm-card gm-next">
-          <b data-i18n="game.nextTitle">다른 미니게임도 이 자리에</b>
-          <p data-i18n="game.nextBody">데스크메이트와 다음 게임이 순서대로 들어와요.</p>
-          <div class="gm-slots"><i data-i18n="game.nextBtn">＋ 다음 게임 자리</i></div>
-        </article>
         <p class="gm-foot" data-i18n="game.foot">실제 롤파크 예매와는 무관한 연습용 게임이에요 · 기록은 이 기기에만 남아요</p>
       </div>
     </section>
@@ -1826,7 +1812,7 @@
   </div>
 </div>
 
-<!-- 🎟️ 롤파크 티켓팅 레이스 실행 서브화면 (v3.56.0)
+<!-- 🎟️ 롤파크 티켓팅 연습 실행 서브화면 (v3.56.0)
      미니게임 본체는 games/ticketing.html — 별도 문서(iframe)라 앱 CSS/JS 와 섞이지 않습니다.
      처음 열 때 src 를 넣어 내려받고(첫 화면 가볍게), 닫으면 그대로 두어 다시 열 때 바로 뜹니다. -->
 <div class="tk-view" id="tkView" role="dialog" aria-modal="true" aria-labelledby="tkTitle" hidden>
@@ -1835,9 +1821,9 @@
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span data-i18n="tab.game">게임</span>
     </button>
-    <span class="tk-title" id="tkTitle"><span data-i18n="game.shellTitle">롤파크 티켓팅 레이스</span><em aria-hidden="true">DEMO</em></span>
+    <span class="tk-title" id="tkTitle"><span data-i18n="game.shellTitle">롤파크 티켓팅 연습</span><em aria-hidden="true">DEMO</em></span>
   </div>
-  <iframe class="tk-frame" id="tkFrame" title="롤파크 티켓팅 레이스" allow="fullscreen" loading="lazy"></iframe>
+  <iframe class="tk-frame" id="tkFrame" title="롤파크 티켓팅 연습" allow="fullscreen" loading="lazy"></iframe>
 </div>
 
 <!-- 언어 선택 팝오버 (헤더 밖 · body 끝에 두어 backdrop-filter 영향 없이 fixed 배치) -->

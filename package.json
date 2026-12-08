@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.56.0",
+  "version": "3.56.1",
   "private": true,
-  "description": "🎯 딮기 시그널 v3.56.0 — 🎮 게임 탭 + 🎟️ 롤파크 티켓팅 레이스 통합 · 경기로그+기록실을 '전적·기록' 한 탭으로. ① 탭 6개(홈·캘린더·팬 응원·영상·전적·기록·게임) — 기록실 탭 버튼을 빼고 '전적·기록' 안 3단 스위치(솔로랭크 | 공식 경기 | 기록실)로 합침 · 옛 data-tab=\"records\"·?tab=records·북마크는 자동으로 그 탭의 기록실 보기로(하위 호환) · 10개국어 tab.solo/mt.tabRecords 문구 갱신. ② 게임 탭 — 시안 mockup-signal-game-tab 그대로: 롤파크 티켓팅 레이스 메인 카드(실제 게임 좌석 화면 썸네일 · 바로 플레이 · 🔥 지옥 난이도 · 잔여 140석) + 데스크메이트(준비 중) + 다음 게임 자리 + 안내, 홈 MY PICK 아래 한 줄 배너(누르면 바로 시작), 새 기능 민트 점(한 번 열면 사라짐). ③ 롤파크 티켓팅 레이스 풀 디벨롭판을 games/ticketing.html 로 앱 안에 통합 — iframe 서브화면(#tkView)이라 CSS/JS 충돌 0 · 앱 테마(화이트→light) 이어받기 · 뒤로가기·Esc·‹ 게임 버튼으로 닫기 · 처음 열 때만 내려받기 · '도토리에게 의견 보내기(prompt:)' 링크는 앱 안에서 숨김. ④ 게임 탭·배너·소개 카드 10개국어 30키(V356) · 게임 본체는 한국어 전용(기록·최고기록은 기기 localStorage). ⑤ sw.js — 캐시 v90 · game.css·games/ticketing.html·썸네일 프리캐시 · iframe 문서(navigate)가 index.html 캐시를 덮지 않게 분리. 검증 — api_smoke · check_v356_game(로컬 390/1280) · 라이브 캡처 3장.",
+  "description": "🎯 딮기 시그널 v3.56.1 — 🎮 게임 탭 + 🎟️ 롤파크 티켓팅 연습 · 경기로그+기록실 → 전적·기록(6탭). ① 탭 6개(홈·캘린더·팬 응원·영상·전적·기록·게임) — 기록실 탭을 '전적·기록' 안 3단 스위치(솔로랭크 | 공식 경기 | 기록실)로 통합 · 옛 data-tab=\"records\"·?tab=records·푸시 딥링크는 그 탭의 기록실 보기로(하위 호환) · 10개국어 tab.solo·mt.tabRecords 갱신 · 390/360px 글씨 크기 그대로. ② 게임 탭 — '롤파크 티켓팅 연습' 카드 한 장만(2026-12-08 수아 님 결정: 데스크메이트·다음 게임 자리 카드 제거) · 실제 게임 좌석 화면 썸네일(assets/game/ticketing-thumb.webp) · 바로 플레이 · 지옥 난이도 · 잔여 140석 · 지금 플레이 · 안내, 홈 MY PICK 아래 한 줄 배너(누르면 바로 시작), 새 기능 민트 점(한 번 열면 사라짐). ③ 제목 확정 — 롤파크 티켓팅 레이스 → 롤파크 티켓팅 연습(앱 카드·배너·서브화면 헤더·게임 문서 제목·X 공유 문구·10개국어). ④ 풀 디벨롭판을 games/ticketing.html 로 통합한 iframe 서브화면(#tkView) — CSS/JS 충돌 0 · 앱 테마(화이트→light) 이어받기 · ‹ 게임·Esc(postMessage)·뒤로가기로 닫기 · 처음 열 때만 내려받기 · prompt: 링크 숨김. ⑤ 10개국어 30키(V356) · 게임 본체는 한국어 전용(기록은 기기 localStorage). ⑥ sw 캐시 v91 · game.css·games/ticketing.html·썸네일 프리캐시 · iframe 문서가 index.html 캐시를 덮지 않게 분리. 검증 — api_smoke 719/719 · check_v356_game · check_v346_i18n.",
   "engines": {
     "node": ">=20"
   },
