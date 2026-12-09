@@ -10158,7 +10158,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.58.0';
+  var FC_APP_VERSION = '3.58.1';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -10256,8 +10256,9 @@
   function renderTrBar() {
     var st = $('#tlState');
     if (st) st.textContent = T(TR.on ? 'tl.on' : 'tl.off');
-    var bar = $('#tlBar');
-    if (bar) bar.classList.toggle('is-off', !TR.on);
+    /* v3.58.1 — 큰 막대 대신 제목 옆 소형 알약(.tl-pill) 하나만 상태를 표시합니다. */
+    var pill = $('#tlPill');
+    if (pill) pill.classList.toggle('is-off', !TR.on);
     var a = $('#tlAuto');
     if (a) { a.classList.toggle('is-on', TR.on); a.setAttribute('aria-checked', String(TR.on)); }
     var o = $('#tlOrig');
@@ -10271,22 +10272,31 @@
     if (note) note.hidden = TR.on;
     renderTrChips();
   }
-  function trBodyIsOpen() { var b = $('#tlBody'); return !!(b && !b.hidden); }
-  function trBodyToggle(open) {
-    var b = $('#tlBody'), h = $('#tlHead');
-    if (!b) return;
-    b.hidden = !open;
-    if (h) h.setAttribute('aria-expanded', String(!!open));
-    var bar = $('#tlBar');
-    if (bar) bar.classList.toggle('is-open', !!open);
+  /* v3.58.1 — 설정은 바텀시트(#trSheet)에서. 홈 편집·알림 설정과 같은 방식(hidden + body.is-sheet)으로 엽니다. */
+  function trSheetIsOpen() { var s = $('#trSheet'); return !!(s && !s.hidden); }
+  function openTrSheet() {
+    var host = $('#trSheet');
+    if (!host) return;
+    renderTrBar();
+    host.hidden = false;
+    document.body.classList.add('is-sheet');
+    var pill = $('#tlPill');
+    if (pill) pill.setAttribute('aria-expanded', 'true');
+    var close = $('#trSheetClose');
+    if (close) { try { close.focus({ preventScroll: true }); } catch (e) {} }
   }
-  /* 팝업·다른 화면에서 '번역 바 열기'로 들어올 때 */
+  function closeTrSheet() {
+    var host = $('#trSheet');
+    if (!host || host.hidden) return;
+    host.hidden = true;
+    document.body.classList.remove('is-sheet');
+    var pill = $('#tlPill');
+    if (pill) { pill.setAttribute('aria-expanded', 'false'); try { pill.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  /* 팝업·다른 화면에서 '자동 번역 설정'으로 들어올 때 — 팬 응원 탭으로 옮긴 뒤 시트를 엽니다. */
   function fcOpenTrBar() {
     fcSetView('cheer');
-    trBodyToggle(true);
-    var bar = $('#tlBar');
-    if (bar) { try { bar.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }
-    renderTrBar();
+    openTrSheet();
   }
   /* 설정을 바꾸면 지금 목록에 바로 반영합니다(이미 받은 번역은 그대로 재사용). */
   function trChanged() {
@@ -13508,8 +13518,9 @@
 
     var tr = e.target.closest('[data-fc-tr]');
     if (tr) { fcTranslate(tr.getAttribute('data-fc-tr')); return; }
-    /* v3.58.0 🌐 자동 번역 바 — 막대 펼치기 · 자동 번역 · 원문도 함께 · 언어 빼기 */
-    if (e.target.closest('#tlHead')) { trBodyToggle(!trBodyIsOpen()); return; }
+    /* v3.58.1 🌐 자동 번역 — 제목 옆 소형 알약으로 설정 시트 열기 · 시트 안 스위치·언어 칩 */
+    if (e.target.closest('#tlPill')) { openTrSheet(); return; }
+    if (e.target.closest('#trSheetClose') || e.target.closest('#trSheetOk') || e.target.closest('#trSheetVeil')) { closeTrSheet(); return; }
     if (e.target.closest('#tlAuto')) { TR.on = !TR.on; trChanged(); return; }
     if (e.target.closest('#tlOrig')) {
       if (!TR.on) return;
@@ -13624,6 +13635,8 @@
       mpAddMenu();
     }
     if (e.key === 'Escape' && $('#mpSheet') && $('#mpSheet').classList.contains('is-open')) { mpCloseSheet(); }
+    /* v3.58.1 🌐 자동 번역 설정 시트 */
+    if ((e.key === 'Escape' || e.key === 'Esc') && trSheetIsOpen()) { closeTrSheet(); return; }
     /* v3.53.0 📖 표지 보기 팝업 */
     if ((e.key === 'Escape' || e.key === 'Esc') && $('#bkViewModal') && !$('#bkViewModal').hidden) { bkCloseView(); }
   });

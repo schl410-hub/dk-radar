@@ -27994,6 +27994,84 @@
     Object.keys(V358B[code]).forEach(function (k) { DICT[code][k] = V358B[code][k]; });
   });
 
+  /* v3.58.1 — 자동 번역을 큰 막대에서 제목 옆 소형 알약 + 설정 시트로 옮기며 생긴 문구 */
+  var V358C = {
+    ko: {
+      'tl.openAria': '자동 번역 설정 열기',
+      'tl.sheetTitle': '자동 번역 설정',
+      'tl.sheetSub': '해외 팬 글을 내 언어로 바꿔 보여 줘요 · 이 기기에만 저장',
+      'tl.done': '확인',
+      'tl.close': '닫기'
+    },
+    en: {
+      'tl.openAria': 'Open auto-translate settings',
+      'tl.sheetTitle': 'Auto-translate settings',
+      'tl.sheetSub': 'Fan posts in other languages appear in yours · saved on this device only',
+      'tl.done': 'Done',
+      'tl.close': 'Close'
+    },
+    ja: {
+      'tl.openAria': '自動翻訳の設定を開く',
+      'tl.sheetTitle': '自動翻訳の設定',
+      'tl.sheetSub': '海外ファンの投稿を自分の言語に変えて表示します · この端末にのみ保存',
+      'tl.done': 'OK',
+      'tl.close': '閉じる'
+    },
+    zh: {
+      'tl.openAria': '打开自动翻译设置',
+      'tl.sheetTitle': '自动翻译设置',
+      'tl.sheetSub': '海外粉丝的帖子会用你的语言显示 · 仅保存在本设备',
+      'tl.done': '完成',
+      'tl.close': '关闭'
+    },
+    tw: {
+      'tl.openAria': '開啟自動翻譯設定',
+      'tl.sheetTitle': '自動翻譯設定',
+      'tl.sheetSub': '海外粉絲的貼文會用你的語言顯示 · 僅儲存在本裝置',
+      'tl.done': '完成',
+      'tl.close': '關閉'
+    },
+    vi: {
+      'tl.openAria': 'Mở cài đặt tự động dịch',
+      'tl.sheetTitle': 'Cài đặt tự động dịch',
+      'tl.sheetSub': 'Bài của fan nước ngoài hiện bằng ngôn ngữ của bạn · chỉ lưu trên thiết bị này',
+      'tl.done': 'Xong',
+      'tl.close': 'Đóng'
+    },
+    es: {
+      'tl.openAria': 'Abrir ajustes de traducción automática',
+      'tl.sheetTitle': 'Traducción automática',
+      'tl.sheetSub': 'Las publicaciones de fans de otros países se ven en tu idioma · se guarda solo en este dispositivo',
+      'tl.done': 'Listo',
+      'tl.close': 'Cerrar'
+    },
+    pt: {
+      'tl.openAria': 'Abrir ajustes de tradução automática',
+      'tl.sheetTitle': 'Tradução automática',
+      'tl.sheetSub': 'Posts de fãs de outros países aparecem no seu idioma · salvo só neste dispositivo',
+      'tl.done': 'Concluir',
+      'tl.close': 'Fechar'
+    },
+    th: {
+      'tl.openAria': 'เปิดการตั้งค่าแปลอัตโนมัติ',
+      'tl.sheetTitle': 'ตั้งค่าแปลอัตโนมัติ',
+      'tl.sheetSub': 'โพสต์ของแฟนต่างประเทศจะแสดงเป็นภาษาของคุณ · บันทึกไว้ในเครื่องนี้เท่านั้น',
+      'tl.done': 'ตกลง',
+      'tl.close': 'ปิด'
+    },
+    id: {
+      'tl.openAria': 'Buka pengaturan terjemahan otomatis',
+      'tl.sheetTitle': 'Pengaturan terjemahan otomatis',
+      'tl.sheetSub': 'Postingan fan asing tampil dalam bahasamu · hanya tersimpan di perangkat ini',
+      'tl.done': 'Selesai',
+      'tl.close': 'Tutup'
+    }
+  };
+  Object.keys(V358C).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V358C[code]).forEach(function (k) { DICT[code][k] = V358C[code][k]; });
+  });
+
   /* 복수형 고르기 — en·es·pt 는 one/many 를 나눠 쓰고, 나머지 언어는 두 벌이 같은 문장입니다. */
   function pluralKey(base, n) {
     var one = n === 1;

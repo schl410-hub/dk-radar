@@ -653,7 +653,16 @@
     <section class="panel" id="panel-cheer" role="tabpanel" data-i18n-attr="aria-label:tab.cheer" aria-label="팬 응원" hidden>
       <div class="panel-head fc-ph">
         <div class="eyebrow">FAN CHEER</div>
-        <h2 class="panel-title"><span data-i18n="fc.panelTitle">팬 응원</span> <em class="fc-badge">FAN CHEER</em></h2>
+        <!-- v3.58.1 🌐 자동 번역 — 제목 오른쪽 소형 알약 버튼(⚙️ 홈 편집과 같은 톤) · 누르면 설정 시트가 열립니다 -->
+        <div class="fc-title-row">
+          <h2 class="panel-title"><span data-i18n="fc.panelTitle">팬 응원</span> <em class="fc-badge">FAN CHEER</em></h2>
+          <button class="tl-pill" id="tlPill" type="button" aria-haspopup="dialog" aria-controls="trSheet" aria-expanded="false"
+                  data-i18n-attr="aria-label:tl.openAria" aria-label="자동 번역 설정 열기">
+            <span class="tp-ic" aria-hidden="true">🌐</span>
+            <span class="tp-t" data-i18n="tl.title">자동 번역</span>
+            <em class="tp-st" id="tlState">ON</em>
+          </button>
+        </div>
         <p class="panel-sub" data-i18n="fc.panelSub">응원·질문, 팬 추천 플레이리스트, 메시지북을 한곳에서 만나요</p>
       </div>
 
@@ -698,30 +707,6 @@
       <p class="fc-pillhint" data-i18n="fc.pillHint">배지 숫자는 이 선수에게 온 공개 글 수예요</p>
 
       <div class="fc-pane" id="fcPaneCheer">
-        <!-- v3.58.0 🌐 자동 번역 ON/OFF — 접었다 펼치는 막대 (펼침: 자동 번역 · 원문도 함께 · 번역에서 빼기 언어) -->
-        <section class="tl-bar" id="tlBar" aria-labelledby="tlTitle">
-          <button class="tl-head" id="tlHead" type="button" aria-expanded="false" aria-controls="tlBody">
-            <span class="tl-ic" aria-hidden="true">🌐</span>
-            <b class="tl-t" id="tlTitle" data-i18n="tl.title">자동 번역</b>
-            <em class="tl-st" id="tlState">ON</em>
-            <span class="tl-ch" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.6 4.6 6 8l3.4-3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          </button>
-          <div class="tl-body" id="tlBody" hidden>
-            <div class="tl-row">
-              <span class="tl-rw-t"><b data-i18n="tl.title">자동 번역</b><span data-i18n="tl.autoSub">내 언어로 알아서 바꿔 보여 줘요</span></span>
-              <button class="tl-sw is-on" id="tlAuto" type="button" role="switch" aria-checked="true" data-i18n-attr="aria-label:tl.title" aria-label="자동 번역"><i></i></button>
-            </div>
-            <div class="tl-row">
-              <span class="tl-rw-t"><b data-i18n="tl.orig">원문도 함께 보기</b><span data-i18n="tl.origSub">번역 아래에 원문을 같이 보여 줘요</span></span>
-              <button class="tl-sw is-on" id="tlOrig" type="button" role="switch" aria-checked="true" data-i18n-attr="aria-label:tl.orig" aria-label="원문도 함께 보기"><i></i></button>
-            </div>
-            <p class="tl-offnote" id="tlOffNote" hidden data-i18n="tl.offNote">꺼 두어도 글마다 🌐 번역 보기로 볼 수 있어요</p>
-            <div class="tl-skip">
-              <div class="tl-skip-top"><b data-i18n="tl.skip">번역에서 빼기</b><span class="tl-skip-sub" data-i18n="tl.skipSub">고른 언어 글은 자동 번역하지 않아요</span></div>
-              <div class="tl-chips" id="tlChips" role="group" data-i18n-attr="aria-label:tl.skip" aria-label="번역에서 빼기"></div>
-            </div>
-          </div>
-        </section>
         <div id="recCheer">
         <section class="card fc-card" aria-labelledby="fcTitle">
           <div class="card-head fc-head">
@@ -1345,6 +1330,35 @@
         </p>
       </div>
     </details>
+  </div>
+</div>
+
+<!-- v3.58.1 🌐 자동 번역 설정 시트: 팬 응원 제목 옆 [🌐 자동 번역] 버튼으로 엽니다 (홈 편집·알림 설정과 같은 시트 톤) -->
+<div class="lg-modal hm-sheet-modal tr-modal" id="trSheet" hidden>
+  <div class="lg-veil" id="trSheetVeil"></div>
+  <div class="lg-sheet tr-sheet" role="dialog" aria-modal="true" aria-labelledby="trTitle" aria-describedby="trSub">
+    <div class="lg-head tr-head">
+      <span class="tr-hico" aria-hidden="true">🌐</span>
+      <span class="tr-ht">
+        <b class="lg-title" id="trTitle" data-i18n="tl.sheetTitle">자동 번역 설정</b>
+        <span class="tr-hsub" id="trSub" data-i18n="tl.sheetSub">해외 팬 글을 내 언어로 바꿔 보여 줘요 · 이 기기에만 저장</span>
+      </span>
+      <button class="lg-close" id="trSheetClose" type="button" data-i18n-attr="aria-label:tl.close" aria-label="닫기">✕</button>
+    </div>
+    <div class="tl-row">
+      <span class="tl-rw-t"><b data-i18n="tl.title">자동 번역</b><span data-i18n="tl.autoSub">내 언어로 알아서 바꿔 보여 줘요</span></span>
+      <button class="tl-sw is-on" id="tlAuto" type="button" role="switch" aria-checked="true" data-i18n-attr="aria-label:tl.title" aria-label="자동 번역"><i></i></button>
+    </div>
+    <div class="tl-row">
+      <span class="tl-rw-t"><b data-i18n="tl.orig">원문도 함께 보기</b><span data-i18n="tl.origSub">번역 아래에 원문을 같이 보여 줘요</span></span>
+      <button class="tl-sw is-on" id="tlOrig" type="button" role="switch" aria-checked="true" data-i18n-attr="aria-label:tl.orig" aria-label="원문도 함께 보기"><i></i></button>
+    </div>
+    <p class="tl-offnote" id="tlOffNote" hidden data-i18n="tl.offNote">꺼 두어도 글마다 🌐 번역 보기로 볼 수 있어요</p>
+    <div class="tl-skip">
+      <div class="tl-skip-top"><b data-i18n="tl.skip">번역에서 빼기</b><span class="tl-skip-sub" data-i18n="tl.skipSub">고른 언어 글은 자동 번역하지 않아요</span></div>
+      <div class="tl-chips" id="tlChips" role="group" data-i18n-attr="aria-label:tl.skip" aria-label="번역에서 빼기"></div>
+    </div>
+    <button class="tr-ok" id="trSheetOk" type="button" data-i18n="tl.done">확인</button>
   </div>
 </div>
 

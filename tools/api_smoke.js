@@ -2574,8 +2574,9 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.58.0 version is wired', /const VERSION = '3\.58\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.58\.0'/.test(appSrc) && /dk-signal-v101/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+  check('v3.58.1 version is wired', /const VERSION = '3\.58\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.58\.1'/.test(appSrc) && /dk-signal-v102/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+    /id="trSheet"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
   /* --- v3.56.2 티켓팅: 난이도 배지 제거 · 모드 전환 · 닉네임 · 실제 랭킹 · /api/ticketing --- */
   const tkGameSrc = fs.readFileSync(path.join(root, 'games/ticketing.html'), 'utf8');
   const tkApiSrc = fs.readFileSync(path.join(root, 'api/ticketing.js'), 'utf8');
