@@ -2574,9 +2574,20 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.58.1 version is wired', /const VERSION = '3\.58\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.58\.1'/.test(appSrc) && /dk-signal-v102/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
-    /id="trSheet"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
+  check('v3.59.0 version is wired', /const VERSION = '3\.59\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.59\.0'/.test(appSrc) && /dk-signal-v103/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+    /id="rcPaneReport"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
+  /* --- v3.59.0 기록실 3화면 정적 번들 --- */
+  const careerSrc = fs.readFileSync(path.join(root, 'career.js'), 'utf8');
+  let CAREER = null;
+  try { CAREER = JSON.parse(careerSrc.slice(careerSrc.indexOf('{'), careerSrc.lastIndexOf(';'))); } catch (e) {}
+  check('v3.59.0 career.js 정적 번들 (5인 · 173종 · 151/154)', !!CAREER && Object.keys(CAREER.players).length === 5 &&
+    CAREER.total === 173 && CAREER.unionTier1 === 151 && CAREER.unionAll === 154 && CAREER.players.doran.career.games === 972, null);
+  check('v3.59.0 기록실 3탭 · 5인 컬러 · 서버 호출 0', /data-rc-tab="report"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')) &&
+    /data-rc-tab="dex"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')) &&
+    /data-rc-tab="shelf"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')) &&
+    /--p-showmaker: #88DBE1/.test(fs.readFileSync(path.join(root, 'styles.css'), 'utf8')) &&
+    /window\.CAREER/.test(appSrc) && !/fetch\(.*career/i.test(appSrc), null);
   /* --- v3.56.2 티켓팅: 난이도 배지 제거 · 모드 전환 · 닉네임 · 실제 랭킹 · /api/ticketing --- */
   const tkGameSrc = fs.readFileSync(path.join(root, 'games/ticketing.html'), 'utf8');
   const tkApiSrc = fs.readFileSync(path.join(root, 'api/ticketing.js'), 'utf8');
@@ -3490,8 +3501,9 @@ async function main() {
   check('match switch has three views (solo · official · records)',
     (idxBookSrc.match(/data-match-view="(solo|official|records)"/g) || []).length === 3 &&
     /id="recordsPane"/.test(idxBookSrc) && !/id="panel-records"/.test(idxBookSrc), null);
-  check('records pane keeps the season cards',
-    /id="recSeason"/.test(idxBookSrc) && /id="pillsRecords"/.test(idxBookSrc) && /id="recordsCheerLink"/.test(idxBookSrc), null);
+  check('records pane keeps the 3 records screens (v3.59.0)',
+    /id="rcPaneReport"/.test(idxBookSrc) && /id="rcPaneDex"/.test(idxBookSrc) && /id="rcPaneShelf"/.test(idxBookSrc) &&
+    /id="recordsCheerLink"/.test(idxBookSrc) && /id="rcTabs"/.test(idxBookSrc), null);
   check('game tab panel · play card · footer (준비 중·다음 자리 카드는 뺌)',
     /id="panel-game"/.test(idxBookSrc) && /id="gameBn"/.test(idxBookSrc) &&
     (idxBookSrc.match(/data-game-open="1"/g) || []).length >= 2 &&

@@ -623,31 +623,37 @@
       <div id="officialPane" class="om-pane" hidden></div>
 
       <div id="recordsPane" hidden>
-        <!-- 기록실(시즌 기록) — v3.56.0 에 '전적·기록' 탭 안으로 들어왔습니다. 선수 선택은 #pillsRecords.
-             v3.57.4 — v3.56.0 에서 </section> 이 이 판 앞에 남아 있어 기록실이 패널 밖(body 쪽)으로
-             새어 나갔습니다. 다른 탭으로 옮겨도 기록실 화면이 그대로 떠 있던 원인이라 안으로 되돌렸습니다. -->
-        <div id="recSeason">
-          <div class="pills pills-flat" id="pillsRecords" role="tablist" aria-label="선수 선택"></div>
-          <section class="card">
-            <div class="eyebrow" data-i18n="records.season">2026 시즌</div>
-            <h3 class="card-title" id="recordsWho">도란 · 2026 시즌</h3>
-            <ul class="rec-profile" id="recordsProfile" data-i18n-attr="aria-label:records.profileAria" aria-label="선수 기본 정보"></ul>
-            <div class="link-row" id="recordsLinks"></div>
-            <ul class="records" id="recordsList"></ul>
-          </section>
-          <section class="card">
-            <div class="eyebrow">ALL PLAYERS</div>
-            <h3 class="card-title" data-i18n="records.worlds">2026 월즈 결과</h3>
-            <ul class="worlds-list" id="worldsList"></ul>
-          </section>
-          <footer class="foot"><p data-i18n="foot.records">2026 시즌 대회 기록은 KO.LOL 공개 데이터를 옮겼어요.</p></footer>
+        <!-- v3.59.0 기록실 3화면 — 통산 리포트 · 챔피언 도감 · 시즌 책장.
+             데이터는 career.js 정적 번들(window.CAREER)만 씁니다(서버 호출 0회).
+             선수 그리드·차트·도감은 모두 app.js 의 renderRecords() 가 그립니다. -->
+        <section class="rc-intro" id="rcIntro">
+          <div class="rc-intro-row">
+            <h3 class="rc-intro-t" data-i18n="rc.title">기록실</h3>
+            <span class="rc-new" data-i18n="rc.new">NEW</span>
+          </div>
+          <p class="rc-intro-s" data-i18n="rc.sub">5인의 프로 통산 챔피언 픽 · 연도별 추이 · 최다 픽</p>
+        </section>
+
+        <div class="rc-tabs" id="rcTabs" role="tablist" data-i18n-attr="aria-label:rc.tabsAria" aria-label="기록실 보기">
+          <button class="rc-tab is-on" type="button" role="tab" aria-selected="true" data-rc-tab="report">
+            <span aria-hidden="true">📊</span><span data-i18n="rc.tabReport">통산 리포트</span>
+          </button>
+          <button class="rc-tab" type="button" role="tab" aria-selected="false" data-rc-tab="dex">
+            <span aria-hidden="true">🏆</span><span data-i18n="rc.tabDex">챔피언 도감</span>
+          </button>
+          <button class="rc-tab" type="button" role="tab" aria-selected="false" data-rc-tab="shelf">
+            <span aria-hidden="true">📚</span><span data-i18n="rc.tabShelf">시즌 책장</span>
+          </button>
         </div>
+
+        <div class="rc-pane" id="rcPaneReport" role="tabpanel"></div>
+        <div class="rc-pane" id="rcPaneDex" role="tabpanel" hidden></div>
+        <div class="rc-pane" id="rcPaneShelf" role="tabpanel" hidden></div>
 
         <!-- v3.46.0 팬 응원이 단독 탭으로 — 기록실에서는 새 탭으로 안내 -->
         <button class="tab-link" id="recordsCheerLink" type="button" data-tab="cheer"><span data-i18n="records.cheerLink">팬 응원 · 플레이리스트 · 메시지북은 팬 응원 탭에서</span><span class="tl-go" aria-hidden="true">›</span></button>
       </div>
     </section>
-
     <!-- ================= 팬 응원 (v3.46.0 · 단독 탭 + 3칸 서브 목록) =================
          응원·질문 | 플레이리스트 | 메시지북 — 3칸 모두 같은 선수 선택을 씁니다. -->
     <section class="panel" id="panel-cheer" role="tabpanel" data-i18n-attr="aria-label:tab.cheer" aria-label="팬 응원" hidden>
@@ -2037,6 +2043,7 @@
 
 <script src="./i18n.js"></script>
 <script src="./data.js"></script>
+<script src="./career.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
