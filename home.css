@@ -1178,3 +1178,71 @@ html[data-base="white"] .sv-bn {
   .sv-bn-sub { font-size: calc(10px * var(--fs)); }
   .sv-bn-go { height: 28px; padding: 0 14px; }
 }
+
+/* ===== v3.58.0 · ⚙️ 홈 편집 =================================================
+   ① 모바일에서도 '⚙️ 홈 편집' 글자 라벨 — 날짜 줄이 넘치지 않게 말줄임(최대 72px),
+      360px 미만은 아이콘만으로 후퇴. NEW 배지는 시트를 처음 연 뒤 사라집니다.
+   ② 숨김 안내 줄(.hcl) — 숨긴 박스가 있을 때만 홈 위에 한 줄.
+   ③ 자리 고정 블록(.hc-fixpos) — 한 줄 배너·오늘의 질문은 순서 없이 표시만.
+   ④ 미저장 닫기 확인 막대(.hc-confirm).
+   ======================================================================== */
+@media (max-width: 1023px) {
+  .hx-gear { width: auto; max-width: 108px; height: 22px; padding: 0 7px; gap: 4px; margin-left: 4px; }
+  .hx-gear .g-em { width: 11.5px; height: 11.5px; }
+  .hx-gear .g-em svg { width: 11.5px; height: 11.5px; }
+  .hx-gear .g-t {
+    display: inline-block; min-width: 0; max-width: 72px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  .hx-gear { width: 26px; max-width: 26px; padding: 0; gap: 0; }
+  .hx-gear .g-t { display: none; }
+}
+.hx-gear .g-new {
+  flex: none; font-style: normal; font-size: calc(7.4px * var(--fs)); font-weight: 900;
+  letter-spacing: .06em; line-height: 1; padding: 2px 3px; border-radius: 4px;
+  color: var(--accent-on); background: var(--accent-fill);
+}
+
+/* 숨김 안내 줄 */
+.hcl { margin: 7px 0 0; }
+.hcl[hidden] { display: none; }
+.hcl-in {
+  width: 100%; display: flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 7px 10px; border-radius: 10px; font-family: inherit; text-align: left;
+  background: color-mix(in srgb, var(--pt) 7%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--pt) 26%, transparent);
+  color: var(--muted); font-size: calc(10.2px * var(--fs)); font-weight: 700; letter-spacing: -.01em;
+}
+.hcl-ico { flex: none; font-size: calc(10.6px * var(--fs)); line-height: 1; opacity: .9; }
+.hcl-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hcl-go { flex: none; color: var(--accent); font-weight: 900; }
+.hc-row.is-fixed { background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 7%, transparent), rgba(255, 255, 255, .012)); }
+.hc-fixpos {
+  flex: none; font-size: calc(8.4px * var(--fs)); font-weight: 900; letter-spacing: .01em;
+  color: var(--muted-2); background: var(--chip-bg); border: 1px solid var(--line-soft);
+  border-radius: 5px; padding: 2px 5px; white-space: nowrap;
+}
+.hc-em2.is-vote   { background: linear-gradient(150deg, rgba(233, 178, 107, .24), rgba(233, 178, 107, .05)); border-color: rgba(233, 178, 107, .3); }
+.hc-em2.is-game   { background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 24%, transparent), color-mix(in srgb, var(--pt) 5%, transparent)); border-color: color-mix(in srgb, var(--pt) 30%, transparent); }
+.hc-em2.is-survey { background: linear-gradient(150deg, rgba(140, 178, 255, .22), rgba(140, 178, 255, .05)); border-color: rgba(140, 178, 255, .28); }
+.hc-em2.is-q      { background: linear-gradient(150deg, rgba(178, 156, 255, .22), rgba(178, 156, 255, .05)); border-color: rgba(178, 156, 255, .28); }
+
+/* 미저장 닫기 확인 */
+.hc-confirm {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin: 6px 12px 0; padding: 8px 10px; border-radius: 11px;
+  background: rgba(233, 178, 107, .12); border: 1px solid rgba(233, 178, 107, .38);
+}
+.hc-confirm[hidden] { display: none; }
+.hcc-t { flex: 1 1 100%; font-size: calc(10.4px * var(--fs)); font-weight: 800; color: #E9B26B; }
+.hcc-keep, .hcc-drop {
+  flex: 1 1 0; min-width: 0; height: 32px; border-radius: 9px; cursor: pointer;
+  font-family: inherit; font-size: calc(10.6px * var(--fs)); font-weight: 800;
+  background: transparent; border: 1px solid var(--line); color: var(--ink-2);
+}
+.hcc-drop { color: #E9B26B; border-color: rgba(233, 178, 107, .42); }
+
+/* 응원 배너에서 💬 오늘의 질문만 접기(홈 편집) */
+.chb.is-hide-q .cb-q { display: none; }

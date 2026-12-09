@@ -7366,3 +7366,183 @@ body.mp-sheet-open { overflow: hidden; }
   position: static; left: auto; right: auto; bottom: auto;
   padding: 0; background: none;
 }
+
+/* ===== v3.58.0 · 🌐 자동 번역 바 ===========================================
+   팬 응원 탭 맨 위, 한 줄 막대로 접혀 있고 펼치면 자동 번역 · 원문도 함께 · 언어 빼기.
+   언어 칩은 10개국어 이름이 길어(th·id·vi) 줄바꿈·높이 늘어남을 허용합니다.
+   ======================================================================== */
+.tl-bar {
+  margin: 0 0 9px; border-radius: 14px;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 9%, transparent), color-mix(in srgb, var(--pt) 2%, transparent));
+  border: 1px solid color-mix(in srgb, var(--pt) 22%, transparent);
+  overflow: hidden;
+}
+html[data-base="white"] .tl-bar { background: linear-gradient(150deg, rgba(255, 255, 255, .96), rgba(240, 253, 250, .88)); }
+.tl-head {
+  width: 100%; display: flex; align-items: center; gap: 7px; cursor: pointer;
+  padding: 9px 11px; font-family: inherit; background: transparent; border: 0; text-align: left;
+  color: var(--ink);
+}
+.tl-ic { flex: none; font-size: calc(12.4px * var(--fs)); line-height: 1; }
+.tl-t { flex: 0 1 auto; min-width: 0; font-size: calc(11.6px * var(--fs)); font-weight: 800; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-st {
+  flex: none; font-style: normal; font-size: calc(9.2px * var(--fs)); font-weight: 900; letter-spacing: .04em;
+  padding: 2px 6px; border-radius: 999px; color: var(--accent-on);
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+}
+.tl-bar.is-off .tl-st { color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line); }
+.tl-ch { flex: none; margin-left: auto; display: inline-flex; color: var(--muted); transition: transform .16s ease; }
+.tl-ch svg { width: 11px; height: 11px; }
+.tl-bar.is-open .tl-ch { transform: rotate(180deg); }
+.tl-body { padding: 2px 11px 11px; display: flex; flex-direction: column; gap: 9px; }
+.tl-body[hidden] { display: none; }
+.tl-row { display: flex; align-items: center; gap: 9px; }
+.tl-rw-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tl-rw-t b { font-size: calc(11.2px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+.tl-rw-t span { font-size: calc(9.6px * var(--fs)); font-weight: 600; color: var(--muted-2); line-height: 1.35; }
+.tl-sw {
+  flex: none; width: 40px; height: 23px; border-radius: 999px; cursor: pointer; position: relative;
+  border: 1px solid var(--line); background: var(--chip-bg); transition: background .16s ease, border-color .16s ease;
+}
+.tl-sw i {
+  position: absolute; top: 2.5px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: #93A5AF; box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+  transition: transform .16s cubic-bezier(.3, .9, .3, 1), background .16s ease;
+}
+.tl-sw.is-on { background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2)); border-color: transparent; }
+.tl-sw.is-on i { transform: translateX(17px); background: #05171A; }
+.tl-sw.is-disabled { opacity: .45; cursor: default; }
+.tl-offnote { margin: 0; font-size: calc(9.6px * var(--fs)); font-weight: 700; color: var(--muted-2); line-height: 1.4; }
+.tl-offnote[hidden] { display: none; }
+.tl-skip { border-top: 1px dashed var(--line); padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+.tl-skip-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.tl-skip-top b { font-size: calc(10.4px * var(--fs)); font-weight: 900; letter-spacing: .02em; color: var(--accent); }
+.tl-skip-sub { font-size: calc(9.4px * var(--fs)); font-weight: 600; color: var(--muted-2); }
+.tl-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.tl-chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; cursor: pointer;
+  padding: 4px 7px; border-radius: 999px; font-family: inherit;
+  font-size: calc(10px * var(--fs)); font-weight: 700; color: var(--ink-2);
+  background: var(--chip-bg); border: 1px solid var(--line);
+}
+.tl-chip .tc-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-chip .tc-x { flex: none; font-size: calc(9px * var(--fs)); font-weight: 900; color: var(--muted-2); }
+.tl-chip.is-out { color: var(--muted); border-style: dashed; opacity: .72; }
+.tl-chip.is-out .tc-x { color: var(--accent); }
+
+/* '원문도 함께 보기'를 끈 글은 번역문만 크게 */
+.ci.is-tronly .ct { display: none; }
+.ci.is-tronly .tr-box { margin-top: 2px; }
+.ci.is-tronly .tr-t { font-size: calc(12.4px * var(--fs)); line-height: 1.55; }
+
+/* ===== v3.58.0 · 🙈 스포일러 방지 (알림 설정 시트 맨 위) =====================
+   기본 OFF · 켜면 결과 알림만 서버에서 빠지고, 시작·일정 알림은 그대로.
+   ======================================================================== */
+.nr.nr-spoiler {
+  margin-top: 2px; padding: 9px 10px; border-radius: 12px;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--pt) 9%, transparent), color-mix(in srgb, var(--pt) 2%, transparent));
+  border: 1px solid color-mix(in srgb, var(--pt) 22%, transparent);
+}
+html[data-base="white"] .nr.nr-spoiler { background: linear-gradient(140deg, rgba(255, 255, 255, .96), rgba(240, 253, 250, .9)); }
+.nr.nr-spoiler .nr-av { font-size: calc(14px * var(--fs)); }
+.nr-new {
+  font-style: normal; font-size: calc(7.4px * var(--fs)); font-weight: 900; letter-spacing: .06em;
+  color: var(--accent-on); background: var(--accent-fill); border-radius: 4px; padding: 1px 3px; margin-left: 5px;
+  vertical-align: 1px;
+}
+.sp-detail { padding: 6px 2px 9px; }
+.sp-note { margin: 0 0 6px; font-size: calc(9.8px * var(--fs)); font-weight: 600; color: var(--muted-2); line-height: 1.45; }
+.sp-rows { display: flex; flex-wrap: wrap; gap: 5px; }
+.sp-row {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+  padding: 4px 8px; border-radius: 999px; font-size: calc(9.8px * var(--fs)); font-weight: 700; color: var(--ink-2);
+  background: var(--chip-bg); border: 1px solid var(--line);
+}
+.sp-row .sp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+.sp-row em { font-style: normal; font-size: calc(9px * var(--fs)); font-weight: 900; color: var(--muted-2); }
+.sp-row.is-held { color: var(--muted); border-style: dashed; }
+.sp-row.is-held .sp-dot { background: #E9B26B; }
+.sp-row.is-held em { color: #E9B26B; }
+
+/* 액션이 있는 토스트(스포일러 안내) */
+.toast.has-act {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  max-width: min(380px, calc(100% - 28px)); padding: 10px 10px 10px 14px;
+}
+.toast.has-act .ts-msg { flex: 1 1 auto; min-width: 0; }
+.ts-act {
+  flex: none; height: 30px; padding: 0 10px; border-radius: 9px; cursor: pointer;
+  font-family: inherit; font-size: calc(10.4px * var(--fs)); font-weight: 900;
+  color: var(--accent-on); border: 0;
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+}
+
+/* ===== v3.58.0 · 5인 버튼 2줄 =============================================
+   전적·기록 > 솔로랭크(#pillsSolo)도 기록실(#pillsRecords)처럼 두 줄로 접어
+   다섯 명(딜라이트 SUP 포함)이 한눈에 보입니다 — 오른쪽 끝 잘림 없음.
+   ======================================================================== */
+#pillsSolo {
+  flex-wrap: wrap; overflow-x: visible; row-gap: 6px;
+  scroll-snap-type: none;
+}
+#pillsSolo .pill { scroll-snap-align: none; }
+
+/* ===== v3.58.0 · ✨ 업데이트 안내 팝업 (다크/화이트 테마) ==================
+   시안: downloads/dk-signal/mockup-update-popup.png
+   킥커 · 제목 · "새로 달라진 기능 4" · 4줄 바로가기( ›) · 안내 2줄 · 확인했어요
+   ======================================================================== */
+.up-sheet { max-height: min(86dvh, 640px); overflow-y: auto; }
+.up-pop .vp-sub { margin: 0 0 10px; }
+.up-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.up-row {
+  width: 100%; display: flex; align-items: center; gap: 9px; cursor: pointer; text-align: left;
+  padding: 10px 10px 10px 9px; border-radius: 13px; font-family: inherit;
+  background: linear-gradient(150deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .015));
+  border: 1px solid color-mix(in srgb, var(--pt) 23%, transparent);
+  transition: border-color .15s ease, background .15s ease;
+}
+html[data-base="white"] .up-row { background: linear-gradient(150deg, #fff, rgba(240, 253, 250, .9)); border-color: rgba(14, 140, 155, .22); }
+.up-row:active { transform: scale(.99); }
+.up-ic {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: calc(15px * var(--fs)); line-height: 1;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 20%, transparent), color-mix(in srgb, var(--pt) 4%, transparent));
+  border: 1px solid color-mix(in srgb, var(--pt) 26%, transparent);
+}
+.up-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.up-tx b { font-size: calc(12.2px * var(--fs)); font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.up-tx span { font-size: calc(9.8px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.4; word-break: keep-all; }
+.up-go {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-size: calc(12px * var(--fs)); font-weight: 900; color: var(--accent);
+  background: color-mix(in srgb, var(--pt) 10%, transparent); border: 1px solid color-mix(in srgb, var(--pt) 26%, transparent);
+}
+.up-note {
+  margin: 0 0 11px; font-size: calc(9.4px * var(--fs)); font-weight: 600; color: var(--muted-2); line-height: 1.65;
+  word-break: keep-all;
+}
+.up-note span[aria-hidden] { color: var(--accent); font-weight: 900; }
+.up-ok {
+  width: 100%; height: 46px; border-radius: 14px; cursor: pointer; font-family: inherit;
+  font-size: calc(13.4px * var(--fs)); font-weight: 900; letter-spacing: -.01em;
+  color: var(--accent-on); border: 0;
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+  box-shadow: 0 12px 24px -14px var(--accent), 0 1px 0 rgba(255, 255, 255, .35) inset;
+}
+
+/* 스포일러를 켠 직후 시트 안 선택형 안내 — 토스트가 시트에 가려지지 않게 안쪽에도 둡니다 */
+.sp-sugg {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 7px 0 0; padding: 7px 9px; border-radius: 10px;
+  background: color-mix(in srgb, var(--pt) 8%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--pt) 28%, transparent);
+  font-size: calc(9.8px * var(--fs)); font-weight: 700; color: var(--ink-2); line-height: 1.4;
+}
+.sp-sugg[hidden] { display: none; }
+.sp-sugg button {
+  margin-left: auto; flex: none; height: 26px; padding: 0 9px; border-radius: 8px; cursor: pointer;
+  font-family: inherit; font-size: calc(9.6px * var(--fs)); font-weight: 900;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+}
+.toast.has-act { z-index: 130; }

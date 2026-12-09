@@ -51,6 +51,9 @@ const ANON = '익명 팬';
 
 const K_ALL = 'dk:tk:all';
 const K_DAY = 'dk:tk:';
+/* v3.58.0 🗓️ 주간 랭킹 — KST 월요일 00:00 에 새 주차 키로 바뀌어 자동으로 0부터 시작합니다.
+ *  · 누적 참여/성공 통계(K_ALL·K_DAY)는 통산 그대로 남고, 랭킹(zset)만 주차별로 나뉩니다.
+ *  · 예전 주차 키는 읽지 않으므로 이번 배포 직후 기존 기록은 랭킹에서 사라지고 새 주차로 시작합니다. */
 const K_LB = 'dk:tk:lb:';
 const K_BEST = 'dk:tk:best';
 const K_RECENT = 'dk:tk:recent';
@@ -64,6 +67,38 @@ function kstDate(offsetDays) {
   const d = new Date(Date.now() + 9 * 3600 * 1000 - (Number(offsetDays) || 0) * 86400000);
   return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
 }
+
+/* KST 기준 ISO 주차 키 `YYYY-Www` (월요일 00:00 에 바뀜) + 그 주의 시작·다음 주 전환 시각.
+ *  서버가 UTC 로 돌아도 한국 팬이 보는 '월요일 00:00'과 맞춥니다. */
+function kstWeek(nowMs) {
+  const t = (nowMs == null ? Date.now() : Number(nowMs)) + 9 * 3600 * 1000;
+  const d = new Date(t);
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  const day = d.getUTCDate();
+  const base = Date.UTC(y, m, day);
+  const dow = (new Date(base).getUTCDay() + 6) % 7;      /* 월=0 … 일=6 */
+  const monday = base - dow * 86400000;
+  const thursday = monday + 3 * 86400000;                /* ISO 주차는 목요일이 속한 해 기준 */
+  const ty = new Date(thursday).getUTCFullYear();
+  const jan1 = Date.UTC(ty, 0, 1);
+  const week = Math.floor((thursday - jan1) / 86400000 / 7) + 1;
+  const pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  const isoOf = function (ms) {
+    const x = new Date(ms);
+    return x.getUTCFullYear() + '-' + pad2(x.getUTCMonth() + 1) + '-' + pad2(x.getUTCDate());
+  };
+  const nextMonday = monday + 7 * 86400000;
+  /* nextMonday 은 KST 벽시계 기준이므로 UTC 로 되돌려 표기합니다(예: 2026-12-14T15:00:00.000Z = KST 12-15 00:00) */
+  return {
+    key: ty + '-W' + (week < 10 ? '0' : '') + week,
+    week: week,
+    start: isoOf(monday),
+    nextStart: isoOf(nextMonday),
+    resetAt: new Date(nextMonday - 9 * 3600 * 1000).toISOString()
+  };
+}
+function lbKey(mode, week) { return K_LB + (week || kstWeek().key) + ':' + mode; }
 
 function normMode(raw) {
   const v = String(raw == null ? '' : raw).trim().toLowerCase();
@@ -229,11 +264,11 @@ async function record(body, req) {
   if (success && ms > 0) {
     try {
       if (isAnonNick(nick)) {
-        await store.zadd(K_LB + mode, ms, anonMember());
+        await store.zadd(lbKey(mode), ms, anonMember());
       } else {
         const key = nickKey(nick);
         let rows = [];
-        try { rows = await store.zrange(K_LB + mode, 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
+        try { rows = await store.zrange(lbKey(mode), 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
         let drop = null, keep = false;
         for (let i = 0; i < (rows || []).length; i++) {
           const m = parseMember(rows[i].member);
@@ -244,13 +279,13 @@ async function record(body, req) {
           break;
         }
         if (!keep) {
-          if (drop) { try { await store.zrem(K_LB + mode, drop); } catch (e) {} }
+          if (drop) { try { await store.zrem(lbKey(mode), drop); } catch (e) {} }
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-          await store.zadd(K_LB + mode, ms, nick + '\u0001' + now + '\u0001' + id + (badge ? '\u0001' + badge : ''));
+          await store.zadd(lbKey(mode), ms, nick + '\u0001' + now + '\u0001' + id + (badge ? '\u0001' + badge : ''));
         }
       }
       if (store.backend() === 'redis') {
-        try { await store.cmd(['ZREMRANGEBYRANK', K_LB + mode, String(LEADER_KEEP), '-1']); } catch (e) {}
+        try { await store.cmd(['ZREMRANGEBYRANK', lbKey(mode), String(LEADER_KEEP), '-1']); } catch (e) {}
       }
     } catch (e) { /* 랭킹 실패는 기록을 막지 않습니다 */ }
   }
@@ -298,9 +333,9 @@ function totals(hash) {
 /* 정렬 집합 하나 → TOP 10
  *  · 직접 적은 닉네임은 하나당 가장 빠른 기록만
  *  · 익명 팬은 판마다 따로(멤버 키가 달라 각각 한 줄) */
-async function board(mode, blocked) {
+async function board(mode, blocked, week) {
   let rows = [];
-  try { rows = await store.zrange(K_LB + mode, 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
+  try { rows = await store.zrange(lbKey(mode, week), 0, LEADER_KEEP - 1, true); } catch (e) { rows = []; }
   const seen = {};
   const out = [];
   (rows || []).forEach(function (r) {
@@ -327,11 +362,12 @@ async function summary(withAdmin) {
     blockedHash = got[2] || {};
   } catch (e) { /* 저장소가 없으면 0으로 — 화면이 깨지지 않게 */ }
 
+  const week = kstWeek();
   const boards = {};
   const rawBlocked = {};
   Object.keys(blockedHash || {}).forEach(function (k) { rawBlocked[k] = 1; });
   for (let i = 0; i < MODES.length; i++) {
-    boards[MODES[i]] = await board(MODES[i], rawBlocked);
+    boards[MODES[i]] = await board(MODES[i], rawBlocked, week.key);
   }
 
   const byMode = {};
@@ -347,7 +383,9 @@ async function summary(withAdmin) {
     today: totals(dayHash),
     byMode: byMode,
     modes: MODES.map(function (m) { return { key: m, label: MODE_LABEL[m] }; }),
-    leaderboard: boards
+    leaderboard: boards,
+    /* v3.58.0 — 주간 랭킹 안내용: key(예 2026-W50) · start(월요일) · resetAt(다음 월요일 00:00 KST) */
+    week: { key: week.key, week: week.week, start: week.start, resetAt: week.resetAt }
   };
 
   if (withAdmin) {
@@ -391,10 +429,10 @@ async function blockNick(raw) {
   let removed = 0;
   for (let i = 0; i < MODES.length; i++) {
     let rows = [];
-    try { rows = await store.zrange(K_LB + MODES[i], 0, LEADER_KEEP - 1); } catch (e) { rows = []; }
+    try { rows = await store.zrange(lbKey(MODES[i]), 0, LEADER_KEEP - 1); } catch (e) { rows = []; }
     for (let j = 0; j < (rows || []).length; j++) {
       if (nickKey(parseMember(rows[j].member).nick) !== key) continue;
-      try { await store.zrem(K_LB + MODES[i], rows[j].member); removed++; } catch (e) {}
+      try { await store.zrem(lbKey(MODES[i]), rows[j].member); removed++; } catch (e) {}
     }
   }
   return { ok: true, nick: nick, removed: removed, at: at };
@@ -418,7 +456,10 @@ async function resetAll() {
   keys[K_ALL] = 1;
   keys[K_BEST] = 1;
   keys[K_RECENT] = 1;
-  MODES.forEach(function (m) { keys[K_LB + m] = 1; });
+  MODES.forEach(function (m) {
+    keys[K_LB + m] = 1;                 /* 예전(주차 없는) 키 */
+    keys[lbKey(m)] = 1;                 /* 이번 주 키 */
+  });
   for (let i = 0; i <= 40; i++) keys[K_DAY + kstDate(i)] = 1;   /* 오늘 + 지난 40일 */
 
   /* 그 밖에 dk:tk: 로 시작하는 키(예전 이름·새 날짜)도 주워서 지웁니다. */
@@ -450,6 +491,6 @@ async function resetAll() {
 
 module.exports = {
   TTL, RECENT_MAX, LEADER_MAX, LEADER_KEEP, NICK_MAX, ANON, MODES, MODE_LABEL, FAIL_REASONS, LANG_CODES,
-  kstDate, normMode, normLang, normFail, normMs, checkNickname, nickKey, parseMember,
+  kstDate, kstWeek, lbKey, normMode, normLang, normFail, normMs, checkNickname, nickKey, parseMember,
   rateOk, record, summary, board, totals, blockNick, unblockNick, resetAll
 };

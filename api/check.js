@@ -50,6 +50,7 @@ const { championKey, championIcon, championSplash } = require('./_lib/champions'
 const { stationNotice } = require('./_lib/soop-notice');
 const notiftext = require('./_lib/notiftext');
 const titletr = require('./_lib/titletr');
+const spoiler = require('./_lib/spoiler');
 
 const STATE_KEY = 'dk:state';
 const NOTICE_KEY = 'dk:state.notices';
@@ -164,8 +165,15 @@ function payloadFor(payload, lang) {
   return out;
 }
 
-async function broadcast(subs, matchPref, payload, dry) {
-  const targets = subs.filter(function (s) { return s && s.prefs && matchPref(s.prefs); });
+/* v3.58.0 🙈 스포일러 방지 — opts.result 가 true 인 '결과' 알림(솔랭 결과·공식 경기 결과)은
+ *  구독자가 스포일러 방지를 켜 두었으면(prefs.spoilerBlock === true) 발송 목록에서 뺍니다.
+ *  경기 시작·일정(officialNew·officialSoon)과 방송·공지 알림은 그대로 나갑니다.
+ *  필터는 매 발송 직전에 저장된 구독 설정으로 다시 확인하므로, 설정을 바꾼 뒤 예약된 알림도 안전합니다. */
+async function broadcast(subs, matchPref, payload, dry, opts) {
+  const isResult = !!(opts && opts.result);
+  const all = subs.filter(function (s) { return s && s.prefs && matchPref(s.prefs); });
+  const targets = isResult ? all.filter(function (s) { return !spoiler.resultBlocked(s.prefs); }) : all;
+  const spoilerSkipped = isResult ? all.length - targets.length : 0;
   const sent = [];
   const gone = [];
   const errors = [];
@@ -182,6 +190,7 @@ async function broadcast(subs, matchPref, payload, dry) {
       gone: [],
       errors: [],
       langs: langs,
+      spoilerSkipped: spoilerSkipped,
       preview: koPayload
     };
   }
@@ -238,7 +247,7 @@ async function broadcast(subs, matchPref, payload, dry) {
      * 성공/실패 수치는 여기로 넘기지 않습니다(관리자 전용). */
     try { await notiflog.note(koPayload); } catch (e) { /* 기록 실패가 발송 결과를 바꾸지 않게 */ }
   }
-  return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, tookMs: tookMs, langs: langs, preview: koPayload };
+  return { targets: targets.length, sent: sent.length, dryRun: false, pushReady: true, gone: gone, errors: errors, tookMs: tookMs, langs: langs, spoilerSkipped: spoilerSkipped, preview: koPayload };
 }
 
 /* Riot 키를 바꾸면 예전 키로 받아 둔 PUUID 가 'Exception decrypting' 으로 거절됩니다.
@@ -355,7 +364,7 @@ async function checkSolo(state, subs, dry, accountPlan) {
           };
           const res = await broadcast(subs, function (prefs) {
             return Array.isArray(prefs.solo) && prefs.solo.indexOf(player.key) > -1;
-          }, payload, dry);
+          }, payload, dry, { result: true });
           if (fresh.length > 1) {
             /* 한 번에 여러 판이 새로 잡히면 요약 한 번 더 */
             const batchVars = { player: player, isAlt: player.role === 'alt', n: fresh.length, riotId: player.riotId };
@@ -376,7 +385,7 @@ async function checkSolo(state, subs, dry, accountPlan) {
             };
             const res2 = await broadcast(subs, function (prefs) {
               return Array.isArray(prefs.solo) && prefs.solo.indexOf(player.key) > -1;
-            }, extra, dry);
+            }, extra, dry, { result: true });
             out.pushes.push(Object.assign({ player: player.key, riotId: player.riotId, count: fresh.length }, res2));
           } else {
             out.pushes.push(Object.assign({ player: player.key, riotId: player.riotId, count: 1 }, res));

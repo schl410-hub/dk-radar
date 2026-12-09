@@ -251,6 +251,11 @@
   /* 방송국 공지 알림: SOOP 방송국에 새 공지가 올라왔을 때 (기본 켜짐) */
   var NOTICE_KEY = 'dk.signal.notice';
   var noticeAlerts = store.get(NOTICE_KEY, '1') === '1';
+  /* v3.58.0 🙈 스포일러 방지 — 경기·솔랭 '결과' 알림만 서버에서 빼고 보내지 않습니다.
+   *  · 경기 시작·일정 알림은 그대로 오고, 홈에 보이는 결과는 강제로 숨기지 않습니다(선택형 안내만).
+   *  · 값은 푸시 구독(prefs.spoilerBlock)으로 서버에 함께 올라갑니다. */
+  var SPOILER_KEY = 'dk.signal.spoiler';
+  var spoilerOn = store.get(SPOILER_KEY, '0') === '1';
 
   /* ---------- 데이터 헬퍼 ---------- */
   function player(key) {
@@ -1557,13 +1562,19 @@
     { id: 'hot',    em: '🔥', tone: 'is-hot',   name: 'home.hlTitle', sub: 'hc.hotSub',    h: 400 },
     { id: 'anni',   em: '🎂', tone: 'is-anni',  name: 'hc.anni',   sub: 'hc.anniSub',   h: 330 },
     /* v3.24.1: 🔔 알림 설정 카드는 홈에서 뺐습니다 — 상단 🔔 지난 알림 시트 아래 ⚙️ 알림 설정으로 모았습니다. */
-    { id: 'solo',   em: '⚔️', tone: 'is-solo',  name: 'hc.solo',   sub: 'hc.soloSub',   h: 250, baseOff: true }
+    { id: 'solo',   em: '⚔️', tone: 'is-solo',  name: 'hc.solo',   sub: 'hc.soloSub',   h: 250, baseOff: true },
+    /* v3.58.0 — 설문 1·4번: 홈에 있던 한 줄 배너 3종과 💬 오늘의 질문도 목록에서 켜고 끕니다.
+     *  fixed: 홈에서 자리(위치)가 정해진 블록이라 순서는 바꾸지 않고 표시만 고릅니다. */
+    { id: 'dday',   em: '🗳️', tone: 'is-vote',   name: 'hc.cdDday',   sub: 'hc.cdDdaySub',   fixed: true },
+    { id: 'game',   em: '🎟️', tone: 'is-game',   name: 'hc.cdGame',   sub: 'hc.cdGameSub',   fixed: true },
+    { id: 'survey', em: '📝', tone: 'is-survey', name: 'hc.cdSurvey', sub: 'hc.cdSurveySub', fixed: true },
+    { id: 'q',      em: '💬', tone: 'is-q',      name: 'hc.cdQ',      sub: 'hc.cdQSub',      fixed: true }
   ];
 
-  /* 원클릭 프리셋 — 선택형 2종(알림 설정 · 5인 솔랭)은 프리셋에서 뺍니다. */
+  /* 원클릭 프리셋 — 선택형(5인 솔랭)은 프리셋에서 뺍니다. */
   var HOME_PRESETS = [
-    { id: 'all',   em: '✨', label: 'hc.presetAll',   on: ['notice', 'cal', 'score', 'video', 'sched', 'hot', 'anni'] },
-    { id: 'light', em: '⚡', label: 'hc.presetLight', on: ['notice', 'cal', 'score', 'sched'] },
+    { id: 'all',   em: '✨', label: 'hc.presetAll',   on: ['notice', 'cal', 'score', 'video', 'sched', 'hot', 'anni', 'dday', 'game', 'survey', 'q'] },
+    { id: 'light', em: '⚡', label: 'hc.presetLight', on: ['notice', 'cal', 'score', 'sched', 'q'] },
     { id: 'media', em: '🎥', label: 'hc.presetMedia', on: ['notice', 'video', 'hot'] }
   ];
 
@@ -1571,35 +1582,58 @@
     for (var i = 0; i < HOME_CARDS.length; i++) if (HOME_CARDS[i].id === id) return HOME_CARDS[i];
     return null;
   }
+  /* v3.58.0 저장 모델 — '표시 목록(on)'이 아니라 '숨긴 id 목록(hidden)'입니다.
+   *  나중에 새 박스가 추가돼도 저장값에 없으면 기본 ON 이라 기본값 유지 원칙이 지켜집니다. */
   function homeDefault() {
-    var on = {};
-    HOME_CARDS.forEach(function (c) { on[c.id] = !c.baseOff; });
-    return { order: HOME_CARDS.map(function (c) { return c.id; }), on: on };
+    return {
+      order: HOME_CARDS.map(function (c) { return c.id; }),
+      hidden: HOME_CARDS.filter(function (c) { return !!c.baseOff; }).map(function (c) { return c.id; })
+    };
   }
-  /* 저장된 설정 → 없거나 깨졌으면 기본 구성으로 되돌립니다. */
+  /* 저장된 설정 → 없거나 깨졌으면 기본 구성으로 되돌립니다.
+   *  v3.58.0 이전 값({ order, on })은 hidden 으로 옮겨 받습니다(기존 사용자 설정 유지). */
   var homeCfg = (function () {
     var base = homeDefault();
     var raw = null;
     try { raw = JSON.parse(store.get(HOME_KEY, 'null')); } catch (e) { raw = null; }
-    if (!raw || !Array.isArray(raw.order)) return base;
-    var seen = {}, order = [];
-    raw.order.forEach(function (id) {
+    if (!raw || (!Array.isArray(raw.order) && !Array.isArray(raw.hidden))) return base;
+    var seen = {}, order = [], oldIds = [];
+    (Array.isArray(raw.order) ? raw.order : []).forEach(function (id) {
       if (!id || seen[id] || !homeCardMeta(id)) return;
-      seen[id] = true; order.push(id);
+      seen[id] = true; order.push(id); oldIds.push(id);
     });
     HOME_CARDS.forEach(function (c) { if (!seen[c.id]) order.push(c.id); });
-    var on = {};
-    HOME_CARDS.forEach(function (c) {
-      on[c.id] = (raw.on && typeof raw.on[c.id] === 'boolean') ? raw.on[c.id] : !c.baseOff;
-    });
-    return { order: order, on: on };
+    var hidden = [];
+    if (Array.isArray(raw.hidden)) {
+      raw.hidden.forEach(function (id) { if (id && homeCardMeta(id) && hidden.indexOf(id) < 0) hidden.push(id); });
+    } else if (raw.on && typeof raw.on === 'object') {
+      /* v3.58.0 이전 값 — 그때 있던 박스(oldIds)만 봅니다.
+       * 새로 추가된 한 줄 배너·오늘의 질문은 값이 없으므로 기본 ON 으로 둡니다. */
+      oldIds.forEach(function (id) { if (!raw.on[id]) hidden.push(id); });
+    } else {
+      HOME_CARDS.forEach(function (c) { if (c.baseOff) hidden.push(c.id); });
+    }
+    return { order: order, hidden: hidden };
   })();
   function saveHomeCfg(cfg) {
-    homeCfg = { order: cfg.order.slice(), on: Object.assign({}, cfg.on) };
+    homeCfg = { order: cfg.order.slice(), hidden: cfg.hidden.slice() };
     store.set(HOME_KEY, JSON.stringify(homeCfg));
   }
+  /* 이 박스를 홈에 보일지 — 저장값(hidden)에 없으면 보입니다(새 박스 기본 ON). */
+  function homeOn(id, cfg) {
+    var c = cfg || homeCfg;
+    return (c.hidden || []).indexOf(id) < 0;
+  }
+  /* 홈 위 안내 줄에 셀 개수 — 기본이 꺼짐인 박스(5인 솔랭)는 '숨김 설정'으로 세지 않습니다.
+   *  그래야 한 번도 안 건드린 기기에 '숨김 설정 1개'가 뜨는 오해가 없습니다. */
+  function homeHiddenCount() {
+    return (homeCfg.hidden || []).filter(function (id) {
+      var c = homeCardMeta(id);
+      return !(c && c.baseOff);
+    }).length;
+  }
   function homeActiveSet(cfg) {
-    return cfg.order.filter(function (id) { return !!cfg.on[id]; }).sort().join(',');
+    return cfg.order.filter(function (id) { return homeOn(id, cfg); }).sort().join(',');
   }
   function homePresetOf(cfg) {
     var cur = homeActiveSet(cfg);
@@ -1607,6 +1641,13 @@
       if (HOME_PRESETS[i].on.slice().sort().join(',') === cur) return HOME_PRESETS[i].id;
     }
     return null;
+  }
+  /* 미저장 변경이 있는지 — 닫기 전 확인에 씁니다. */
+  function homeCfgDirty(cfg) {
+    if (!cfg) return false;
+    var a = cfg.order.join(','), b = homeCfg.order.join(',');
+    var c = cfg.hidden.slice().sort().join(','), d = homeCfg.hidden.slice().sort().join(',');
+    return a !== b || c !== d;
   }
 
   var homeNodes = {};      /* id → 카드 엘리먼트 (한 번 만들고 계속 씁니다) */
@@ -1672,7 +1713,7 @@
     if (ig && !ig.hidden) cols[0].appendChild(ig);
     if (install) cols[0].appendChild(install);
     if (board) cols[1].appendChild(board);
-    var h = [360 + (dday && !dday.hidden ? 78 : 0) + (gbn ? 64 : 0) + (install && !install.hidden ? 96 : 0) + (ig && !ig.hidden ? 620 : 0), 430, 0];
+    var h = [360 + (dday && !dday.hidden ? 78 : 0) + (gbn && !gbn.hidden ? 64 : 0) + (install && !install.hidden ? 96 : 0) + (ig && !ig.hidden ? 620 : 0), 430, 0];
     list.forEach(function (el) {
       var id = el.getAttribute('data-card');
       var li = 0;
@@ -1699,7 +1740,7 @@
     if (!cols || !cols[0] || !cols[1] || !cols[2]) return;
     var list = [];
     homeCfg.order.forEach(function (id) {
-      if (!homeCfg.on[id]) return;
+      if (!homeOn(id)) return;
       var c = homeCardMeta(id);
       if (!c) return;
       if (!homeNodes[id]) homeNodes[id] = makeHomeCard(c);
@@ -2193,7 +2234,7 @@
     store.set(ANVIEW_KEY, anniView);
     renderHomeAnni();
     if (!isWideHome()) return;
-    var order = homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
+    var order = homeCfg.order.filter(function (id) { return homeOn(id) && !!homeNodes[id]; })
       .map(function (id) { return homeNodes[id]; });
     window.requestAnimationFrame(function () { measureHomeLanes(order); });
   }
@@ -2225,8 +2266,24 @@
   }
 
   /* ---------- 홈 카드 전체 렌더 ---------- */
+  function applyHomeBlocks() {
+    /* v3.58.0 — 홈 편집에서 끈 한 줄 배너 3종 + 💬 오늘의 질문을 숨깁니다.
+     *  · dday·survey 는 각자 렌더 함수가 hidden 을 정하고, 다시 켜면 renderHomeCards 가 다시 그립니다.
+     *  · game 은 고정 마크업이라 여기서 hidden 만 바꿉니다.
+     *  · q 는 응원 배너 안 '오늘의 질문' 블록이라 클래스로 접습니다(응원 글은 그대로). */
+    var gbn = $('#gameBn');
+    if (gbn) gbn.hidden = !homeOn('game');
+    var chb = $('#cheerBn');
+    if (chb) chb.classList.toggle('is-hide-q', !homeOn('q'));
+    /* 언어를 바꿔도 '숨김 설정 N개' 줄이 새 언어로 다시 그려지게 여기서 함께 갱신합니다. */
+    renderHomeHiddenLine();
+  }
   function renderHomeCards() {
     layoutHome();
+    applyHomeBlocks();
+    /* v3.58.0 — 홈 편집에서 한 줄 배너(투표·설문)를 다시 켜면 그 자리에서 다시 그립니다. */
+    renderDdayBanner();
+    renderSurveyBanner();
     renderHomeNotice();
     renderHomeCal();
     renderHomeScore();
@@ -2239,7 +2296,7 @@
     renderBoard();
     renderIgHome();
     if (isWideHome()) {
-      var order = homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
+      var order = homeCfg.order.filter(function (id) { return homeOn(id) && !!homeNodes[id]; })
         .map(function (id) { return homeNodes[id]; });
       requestAnimationFrame(function () { measureHomeLanes(order); });
     }
@@ -2256,17 +2313,21 @@
   function hcRowHTML(id, i, n) {
     var c = homeCardMeta(id);
     if (!c) return '';
-    var on = !!hcDraft.on[id];
-    return '<li class="hc-row' + (on ? '' : ' is-off') + '" data-hc-id="' + esc(c.id) + '">' +
-      '<span class="hc-n">' + (i + 1) + '</span>' +
+    var on = homeOn(id, hcDraft);
+    var order = hcDraft.order.filter(function (x) { return !(homeCardMeta(x) || {}).fixed; });
+    var oi = order.indexOf(id);
+    return '<li class="hc-row' + (on ? '' : ' is-off') + (c.fixed ? ' is-fixed' : '') + '" data-hc-id="' + esc(c.id) + '">' +
+      '<span class="hc-n">' + (c.fixed ? '' : (oi + 1)) + '</span>' +
       '<span class="hc-em2 ' + c.tone + '" aria-hidden="true">' + c.em + '</span>' +
       '<span class="hc-txt"><b>' + esc(T(c.name)) + '</b><span>' + esc(T(c.sub)) +
         (!on ? '<i class="hc-off-chip' + (c.baseOff ? ' is-base' : '') + '">' + esc(T(c.baseOff ? 'hc.baseOff' : 'hc.hiddenChip')) + '</i>' : '') +
       '</span></span>' +
-      '<span class="hc-ord">' +
-        '<button type="button" data-hc-move="up" aria-label="' + esc(T('hc.moveUp')) + '"' + (i === 0 ? ' disabled' : '') + '>' + HC_UP + '</button>' +
-        '<button type="button" data-hc-move="down" aria-label="' + esc(T('hc.moveDown')) + '"' + (i === n - 1 ? ' disabled' : '') + '>' + HC_DOWN + '</button>' +
-      '</span>' +
+      (c.fixed
+        ? '<span class="hc-fixpos">' + esc(T('hc.fixedPos')) + '</span>'
+        : '<span class="hc-ord">' +
+            '<button type="button" data-hc-move="up" aria-label="' + esc(T('hc.moveUp')) + '"' + (oi <= 0 ? ' disabled' : '') + '>' + HC_UP + '</button>' +
+            '<button type="button" data-hc-move="down" aria-label="' + esc(T('hc.moveDown')) + '"' + (oi === order.length - 1 ? ' disabled' : '') + '>' + HC_DOWN + '</button>' +
+          '</span>') +
       '<button class="hc-sw' + (on ? ' is-on' : '') + '" type="button" role="switch" aria-checked="' + on + '"' +
         ' data-hc-sw="' + esc(c.id) + '" aria-label="' + esc(T('hc.showCard', { name: T(c.name) })) + '"><i></i></button>' +
     '</li>';
@@ -2277,7 +2338,7 @@
     var list = $('#hcList');
     if (list) list.innerHTML = hcDraft.order.map(function (id, i) { return hcRowHTML(id, i, hcDraft.order.length); }).join('');
     var on = 0;
-    HOME_CARDS.forEach(function (c) { if (hcDraft.on[c.id]) on++; });
+    HOME_CARDS.forEach(function (c) { if (homeOn(c.id, hcDraft)) on++; });
     var sum = $('#hcSum');
     if (sum) {
       sum.innerHTML = T('hc.summary', { total: HOME_CARDS.length, on: on }) +
@@ -2291,6 +2352,8 @@
     });
     var nEl = $('#hcCardsN');
     if (nEl) nEl.textContent = T('hc.cardsN', { n: HOME_CARDS.length });
+    var cf = $('#hcConfirm');
+    if (cf) cf.hidden = true;
   }
 
   function renderHcChips() {
@@ -2305,20 +2368,25 @@
   function openHomeCustom() {
     var wrap = $('#homeCustom');
     if (!wrap) return;
-    hcDraft = { order: homeCfg.order.slice(), on: Object.assign({}, homeCfg.on) };
+    hcDraft = { order: homeCfg.order.slice(), hidden: homeCfg.hidden.slice() };
     renderHcChips();
     renderHomeCustom();
     wrap.classList.add('is-open');
     wrap.setAttribute('aria-hidden', 'false');
     document.body.classList.add('hc-open');
     var btn = $('#homeCustomBtn');
-    if (btn) btn.classList.add('is-on');
+    if (btn) { btn.classList.add('is-on'); setHomeNew(false); }
     var x = wrap.querySelector('.hc-x');
     if (x) { try { x.focus(); } catch (e) {} }
   }
-  function closeHomeCustom() {
+  function closeHomeCustom(force) {
     var wrap = $('#homeCustom');
     if (!wrap) return;
+    /* v3.58.0 — 저장하지 않고 닫으려 하면 한 번 더 물어봅니다(작은 확인 막대). */
+    if (!force && hcDraft && homeCfgDirty(hcDraft)) {
+      var cf = $('#hcConfirm');
+      if (cf && cf.hidden) { cf.hidden = false; try { cf.scrollIntoView({ block: 'nearest' }); } catch (e) {} return; }
+    }
     hcDraft = null;
     wrap.classList.remove('is-open');
     wrap.setAttribute('aria-hidden', 'true');
@@ -2330,12 +2398,37 @@
     if (!hcDraft) return;
     saveHomeCfg(hcDraft);
     renderHomeCards();
-    closeHomeCustom();
+    renderHomeHiddenLine();
+    closeHomeCustom(true);
     toast(T('hc.saved'));
+  }
+
+  /* v3.58.0 — 숨긴 박스가 있으면 홈 위에 '숨김 설정 N개 · ⚙️ 홈 편집에서 다시 켜기' 한 줄.
+   *  줄 전체를 누르면 편집 시트가 열립니다(다시 켜는 진입점). */
+  function renderHomeHiddenLine() {
+    var host = $('#hcHiddenLine');
+    if (!host) return;
+    var n = homeHiddenCount();
+    if (!n) { host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    host.innerHTML = '<button class="hcl-in" type="button" id="hcHiddenGo">' +
+      '<span class="hcl-ico" aria-hidden="true">⚙️</span>' +
+      '<span class="hcl-t">' + esc(T('hc.hiddenLine', { n: n })) + '</span>' +
+      '<span class="hcl-go" aria-hidden="true">›</span></button>';
   }
 
   var homeCustomBtn = $('#homeCustomBtn');
   if (homeCustomBtn) homeCustomBtn.addEventListener('click', openHomeCustom);
+  /* ⚙️ 라벨의 NEW 배지 — 시트를 처음 열면 사라집니다(v3.58.0). */
+  var HC_NEW_KEY = 'dk.signal.hcSeen';
+  function setHomeNew(on) {
+    var b = $('#homeCustomBtn');
+    if (!b) return;
+    var chip = b.querySelector('.g-new');
+    if (on) { if (!chip) { chip = document.createElement('em'); chip.className = 'g-new'; chip.textContent = 'NEW'; b.appendChild(chip); } }
+    else if (chip) chip.parentNode.removeChild(chip);
+    if (!on) store.set(HC_NEW_KEY, '1');
+  }
   var hcSaveBtn = $('#hcSave');
   if (hcSaveBtn) hcSaveBtn.addEventListener('click', saveHomeCustom);
   var hcResetBtn = $('#hcReset');
@@ -2343,6 +2436,16 @@
     if (!hcDraft) return;
     hcDraft = homeDefault();
     renderHomeCustom();
+  });
+  /* 숨김 안내 줄 · '그냥 닫기' · '계속 편집' */
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#hcHiddenGo')) { openHomeCustom(); return; }
+    if (e.target.closest('[data-hc-discard]')) { closeHomeCustom(true); return; }
+    if (e.target.closest('[data-hc-keep]')) {
+      var cf = $('#hcConfirm');
+      if (cf) cf.hidden = true;
+      return;
+    }
   });
   var hcWrap = $('#homeCustom');
   if (hcWrap) {
@@ -2355,7 +2458,7 @@
         var p = null;
         for (var i = 0; i < HOME_PRESETS.length; i++) if (HOME_PRESETS[i].id === pid) p = HOME_PRESETS[i];
         if (p) {
-          HOME_CARDS.forEach(function (c) { hcDraft.on[c.id] = p.on.indexOf(c.id) > -1; });
+          hcDraft.hidden = HOME_CARDS.filter(function (c) { return p.on.indexOf(c.id) < 0; }).map(function (c) { return c.id; });
           renderHomeCustom();
         }
         return;
@@ -2366,19 +2469,26 @@
       var idx = hcDraft.order.indexOf(id);
       if (idx < 0) return;
       if (e.target.closest('[data-hc-sw]')) {
-        hcDraft.on[id] = !hcDraft.on[id];
+        var hi = hcDraft.hidden.indexOf(id);
+        if (hi > -1) hcDraft.hidden.splice(hi, 1); else hcDraft.hidden.push(id);
         renderHomeCustom();
         return;
       }
       var mv = e.target.closest('[data-hc-move]');
       if (mv) {
-        var to = idx + (mv.getAttribute('data-hc-move') === 'up' ? -1 : 1);
-        if (to < 0 || to >= hcDraft.order.length) return;
-        var tmp = hcDraft.order[idx];
-        hcDraft.order[idx] = hcDraft.order[to];
-        hcDraft.order[to] = tmp;
+        /* 순서는 자리 고정 블록(fixed)이 아닌 카드끼리만 바꿉니다. */
+        var dir = mv.getAttribute('data-hc-move');
+        var orderIds = hcDraft.order.filter(function (x) { return !(homeCardMeta(x) || {}).fixed; });
+        var oi = orderIds.indexOf(id);
+        var target = orderIds[oi + (dir === 'up' ? -1 : 1)];
+        if (!target) return;
+        var a = hcDraft.order.indexOf(id), b2 = hcDraft.order.indexOf(target);
+        if (a < 0 || b2 < 0) return;
+        var tmp = hcDraft.order[a];
+        hcDraft.order[a] = hcDraft.order[b2];
+        hcDraft.order[b2] = tmp;
         renderHomeCustom();
-        var focusBtn = $('#hcList [data-hc-id="' + id + '"] [data-hc-move="' + mv.getAttribute('data-hc-move') + '"]');
+        var focusBtn = $('#hcList [data-hc-id="' + id + '"] [data-hc-move="' + dir + '"]');
         if (focusBtn && !focusBtn.disabled) { try { focusBtn.focus(); } catch (err) {} }
       }
     });
@@ -2400,7 +2510,7 @@
     homeResizeTimer = setTimeout(function () {
       layoutHome();
       if (isWideHome()) requestAnimationFrame(function () {
-        measureHomeLanes(homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
+        measureHomeLanes(homeCfg.order.filter(function (id) { return homeOn(id) && !!homeNodes[id]; })
           .map(function (id) { return homeNodes[id]; }));
       });
     }, 200);
@@ -3207,7 +3317,7 @@
     var host = $('#ddayBn');
     if (!host) return;
     var list = voteDdayList();
-    if (!list.length) {
+    if (!list.length || !homeOn('dday')) {
       host.hidden = true;
       host.innerHTML = '';
       return;
@@ -4587,7 +4697,7 @@
     igWarmCanvas(g);
     /* 다른 카드가 자리를 잡은 뒤 높이가 바뀌었을 수 있어 PC 3열 배치를 한 번 다시 맞춥니다. */
     if (isWideHome()) {
-      var list = homeCfg.order.filter(function (id) { return !!homeCfg.on[id] && !!homeNodes[id]; })
+      var list = homeCfg.order.filter(function (id) { return homeOn(id) && !!homeNodes[id]; })
         .map(function (id) { return homeNodes[id]; });
       requestAnimationFrame(function () { measureHomeLanes(list); });
     }
@@ -7832,7 +7942,7 @@
   function renderSurveyBanner() {
     var host = $('#surveyBn');
     if (!host) return;
-    if (!svAllowed()) { host.hidden = true; host.innerHTML = ''; return; }
+    if (!svAllowed() || !homeOn('survey')) { host.hidden = true; host.innerHTML = ''; return; }
     /* v3.57.0 — 2단 카드에서 '티켓팅 연습' 배너 같은 슬림 1줄로 (2026-12-08 수아 님) */
     host.innerHTML =
       '<button class="sv-bn-in" id="svBnGo" type="button">' +
@@ -8156,7 +8266,8 @@
     var modal = $('#votePop');
     if (modal) modal.hidden = true;
     document.body.classList.remove('is-sheet');
-    /* v3.26.1 — 투표 팝업은 진입 안내의 마지막이라 닫아도 이어지는 팝업이 없습니다. */
+    /* v3.58.0 — 투표 팝업 뒤에 ✨ 업데이트 안내 팝업이 이어집니다(버전당 1회). */
+    queueUpdatePop(320);
   }
   function hideVotePopToday() {
     var d = new Date();
@@ -8187,10 +8298,72 @@
       openVotePop();
     }, delay || 400);
   }
+  /* ---------- v3.58.0 ✨ 업데이트 안내 팝업 (버전당 1회) ----------
+   * · 저장 키: dk.signal.update.seen = '3.58.0' — 같은 버전에서는 다시 뜨지 않습니다.
+   * · 순서: 진입 팝업(서포트 → 투표)이 떠 있으면 그게 닫힌 뒤에 이어서 뜹니다.
+   * · 네 줄을 누르면 팝업을 닫고 그 화면(홈 편집 · 알림 설정 · 번역 바 · 게임 탭)으로 갑니다. */
+  var UP_KEY = 'dk.signal.update.seen';
+  var UP_VER = '3.58.0';
+  function updatePopSeen() { return store.get(UP_KEY, '') === UP_VER; }
+  function openUpdatePop() {
+    var modal = $('#upPop');
+    if (!modal || updatePopSeen() || !modal.hidden) return false;
+    var vote = $('#votePop');
+    if (vote && !vote.hidden) return false;
+    var sup = $('#supPop');
+    if (sup && !sup.hidden) return false;
+    modal.hidden = false;
+    document.body.classList.add('is-sheet');
+    var sheet = modal.querySelector('.lg-sheet');
+    if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
+    return true;
+  }
+  function closeUpdatePop() {
+    var modal = $('#upPop');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    store.set(UP_KEY, UP_VER);
+    document.body.classList.remove('is-sheet');
+  }
+  /* 앞 순서 팝업이 열려 있으면 잠시 뒤 다시 시도합니다(최대 3회). */
+  function queueUpdatePop(delay, tries) {
+    if (updatePopSeen()) return;
+    var n = typeof tries === 'number' ? tries : 3;
+    setTimeout(function () {
+      if (document.hidden || updatePopSeen()) return;
+      var vote = $('#votePop');
+      var sup = $('#supPop');
+      var busy = !!(vote && !vote.hidden) || !!(sup && !sup.hidden);
+      if (busy) {
+        if (n > 0) queueUpdatePop(900, n - 1);
+        return;
+      }
+      openUpdatePop();
+    }, delay || 400);
+  }
+  /* 팝업의 바로가기 — 닫고 해당 화면·시트를 엽니다. */
+  function updateGo(what) {
+    closeUpdatePop();
+    setTimeout(function () {
+      if (what === 'home') {
+        switchTab('feed');
+        openHomeCustom();
+      } else if (what === 'spoiler') {
+        openAlertSheet();
+      } else if (what === 'translate') {
+        switchTab('cheer');
+        fcOpenTrBar();
+      } else if (what === 'game') {
+        switchTab('game');
+      }
+    }, 260);
+  }
+
   /* 앱 진입 — 아직 안 띄운 서포트가 있으면 서포트부터, 다 숨겼으면 투표 팝업부터 */
   function initEntryPopups() {
     if (nextSupId()) { queueSupportPop(900); return; }
-    queueVotePop(900);
+    if (votePopAllowed()) { queueVotePop(900); return; }
+    queueUpdatePop(900);
   }
 
   /* ---------- 🎁 팬 서포트 안내 (서포트마다 따로 뜨는 단독 팝업 · 1/2 → 2/2) ---------- */
@@ -8281,10 +8454,11 @@
     document.body.classList.remove('is-sheet');
     var chained = supChain;
     supChain = false;
-    /* 진입 안내로 띄운 팝업을 닫으면 다음 서포트 → 다 떴으면 투표 팝업으로 이어집니다. */
+    /* 진입 안내로 띄운 팝업을 닫으면 다음 서포트 → 다 떴으면 투표 팝업 → 그다음 업데이트 안내로 이어집니다. */
     if (chained) {
       if (nextSupId()) queueSupportPop(380);
-      else queueVotePop(380);
+      else if (votePopAllowed()) queueVotePop(380);
+      else queueUpdatePop(380);
     }
   }
   function hideSupportPopToday() {
@@ -8834,6 +9008,37 @@
   }
 
   /* ---------- 알림 설정 ---------- */
+  /* v3.58.0 — 스포일러 방지를 켠 직후: "홈에도 결과가 보여요 [스코어보드 숨기기]" 선택형 한 줄.
+   *  강제로 숨기지 않고, 누를 때만 홈 스코어보드 박스를 끕니다(홈 편집과 같은 hidden 목록). */
+  function spoilerToast() {
+    var el = document.getElementById('appToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'appToast';
+      el.className = 'toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '<span class="ts-msg">' + esc(T('sp.toastTitle')) + '</span>' +
+      '<button class="ts-act" type="button" data-sp-hide-score>' + esc(T('sp.toastAction')) + '</button>';
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show', 'has-act');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show', 'has-act'); }, 7000);
+  }
+  function hideScoreCard() {
+    var el = document.getElementById('appToast');
+    if (el) el.classList.remove('show', 'has-act');
+    if (homeOn('score')) {
+      homeCfg.hidden = homeCfg.hidden.concat(['score']);
+      saveHomeCfg(homeCfg);
+      renderHomeCards();
+      renderHomeHiddenLine();
+    }
+    toast(T('sp.hiddenToast'));
+  }
   function renderNotify() {
     var host = $('#soloNotifyList');
     if (host) {
@@ -8861,6 +9066,23 @@
       btn.setAttribute('aria-checked', String(officialOn));
       btn.setAttribute('aria-label', T(officialOn ? 'notify.officialToggleOn' : 'notify.officialToggleOff'));
     });
+    /* v3.58.0 🙈 스포일러 방지 — 스위치·안내·두 결과 줄 */
+    $$('[data-spoiler-toggle]').forEach(function (btn) {
+      btn.setAttribute('aria-checked', String(spoilerOn));
+      btn.classList.toggle('is-on', spoilerOn);
+    });
+    var spNote = $('#spNote');
+    if (spNote) spNote.textContent = T(spoilerOn ? 'sp.onNote' : 'sp.offNote');
+    var sugg = $('#spSugg');
+    if (sugg) sugg.hidden = !(spoilerOn && homeOn('score'));
+    var spRows = $('#spRows');
+    if (spRows) {
+      var state = T(spoilerOn ? 'sp.held' : 'sp.live');
+      spRows.innerHTML = ['sp.rowSolo', 'sp.rowOfficial'].map(function (k) {
+        return '<span class="sp-row' + (spoilerOn ? ' is-held' : '') + '"><span class="sp-dot" aria-hidden="true"></span>' +
+          esc(T(k)) + '<em>' + esc(state) + '</em></span>';
+      }).join('');
+    }
     $$('[data-live-toggle]').forEach(function (btn) {
       btn.setAttribute('aria-checked', String(liveAlerts));
       btn.setAttribute('aria-label', T(liveAlerts ? 'notify.liveToggleOn' : 'notify.liveToggleOff'));
@@ -9936,7 +10158,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.57.5';
+  var FC_APP_VERSION = '3.58.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -9992,6 +10214,90 @@
     return p ? pAvatar(p) : '?';
   }
   function fcLangLabel(code) { return FC_LANG_LABEL[code] || String(code || '').toUpperCase(); }
+
+  /* ---------- v3.58.0 🌐 자동 번역 설정 (설문 3번 · 이 기기에만 저장) ----------
+   *  on   : 자동 번역(해외 팬 글을 내 언어로) — 기본 ON(예전과 같은 화면)
+   *  orig : 원문도 함께 보기 — 기본 ON. 끄면 번역문만 크게 보여 줍니다.
+   *  skip : 번역에서 빼기로 고른 언어 — 그 언어 글은 자동 번역하지 않습니다(글별 🌐 버튼은 그대로).
+   *  전역 설정과 글별 접기 상태는 서로 덮어쓰지 않습니다. */
+  var TR_KEY = 'dk.signal.tr';
+  var TR_LANGS = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+  var TR = (function () {
+    var base = { on: true, orig: true, skip: [] };
+    var raw = null;
+    try { raw = JSON.parse(store.get(TR_KEY, 'null')); } catch (e) { raw = null; }
+    if (!raw || typeof raw !== 'object') return base;
+    return {
+      on: raw.on !== false,
+      orig: raw.orig !== false,
+      skip: Array.isArray(raw.skip) ? raw.skip.filter(function (x) { return TR_LANGS.indexOf(x) > -1; }) : []
+    };
+  })();
+  function trSave() { try { store.set(TR_KEY, JSON.stringify(TR)); } catch (e) {} }
+  function fcTrSkipped(it) {
+    if (!it) return false;
+    var src = fcTrSource(it);
+    var actual = fcLangGuess(src) || it.lang || '';
+    return !!actual && TR.skip.indexOf(actual) > -1;
+  }
+  function renderTrChips() {
+    var host = $('#tlChips');
+    if (!host) return;
+    var mine = lang();
+    var list = (window.I18N.LANGS || []).filter(function (l) { return l.code !== mine; });
+    host.innerHTML = list.map(function (l) {
+      var out = TR.skip.indexOf(l.code) > -1;
+      return '<button class="tl-chip' + (out ? ' is-out' : '') + '" type="button" data-tl-lang="' + esc(l.code) + '"' +
+        ' aria-pressed="' + out + '" aria-label="' + esc(T(out ? 'tl.chipBack' : 'tl.chipAria', { lang: l.name })) + '">' +
+        '<span class="tc-n">' + esc(l.name) + '</span>' +
+        '<span class="tc-x" aria-hidden="true">' + (out ? '+' : '✕') + '</span></button>';
+    }).join('');
+  }
+  function renderTrBar() {
+    var st = $('#tlState');
+    if (st) st.textContent = T(TR.on ? 'tl.on' : 'tl.off');
+    var bar = $('#tlBar');
+    if (bar) bar.classList.toggle('is-off', !TR.on);
+    var a = $('#tlAuto');
+    if (a) { a.classList.toggle('is-on', TR.on); a.setAttribute('aria-checked', String(TR.on)); }
+    var o = $('#tlOrig');
+    if (o) {
+      o.classList.toggle('is-on', TR.orig);
+      o.setAttribute('aria-checked', String(TR.orig));
+      o.disabled = !TR.on;
+      o.classList.toggle('is-disabled', !TR.on);
+    }
+    var note = $('#tlOffNote');
+    if (note) note.hidden = TR.on;
+    renderTrChips();
+  }
+  function trBodyIsOpen() { var b = $('#tlBody'); return !!(b && !b.hidden); }
+  function trBodyToggle(open) {
+    var b = $('#tlBody'), h = $('#tlHead');
+    if (!b) return;
+    b.hidden = !open;
+    if (h) h.setAttribute('aria-expanded', String(!!open));
+    var bar = $('#tlBar');
+    if (bar) bar.classList.toggle('is-open', !!open);
+  }
+  /* 팝업·다른 화면에서 '번역 바 열기'로 들어올 때 */
+  function fcOpenTrBar() {
+    fcSetView('cheer');
+    trBodyToggle(true);
+    var bar = $('#tlBar');
+    if (bar) { try { bar.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }
+    renderTrBar();
+  }
+  /* 설정을 바꾸면 지금 목록에 바로 반영합니다(이미 받은 번역은 그대로 재사용). */
+  function trChanged() {
+    trSave();
+    renderTrBar();
+    if (!TR.on) {
+      /* 전역 OFF — 글별 접힘 상태는 초기화하지 않고, 자동으로 펼쳐 둔 것만 접습니다. */
+      Object.keys(FC.tr).forEach(function (id) { var t = FC.tr[id]; if (t && t.auto) t.open = false; });
+    }
+    fcRenderList();
+  }
   /* v3.41.0 🎵 노래 추천 — 작성 모드별 상한(응원 300 · 노래 한 줄 60) */
   function fcKindOf(it) { return it && it.kind === 'song' ? 'song' : 'cheer'; }
   /* v3.56.4 — 목록 칩 4칸: 전체 · 💬 오늘의 질문 · 💌 일반 응원 · 🎵 노래 추천 */
@@ -10242,7 +10548,10 @@
     var on = fcHearted(it.id);
     var tr = FC.tr[it.id];
     var needTr = fcTrNeeded(it);
-    var trOpen = !(tr && tr.open === false);
+    var skipped = fcTrSkipped(it);
+    /* v3.58.0 — 전역 자동 번역이 켜져 있고, 이 언어를 빼지 않았으면 번역문을 기본으로 펼칩니다.
+     *  꺼 두었거나 뺀 언어는 글별 🌐 번역 보기로 직접 열 수 있어요(글별 상태 보존). */
+    var trOpen = tr && tr.open !== undefined ? tr.open !== false : (TR.on && !skipped);
     var trBtn = '';
     if (needTr) {
       var trLoad = tr && tr.state === 'loading';
@@ -10252,8 +10561,10 @@
         '</button>';
     }
     /* v3.41.0 — 🌐 를 누르지 않아도 원문 아래 번역문이 기본으로 펼쳐집니다(토글은 '번역 접기').
-     *  노래 추천은 가수·곡명을 원문 그대로 두고 추천 이유만 번역해 보여 줍니다. */
+     *  노래 추천은 가수·곡명을 원문 그대로 두고 추천 이유만 번역해 보여 줍니다.
+     *  v3.58.0 — '원문도 함께 보기'를 끄면 번역문만 보이고 원문 줄은 접힙니다. */
     var trBox = '';
+    var trOnly = !!(!TR.orig && trOpen && tr && tr.state === 'ok');
     if (needTr && trOpen && tr && tr.state === 'ok') {
       var trBody = '';
       if (it.song && it.song.reason) {
@@ -10264,7 +10575,7 @@
         trBody = fcText(tr.text);
       }
       trBox = '<div class="tr-box is-auto"><span class="tr-k">' + esc(T('fc.trLabel', { lang: fcLangLabel(lang()) })) +
-        ' <em>· ' + esc(it.song && it.song.reason ? T('fc.trKeepNote') : T('fc.trAuto')) + '</em></span>' +
+        (trOnly ? '' : ' <em>· ' + esc(it.song && it.song.reason ? T('fc.trKeepNote') : T('fc.trAuto')) + '</em>') + '</span>' +
         '<p class="tr-t">' + trBody + '</p></div>';
     } else if (needTr && trOpen && tr && tr.state === 'fail') {
       trBox = '<p class="fc-msg is-err">' + esc(T('fc.trFail')) + '</p>';
@@ -10287,7 +10598,7 @@
       '</div>';
     }
 
-    return '<li class="ci' + mine + '" data-fc-id="' + esc(it.id) + '">' +
+    return '<li class="ci' + mine + (trOnly ? ' is-tronly' : '') + '" data-fc-id="' + esc(it.id) + '">' +
       '<div class="ci-top">' + av +
         '<div class="ci-body">' +
           '<div class="ci-who">' + who + ann + lng + '<span class="cd">' + esc(relTime(it.ts)) + '</span></div>' +
@@ -10382,24 +10693,26 @@
     if (!fcTrNeeded(it)) return Promise.resolve();
     var id = it.id;
     var to = lang();
-    FC.tr[id] = { state: 'loading', text: '', open: true, to: to };
+    var auto = TR.on && !fcTrSkipped(it);
+    FC.tr[id] = { state: 'loading', text: '', open: true, to: to, auto: auto };
     fcRenderList();
     return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(fcTrSource(it)))
       .then(function (d) {
         if (lang() !== to) return;   /* 그사이 언어를 바꿨으면 버립니다 */
-        FC.tr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', open: true, to: to };
+        FC.tr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', open: true, to: to, auto: auto };
         fcRenderList();
       })
       .catch(function () {
-        FC.tr[id] = { state: 'fail', text: '', open: true, to: to };
+        FC.tr[id] = { state: 'fail', text: '', open: true, to: to, auto: auto };
         fcRenderList();
       });
   }
   function fcAutoTr() {
+    if (!TR.on) return;   /* 전역 자동 번역 OFF — 글별 🌐 버튼으로만 번역합니다 */
     var queue = [];
     for (var i = 0; i < FC.items.length && queue.length < 8; i++) {
       var it = FC.items[i];
-      if (fcTrNeeded(it) && !FC.tr[it.id]) queue.push(it);
+      if (fcTrNeeded(it) && !FC.tr[it.id] && !fcTrSkipped(it)) queue.push(it);
     }
     if (!queue.length) return;
     var k = 0;
@@ -13195,6 +13508,23 @@
 
     var tr = e.target.closest('[data-fc-tr]');
     if (tr) { fcTranslate(tr.getAttribute('data-fc-tr')); return; }
+    /* v3.58.0 🌐 자동 번역 바 — 막대 펼치기 · 자동 번역 · 원문도 함께 · 언어 빼기 */
+    if (e.target.closest('#tlHead')) { trBodyToggle(!trBodyIsOpen()); return; }
+    if (e.target.closest('#tlAuto')) { TR.on = !TR.on; trChanged(); return; }
+    if (e.target.closest('#tlOrig')) {
+      if (!TR.on) return;
+      TR.orig = !TR.orig;
+      trChanged();
+      return;
+    }
+    var tlChip = e.target.closest('[data-tl-lang]');
+    if (tlChip) {
+      var lc = tlChip.getAttribute('data-tl-lang');
+      var xi = TR.skip.indexOf(lc);
+      if (xi > -1) TR.skip.splice(xi, 1); else TR.skip.push(lc);
+      trChanged();
+      return;
+    }
 
     var rep = e.target.closest('[data-fc-report]');
     if (rep) { fcOpenReport(rep.getAttribute('data-fc-report')); return; }
@@ -14341,7 +14671,10 @@
       show: PLAYERS.filter(function (p) { return isPushOn(p.key); }).map(function (p) { return p.key; }),
       official: officialOn,
       live: liveAlerts,
-      notice: noticeAlerts
+      notice: noticeAlerts,
+      /* v3.58.0 — 개별 글의 🌐 번역 보기와 독립인 전역 '자동 번역'은 이 기기 설정만 쓰고,
+       * 스포일러 방지(결과 알림 끄기)만 서버 발송 단계에서 쓰도록 함께 보냅니다. */
+      spoilerBlock: spoilerOn
     };
   }
 
@@ -14706,6 +15039,12 @@
     if (e.target.closest('#votePopClose') || e.target.closest('#votePopDone') || e.target.closest('#votePopVeil')) {
       closeVotePop(); return;
     }
+    /* v3.58.0 ✨ 업데이트 안내 팝업 — 닫기·확인했어요·바로가기 */
+    if (e.target.closest('#upPopClose') || e.target.closest('#upPopOk') || e.target.closest('#upPopVeil')) {
+      closeUpdatePop(); return;
+    }
+    var upGo = e.target.closest('[data-up-go]');
+    if (upGo) { updateGo(upGo.getAttribute('data-up-go')); return; }
     /* v3.45.0 — 진입 투표 팝업의 '참여 완료' 체크 (앰버 강조를 풀고 민트 체크로) */
     var vpDone = e.target.closest('#votePopList [data-vote-done]');
     if (vpDone) {
@@ -14796,6 +15135,17 @@
       store.set(OFFICIAL_KEY, officialOn ? '1' : '0');
       renderNotify();
       syncPush(true);
+      return;
+    }
+    /* v3.58.0 🙈 스포일러 방지 — 켜면 결과 알림만 멈추고, 홈 스코어보드 안내를 선택형으로 띄웁니다. */
+    if (e.target.closest('[data-sp-hide-score]')) { hideScoreCard(); return; }
+    var spT = e.target.closest('[data-spoiler-toggle]');
+    if (spT) {
+      spoilerOn = !spoilerOn;
+      store.set(SPOILER_KEY, spoilerOn ? '1' : '0');
+      renderNotify();
+      syncPush(true);
+      if (spoilerOn) spoilerToast();
       return;
     }
     var liveT = e.target.closest('[data-live-toggle]');
@@ -15517,6 +15867,8 @@
     if (addLink && !addLink.hidden) { closeAddLink(); return; }
     var supPop = $('#supPop');
     if (supPop && !supPop.hidden) { closeSupportPop(); return; }
+    var upPop = $('#upPop');
+    if (upPop && !upPop.hidden) { closeUpdatePop(); return; }
     var votePop = $('#votePop');
     if (votePop && !votePop.hidden) { closeVotePop(); return; }
     var alertSheet = $('#alertSheet');
@@ -15551,6 +15903,8 @@
     if ($('#supPop') && !$('#supPop').hidden) renderSupPop();
     /* v3.41.0 — 번역은 화면 언어로 받으므로 언어를 바꾸면 번역 캐시를 비우고 다시 채웁니다 */
     FC.tr = {};
+    /* v3.58.0 — 번역 바의 언어 칩(내 언어 제외)과 ON/OFF 표기도 새 언어로 */
+    renderTrBar();
     /* v3.49.1 — 가사 팝업이 열려 있으면 번역 버튼·번역문도 새 언어 기준으로 다시 그립니다 */
     if ($('#plModal') && !$('#plModal').hidden) { PLM.trOn = false; PLM.note = ''; plmRenderAll(); }
     /* v3.46.0 — 팬 응원 3칸 중 지금 보고 있는 칸도 새 언어로 다시 그립니다(곡·앙케이트·이야기 목록) */
@@ -16362,6 +16716,9 @@
   applyLiveStatus();
   refreshLive();
   scheduleLivePoll();
+  renderTrBar();
+  if (!store.get(HC_NEW_KEY, '')) setHomeNew(true);
+  renderHomeHiddenLine();
   initEntryPopups();
   dkfInit();
   setInterval(function () {
@@ -16411,7 +16768,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3575';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3580';
   }
 
   function openTicketGame() {

@@ -579,6 +579,10 @@ html[data-theme="light"] .nb-input:focus{box-shadow:0 0 0 3px rgba(14,140,155,.1
 .lbcard{padding:12px 15px 11px}
 .lbtabs{margin-bottom:3px}
 .lb-empty{font-size:10.5px;color:var(--dim);line-height:1.55;padding:7px 2px 3px}
+/* v3.58.0 주간 랭킹 초기화 안내 */
+.rank-reset{display:flex;align-items:center;gap:5px;margin:7px 2px 0;font-size:9.8px;font-weight:700;color:var(--amber);line-height:1.4}
+.rank-reset span[aria-hidden]{font-size:10.5px;line-height:1}
+html[data-theme="light"] .rank-reset{color:#9A6413}
 .rank li .rk-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ================= 진단 ================= */
@@ -787,7 +791,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
         <!-- 내 닉네임은 위쪽 칩(v3.56.4)에서 바로 정합니다 — 아래 중복 카드는 없앴습니다. -->
 
         <!-- 모드별 랭킹 (v3.56.2) — GET /api/ticketing 실제 기록. 모드 칩은 난이도와 별개로 볼 모드만 바꿉니다. -->
-        <div class="sec-title"><span data-tk="lb.title">모드별 랭킹</span> <span class="tag" data-tk="lb.tag">실제 기록</span><span class="right" data-tk="lb.right">TOP 10</span></div>
+        <div class="sec-title"><span data-tk="lb.title">모드별 랭킹</span> <span class="tag" data-tk="lb.weekTag">주간</span><span class="right" data-tk="lb.right">TOP 10</span></div>
         <div class="card lbcard">
           <div class="dchips lbtabs" id="lbChips" role="tablist" data-tk-aria="aria-label:aria.lb" aria-label="랭킹 모드">
             <button class="dchip" type="button" data-lb="easy" role="tab" aria-selected="false"><span data-tk="diff.easy">쉬움</span></button>
@@ -796,6 +800,8 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
           </div>
           <ol class="rank" id="lbList"></ol>
           <div class="rank-cap" id="lbCap"></div>
+          <!-- v3.58.0 — 주간 랭킹: KST 월요일 00:00 에 자동 초기화 -->
+          <p class="rank-reset" id="lbReset"><span aria-hidden="true">🗓️</span> <span data-tk="lb.weekReset">매주 월요일 00:00 초기화</span></p>
         </div>
 
         <div class="sec-title"><span data-tk="flow.title">실제 NOL 순서</span> <span class="tag" data-tk="flow.tag">이대로 진행돼요</span></div>
@@ -806,7 +812,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
           <li><span class="fn">4</span><span data-tk="flow.4" data-tk-html="1">대기열 통과 직후 <b>안심예매 보안문자</b> (좌석보다 먼저!)</span></li>
           <li><span class="fn">5</span><span data-tk="flow.5" data-tk-html="1">진영(<b>HOME·일반·AWAY</b>) 고르고 <b>[자동배정]</b> 또는 <b>[좌석선택]</b> → 포도알 클릭 → <b>[좌석선택완료]</b></span></li>
           <li><span class="fn">6</span><span data-tk="flow.6" data-tk-html="1"><b>매수·수령방법·예매자</b> 확인 → <b>약관 동의</b> → <b>결제</b></span></li>
-          <li><span class="fn">7</span><span data-tk="flow.7" data-tk-html="1">매진되면 <b>[취소표 기다리기]</b> → 2~4초 뒤 풀리는 <b>취소표 보류 30초</b> 안에 잡기</span></li>
+          <li><span class="fn">7</span><span data-tk="flow.7" data-tk-html="1">매진되면 <b>[취소표 기다리기]</b> → 2~4초 뒤 풀리는 <b>취소표를 1~1.4초 안에</b> 잡기</span></li>
         </ol>
         <div class="footnote">
           <span data-tk="foot" data-tk-html="1">실제 결제나 예매는 일어나지 않는 <b style="color:var(--muted)">시연용 게임</b>이에요.</span><br>
@@ -1207,7 +1213,7 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
         </div>
         <div class="sharetxt" id="shareText"><span class="st-label" data-tk="fail.shareLabel">공유 문구 · 길게 눌러 복사</span><span id="shareBody">아쉽다! 대기 4,120번에서 이선좌 2회 끝에 매진</span></div>
       </div>
-      <div class="bestnote" id="failNote">매진 직후 2~4초 뒤 취소표가 풀려요 · 보류 30초 안에 잡으면 돼요</div>
+      <div class="bestnote" id="failNote">매진 직후 2~4초 뒤 취소표가 풀려요 · 뜨면 1~1.4초 안에 잡아야 해요</div>
     </div>
   </section>
 </div>
@@ -1340,7 +1346,7 @@ var K = {
   'flow.4':{ko:'대기열 통과 직후 <b>안심예매 보안문자</b> (좌석보다 먼저!)',en:'Right after the queue, a <b>booking captcha</b> (before seats!)',ja:'待機列の直後に<b>安心予約の認証文字</b>（席より先！）',zh:'排队通过后先出<b>安全验证码</b>（在选座之前！）',tw:'排隊通過後先出<b>安全驗證碼</b>（在選座之前！）',vi:'Ngay sau hàng chờ là <b>mã bảo mật</b> (trước cả chọn ghế!)',es:'Justo tras la cola, un <b>captcha de reserva</b> (¡antes que los asientos!)',pt:'Logo após a fila, um <b>captcha de reserva</b> (antes dos assentos!)',th:'หลังผ่านคิวจะมี<b>รหัสยืนยัน</b> (ก่อนเลือกที่นั่ง!)',id:'Tepat setelah antrean ada <b>kode keamanan</b> (sebelum kursi!)'},
   'flow.5':{ko:'진영(<b>HOME·일반·AWAY</b>) 고르고 <b>[자동배정]</b> 또는 <b>[좌석선택]</b> → 포도알 클릭 → <b>[좌석선택완료]</b>',en:'Pick a side (<b>HOME · Neutral · AWAY</b>), then <b>[Auto-assign]</b> or <b>[Select seat]</b> → tap a seat → <b>[Confirm seat]</b>',ja:'陣営(<b>HOME・一般・AWAY</b>)を選び <b>[自動割当]</b> か <b>[席を選ぶ]</b> → 席をタップ → <b>[席選択完了]</b>',zh:'选阵营(<b>HOME·普通·AWAY</b>)后 <b>[自动分配]</b> 或 <b>[选座]</b> → 点座位 → <b>[选择完成]</b>',tw:'選陣營(<b>HOME·一般·AWAY</b>)後 <b>[自動分配]</b> 或 <b>[選位]</b> → 點座位 → <b>[選擇完成]</b>',vi:'Chọn khu (<b>HOME · Thường · AWAY</b>) rồi <b>[Tự chia]</b> hoặc <b>[Chọn ghế]</b> → chạm ghế → <b>[Xong]</b>',es:'Elige lado (<b>HOME · General · AWAY</b>), luego <b>[Autoasignar]</b> o <b>[Elegir asiento]</b> → toca un asiento → <b>[Confirmar]</b>',pt:'Escolha o lado (<b>HOME · Geral · AWAY</b>), depois <b>[Automático]</b> ou <b>[Escolher assento]</b> → toque no assento → <b>[Confirmar]</b>',th:'เลือกฝั่ง (<b>HOME · ทั่วไป · AWAY</b>) แล้วกด <b>[จัดที่ให้]</b> หรือ <b>[เลือกที่นั่ง]</b> → แตะที่นั่ง → <b>[ยืนยัน]</b>',id:'Pilih sisi (<b>HOME · Umum · AWAY</b>) lalu <b>[Otomatis]</b> atau <b>[Pilih kursi]</b> → ketuk kursi → <b>[Selesai]</b>'},
   'flow.6':{ko:'<b>매수·수령방법·예매자</b> 확인 → <b>약관 동의</b> → <b>결제</b>',en:'Check <b>quantity · delivery · booker</b> → <b>agree to terms</b> → <b>pay</b>',ja:'<b>枚数・受取方法・予約者</b>を確認 → <b>規約に同意</b> → <b>決済</b>',zh:'确认<b>数量·取票方式·预订人</b> → <b>同意条款</b> → <b>付款</b>',tw:'確認<b>張數·取票方式·預訂人</b> → <b>同意條款</b> → <b>付款</b>',vi:'Kiểm tra <b>số vé · cách nhận · người đặt</b> → <b>đồng ý điều khoản</b> → <b>thanh toán</b>',es:'Revisa <b>cantidad · entrega · comprador</b> → <b>acepta términos</b> → <b>paga</b>',pt:'Confira <b>quantidade · entrega · comprador</b> → <b>aceite os termos</b> → <b>pague</b>',th:'ตรวจ <b>จำนวน · วิธีรับ · ผู้จอง</b> → <b>ยอมรับข้อกำหนด</b> → <b>ชำระเงิน</b>',id:'Cek <b>jumlah · pengambilan · pemesan</b> → <b>setuju ketentuan</b> → <b>bayar</b>'},
-  'flow.7':{ko:'매진되면 <b>[취소표 기다리기]</b> → 2~4초 뒤 풀리는 <b>취소표 보류 30초</b> 안에 잡기',en:'If sold out, <b>[Wait for cancelled seats]</b> → grab one within the <b>30s hold</b> released 2–4s later',ja:'完売なら<b>[キャンセル席を待つ]</b> → 2〜4秒後に出る<b>キャンセル席の30秒確保</b>の中で取る',zh:'售罄就<b>[等退票]</b> → 2~4秒后放出的<b>退票保留30秒</b>内抢到',tw:'售罄就<b>[等退票]</b> → 2~4秒後放出的<b>退票保留30秒</b>內搶到',vi:'Nếu hết vé, <b>[Chờ vé hủy]</b> → giữ trong <b>30 giây giữ vé</b> sau 2–4 giây',es:'Si se agota, <b>[Esperar cancelaciones]</b> → consigue una en los <b>30 s de reserva</b> que se liberan en 2–4 s',pt:'Se esgotar, <b>[Esperar cancelamentos]</b> → pegue uma nos <b>30 s de reserva</b> liberados em 2–4 s',th:'ถ้าเต็มให้ <b>[รอตั๋วคืน]</b> → คว้าให้ทันใน <b>30 วิที่ถูกล็อกไว้</b> ซึ่งปล่อยใน 2–4 วิ',id:'Kalau habis, <b>[Tunggu tiket batal]</b> → ambil dalam <b>30 dtk tahan</b> yang dilepas 2–4 dtk kemudian'},
+  'flow.7':{ko:'매진되면 <b>[취소표 기다리기]</b> → 2~4초 뒤 풀리는 <b>취소표를 1~1.4초 안에</b> 잡기',en:'If sold out, <b>[Wait for cancelled seats]</b> → grab one <b>within 1–1.4s</b> after it drops 2–4s later',ja:'完売なら<b>[キャンセル席を待つ]</b> → 2〜4秒後に出る<b>キャンセル席を1〜1.4秒以内に</b>取る',zh:'售罄就<b>[等退票]</b> → 2~4秒后放出的<b>退票要在1~1.4秒内</b>抢到',tw:'售罄就<b>[等退票]</b> → 2~4秒後放出的<b>退票要在1~1.4秒內</b>搶到',vi:'Nếu hết vé, <b>[Chờ vé hủy]</b> → bắt vé huỷ <b>trong 1–1,4 giây</b> sau khi mở 2–4 giây',es:'Si se agota, <b>[Esperar cancelaciones]</b> → consigue una <b>en 1–1,4 s</b> tras liberarse a los 2–4 s',pt:'Se esgotar, <b>[Esperar cancelamentos]</b> → pegue uma <b>em 1–1,4 s</b> após liberar em 2–4 s',th:'ถ้าเต็มให้ <b>[รอตั๋วคืน]</b> → คว้า<b>ภายใน 1–1.4 วิ</b>หลังปล่อยที่ 2–4 วิ',id:'Kalau habis, <b>[Tunggu tiket batal]</b> → rebut <b>dalam 1–1,4 dtk</b> setelah dilepas 2–4 dtk'},
   'cap.foot':{ko:'영문·숫자 6자리 · 대소문자 구분 없이 입력하세요',en:'6 letters or numbers · case-insensitive',ja:'英字・数字6文字 · 大文字小文字は区別なし',zh:'英文·数字6位 · 不分大小写',tw:'英文·數字6位 · 不分大小寫',vi:'6 ký tự chữ hoặc số · không phân biệt hoa thường',es:'6 letras o números · sin distinguir mayúsculas',pt:'6 letras ou números · sem diferenciar maiúsculas',th:'ตัวอักษรหรือตัวเลข 6 ตัว · ไม่สนตัวพิมพ์เล็กใหญ่',id:'6 huruf atau angka · tidak bedakan huruf besar-kecil'},
   'cap.hint':{ko:'한글 자판 그대로 쳐도 영문으로 바뀌어요',en:'Korean keyboard works too — it switches to English letters',ja:'韓国語キーボードのままでも英字に変換されます',zh:'用韩文键盘输入也会自动变成英文字母',tw:'用韓文鍵盤輸入也會自動變成英文字母',vi:'Gõ bằng bàn phím tiếng Hàn cũng tự chuyển thành chữ Anh',es:'También vale el teclado coreano: se convierte en letras inglesas',pt:'O teclado coreano também vale: vira letras em inglês',th:'พิมพ์ด้วยคีย์บอร์ดเกาหลีก็แปลงเป็นตัวอักษรอังกฤษให้',id:'Keyboard Korea juga bisa — otomatis jadi huruf Inggris'},
   foot:{ko:'실제 결제나 예매는 일어나지 않는 <b style="color:var(--muted)">시연용 게임</b>이에요.',en:'This is a <b style="color:var(--muted)">practice game</b> — no real booking or payment happens.',ja:'実際の決済や予約は起きない<b style="color:var(--muted)">体験用ゲーム</b>です。',zh:'这是<b style="color:var(--muted)">模拟游戏</b>，不会真的预订或付款。',tw:'這是<b style="color:var(--muted)">模擬遊戲</b>，不會真的預訂或付款。',vi:'Đây là <b style="color:var(--muted)">game luyện tập</b> — không có đặt vé hay thanh toán thật.',es:'Es un <b style="color:var(--muted)">juego de práctica</b>: no hay reserva ni pago real.',pt:'É um <b style="color:var(--muted)">jogo de treino</b> — não há reserva nem pagamento real.',th:'นี่คือ<b style="color:var(--muted)">เกมฝึกซ้อม</b> ไม่มีการจองหรือชำระเงินจริง',id:'Ini <b style="color:var(--muted)">game latihan</b> — tidak ada pemesanan atau pembayaran nyata.'},
@@ -1500,16 +1506,16 @@ var TK_I18N_V3575 = {
   'fail.homeSub':{ko:"경기 목록으로", en:"Back to match list", ja:"試合一覧へ", zh:"回到比赛列表", tw:"回到比賽列表", vi:"Về danh sách trận", es:"A la lista de partidos", pt:"Para a lista", th:"กลับรายการแข่ง", id:"Ke daftar laga"},
   'fail.shareLabel':{ko:"공유 문구 · 길게 눌러 복사", en:"Share text · long-press to copy", ja:"共有文 · 長押しでコピー", zh:"分享文案 · 长按复制", tw:"分享文案 · 長按複製", vi:"Nội dung chia sẻ · giữ để sao chép", es:"Texto · mantén pulsado para copiar", pt:"Texto · segure para copiar", th:"ข้อความแชร์ · กดค้างเพื่อคัดลอก", id:"Teks · tahan untuk salin"},
   'fail.shareBody':{ko:"아쉽다! 대기 {q}번에서 이선좌 {f}회 끝에 매진", en:"So close! Queued {q} and lost after {f} taken seats", ja:"ざんねん！{q}番待機で二度手間{f}回の末に完売", zh:"好可惜！排队 {q} 号，被抢 {f} 次后售罄", tw:"好可惜！排隊 {q} 號，被搶 {f} 次後售罄", vi:"Tiếc quá! Chờ {q}, hết vé sau {f} lần ghế bị lấy", es:"¡Casi! Cola {q}, agotado tras {f} ocupados", pt:"Quase! Fila {q}, esgotado após {f} ocupados", th:"เกือบแล้ว! คิว {q} เต็มหลังโดนแย่ง {f} ครั้ง", id:"Sayang! Antre {q}, habis setelah {f} kali terisi"},
-  'fail.note':{ko:"매진 직후 2~4초 뒤 취소표가 풀려요 · 보류 30초 안에 잡으면 돼요", en:"Cancelled seats drop 2–4s after sell-out · grab one within the 30s hold", ja:"完売直後2〜4秒後にキャンセル席が出ます · 保留30秒以内に取ればOK", zh:"售罄后 2~4 秒会有取消票 · 30 秒保留内抢到就行", tw:"售罄後 2~4 秒會有取消票 · 30 秒保留內搶到就行", vi:"Vé huỷ mở sau 2–4 giây · giữ trong 30 giây là được", es:"Los cancelados salen 2–4 s después · tienes 30 s", pt:"Cancelados surgem 2–4 s depois · pegue em 30 s", th:"ตั๋วคืนออกหลังเต็ม 2–4 วิ · เก็บได้ใน 30 วิ", id:"Tiket batal muncul 2–4 dtk setelah habis · rebut dalam 30 dtk"},
+  'fail.note':{ko:"매진 직후 2~4초 뒤 취소표가 풀려요 · 뜨면 1~1.4초 안에 잡아야 해요", en:"Cancelled seats drop 2–4s after sell-out · you have 1–1.4s to grab one", ja:"完売直後2〜4秒後にキャンセル席が出ます · 出たら1〜1.4秒以内に取ってください", zh:"售罄后 2~4 秒会有取消票 · 出现后要在 1~1.4 秒内抢到", tw:"售罄後 2~4 秒會有取消票 · 出現後要在 1~1.4 秒內搶到", vi:"Vé huỷ mở sau 2–4 giây · có 1–1,4 giây để bắt", es:"Los cancelados salen 2–4 s después · tienes 1–1,4 s", pt:"Cancelados surgem 2–4 s depois · você tem 1–1,4 s", th:"ตั๋วคืนออกหลังเต็ม 2–4 วิ · มีเวลา 1–1.4 วิ", id:"Tiket batal muncul 2–4 dtk setelah habis · kamu punya 1–1,4 dtk"},
   'fail.fails':{ko:"실패 <b>{n}회차</b> · 바로 재도전하거나 취소표를 기다려 보세요", en:"<b>Fail #{n}</b> · retry now or wait for a cancelled seat", ja:"<b>失敗{n}回目</b> · すぐ再挑戦するかキャンセル席を待ちましょう", zh:"<b>第 {n} 次失败</b> · 立即再挑战或等取消票", tw:"<b>第 {n} 次失敗</b> · 立即再挑戰或等取消票", vi:"<b>Lần thua {n}</b> · thử lại hoặc chờ vé huỷ", es:"<b>Fallo #{n}</b> · reintenta o espera cancelación", pt:"<b>Falha #{n}</b> · tente de novo ou espere cancelamento", th:"<b>พลาดครั้งที่ {n}</b> · ลองใหม่หรือรอตั๋วคืน", id:"<b>Gagal ke-{n}</b> · coba lagi atau tunggu tiket batal"},
   'fail.againSame':{ko:"같은 난이도({d})로 다시 도전!", en:"Retrying at the same difficulty ({d})!", ja:"同じ難易度({d})でもう一度！", zh:"以相同难度（{d}）再挑战！", tw:"以相同難度（{d}）再挑戰！", vi:"Thử lại cùng độ khó ({d})!", es:"Reintentando en {d}", pt:"Tentando de novo em {d}", th:"ลองใหม่ระดับเดิม ({d})", id:"Coba lagi di {d}"},
   'reason.soldout.title':{ko:"매진… 이번엔 놓쳤어요", en:"Sold out… you missed it", ja:"完売… 今回は逃しました", zh:"售罄… 这次错过了", tw:"售罄… 這次錯過了", vi:"Hết vé… lần này lỡ mất", es:"Agotado… esta vez no fue", pt:"Esgotado… dessa vez não", th:"เต็ม… ครั้งนี้พลาด", id:"Habis… kali ini lewat"},
   'reason.soldout.line':{ko:"대기 {q}번에서 이선좌 {f}회 끝에 매진 😭", en:"Queued {q}, sold out after {f} taken seats 😭", ja:"{q}番待機で二度手間{f}回の末に完売 😭", zh:"排队 {q} 号，被抢 {f} 次后售罄 😭", tw:"排隊 {q} 號，被搶 {f} 次後售罄 😭", vi:"Chờ {q}, hết vé sau {f} lần ghế bị lấy 😭", es:"Cola {q}, agotado tras {f} ocupados 😭", pt:"Fila {q}, esgotado após {f} ocupados 😭", th:"คิว {q} เต็มหลังโดนแย่ง {f} ครั้ง 😭", id:"Antre {q}, habis setelah {f} terisi 😭"},
-  'reason.cancel.title':{ko:"취소표 30초를 놓쳤어요", en:"Missed the 30s cancel window", ja:"キャンセル席の30秒を逃しました", zh:"错过了 30 秒取消票", tw:"錯過了 30 秒取消票", vi:"Lỡ 30 giây vé huỷ", es:"Perdiste los 30 s de cancelación", pt:"Perdeu os 30 s do cancelado", th:"พลาด 30 วิของตั๋วคืน", id:"Lewat 30 detik tiket batal"},
-  'reason.cancel.line':{ko:"대기 {q}번까지 왔지만 취소표 보류 30초가 지나갔어요 😭", en:"Reached {q} in line, but the 30s hold ran out 😭", ja:"{q}番まで来ましたが、キャンセル席の保留30秒が過ぎました 😭", zh:"排到 {q} 号，但 30 秒保留时间过了 😭", tw:"排到 {q} 號，但 30 秒保留時間過了 😭", vi:"Đến {q} nhưng hết 30 giây giữ vé 😭", es:"Llegaste a {q}, pero se acabaron los 30 s 😭", pt:"Chegou a {q}, mas os 30 s acabaram 😭", th:"ถึงคิว {q} แต่ 30 วิหมดก่อน 😭", id:"Sampai {q}, tapi 30 dtk habis 😭"},
+  'reason.cancel.title':{ko:"취소표를 놓쳤어요", en:"Missed the cancelled seat", ja:"キャンセル席を逃しました", zh:"错过了取消票", tw:"錯過了取消票", vi:"Lỡ vé huỷ", es:"Perdiste la cancelación", pt:"Perdeu o cancelado", th:"พลาดตั๋วคืน", id:"Lewat tiket batal"},
+  'reason.cancel.line':{ko:"대기 {q}번까지 왔지만 노란 포도알을 1~1.4초 안에 못 눌렀어요 😭", en:"Reached {q} in line, but missed the yellow seat in 1–1.4s 😭", ja:"{q}番まで来ましたが、黄色いぶどう粒を1〜1.4秒以内に押せませんでした 😭", zh:"排到 {q} 号，但没能在 1~1.4 秒内点中黄色座位 😭", tw:"排到 {q} 號，但未能在 1~1.4 秒內點中黃色座位 😭", vi:"Đến {q} nhưng không bấm kịp chấm vàng trong 1–1,4 giây 😭", es:"Llegaste a {q}, pero no tocaste el punto amarillo en 1–1,4 s 😭", pt:"Chegou a {q}, mas não tocou no ponto amarelo em 1–1,4 s 😭", th:"ถึงคิว {q} แต่แตะจุดเหลืองไม่ทันใน 1–1.4 วิ 😭", id:"Sampai {q}, tapi tidak sempat mengetuk titik kuning dalam 1–1,4 dtk 😭"},
   'reason.hold.title':{ko:"선점 시간이 끝났어요", en:"Your hold expired", ja:"確保時間が終わりました", zh:"保留时间结束了", tw:"保留時間結束了", vi:"Hết thời gian giữ chỗ", es:"Se acabó tu reserva", pt:"Sua reserva expirou", th:"หมดเวลากันที่นั่ง", id:"Waktu tahan habis"},
   'reason.hold.line':{ko:"좌석을 잡았지만 {h}초 안에 결제를 못 끝냈어요 😭", en:"You had a seat but did not pay within {h}s 😭", ja:"席は取れましたが{h}秒以内に決済できませんでした 😭", zh:"抢到座位但 {h} 秒内没完成付款 😭", tw:"搶到座位但 {h} 秒內沒完成付款 😭", vi:"Đã có ghế nhưng chưa thanh toán trong {h} giây 😭", es:"Tuviste asiento pero no pagaste en {h} s 😭", pt:"Conseguiu lugar mas não pagou em {h} s 😭", th:"ได้ที่นั่งแต่จ่ายไม่ทันใน {h} วิ 😭", id:"Dapat kursi tapi tidak bayar dalam {h} dtk 😭"},
-  'fail.tail.cancel':{ko:"취소표 30초 놓침", en:"missed the 30s cancel window", ja:"キャンセル席30秒を逃した", zh:"错过 30 秒取消票", tw:"錯過 30 秒取消票", vi:"lỡ 30 giây vé huỷ", es:"perdí los 30 s de cancelación", pt:"perdi os 30 s do cancelado", th:"พลาด 30 วิตั๋วคืน", id:"lewat 30 dtk tiket batal"},
+  'fail.tail.cancel':{ko:"취소표 놓침", en:"missed the cancelled seat", ja:"キャンセル席を逃した", zh:"错过取消票", tw:"錯過取消票", vi:"lỡ vé huỷ", es:"perdí la cancelación", pt:"perdi o cancelado", th:"พลาดตั๋วคืน", id:"lewat tiket batal"},
   'fail.tail.hold':{ko:"결제 직전 시간 초과", en:"ran out of time before paying", ja:"決済直前で時間切れ", zh:"付款前超时", tw:"付款前超時", vi:"hết giờ trước khi thanh toán", es:"sin tiempo antes de pagar", pt:"sem tempo antes de pagar", th:"หมดเวลาก่อนจ่าย", id:"kehabisan waktu sebelum bayar"},
   'fail.tail.sold':{ko:"매진", en:"sold out", ja:"完売", zh:"售罄", tw:"售罄", vi:"hết vé", es:"agotado", pt:"esgotado", th:"เต็ม", id:"habis"},
   'title.cancelRun':{ko:"🏃 아슬아슬 취켓팅러", en:"🏃 Last-second cancel hunter", ja:"🏃 ギリギリ取消席ハンター", zh:"🏃 极限捡漏王", tw:"🏃 極限撿漏王", vi:"🏃 Thợ săn vé huỷ sát nút", es:"🏃 Cazador de cancelados", pt:"🏃 Caçador de cancelados", th:"🏃 นักล่าตั๋วคืน", id:"🏃 Pemburu tiket batal"},
@@ -1584,15 +1590,15 @@ var TK_I18N_V3575 = {
   't.taken':{ko:"이선좌 · 이미 선택된 좌석이에요", en:"Taken seat · someone already chose it", ja:"二度手間 · すでに選ばれた席です", zh:"已被抢 · 这个座位已被选", tw:"已被搶 · 這個座位已被選", vi:"Ghế bị lấy · đã có người chọn", es:"Ocupado · ya elegido", pt:"Ocupado · já escolhido", th:"ถูกจอง · มีคนเลือกแล้ว", id:"Terisi · sudah dipilih"},
   't.takenRetry':{ko:"이미 선택된 좌석입니다 · 다시 시도해 주세요", en:"Seat already taken · please try again", ja:"すでに選ばれた席です · もう一度お試しください", zh:"座位已被选 · 请重试", tw:"座位已被選 · 請重試", vi:"Ghế đã bị chọn · thử lại", es:"Asiento ya ocupado · inténtalo de nuevo", pt:"Lugar já ocupado · tente de novo", th:"ที่นั่งถูกเลือกแล้ว · ลองใหม่", id:"Kursi sudah diambil · coba lagi"},
   't.cancelOnly':{ko:"취소표만 잡을 수 있어요 · 노란 포도알을 누르세요", en:"Only cancelled seats now · tap the yellow dot", ja:"キャンセル席だけ取れます · 黄色いぶどう粒を押して", zh:"现在只能捡漏 · 请点黄色座位", tw:"現在只能撿漏 · 請點黃色座位", vi:"Chỉ bắt vé huỷ · bấm chấm vàng", es:"Solo cancelados · toca el punto amarillo", pt:"Só cancelados · toque no ponto amarelo", th:"เอาได้แค่ตั๋วคืน · กดจุดเหลือง", id:"Hanya tiket batal · ketuk titik kuning"},
-  't.cancelGot':{ko:"취소표 잡았다! 30초 안에 결제까지 끝내세요", en:"Cancelled seat grabbed! Pay within 30s", ja:"キャンセル席ゲット！30秒以内に決済まで", zh:"抢到取消票！30 秒内完成付款", tw:"搶到取消票！30 秒內完成付款", vi:"Bắt được vé huỷ! Thanh toán trong 30 giây", es:"¡Cancelado! Paga en 30 s", pt:"Cancelado! Pague em 30 s", th:"ได้ตั๋วคืน! จ่ายใน 30 วิ", id:"Dapat tiket batal! Bayar dalam 30 dtk"},
+  't.cancelGot':{ko:"취소표 잡았다! 이제 결제까지 끝내세요", en:"Cancelled seat grabbed! Now finish the payment", ja:"キャンセル席ゲット！あとは決済まで", zh:"抢到取消票！接下来完成付款", tw:"搶到取消票！接下來完成付款", vi:"Bắt được vé huỷ! Giờ hoàn tất thanh toán", es:"¡Cancelado conseguido! Ahora completa el pago", pt:"Cancelado garantido! Agora conclua o pagamento", th:"ได้ตั๋วคืนแล้ว! ไปจ่ายเงินให้จบ", id:"Dapat tiket batal! Sekarang selesaikan pembayaran"},
   't.autoDone':{ko:"{s} 자동배정 완료!", en:"{s} auto-assigned!", ja:"{s} 自動割当完了！", zh:"{s} 自动分配完成！", tw:"{s} 自動分配完成！", vi:"{s} đã gán tự động!", es:"{s} asignado", pt:"{s} atribuído", th:"{s} จัดที่นั่งแล้ว!", id:"{s} dialokasikan!"},
   't.chain':{ko:"이선좌 연쇄 · 인접 {n}석도 같이 빠졌어요", en:"Taken-seat chain · {n} nearby seats went too", ja:"二度手間連鎖 · 隣の{n}席も落ちました", zh:"连锁被抢 · 旁边 {n} 座也没了", tw:"連鎖被搶 · 旁邊 {n} 座也沒了", vi:"Dây chuyền · mất thêm {n} ghế bên", es:"Cadena · {n} asientos vecinos también", pt:"Corrente · {n} lugares vizinhos também", th:"โดนแย่งต่อเนื่อง · ข้าง ๆ หาย {n} ที่", id:"Berantai · {n} kursi sebelah ikut hilang"},
   't.pickFirst':{ko:"좌석을 먼저 선택해 주세요", en:"Pick a seat first", ja:"先に座席を選んでください", zh:"请先选择座位", tw:"請先選擇座位", vi:"Chọn ghế trước", es:"Elige un asiento primero", pt:"Escolha um lugar primeiro", th:"เลือกที่นั่งก่อน", id:"Pilih kursi dulu"},
   't.capFirst':{ko:"보안문자를 통과하면 자동배정을 쓸 수 있어요", en:"Pass the CAPTCHA to use auto-assign", ja:"認証文字を通過すると自動割当が使えます", zh:"通过验证码后才能用自动分配", tw:"通過驗證碼後才能用自動分配", vi:"Qua mã bảo mật mới dùng được tự động", es:"Supera el CAPTCHA para auto-asignar", pt:"Passe o CAPTCHA para usar o auto", th:"ผ่านรหัสก่อนจึงใช้จัดอัตโนมัติได้", id:"Lewati CAPTCHA untuk pakai auto"},
   't.assigning':{ko:"배정 중…", en:"Assigning…", ja:"割当中…", zh:"分配中…", tw:"分配中…", vi:"Đang gán…", es:"Asignando…", pt:"Atribuindo…", th:"กำลังจัด…", id:"Mengalokasikan…"},
   't.cancelSearch':{ko:"취소표를 찾는 중… 잠시만 기다려 주세요", en:"Looking for cancelled seats… hold on", ja:"キャンセル席を探しています… 少々お待ちください", zh:"正在找取消票… 请稍等", tw:"正在找取消票… 請稍等", vi:"Đang tìm vé huỷ… chờ chút", es:"Buscando cancelados… espera", pt:"Procurando cancelados… aguarde", th:"กำลังหาตั๋วคืน… รอสักครู่", id:"Mencari tiket batal… tunggu"},
-  't.cancelFound':{ko:"취소표 {n}석 등장! 30초 안에 잡으세요", en:"{n} cancelled seat(s)! Grab within 30s", ja:"キャンセル席{n}席！30秒以内に", zh:"{n} 张取消票出现！30 秒内抢", tw:"{n} 張取消票出現！30 秒內搶", vi:"{n} vé huỷ xuất hiện! Bắt trong 30 giây", es:"¡{n} cancelado(s)! En 30 s", pt:"{n} cancelado(s)! Em 30 s", th:"ตั๋วคืน {n} ใบ! เก็บใน 30 วิ", id:"{n} tiket batal! Rebut dalam 30 dtk"},
-  't.cancelMiss':{ko:"취소표 30초를 넘겼어요 · 다시 기다릴 수 있어요", en:"The 30s window passed · you can wait again", ja:"キャンセル席の30秒を過ぎました · また待てます", zh:"超过 30 秒了 · 可以再等", tw:"超過 30 秒了 · 可以再等", vi:"Quá 30 giây · có thể chờ lại", es:"Pasaron los 30 s · puedes esperar otra vez", pt:"Passaram os 30 s · pode esperar de novo", th:"เลย 30 วิแล้ว · รอใหม่ได้", id:"Lewat 30 dtk · bisa tunggu lagi"},
+  't.cancelFound':{ko:"취소표 {n}석 등장! 1~1.4초 안에 잡으세요", en:"{n} cancelled seat(s)! Grab within 1–1.4s", ja:"キャンセル席{n}席！1〜1.4秒以内に", zh:"{n} 张取消票出现！1~1.4 秒内抢", tw:"{n} 張取消票出現！1~1.4 秒內搶", vi:"{n} vé huỷ xuất hiện! Bắt trong 1–1,4 giây", es:"¡{n} cancelado(s)! En 1–1,4 s", pt:"{n} cancelado(s)! Em 1–1,4 s", th:"ตั๋วคืน {n} ใบ! เก็บใน 1–1.4 วิ", id:"{n} tiket batal! Rebut dalam 1–1,4 dtk"},
+  't.cancelMiss':{ko:"취소표를 놓쳤어요 · 다시 기다릴 수 있어요", en:"Missed the cancelled seat · you can wait again", ja:"キャンセル席を逃しました · また待てます", zh:"错过了取消票 · 可以再等", tw:"錯過了取消票 · 可以再等", vi:"Lỡ vé huỷ · có thể chờ lại", es:"Perdiste el cancelado · puedes esperar otra vez", pt:"Perdeu o cancelado · pode esperar de novo", th:"พลาดตั๋วคืน · รอใหม่ได้", id:"Lewat tiket batal · bisa tunggu lagi"},
   't.takenNear':{ko:"방금 {s} 이선좌", en:"{s} just taken", ja:"先ほど {s} 二度手間", zh:"刚刚 {s} 被抢", tw:"剛剛 {s} 被搶", vi:"Vừa bị lấy {s}", es:"{s} acaba de ocuparse", pt:"{s} acabou de ocupar", th:"เพิ่งโดนแย่ง {s}", id:"{s} baru terisi"},
   't.termsFirst':{ko:"필수 약관에 동의해야 결제할 수 있어요", en:"Agree to the required terms to pay", ja:"必須規約に同意すると決済できます", zh:"必须同意必填条款才能付款", tw:"必須同意必填條款才能付款", vi:"Phải đồng ý điều khoản bắt buộc", es:"Acepta los términos obligatorios", pt:"Aceite os termos obrigatórios", th:"ต้องยอมรับข้อกำหนดที่จำเป็น", id:"Setujui ketentuan wajib dulu"},
   't.quit':{ko:"예매를 그만둘까요?", en:"Stop booking?", ja:"予約をやめますか？", zh:"要放弃抢票吗？", tw:"要放棄搶票嗎？", vi:"Dừng đặt vé?", es:"¿Dejar la reserva?", pt:"Parar a reserva?", th:"หยุดจองไหม?", id:"Berhenti memesan?"},
@@ -1604,7 +1610,7 @@ var TK_I18N_V3575 = {
   'rec.breakdown':{ko:"정각 +{c}초 클릭 · 대기열 {q}번 · 좌석도 오픈 당시 잔여 {a}석<br>{m}으로 잡은 자리 · 이선좌 {f}회 뒤 성공", en:"Clicked at +{c}s · queue {q} · {a} seats left at open<br>Secured by {m} · success after {f} taken seats", ja:"定刻+{c}秒クリック · 待機{q}番 · 座席図オープン時残り{a}席<br>{m}で確保 · 二度手間{f}回の末に成功", zh:"整点 +{c} 秒点击 · 排队 {q} 号 · 座位图开放时剩 {a} 座<br>用{m}抢到 · 被抢 {f} 次后成功", tw:"整點 +{c} 秒點擊 · 排隊 {q} 號 · 座位圖開放時剩 {a} 座<br>用{m}搶到 · 被搶 {f} 次後成功", vi:"Bấm +{c} giây · chờ {q} · còn {a} chỗ khi mở<br>Giành bằng {m} · thành công sau {f} lần bị lấy", es:"Clic a +{c}s · cola {q} · {a} libres al abrir<br>Conseguido por {m} · tras {f} ocupados", pt:"Clique em +{c}s · fila {q} · {a} livres na abertura<br>Garantido por {m} · após {f} ocupados", th:"คลิก +{c} วิ · คิว {q} · เหลือ {a} ที่ตอนเปิด<br>ได้ด้วย{m} · หลังโดนแย่ง {f} ครั้ง", id:"Klik +{c} dtk · antre {q} · sisa {a} saat buka<br>Dapat via {m} · setelah {f} terisi"},
   'lb.mine':{ko:" · {d} 랭킹 {n}위", en:" · {d} rank #{n}", ja:" · {d}ランキング{n}位", zh:" · {d} 排行第 {n}", tw:" · {d} 排行第 {n}", vi:" · hạng {d} #{n}", es:" · ranking {d} n.º {n}", pt:" · ranking {d} n.º {n}", th:" · อันดับ {d} ที่ {n}", id:" · peringkat {d} no. {n}"},
   'cv.brand':{ko:"DK SIGNAL · 딮기 시그널", en:"DK SIGNAL", ja:"DK SIGNAL", zh:"DK SIGNAL", tw:"DK SIGNAL", vi:"DK SIGNAL", es:"DK SIGNAL", pt:"DK SIGNAL", th:"DK SIGNAL", id:"DK SIGNAL"},
-  'cv.nextTip':{ko:"다음엔 정각 0.1초 안에 누르고, 취소표 30초도 노려 보세요", en:"Next time click within 0.1s of the hour, and try the 30s cancel window too", ja:"次は定刻0.1秒以内に押して、キャンセル席30秒も狙ってみましょう", zh:"下次在整点 0.1 秒内点击，也试试 30 秒取消票", tw:"下次在整點 0.1 秒內點擊，也試試 30 秒取消票", vi:"Lần sau bấm trong 0.1 giây và thử 30 giây vé huỷ", es:"La próxima pulsa en 0.1 s y prueba los 30 s de cancelados", pt:"Na próxima clique em 0.1 s e tente os 30 s de cancelados", th:"ครั้งหน้าคลิกภายใน 0.1 วิ และลอง 30 วิตั๋วคืน", id:"Lain kali klik dalam 0.1 dtk dan coba 30 dtk tiket batal"},
+  'cv.nextTip':{ko:"다음엔 정각 0.1초 안에 누르고, 취소표가 뜨면 1초 안에 누르세요", en:"Next time click within 0.1s of the hour, and tap a cancelled seat within 1s", ja:"次は定刻0.1秒以内に押して、キャンセル席が出たら1秒以内に押しましょう", zh:"下次在整点 0.1 秒内点击，取消票出现后 1 秒内点", tw:"下次在整點 0.1 秒內點擊，取消票出現後 1 秒內點", vi:"Lần sau bấm trong 0.1 giây và bấm vé huỷ trong 1 giây", es:"La próxima pulsa en 0.1 s y toca el cancelado en 1 s", pt:"Na próxima clique em 0,1 s e toque no cancelado em 1 s", th:"ครั้งหน้าคลิกภายใน 0.1 วิ และแตะตั๋วคืนภายใน 1 วิ", id:"Lain kali klik dalam 0,1 dtk dan ketuk tiket batal dalam 1 dtk"},
   'cv.stepSec':{ko:"{n}초", en:"{n}s", ja:"{n}秒", zh:"{n}秒", tw:"{n}秒", vi:"{n} giây", es:"{n} s", pt:"{n} s", th:"{n} วิ", id:"{n} dtk"},
   'cv.autoManual':{ko:"자동배정", en:"auto", ja:"自動割当", zh:"自动分配", tw:"自動分配", vi:"tự động", es:"auto", pt:"auto", th:"อัตโนมัติ", id:"auto"},
   'st.hold':{ko:"좌석 선점 남은 시간", en:"Seat hold time left", ja:"座席確保の残り時間", zh:"座位保留剩余时间", tw:"座位保留剩餘時間", vi:"Thời gian giữ ghế", es:"Tiempo de reserva", pt:"Tempo de reserva", th:"เวลากันที่นั่งเหลือ", id:"Sisa waktu tahan kursi"},
@@ -1622,7 +1628,7 @@ var TK_I18N_V3575 = {
   'seats.leftLive':{ko:"잔여 {n}석 · 실시간으로 줄고 있어요", en:"{n} left · going down in real time", ja:"残り{n}席 · リアルタイムで減少中", zh:"剩余 {n} 座 · 实时减少中", tw:"剩餘 {n} 席 · 即時減少中", vi:"Còn {n} chỗ · giảm theo thời gian thực", es:"Quedan {n} · bajando en tiempo real", pt:"Restam {n} · diminuindo em tempo real", th:"เหลือ {n} ที่ · ลดลงเรียลไทม์", id:"Sisa {n} · berkurang real-time"},
   'seats.noneLeft':{ko:"남은 좌석이 없습니다", en:"No seats left", ja:"残席はありません", zh:"没有剩余座位", tw:"沒有剩餘座位", vi:"Không còn chỗ", es:"No quedan asientos", pt:"Não há lugares", th:"ไม่มีที่นั่งเหลือ", id:"Tidak ada kursi tersisa"},
   'q.perfLine':{ko:"정각 <b>+{c}초</b>에 [예매하기] · 내 대기 <b>{q}번</b> · 예상 <b>{e}</b>", en:"Book at <b>+{c}s</b> · queue <b>{q}</b> · about <b>{e}</b>", ja:"定刻<b>+{c}秒</b>に[予約する] · 待機<b>{q}番</b> · 予想<b>{e}</b>", zh:"在整点 <b>+{c} 秒</b>点[预订] · 排队 <b>{q}</b> 号 · 预计 <b>{e}</b>", tw:"在整點 <b>+{c} 秒</b>點[預訂] · 排隊 <b>{q}</b> 號 · 預計 <b>{e}</b>", vi:"Đặt vé lúc <b>+{c} giây</b> · chờ <b>{q}</b> · khoảng <b>{e}</b>", es:"Reserva a <b>+{c}s</b> · cola <b>{q}</b> · aprox. <b>{e}</b>", pt:"Reserve em <b>+{c}s</b> · fila <b>{q}</b> · cerca de <b>{e}</b>", th:"จองตอน <b>+{c} วิ</b> · คิว <b>{q}</b> · ประมาณ <b>{e}</b>", id:"Pesan di <b>+{c} dtk</b> · antre <b>{q}</b> · sekitar <b>{e}</b>"},
-  'st.cbFound':{ko:"{s} · 보류 30초 안에 노란 포도알을 누르세요", en:"{s} · tap the yellow dot within the 30s hold", ja:"{s} · 保留30秒以内に黄色いぶどう粒を押して", zh:"{s} · 请在 30 秒保留内点黄色座位", tw:"{s} · 請在 30 秒保留內點黃色座位", vi:"{s} · bấm chấm vàng trong 30 giây giữ", es:"{s} · toca el punto amarillo en 30 s", pt:"{s} · toque no ponto amarelo em 30 s", th:"{s} · แตะจุดเหลืองภายใน 30 วิ", id:"{s} · ketuk titik kuning dalam 30 dtk"},
+  'st.cbFound':{ko:"{s} · 노란 포도알을 1~1.4초 안에 누르세요", en:"{s} · tap the yellow dot within 1–1.4s", ja:"{s} · 黄色いぶどう粒を1〜1.4秒以内に押して", zh:"{s} · 请在 1~1.4 秒内点黄色座位", tw:"{s} · 請在 1~1.4 秒內點黃色座位", vi:"{s} · bấm chấm vàng trong 1–1,4 giây", es:"{s} · toca el punto amarillo en 1–1,4 s", pt:"{s} · toque no ponto amarelo em 1–1,4 s", th:"{s} · แตะจุดเหลืองภายใน 1–1.4 วิ", id:"{s} · ketuk titik kuning dalam 1–1,4 dtk"},
   'st.selected':{ko:"선택한 좌석", en:"Selected seat", ja:"選択した席", zh:"已选座位", tw:"已選座位", vi:"Ghế đã chọn", es:"Asiento elegido", pt:"Lugar escolhido", th:"ที่นั่งที่เลือก", id:"Kursi dipilih"},
   'st.autoFails':{ko:"이선좌 {n}회 · 잔여석이 계속 줄고 있어요", en:"{n} taken seats · seats keep dropping", ja:"二度手間{n}回 · 残席は減り続けています", zh:"被抢 {n} 次 · 剩余座位还在减少", tw:"被搶 {n} 次 · 剩餘座位還在減少", vi:"{n} lần ghế bị lấy · chỗ vẫn đang giảm", es:"{n} ocupados · los asientos siguen bajando", pt:"{n} ocupados · os lugares seguem caindo", th:"โดนแย่ง {n} ครั้ง · ที่นั่งยังลดลง", id:"{n} kursi terisi · kursi terus berkurang"},
   'st.autoFails2':{ko:"이선좌 {n}회 · 앞열부터 빠지고 있어요 · 한 번 더 누르면 다시 배정", en:"{n} taken seats · front rows go first · press again to reassign", ja:"二度手間{n}回 · 前列から埋まっています · もう一度押すと再割当", zh:"被抢 {n} 次 · 从前排开始消失 · 再按一次重新分配", tw:"被搶 {n} 次 · 從前排開始消失 · 再按一次重新分配", vi:"{n} lần ghế bị lấy · hàng đầu mất trước · bấm lại để gán lại", es:"{n} ocupados · se van las primeras filas · pulsa otra vez", pt:"{n} ocupados · as primeiras filas somem · aperte de novo", th:"โดนแย่ง {n} ครั้ง · แถวหน้าโดนก่อน · กดอีกครั้งเพื่อจัดใหม่", id:"{n} kursi terisi · baris depan dulu · tekan lagi untuk alokasi ulang"},
@@ -1639,6 +1645,13 @@ var TK_I18N_V3575 = {
   'cv.manual':{ko:"직접 선택", en:"manual", ja:"手動選択", zh:"手动选择", tw:"手動選擇", vi:"thủ công", es:"manual", pt:"manual", th:"เลือกเอง", id:"manual"}
 };
 Object.keys(TK_I18N_V3575).forEach(function(k){ if(!K[k]) K[k] = TK_I18N_V3575[k]; });
+
+/* v3.58.0 🗓️ 주간 랭킹 — 매주 월요일 00:00(KST)에 초기화된다는 안내 (10개국어) */
+var TK_I18N_V358 = {
+  'lb.weekReset': {ko:'매주 월요일 00:00 초기화', en:'Resets every Monday at 00:00 (KST)', ja:'毎週月曜 00:00 リセット', zh:'每周一 00:00 重置', tw:'每週一 00:00 重置', vi:'Đặt lại mỗi thứ Hai lúc 00:00', es:'Se reinicia cada lunes a las 00:00', pt:'Zera toda segunda às 00:00', th:'รีเซ็ตทุกวันจันทร์ 00:00', id:'Reset setiap Senin pukul 00:00'},
+  'lb.weekTag': {ko:'주간', en:'Weekly', ja:'週間', zh:'周榜', tw:'週榜', vi:'Tuần', es:'Semanal', pt:'Semanal', th:'รายสัปดาห์', id:'Mingguan'}
+};
+Object.keys(TK_I18N_V358).forEach(function(k){ if(!K[k]) K[k] = TK_I18N_V358[k]; });
 
 var LANG = (function(){
   try{
@@ -1697,25 +1710,30 @@ var MODES = {
   practice:{ key:'practice', label:T('mode.practice'), pre:3,  qDurMin:4700, qDurMax:6400, rate:4.0, fail:0.55 },
   real:    { key:'real',     label:T('mode.real'), pre:10, qDurMin:6200, qDurMax:8800, rate:7.6, fail:0.70 }
 };
-/* 정각 기준 지연(초) → 좌석도가 열렸을 때 남아 있는 좌석 수 (보통 = 기본) */
-var AVAIL_CURVE = [[0,64],[0.15,50],[0.3,38],[0.5,28],[0.8,18],[1.2,11],[1.5,7],[2.2,4],[3.0,2],[4.0,1],[6.5,1]];
+/* 정각 기준 지연(초) → 좌석도가 열렸을 때 남아 있는 좌석 수 (보통 = 기본)
+ * v3.58.0 — 보통·어려움 상향(수아 님 12-09: "다들 막 15초 이러네") · 쉬움은 연습용 그대로 */
+var AVAIL_CURVE = [[0,46],[0.15,36],[0.3,28],[0.5,22],[0.8,16],[1.2,11],[1.5,8],[2.2,5],[3.0,3],[4.0,1],[6.5,1]];
 var AVAIL_EASY = [[0,196],[0.15,176],[0.3,152],[0.5,126],[0.8,98],[1.2,72],[1.5,54],[2.2,36],[3.0,24],[4.0,15],[6.5,9]];
-var AVAIL_HELL = [[0,34],[0.15,24],[0.3,16],[0.5,11],[0.8,7],[1.2,4.5],[1.5,3],[2.2,2],[3.0,1],[4.0,1],[6.5,1]];
+var AVAIL_HELL = [[0,30],[0.15,23],[0.3,17],[0.5,13],[0.8,9],[1.2,6],[1.5,4],[2.2,3],[3.0,2],[4.0,1],[6.5,1]];
 /* 정각 기준 지연(초) → 내 대기 순번 : 보통 = 몇천~만 번대 */
-var QUEUE_CURVE = [[0,2400],[0.15,5200],[0.3,8400],[0.5,11500],[0.8,14600],[1.0,16800],[1.5,21000],[2.0,25000],[3.0,31000],[5.0,33000]];
+var QUEUE_CURVE = [[0,4200],[0.15,8600],[0.3,14000],[0.5,19000],[0.8,24000],[1.0,28000],[1.5,35000],[2.0,42000],[3.0,52000],[5.0,58000]];
 var QUEUE_EASY = [[0,480],[0.15,780],[0.3,1080],[0.5,1380],[0.8,1640],[1.2,1860],[1.5,1990],[2.2,2120],[3.0,2220],[5.0,2400]];
-var QUEUE_HELL = [[0,15000],[0.15,19000],[0.3,23000],[0.5,27000],[0.8,31000],[1.2,36000],[1.5,40000],[2.0,46000],[3.0,52000],[5.0,60000]];
+var QUEUE_HELL = [[0,22000],[0.15,28000],[0.3,34000],[0.5,40000],[0.8,46000],[1.2,53000],[1.5,60000],[2.0,68000],[3.0,76000],[5.0,88000]];
 var QUEUE_SERVE = 118;   /* 초당 대기열 처리 인원 · 예상 대기시간 계산용 */
-var CANCEL_HOLD_SEC = 30; /* 취소표 보류 30초 */
+var CANCEL_HOLD_SEC = 30; /* (예전) 취소표 보류 30초 — v3.58.0 부터 화면에 뜬 뒤 누를 수 있는 시간은 CANCEL_WINDOW_SEC */
+var CANCEL_WINDOW_SEC = 1.2; /* v3.58.0 — 노란 포도알이 뜨면 1~1.4초 안에 눌러야 잡힙니다(수아 님: "이선좌 좀 금방 되게") */
+function cancelWindowSec(){ return CANCEL_WINDOW_SEC + (Math.random()*0.4 - 0.2); }
 /* 난이도 (v3.56.2) — 이제 경기마다 배지로 고정하지 않고, 팬이 '난이도'에서 고릅니다. 기본값 보통.
  *   risk   이선좌 확률 가산
  *   fail   자동배정 실패 확률 가산
  *   burn   보안문자 푸는 동안 · 좌석 감소 속도 배율
  *   dur    대기열 통과 시간 배율 */
 var DIFFICULTY = {
+  /* v3.58.0 — 쉬움은 연습용 그대로, 보통·어려움은 15초대 컷이 잘 안 나오도록 상향
+   *  (대기열 길이·좌석 감소·이선좌 확률·연쇄 매진을 모두 올렸습니다) */
   easy: { key:'easy',  cls:'easy',  risk:-0.12, fail:-0.22, burn:0.62, dur:0.86 },
-  chaos:{ key:'chaos', cls:'chaos', risk: 0.03, fail: 0.00, burn:1.00, dur:1.00 },
-  hell: { key:'hell',  cls:'hell',  risk: 0.16, fail: 0.18, burn:1.75, dur:1.18 }
+  chaos:{ key:'chaos', cls:'chaos', risk: 0.11, fail: 0.07, burn:1.38, dur:1.45 },
+  hell: { key:'hell',  cls:'hell',  risk: 0.22, fail: 0.24, burn:2.30, dur:1.82 }
 };
 var CHEERS = ['cheer.1','cheer.2','cheer.3','cheer.4','cheer.5','cheer.6'];
 var TOTAL_SEATS = 450;
@@ -1995,7 +2013,9 @@ function interpCurve(pts, x){
   return pts[pts.length-1][1];
 }
 function availTarget(){
-  var late = (S.clickDelay || 0) + Math.max(0, (S.qActual || 0) - 6.0) * 0.18;
+  /* v3.58.0 — 대기열이 길어졌으니 '늦게 들어온 만큼 좌석이 줄어드는' 몫에는 상한을 둡니다.
+   *  (예전 0.18/초 그대로면 보통 난이도가 9석까지 줄어 손쓸 수 없었습니다.) */
+  var late = (S.clickDelay || 0) + Math.min(1.2, Math.max(0, (S.qActual || 0) - 6.0) * 0.10);
   var curve = S.diff === 'easy' ? AVAIL_EASY : (S.diff === 'hell' ? AVAIL_HELL : AVAIL_CURVE);
   var v = interpCurve(curve, late) * (0.92 + Math.random()*0.16);
   if(S.mode === 'real') v *= 0.9;
@@ -2227,17 +2247,17 @@ function queueStartFor(delay, m){
   var base = interpCurve(curve, d);
   var v = base * (0.93 + Math.random()*0.14) * (m && m.key === 'real' ? 1.03 : 1);
   if(diff === 'hell'){
-    if(d <= 0.15) v = Math.min(30000, Math.max(10000, v));
-    else if(d <= 0.8) v = Math.min(45000, Math.max(20000, v));
-    else v = Math.min(60000, Math.max(30000, v));
+    if(d <= 0.15) v = Math.min(42000, Math.max(18000, v));
+    else if(d <= 0.8) v = Math.min(62000, Math.max(30000, v));
+    else v = Math.min(88000, Math.max(48000, v));
   }else if(diff === 'easy'){
     if(d <= 0.15) v = Math.min(700, Math.max(180, v));
     else if(d <= 0.8) v = Math.min(1400, Math.max(600, v));
     else v = Math.min(2400, Math.max(1200, v));
   }else{
-    if(d <= 0.15) v = Math.min(5500, Math.max(2000, v));
-    else if(d >= 0.3 && d <= 0.8) v = Math.min(15000, Math.max(8000, v));
-    else if(d >= 1.5) v = Math.min(36000, Math.max(18000, v));
+    if(d <= 0.15) v = Math.min(9000, Math.max(3800, v));
+    else if(d >= 0.3 && d <= 0.8) v = Math.min(24000, Math.max(13000, v));
+    else if(d >= 1.5) v = Math.min(56000, Math.max(30000, v));
   }
   return Math.round(v);
 }
@@ -2247,7 +2267,8 @@ function queueDurationFor(delay, m){
   var t = Math.min(1, Math.max(0, delay)/4);
   var lo = m.qDurMin + (m.qDurMax - m.qDurMin) * t * 0.5;
   var hi = m.qDurMax * (1 + 0.22*t);
-  return (lo + Math.random()*(hi-lo)) * (DIFF().dur || 1);
+  var extra = DIFF().dur > 1 ? (DIFF().dur >= 1.5 ? 1500 : 900) : 0;   /* v3.58.0 — 묵직한 대기열 */
+  return (lo + Math.random()*(hi-lo)) * (DIFF().dur || 1) + extra;
 }
 
 /* 숫자가 수천 단위로 뚝뚝 끊기며 줄어드는 타임라인 */
@@ -2699,15 +2720,17 @@ function releaseCancelSeats(){
   });
   S.cancel.seats = chosen;
   S.cancel.phase = 'open';
-  S.cancel.endAt = Date.now() + CANCEL_HOLD_SEC*1000;
+  /* v3.58.0 — 노란 포도알이 뜨면 1~1.4초 안에 눌러야 잡힙니다(수아 님: "이선좌 좀 금방 되게"). */
+  S.cancel.windowSec = cancelWindowSec();
+  S.cancel.endAt = Date.now() + S.cancel.windowSec*1000;
   updateRemain(); renderGrade(true);
   var bar = $('#cancelBar');
   bar.classList.add('hot');
   $('#cbTitle').textContent = T('t.cancelFound', { n:chosen.length });
   $('#cbSub').textContent = T('st.cbFound', { s:seatLabel(chosen[0]) });
-  $('#cbTime').textContent = CANCEL_HOLD_SEC;
+  $('#cbTime').textContent = S.cancel.windowSec.toFixed(1);
   flashSold(chosen[0]);
-  if(chosen[0].sec) focusSection(chosen[0].sec);
+  /* v3.58.0 — 자동으로 그 구역에 줌인하지 않습니다. 전체 좌석도에서 팬이 직접 찾아 눌러야 해요. */
   buzz([20,40,70]);
   toast(T('t.cancelFound', { n:chosen.length }));
   S.cancel.timer = setInterval(tickCancel, 200);
@@ -2715,8 +2738,9 @@ function releaseCancelSeats(){
 
 function tickCancel(){
   if(!S.cancel.active || S.cancel.phase !== 'open') return;
-  var left = Math.max(0, Math.ceil((S.cancel.endAt - Date.now())/1000));
-  $('#cbTime').textContent = left;
+  var left = Math.max(0, (S.cancel.endAt - Date.now())/1000);
+  var el = $('#cbTime');
+  if(el) el.textContent = left >= 1 ? left.toFixed(1) : '0';
   if(left <= 0) cancelMiss();
 }
 
@@ -2740,8 +2764,9 @@ function grabCancelSeat(seat){
   selectSeat(seat, 'cancel');
   S.confirmed = true;
   stopAttrition();
-  S.holdSec = CANCEL_HOLD_SEC;
-  S.holdEnd = Date.now() + CANCEL_HOLD_SEC*1000;
+  /* v3.58.0 — 잡는 순간의 1초 승부와 달리, 잡은 뒤 결제는 일반 좌석처럼 여유 있게(7분). */
+  S.holdSec = HOLD_SEC;
+  S.holdEnd = Date.now() + HOLD_SEC*1000;
   startHold();
   buzz([30,60,30]);
 }
@@ -2969,7 +2994,7 @@ function selectSeat(seat, via){
   if(via === 'auto' || via === 'cancel'){
     S.confirmed = true;
     stopAttrition();
-    S.holdSec = (via === 'cancel') ? CANCEL_HOLD_SEC : HOLD_SEC;
+    S.holdSec = HOLD_SEC;
     S.holdEnd = Date.now() + S.holdSec*1000;
     startHold();
     focusSection(seat.sec);
@@ -2980,15 +3005,15 @@ function selectSeat(seat, via){
 /* 인기 자리일수록 [좌석선택완료] 순간 이선좌가 날 확률이 높다 */
 function seatRushRisk(seat){
   var p;
-  if(seat.row <= 2) p = 0.47;
-  else if(seat.row <= 4) p = 0.33;
-  else p = 0.25;
-  if(seat.sec === 'D') p += 0.06;
+  if(seat.row <= 2) p = 0.56;
+  else if(seat.row <= 4) p = 0.41;
+  else p = 0.31;
+  if(seat.sec === 'D') p += 0.08;
   if(seat.side === 'dk') p += 0.02;
   p += (Math.random()*0.08 - 0.04);
   if(S.mode === 'real') p += 0.05;
   p += DIFF().risk;
-  return Math.max(0.08, Math.min(0.74, p));
+  return Math.max(0.08, Math.min(0.86, p));
 }
 
 /* 이선좌 연쇄 : 그 좌석 주변 1~2석도 같이 회색이 된다 */
@@ -3043,7 +3068,7 @@ function confirmSeat(){
       flashSold(seat);
       buzz([25,50,25]);
       toast(T('t.takenRetry'));
-      chainSold(seat, (S.diff === 'hell' ? 2 : 1) + Math.floor(Math.random()*(S.diff === 'hell' ? 3 : 2)));
+      chainSold(seat, (S.diff === 'hell' ? 2 : 1) + Math.floor(Math.random()*(S.diff === 'hell' ? 4 : 3)));
       if(!S.avail.length){ stopAttrition(); soldOut(); }
       return;
     }

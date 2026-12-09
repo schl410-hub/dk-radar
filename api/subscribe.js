@@ -106,7 +106,11 @@ function cleanPrefs(raw) {
     solo: Array.from(new Set(solo)),
     official: prefs.official !== false,
     live: prefs.live !== false,
-    notice: prefs.notice !== false
+    notice: prefs.notice !== false,
+    /* v3.58.0 🙈 스포일러 방지 — 켜면 결과 알림(솔랭 결과·공식 경기 결과)만 서버가 빼고,
+     * 경기 시작·일정 알림은 그대로 보냅니다. 값을 안 보내는 예전 앱은 꺼짐(false)입니다.
+     * 공식 경기 알림을 이미 꺼 둔 기기는 prefs.official=false 라 결과 알림도 함께 꺼진 채로 이어집니다. */
+    spoilerBlock: prefs.spoilerBlock === true
   };
   /* 선수별 '방송·공지' 알림 (v3.20.0)
    *  - 새 앱은 켜 둔 선수 목록을 show 로 보냅니다. 목록에 없는 선수의 라이브·방송국 공지는 보내지 않습니다.
