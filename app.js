@@ -17618,7 +17618,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3580';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3591';
   }
 
   function openTicketGame() {
