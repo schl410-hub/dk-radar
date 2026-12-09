@@ -9936,7 +9936,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.57.4';
+  var FC_APP_VERSION = '3.57.5';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -15569,8 +15569,9 @@
  *  · 모달이 열려 있거나 게임 탭이면 자동으로 멈추고, 도감에서 출몰을 끌 수 있습니다
  *  · 7종 완주 → 🎊 기념 카드(PNG 저장) + 🚗 딮붕이1 칭호(응원 글·티켓팅 랭킹 배지)
  * 도감은 게임 탭의 2단 스위치 [🎟️ 티켓팅 연습 | 🐾 친구들 도감] 안에 있습니다.
- * v3.57.1 — 한 마리도 못 잡았을 때(0/7)는 도감 UI(2단 스위치·안내 카드)를 게임 탭에서 통째로 숨기고,
- * 첫 친구를 잡는 순간 게임 탭에서 짠! 하고 드러납니다(2026-12-08 수아 님).
+ * v3.57.5 — 한 마리도 못 잡았을 때(0/7)는 게임 탭 입구를 '❓ 히든 (0/7)' 으로 띄우고,
+ * 눌러 들어가면 이름·그림·보상 스포일러 없이 안내와 7개의 ❓ 잠금 슬롯만 보여 줍니다.
+ * 첫 친구를 잡는 순간 그 자리에서 🐾 친구들 도감 (1/7) 으로 열립니다(2026-12-09 수아 님).
  * 수집 상태는 이 기기에만 저장됩니다. 서버에는 7/7 을 처음 채운 순간의 '완주 1건'(기기 해시·시각·칭호 여부)만
  * 익명으로 보내 관리자 화면의 완주자 수를 셉니다(v3.57.2 · 같은 기기는 한 번만).
  */
@@ -15697,11 +15698,8 @@
   function dkfLocked() { return dkfCount() === 0; }
   function gpSetView(view, opts) {
     var v = view === 'friends' ? 'friends' : 'ticket';
-    if (v === 'friends' && dkfLocked()) {
-      /* 0/7 — 아직 한 마리도 못 잡았으면 도감은 잠깁니다(스포일러 없이 안내만) */
-      dkfToast(T('dkf.lockedHint'));
-      v = 'ticket';
-    }
+    /* v3.57.5 — 0/7 이어도 들어갈 수 있습니다. 안에는 스포일러 없는 '❓ 히든' 안내와
+     * 7개의 ❓ 잠금 슬롯만 있고, 한 마리라도 잡으면 🐾 친구들 도감으로 바뀝니다. */
     DKF.view = v;
     $$('#gpSwitch [data-gp-view]').forEach(function (b) {
       var on = b.getAttribute('data-gp-view') === v;
@@ -15730,36 +15728,20 @@
     for (var i = 0; i < DKF_FRIENDS.length; i++) out += '<i' + (i < n ? ' class="on"' : '') + '></i>';
     return out;
   }
-  /* ---------- 0/7 이면 도감 UI 통째로 숨김 (v3.57.1) ----------
-   * 한 마리도 못 잡은 팬의 게임 탭에는 '롤파크 티켓팅 연습' 카드만 깔끔하게 남기고,
-   * 첫 친구를 잡는 순간 2단 스위치와 도감 안내 카드가 짠! 하고 나타납니다.
-   * 첫 페인트는 index.html 의 data-dex 로 미리 맞춰 두어 잠긴 카드가 깜빡이지 않습니다. */
+  /* ---------- 0/7 = '❓ 히든' (v3.57.5) ----------
+   * v3.57.1 은 0/7 이면 도감 UI 를 통째로 숨겼지만, 2026-12-09 수아 님은
+   * "히든표시도 해줘" — 게임 탭에 [🎟️ 티켓팅 연습 | ❓ 히든 (0/7)] 을 그대로 띄우고,
+   * 눌러 들어가면 이름·그림·보상 스포일러 없이 안내와 7개의 ❓ 잠금 슬롯만 보여 줍니다.
+   * 한 마리라도 잡으면 그 자리에서 🐾 친구들 도감 (1/7) 으로 열립니다.
+   * 첫 페인트는 index.html 의 html[data-dex="zero|on"] 로 미리 맞춰 두어
+   * 잠깐 '🐾 친구들 도감'이 보였다 바뀌는 깜빡임이 없습니다. */
   function dkfGate(reveal) {
-    var locked = dkfLocked();
+    var hidden = dkfLocked();
     var was = DKF.gateLocked;
-    DKF.gateLocked = locked;
-    var sw = $('#gpSwitch');
-    var gm = $('.dkf-gm-in');
-    if (sw) { sw.hidden = locked; sw.setAttribute('aria-hidden', String(locked)); }
-    if (gm) { gm.hidden = locked; gm.setAttribute('aria-hidden', String(locked)); }
-    try { document.documentElement.setAttribute('data-dex', locked ? 'off' : 'on'); } catch (e) {}
-    if (locked) {
-      DKF.pendingReveal = false;
-      if (DKF.view !== 'ticket') {
-        DKF.view = 'ticket';
-        var ticket = $('#gpPaneTicket');
-        var friends = $('#gpPaneFriends');
-        if (ticket) ticket.hidden = false;
-        if (friends) friends.hidden = true;
-        $$('#gpSwitch [data-gp-view]').forEach(function (b) {
-          var on = b.getAttribute('data-gp-view') === 'ticket';
-          b.classList.toggle('is-on', on);
-          b.setAttribute('aria-selected', String(on));
-        });
-      }
-      return;
-    }
-    /* 잠김 → 열림으로 바뀐 그 순간만 짠! (나중에 게임 탭에 들어올 때 보여 줍니다) */
+    DKF.gateLocked = hidden;
+    try { document.documentElement.setAttribute('data-dex', hidden ? 'zero' : 'on'); } catch (e) {}
+    if (hidden) { DKF.pendingReveal = false; return; }
+    /* 0/7 → 1/7 로 바뀐 그 순간만 짠! (나중에 게임 탭에 들어올 때 보여 줍니다) */
     if (reveal && was === true) DKF.pendingReveal = true;
     dkfRevealPending();
   }
@@ -15781,52 +15763,71 @@
   }
   function dkfRenderSwitch() {
     var n = dkfCount();
-    var locked = n === 0;
+    var hid = n === 0;
     dkfGate(true);
+    /* 라벨(🐾 친구들 도감 ↔ ❓ 히든)은 html[data-dex] 로 CSS 가 바꿉니다 —
+     * data-i18n 이 붙은 span 을 지우지 않아 언어를 바꿔도 10개국어가 그대로 유지됩니다. */
     $$('#gpSwitch [data-gp-view="friends"], .dkf-gm-in').forEach(function (b) {
-      b.classList.toggle('is-locked', locked);
-      if (b.hasAttribute('role')) b.setAttribute('aria-disabled', String(locked));
+      b.classList.remove('is-locked');
+      if (b.hasAttribute('role')) b.setAttribute('aria-disabled', 'false');
     });
-    var label = $('#gpSwitch [data-gp-view="friends"] span:nth-child(2)');
-    if (label) label.textContent = locked ? T('dkf.locked') : T('dkf.viewFriends');
     var badge = $('#gpDexN');
-    if (badge) badge.textContent = locked ? '🔒 0/7' : (n + '/7');
+    if (badge) badge.textContent = n + '/7';
     var chip = $('#gpDexChip');
-    if (chip) chip.textContent = locked ? '🔒' : (n + '/7');
+    if (chip) chip.textContent = n + '/7';
     var av = $('#gpDexAv');
     if (av) {
-      /* 0/7 이면 누구인지 미리 보여 주지 않고 발바닥만 (스포일러 없이) */
+      /* 0/7 이면 누구인지 미리 보여 주지 않고 ❓ 만 (스포일러 없이) */
       var first = DKF_FRIENDS.filter(function (f) { return DKF.got[f.id]; })[0];
-      av.innerHTML = locked || !first
-        ? '<span class="dkf-gm-paw" aria-hidden="true">🐾</span>'
+      av.innerHTML = (hid || !first)
+        ? '<span class="dkf-gm-paw" aria-hidden="true">❓</span>'
         : '<img src="./assets/friends/' + first.file + '" alt="">';
     }
   }
   function dkfRenderDex() {
     var grid = $('#dkfGrid');
     var n = dkfCount();
+    var hid = n === 0;
     var cnt = $('#dkfDexN');
     if (cnt) cnt.textContent = n + ' / 7';
     dkfRenderSwitch();
+    /* 0/7 — 이름·그림·보상은 모두 감추고 7개의 ❓ 잠금 슬롯 + 안내 한 줄만 */
+    var intro = $('#dkfHidIntro');
+    if (intro) {
+      intro.textContent = hid ? T('dkf.hiddenIntro', { n: n }) : '';
+      intro.hidden = !hid;
+    }
+    /* 출몰 토글·🚗 딮붕이1 칭호·완주 보상은 한 마리 잡은 뒤에만 (보상 스포일러 방지) */
+    var opts = $('.dkf-opts');
+    if (opts) opts.hidden = hid;
+    var rwRow = $('#dkfRw');
+    if (rwRow) rwRow.hidden = hid;
     if (grid) {
-      grid.innerHTML = DKF_FRIENDS.map(function (f) {
-        var got = DKF.got[f.id];
-        var kind = dkfKindOf(f);
-        return '<div class="dkf-tile' + (got ? ' is-got' : ' is-lock') + '" data-dkf-tile="' + f.id + '">' +
-          (got ? '' : '<span class="dkf-t-new">?</span>') +
-          '<span class="dkf-t-img"><img class="' + (got ? '' : 'is-lock') + '" src="./assets/friends/' + f.file + '" alt=""></span>' +
-          '<b>' + esc(got ? dkfNameOf(f) : '???') + '</b>' +
-          '<small>' + esc(got ? (kind || '') : '???') + '</small>' +
-        '</div>';
-      }).join('');
-      /* 잡은 친구를 누르면 그 친구의 한마디 카드를 다시 봅니다 */
-      $$('#dkfGrid [data-dkf-tile]').forEach(function (el) {
-        el.addEventListener('click', function () {
-          var f = dkfFriendById(el.getAttribute('data-dkf-tile'));
-          if (!f || !DKF.got[f.id]) return;
-          dkfOpenCatch(f, !!DKF.got[f.id].fast, false);
+      grid.classList.toggle('is-hidden', hid);
+      if (hid) {
+        grid.innerHTML = DKF_FRIENDS.map(function () {
+          return '<div class="dkf-tile is-lock is-hid" aria-hidden="true"><span class="dkf-t-q">?</span></div>';
+        }).join('');
+      } else {
+        grid.innerHTML = DKF_FRIENDS.map(function (f) {
+          var got = DKF.got[f.id];
+          var kind = dkfKindOf(f);
+          return '<div class="dkf-tile' + (got ? ' is-got' : ' is-lock') + '" data-dkf-tile="' + f.id + '">' +
+            (got ? '' : '<span class="dkf-t-new">?</span>') +
+            '<span class="dkf-t-img"><img class="' + (got ? '' : 'is-lock') + '" src="./assets/friends/' + f.file + '" alt=""></span>' +
+            '<b>' + esc(got ? dkfNameOf(f) : '???') + '</b>' +
+            '<small>' + esc(got ? (kind || '') : '???') + '</small>' +
+          '</div>';
+        }).join('');
+        /* 잡은 친구를 누르면 그 친구의 한마디 카드를 다시 봅니다 */
+        $$('#dkfGrid [data-dkf-tile]').forEach(function (el) {
+          el.addEventListener('click', function () {
+            var f = dkfFriendById(el.getAttribute('data-dkf-tile'));
+            if (!f || !DKF.got[f.id]) return;
+            dkfOpenCatch(f, !!DKF.got[f.id].fast, false);
+          });
         });
-      });
+      }
     }
     var swS = $('#dkfSwSpawn');
     if (swS) {
@@ -16410,7 +16411,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3574';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3575';
   }
 
   function openTicketGame() {

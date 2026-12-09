@@ -48,15 +48,16 @@
     /* 저장된 언어 코드 → html lang (10개국어 · 대만 번체는 zh-TW) */
     var LANG_HTML = { ko: 'ko', en: 'en', ja: 'ja', zh: 'zh-CN', tw: 'zh-TW', vi: 'vi', es: 'es', pt: 'pt', th: 'th', id: 'id' };
     if (LANG_HTML[l]) document.documentElement.setAttribute('lang', LANG_HTML[l]);
-    /* v3.57.1 — 🐾 도감을 한 마리도 못 잡았으면(0/7) 게임 탭의 도감 UI(2단 스위치·안내 카드)를
-     * 첫 페인트부터 숨깁니다. 앱 스크립트가 늦게 돌아도 잠긴 카드가 잠깐 보였다 사라지지 않게. */
+    /* v3.57.5 — 🐾 도감을 한 마리도 못 잡았으면(0/7) 게임 탭의 도감 입구를 '❓ 히든 (0/7)'으로
+     * 첫 페인트부터 그리고, 눌러 들어가면 스포일러 없는 안내 + 7개의 ❓ 잠금 슬롯만 보입니다.
+     * 앱 스크립트가 늦게 돌아도 '🐾 친구들 도감'이 잠깐 보였다 바뀌지 않게 여기서 미리 맞춥니다. */
     var dkfN = 0;
     try {
       var dkfRaw = JSON.parse(localStorage.getItem('dk.signal.dex') || '{}');
       var dkfGot = (dkfRaw && dkfRaw.got) || {};
       dkfN = Object.keys(dkfGot).length;
     } catch (e2) { dkfN = 0; }
-    document.documentElement.setAttribute('data-dex', dkfN > 0 ? 'on' : 'off');
+    document.documentElement.setAttribute('data-dex', dkfN > 0 ? 'on' : 'zero');
   } catch (e) {}
 })();
 </script>
@@ -1059,11 +1060,12 @@
       </div>
     </section>
 
-    <!-- ================= 🎮 게임 (v3.56.0 · v3.57.0 2단 스위치 · v3.57.1 0/7 숨김) =================
+    <!-- ================= 🎮 게임 (v3.56.0 · v3.57.0 2단 스위치 · v3.57.5 ❓ 히든) =================
          상단 2단 스위치로 [🎟️ 티켓팅 연습 | 🐾 친구들 도감 (N/7)] 을 나눕니다(2026-12-08 수아 님 결정).
          · 티켓팅 연습: 아래 카드의 '지금 플레이' → games/ticketing.html 을 서브화면(#tkView)으로
          · 친구들 도감: 잡은 친구 7칸 · 출몰 토글 · 🚗 딮붕이1 칭호 · 완주 기념 카드
-         · v3.57.1 — 한 마리도 못 잡았으면(0/7) 스위치·도감 카드를 아예 숨기고 티켓팅만 보입니다.
+         · v3.57.5 — 한 마리도 못 잡았으면(0/7) 입구는 '❓ 히든 (0/7)' 그대로 보이고, 들어가면
+           스포일러 없이 안내 한 줄 + 7개의 ❓ 잠금 슬롯만. 한 마리 잡으면 🐾 친구들 도감 (1/7) 으로.
            첫 페인트는 head 스크립트의 html[data-dex], 그 뒤는 app.js(dkfGate)가 맞춥니다. -->
     <section class="panel" id="panel-game" role="tabpanel" data-i18n-attr="aria-label:tab.game" aria-label="게임" hidden>
       <div class="panel-head">
@@ -1076,7 +1078,8 @@
           <span class="vs-ico" aria-hidden="true">🎟️</span><span data-i18n="game.viewTicket">티켓팅 연습</span>
         </button>
         <button class="vs-btn" type="button" role="tab" aria-selected="false" data-gp-view="friends">
-          <span class="vs-ico" aria-hidden="true">🐾</span><span data-i18n="dkf.viewFriends">친구들 도감</span><span class="vs-count" id="gpDexN">0/7</span>
+          <span class="vs-ico vs-ico-dex" aria-hidden="true">🐾</span><span class="vs-lbl-dex" data-i18n="dkf.viewFriends">친구들 도감</span>
+          <span class="vs-ico vs-ico-hid" aria-hidden="true">❓</span><span class="vs-lbl-hid" data-i18n="dkf.hidden">히든</span><span class="vs-count" id="gpDexN">0/7</span>
         </button>
       </div>
 
@@ -1104,12 +1107,13 @@
             </div>
           </article>
 
-          <!-- v3.57.0 🐾 친구들 — 티켓팅 옆에 작은 안내 카드로 한 번 더 이어 줍니다 -->
+          <!-- v3.57.0 🐾 친구들 — 티켓팅 옆에 작은 안내 카드로 한 번 더 이어 줍니다 (0/7 은 ❓ 히든) -->
           <button class="gm-card dkf-gm-in" type="button" data-gp-view="friends">
             <span class="dkf-gm-av" id="gpDexAv" aria-hidden="true"></span>
             <span class="dkf-gm-t">
-              <b>🐾 <span data-i18n="dkf.viewFriends">친구들 도감</span> <em id="gpDexChip">0/7</em></b>
-              <span data-i18n="dkf.gmSub">화면에 뿅 나타난 친구를 톡 잡아 모아 보세요</span>
+              <b><span class="dkf-ico-dex" aria-hidden="true">🐾 </span><span class="dkf-ico-hid" aria-hidden="true">❓ </span><span class="dkf-lbl-dex" data-i18n="dkf.viewFriends">친구들 도감</span><span class="dkf-lbl-hid" data-i18n="dkf.hidden">히든</span> <em id="gpDexChip">0/7</em></b>
+              <span class="dkf-sub-dex" data-i18n="dkf.gmSub">화면에 뿅 나타난 친구를 톡 잡아 모아 보세요</span>
+              <span class="dkf-sub-hid" data-i18n="dkf.hiddenSub">앱 어딘가에서 가끔 마주칠 수 있는 숨은 친구들</span>
             </span>
             <span class="dkf-gm-go" aria-hidden="true">›</span>
           </button>
@@ -1118,13 +1122,14 @@
         </div>
       </div>
 
-      <!-- 🐾 친구들 도감 — 7칸 · 출몰 토글 · 🚗 딮붕이1 칭호 · 완주 보상 -->
+      <!-- 🐾 친구들 도감 — 7칸 · 출몰 토글 · 🚗 딮붕이1 칭호 · 완주 보상 (0/7 은 ❓ 히든 안내만) -->
       <div class="dkf-pane" id="gpPaneFriends" hidden>
         <div class="dkf-pane-head">
-          <b>🐾 <span data-i18n="dkf.dexTitle">수집 도감</span></b>
+          <b><span class="dkf-ico-dex" aria-hidden="true">🐾 </span><span class="dkf-ico-hid" aria-hidden="true">❓ </span><span class="dkf-lbl-dex" data-i18n="dkf.dexTitle">수집 도감</span><span class="dkf-lbl-hid" data-i18n="dkf.hidden">히든</span></b>
           <span class="dkf-count" id="dkfDexN">0 / 7</span>
         </div>
-        <p class="dkf-pane-sub" data-i18n="dkf.dexSub">화면에 뿅 나타난 친구를 톡 잡아 모아 보세요</p>
+        <p class="dkf-pane-sub dkf-sub-dex" data-i18n="dkf.dexSub">화면에 뿅 나타난 친구를 톡 잡아 모아 보세요</p>
+        <p class="dkf-pane-sub" id="dkfHidIntro" hidden>앱 어딘가에서 가끔 마주칠 수 있는 숨은 친구들 · 0 / 7 발견</p>
         <div class="dkf-grid" id="dkfGrid"></div>
         <div class="dkf-opts">
           <div class="dkf-opt">

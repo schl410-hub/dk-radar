@@ -27316,6 +27316,66 @@
     Object.keys(V3570[code]).forEach(function (k) { DICT[code][k] = V3570[code][k]; });
   });
 
+  /* ================= v3.57.5 ❓ 히든 (0/7) — 도감 입구와 잠금 안내 (10개국어) =================
+   *  0/7 이면 게임 탭 입구가 [❓ 히든 (0/7)] 이고, 들어가면 이름·그림·보상 없이 안내 + 7개의 ❓ 칸만.
+   *  한 마리 잡으면 그 자리에서 [🐾 친구들 도감 (1/7)] 로 바뀝니다. */
+  var V3575 = {
+    ko: {
+      'dkf.hidden': "히든",
+      'dkf.hiddenSub': "앱 어딘가에서 가끔 마주칠 수 있는 숨은 친구들",
+      'dkf.hiddenIntro': "앱 어딘가에서 가끔 마주칠 수 있는 숨은 친구들 · {n} / 7 발견"
+    },
+    en: {
+      'dkf.hidden': "Hidden",
+      'dkf.hiddenSub': "Secret friends you may run into somewhere in the app",
+      'dkf.hiddenIntro': "Secret friends you may run into somewhere in the app · {n} / 7 found"
+    },
+    ja: {
+      'dkf.hidden': "ひみつ",
+      'dkf.hiddenSub': "アプリのどこかでときどき出会える隠れたなかま",
+      'dkf.hiddenIntro': "アプリのどこかでときどき出会える隠れたなかま · {n} / 7 発見"
+    },
+    zh: {
+      'dkf.hidden': "隐藏",
+      'dkf.hiddenSub': "在 App 某处偶尔会遇到的隐藏好友",
+      'dkf.hiddenIntro': "在 App 某处偶尔会遇到的隐藏好友 · 已发现 {n} / 7"
+    },
+    tw: {
+      'dkf.hidden': "隱藏",
+      'dkf.hiddenSub': "在 App 某處偶爾會遇到的隱藏好友",
+      'dkf.hiddenIntro': "在 App 某處偶爾會遇到的隱藏好友 · 已發現 {n} / 7"
+    },
+    vi: {
+      'dkf.hidden': "Ẩn",
+      'dkf.hiddenSub': "Những người bạn bí mật đôi khi gặp ở đâu đó trong ứng dụng",
+      'dkf.hiddenIntro': "Những người bạn bí mật đôi khi gặp ở đâu đó trong ứng dụng · {n} / 7 đã tìm thấy"
+    },
+    es: {
+      'dkf.hidden': "Oculto",
+      'dkf.hiddenSub': "Amigos secretos que a veces aparecen en algún lugar de la app",
+      'dkf.hiddenIntro': "Amigos secretos que a veces aparecen en algún lugar de la app · {n} / 7 encontrados"
+    },
+    pt: {
+      'dkf.hidden': "Oculto",
+      'dkf.hiddenSub': "Amigos secretos que às vezes aparecem em algum lugar do app",
+      'dkf.hiddenIntro': "Amigos secretos que às vezes aparecem em algum lugar do app · {n} / 7 encontrados"
+    },
+    th: {
+      'dkf.hidden': "ซ่อนอยู่",
+      'dkf.hiddenSub': "เพื่อนลับที่บางครั้งจะเจอได้ที่ไหนสักแห่งในแอป",
+      'dkf.hiddenIntro': "เพื่อนลับที่บางครั้งจะเจอได้ที่ไหนสักแห่งในแอป · พบ {n} / 7"
+    },
+    id: {
+      'dkf.hidden': "Tersembunyi",
+      'dkf.hiddenSub': "Teman rahasia yang kadang muncul di suatu tempat di aplikasi",
+      'dkf.hiddenIntro': "Teman rahasia yang kadang muncul di suatu tempat di aplikasi · {n} / 7 ditemukan"
+    }
+  };
+  Object.keys(V3575).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3575[code]).forEach(function (k) { DICT[code][k] = V3575[code][k]; });
+  });
+
   /* 복수형 고르기 — en·es·pt 는 one/many 를 나눠 쓰고, 나머지 언어는 두 벌이 같은 문장입니다. */
   function pluralKey(base, n) {
     var one = n === 1;

@@ -218,13 +218,13 @@ async def main():
 
         # ---------- ④ 버전 배선 ----------
         cfg = json.loads(pathlib.Path(ROOT / 'package.json').read_text())
-        ck('버전: package.json 3.57.4', cfg.get('version') == '3.57.4', cfg.get('version'))
-        ck('버전: api/config.js VERSION 3.57.4',
-           "const VERSION = '3.57.4'" in (ROOT / 'api/config.js').read_text())
-        ck('버전: app.js FC_APP_VERSION 3.57.4',
-           "FC_APP_VERSION = '3.57.4'" in (ROOT / 'app.js').read_text())
-        ck('버전: sw.js 캐시 dk-signal-v99', 'dk-signal-v99' in (ROOT / 'sw.js').read_text())
-        ck('버전: 티켓팅 iframe v=3574', 'v=3574' in (ROOT / 'app.js').read_text())
+        ck('버전: package.json 3.57.5', cfg.get('version') == '3.57.5', cfg.get('version'))
+        ck('버전: api/config.js VERSION 3.57.5',
+           "const VERSION = '3.57.5'" in (ROOT / 'api/config.js').read_text())
+        ck('버전: app.js FC_APP_VERSION 3.57.5',
+           "FC_APP_VERSION = '3.57.5'" in (ROOT / 'app.js').read_text())
+        ck('버전: sw.js 캐시 dk-signal-v100', 'dk-signal-v100' in (ROOT / 'sw.js').read_text())
+        ck('버전: 티켓팅 iframe v=3575', 'v=3575' in (ROOT / 'app.js').read_text())
 
         await b.close()
     print('\n=== v3.57.4 %d PASS / %d FAIL ===' % (len(PASS), len(FAIL)))

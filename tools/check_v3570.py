@@ -1,8 +1,8 @@
-"""🐾 v3.57.1 로컬 검증 — 0/7 도감 UI 완전 숨김(+첫 잡기 짠!) · 홈 설문 배너 폭
+"""🐾 v3.57.1 로컬 검증 — 0/7 도감 UI(2026-12-09 v3.57.5 부터 ❓ 히든 표시) · 첫 잡기 짠! · 홈 설문 배너 폭
 
     python3 tools/check_v3570.py 8792
 
- · v3.57.1 ① 0/7 이면 게임 탭의 2단 스위치·🐾 친구들 도감 카드를 통째로 숨기고 티켓팅만
+ · v3.57.5 ① 0/7 이면 게임 탭 입구가 ❓ 히든 (0/7) — 들어가면 안내 + 7개 ❓ 칸만
  · v3.57.1 ② 첫 친구를 잡는 순간 게임 탭에서 스위치·카드가 짠! 하고 등장(다른 탭에선 기다림)
  · v3.57.1 ③ 홈 30초 팬 설문 배너 좌우 폭 = MY PICK 카드와 동일 + 날짜 줄과 10px 간격
  · 게임 탭 2단 스위치 [🎟️ 티켓팅 연습 | 🐾 친구들 도감] · 1/7 부터 열림
@@ -73,21 +73,18 @@ async def main():
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
         pg = await ctx.new_page()
 
-        # ---------- 1) 0/7 — 도감 UI 완전 숨김 (v3.57.1) ----------
+        # ---------- 1) 0/7 — '❓ 히든 (0/7)' 입구 + 스포일러 없는 안내 (v3.57.5 · 12-09 수아 님) ----------
         await pg.goto(BASE + '/?tab=game&lang=ko&dkftest=1', wait_until='networkidle')
         await pg.evaluate("() => localStorage.removeItem('dk.signal.dex')")
         await pg.reload(wait_until='networkidle')
         await dismiss(pg)
-        ck('0/7 — 2단 스위치 숨김', await pg.is_hidden('#gpSwitch'))
-        ck('0/7 — 스위치 display:none',
-           await pg.eval_on_selector('#gpSwitch', 'e => getComputedStyle(e).display') == 'none',
-           await pg.eval_on_selector('#gpSwitch', 'e => getComputedStyle(e).display'))
-        ck('0/7 — 🐾 친구들 도감 안내 카드 숨김', await pg.is_hidden('.dkf-gm-in'))
-        ck('0/7 — 안내 카드 display:none',
-           await pg.eval_on_selector('.dkf-gm-in', 'e => getComputedStyle(e).display') == 'none')
-        ck('0/7 — 도감 패널 숨김', await pg.is_hidden('#gpPaneFriends'))
+        ck('0/7 — 입구 스위치 보임', await pg.is_visible('#gpSwitch'))
+        sw_txt = await pg.inner_text('#gpSwitch [data-gp-view="friends"]')
+        ck('0/7 — 스위치가 ❓ 히든 (0/7)', '히든' in sw_txt and '0/7' in sw_txt and '친구들 도감' not in sw_txt, sw_txt)
+        card_txt = await pg.inner_text('.dkf-gm-in')
+        ck('0/7 — 안내 카드도 ❓ 히든', '히든' in card_txt and '친구들 도감' not in card_txt, card_txt)
         ck('0/7 — 티켓팅 카드는 그대로', await pg.is_visible('#gpPaneTicket .gm-main'))
-        ck('0/7 — html[data-dex="off"]', await pg.get_attribute('html', 'data-dex') == 'off',
+        ck('0/7 — html[data-dex="zero"]', await pg.get_attribute('html', 'data-dex') == 'zero',
            await pg.get_attribute('html', 'data-dex'))
         visible_txt = await pg.evaluate("""() => {
           const host = document.getElementById('panel-game');
@@ -106,10 +103,32 @@ async def main():
           }
           return out;
         }""")
-        ck('0/7 — 게임 탭 화면에 도감 글자 없음', not any('도감' in v for v in visible_txt),
-           [v for v in visible_txt if '도감' in v][:3])
-        ck('0/7 — 눌러도 도감이 열리지 않음', await pg.is_hidden('#gpPaneFriends'))
+        ck('0/7 — 입구 화면에 도감·딮붕이 스포일러 없음',
+           not any(k in v for v in visible_txt for k in ('도감', '딮붕이')),
+           [v for v in visible_txt if ('도감' in v or '딮붕이' in v)][:3])
         await pg.screenshot(path=str(OUT / 'v3571-01-game-0of7.png'))
+
+        # ---------- 1-0) 0/7 — 눌러 들어가면 ❓ 안내 + 7개 잠금 슬롯만 (v3.57.5) ----------
+        await pg.click('#gpSwitch [data-gp-view="friends"]')
+        await pg.wait_for_timeout(450)
+        ck('0/7 — 눌러서 히든 화면 열림', await pg.is_visible('#gpPaneFriends'))
+        intro_txt = await pg.inner_text('#dkfHidIntro')
+        ck('0/7 — 안내 한 줄(숨은 친구들 · 0 / 7 발견)',
+           '숨은 친구들' in intro_txt and '0 / 7' in intro_txt and '발견' in intro_txt, intro_txt)
+        tiles0 = await pg.eval_on_selector_all('#dkfGrid .dkf-tile', 'els => els.map(e => e.className)')
+        ck('0/7 — ❓ 잠금 슬롯 7칸', len(tiles0) == 7 and all('is-hid' in t for t in tiles0), tiles0)
+        ck('0/7 — 잠금 칸에 그림·이름 없음',
+           await pg.eval_on_selector_all('#dkfGrid img, #dkfGrid b, #dkfGrid small', 'els => els.length') == 0)
+        ck('0/7 — 칸 글자는 ❓ 만',
+           set(await pg.eval_on_selector_all('#dkfGrid .dkf-t-q', 'els => els.map(e => e.textContent)')) == {'?'})
+        ck('0/7 — 출몰 토글· 완주 보상 숨김',
+           await pg.is_hidden('.dkf-opts') and await pg.is_hidden('#dkfRw'))
+        pane_txt = await pg.inner_text('#gpPaneFriends')
+        ck('0/7 — 히든 화면에 이름·🚗 딮붕이·??? 없음',
+           not any(k in pane_txt for k in ('딮붕이', '???', '다람슬', '토끼', '고양이')), pane_txt[:200])
+        await pg.screenshot(path=str(OUT / 'v3575-01-hidden-0of7.png'))
+        await pg.click('#gpSwitch [data-gp-view="ticket"]')
+        await pg.wait_for_timeout(250)
 
         # ---------- 1-1) 출몰 — 주기 타이머 없이 '탭 이동 8%' (v3.57.1 · 12-09) ----------
         async def n_dkf():
@@ -185,7 +204,12 @@ async def main():
         await pg.evaluate("() => window.__DKF_TEST__.catchNow('doran')")
         await pg.wait_for_timeout(500)
         ck('첫 잡기 — 팝업', await pg.is_visible('#dkfCatch'))
-        ck('첫 잡기 — 다른 탭에선 아직 안 보임(기다림)', await pg.is_hidden('#gpSwitch'))
+        dex_on = await pg.eval_on_selector('.vs-lbl-dex', 'e => getComputedStyle(e).display !== "none"')
+        hid_off = await pg.eval_on_selector('.vs-lbl-hid', 'e => getComputedStyle(e).display === "none"')
+        ck('첫 잡기 — 다른 탭에선 히든 → 도감 라벨만 바뀌고 짠!은 기다림',
+           dex_on and hid_off and
+           not await pg.eval_on_selector('#gpSwitch', 'e => e.classList.contains("is-reveal")'),
+           (dex_on, hid_off))
         ck('첫 잡기 — 도감 1 / 7', '1 / 7' in (await pg.inner_text('#dkfCN')), await pg.inner_text('#dkfCN'))
         await pg.click('#dkfCatch .dkf-btn.is-s')
         await pg.wait_for_timeout(300)
@@ -209,7 +233,8 @@ async def main():
         await pg.wait_for_timeout(400)
         ck('1/7 — 2단 스위치 보임', await pg.is_visible('#gpSwitch'))
         txt2 = await pg.inner_text('#gpSwitch [data-gp-view="friends"]')
-        ck('1/7 — 스위치 라벨에 1/7', '친구들 도감' in txt2 and '1/7' in txt2, txt2)
+        ck('1/7 — 스위치 라벨에 1/7', '1/7' in txt2 and
+           await pg.eval_on_selector('.vs-lbl-dex', 'e => getComputedStyle(e).display !== "none"'), txt2)
         ck('1/7 — 안내 카드 보임', await pg.is_visible('.dkf-gm-in'))
         ck('1/7 — html[data-dex="on"]', await pg.get_attribute('html', 'data-dex') == 'on',
            await pg.get_attribute('html', 'data-dex'))

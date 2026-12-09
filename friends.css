@@ -7,11 +7,18 @@
 
 /* ---------- 게임 탭 2단 스위치 옆 안내 카드 ---------- */
 .gm-switch { margin-top: 4px; }
-.gm-switch .vs-btn.is-locked { opacity: .55; }
-/* v3.57.1 — 0/7(한 마리도 못 잡음)이면 게임 탭에서 도감 UI 를 통째로 숨깁니다.
- * 첫 페인트는 index.html 이 html[data-dex] 로 미리 맞추고, 그 뒤는 app.js(dkfGate)가 맞춥니다. */
-html[data-dex="off"] .gm-switch, html[data-dex="off"] .dkf-gm-in { display: none !important; }
+/* v3.57.5 — 0/7(한 마리도 못 잡음)이면 입구가 [🐾 친구들 도감] 대신 [❓ 히든] 으로 보입니다.
+ * 첫 페인트는 index.html head 가 html[data-dex="zero|on"] 으로, 그 뒤는 app.js(dkfGate)가 맞춥니다.
+ * 라벨은 두 짝을 마크업에 두고 여기서 하나만 남겨, 언어를 바꿔도 data-i18n 10개국어가 그대로 살아 있습니다. */
+html[data-dex="zero"] .vs-ico-dex, html[data-dex="zero"] .vs-lbl-dex,
+html[data-dex="zero"] .dkf-ico-dex, html[data-dex="zero"] .dkf-lbl-dex,
+html[data-dex="zero"] .dkf-sub-dex { display: none !important; }
+html:not([data-dex="zero"]) .vs-ico-hid, html:not([data-dex="zero"]) .vs-lbl-hid,
+html:not([data-dex="zero"]) .dkf-ico-hid, html:not([data-dex="zero"]) .dkf-lbl-hid,
+html:not([data-dex="zero"]) .dkf-sub-hid { display: none !important; }
 .gm-switch[hidden], .dkf-gm-in[hidden] { display: none !important; }
+/* 0/7 히든 안내 — 출몰 토글·칭호·완주 보상은 한 마리 잡은 뒤에만 보입니다 */
+.dkf-opts[hidden], .dkf-rw[hidden], .dkf-pane-sub[hidden] { display: none !important; }
 /* 첫 친구를 잡는 순간 —— 스위치와 안내 카드가 짠! 하고 떠오릅니다 */
 .gm-switch.is-reveal { animation: dkfReveal .58s cubic-bezier(.2, .9, .25, 1.18) both; }
 .dkf-gm-in.is-reveal { animation: dkfReveal .58s cubic-bezier(.2, .9, .25, 1.18) both; }
@@ -214,6 +221,12 @@ html[data-dex="off"] .gm-switch, html[data-dex="off"] .dkf-gm-in { display: none
 .dkf-tile b { display: block; margin-top: 4px; font-size: calc(9.6px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dkf-tile small { display: block; font-size: calc(8.4px * var(--fs)); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dkf-tile.is-lock b, .dkf-tile.is-lock small { color: var(--muted-2); }
+/* v3.57.5 — 0/7 히든 슬롯: 실루엣·이름·보상 없이 ❓ 만 (점선 잠금 칸) */
+.dkf-tile.is-hid {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 84px; padding: 0; border-style: dashed; background: var(--tile-bg);
+}
+.dkf-t-q { font-size: calc(19px * var(--fs)); font-weight: 800; line-height: 1; color: var(--muted-2); opacity: .8; }
 .dkf-tile .dkf-t-new { position: absolute; top: 4px; right: 4px; font-size: calc(7.6px * var(--fs)); font-weight: 800; color: #3A2600; background: linear-gradient(140deg, #FFE9A6, #FFC85C); border-radius: 5px; padding: 1px 4px; }
 
 /* 토글 줄 */
