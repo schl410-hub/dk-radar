@@ -29307,6 +29307,9 @@
   var V359D = {"ko": {"rc.picksShort": "{n}픽"}, "en": {"rc.picksShort": "{n}p"}, "ja": {"rc.picksShort": "{n}ピック"}, "zh": {"rc.picksShort": "{n}场"}, "tw": {"rc.picksShort": "{n}場"}, "vi": {"rc.picksShort": "{n} tr"}, "es": {"rc.picksShort": "{n}p"}, "pt": {"rc.picksShort": "{n}p"}, "th": {"rc.picksShort": "{n} เกม"}, "id": {"rc.picksShort": "{n}g"}};
   Object.keys(V359D).forEach(function (code) { if (!DICT[code]) return; Object.keys(V359D[code]).forEach(function (k) { DICT[code][k] = V359D[code][k]; }); });
 
+  var V359E = {"ko": {"rc.winRate": "승률", "rc.heroGames": "경기", "rc.heroChamps": "챔피언"}, "en": {"rc.winRate": "Win rate", "rc.heroGames": "Games", "rc.heroChamps": "Champs"}, "ja": {"rc.winRate": "勝率", "rc.heroGames": "試合", "rc.heroChamps": "チャンピオン"}, "zh": {"rc.winRate": "胜率", "rc.heroGames": "比赛", "rc.heroChamps": "英雄"}, "tw": {"rc.winRate": "勝率", "rc.heroGames": "比賽", "rc.heroChamps": "英雄"}, "vi": {"rc.winRate": "Tỉ lệ thắng", "rc.heroGames": "Trận", "rc.heroChamps": "Tướng"}, "es": {"rc.winRate": "Winrate", "rc.heroGames": "Partidas", "rc.heroChamps": "Campeones"}, "pt": {"rc.winRate": "Winrate", "rc.heroGames": "Partidas", "rc.heroChamps": "Campeões"}, "th": {"rc.winRate": "อัตราชนะ", "rc.heroGames": "เกม", "rc.heroChamps": "แชมเปี้ยน"}, "id": {"rc.winRate": "Win rate", "rc.heroGames": "Game", "rc.heroChamps": "Champion"}};
+  Object.keys(V359E).forEach(function (code) { if (!DICT[code]) return; Object.keys(V359E[code]).forEach(function (k) { DICT[code][k] = V359E[code][k]; }); });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

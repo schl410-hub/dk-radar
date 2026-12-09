@@ -10289,8 +10289,8 @@
             name: pName(pl), role: roleText(cp.role), picks: sig ? sig.picks : 0, wr: sig ? rcPct(sig.wr) : '0.0%'
           })) + '</span>' +
           '<div class="rc-sp-stats">' +
-            '<span class="rc-stat"><b>' + rcNum(cg.games) + '</b><span>' + esc(T('rc.games')) + '</span></span>' +
-            '<span class="rc-stat"><b>' + rcNum(cg.uniqueChampions) + '</b><span>' + esc(T('rc.uniqueShort')) + '</span></span>' +
+            '<span class="rc-stat"><b>' + rcNum(cg.games) + '</b><span>' + esc(T('rc.heroGames')) + '</span></span>' +
+            '<span class="rc-stat"><b>' + rcNum(cg.uniqueChampions) + '</b><span>' + esc(T('rc.heroChamps')) + '</span></span>' +
             '<span class="rc-stat is-w"><b>' + rcNum(cg.wins) + '</b><span>' + esc(T('rc.wins')) + '</span></span>' +
             '<span class="rc-stat is-l"><b>' + rcNum(cg.losses) + '</b><span>' + esc(T('rc.losses')) + '</span></span>' +
             rcRingHTML(cg.winRate, T('rc.winRate')) +
