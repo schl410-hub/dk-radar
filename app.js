@@ -1744,6 +1744,10 @@
       if (!homeOn(id)) return;
       var c = homeCardMeta(id);
       if (!c) return;
+      /* v3.59.2 — fixed: true 4종(오늘 마감 투표·티켓팅·설문·오늘의 질문)은 홈에서 자리가 정해진
+       *  한 줄 배너/블록이라 3열 카드로 만들지 않습니다. (v3.58.0 에서 이들을 목록에 넣은 뒤로
+       *  홈 맨 아래에 빈 .hc-card 4개가 그려지던 버그) 표시/숨김은 applyHomeBlocks 가 맡습니다. */
+      if (c.fixed) return;
       if (!homeNodes[id]) homeNodes[id] = makeHomeCard(c);
       list.push(homeNodes[id]);
     });
@@ -10995,7 +10999,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.59.1';
+  var FC_APP_VERSION = '3.59.2';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */

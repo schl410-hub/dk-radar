@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.59.1",
+  "version": "3.59.2",
   "private": true,
-  "description": "🌐 딮기 시그널 v3.59.1 — 9개국어 선수 닉네임 영문 통일(한국어만 한글 유지, ja·zh·tw 포함 나머지 9개 언어 `Doran · Kanavi · ShowMaker · Smash · Delight`) · 푸시/API/화면·영상 제목·팬 응원 문구까지 일괄 · sw 캐시 v104.",
+  "description": "🧹 딮기 시그널 v3.59.2 — 홈 맨 아래에 빈 회색 막대 4개로 그려지던 home 편집용 고정 블록(오늘 마감 투표·티켓팅·설문·오늘의 질문)을 3열 카드에서 제외(배너 자리에서만 렌더) · sw 캐시 v105.",
   "engines": {
     "node": ">=20"
   },

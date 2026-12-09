@@ -2574,9 +2574,20 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.59.1 version is wired', /const VERSION = '3\.59\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.59\.1'/.test(appSrc) && /dk-signal-v104/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+  check('v3.59.2 version is wired', /const VERSION = '3\.59\.2'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.59\.2'/.test(appSrc) && /dk-signal-v105/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
     /id="rcPaneReport"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
+  /* --- v3.59.2 홈 하단 빈 막대 4개 — fixed 4종은 3열 카드로 만들지 않음 --- */
+  {
+    const fixedIds = (appSrc.match(/\{ id: '[a-z]+'[^}]*fixed: true \}/g) || []).map(function (s) { return (s.match(/id: '([a-z]+)'/) || [])[1]; });
+    check('v3.59.2 HOME_CARDS fixed 4종(투표·티켓팅·설문·오늘의 질문)',
+      fixedIds.length === 4 && ['dday', 'game', 'survey', 'q'].every(function (id) { return fixedIds.indexOf(id) >= 0; }), fixedIds.join(','));
+    /* layoutHome 카드 목록 만들 때 fixed 를 건너뛰어야 빈 .hc-card 가 남지 않습니다. */
+    const layoutSrc = (appSrc.match(/function layoutHome\(\)[\s\S]*?\n  \}/) || [''])[0];
+    check('v3.59.2 layoutHome 이 fixed 카드를 만들지 않음(빈 막대 4개 회귀)',
+      /var c = homeCardMeta\(id\);/.test(layoutSrc) && /if \(c\.fixed\) return;/.test(layoutSrc) &&
+      layoutSrc.indexOf('if (c.fixed) return;') < layoutSrc.indexOf('makeHomeCard(c)'), null);
+  }
   /* --- v3.59.1 9개국어 선수 닉네임 영문 통일 (ko만 한글) --- */
   {
     const { PLAYERS: PS } = require(path.join(root, 'api/_lib/players.js'));
