@@ -2574,9 +2574,36 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.59.0 version is wired', /const VERSION = '3\.59\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.59\.0'/.test(appSrc) && /dk-signal-v103/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+  check('v3.59.1 version is wired', /const VERSION = '3\.59\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.59\.1'/.test(appSrc) && /dk-signal-v104/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
     /id="rcPaneReport"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
+  /* --- v3.59.1 9개국어 선수 닉네임 영문 통일 (ko만 한글) --- */
+  {
+    const { PLAYERS: PS } = require(path.join(root, 'api/_lib/players.js'));
+    const EN = { doran: 'Doran', kanavi: 'Kanavi', showmaker: 'ShowMaker', smash: 'Smash', delight: 'Delight' };
+    const LANGS = ['en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+    const bad = [];
+    PS.forEach(function (p) {
+      if (!p.names || !p.names.ko) bad.push(p.key + ':ko') ;
+      LANGS.forEach(function (l) { if (p.names[l] !== EN[p.key]) bad.push(p.key + ':' + l + '=' + p.names[l]); });
+    });
+    check('v3.59.1 players.js 닉네임 영문 통일 (ko 한글 유지)', bad.length === 0, bad.join(',') || null);
+    const dsrc = fs.readFileSync(path.join(root, 'data.js'), 'utf8');
+    const isrc = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const tsrc = fs.readFileSync(path.join(root, 'games/ticketing.html'), 'utf8');
+    const oldNames = ['ドラン', 'カナビ', 'ショウメイカー', 'ショーメイカー', 'スマッシュ', 'ディライト',
+      '多兰', '多蘭', '卡纳维', '卡納維', '秀梅克', '斯马什', '斯馬什', '迪莱特', '迪萊特'];
+    const leaked = [];
+    [[dsrc, 'data.js'], [isrc, 'i18n.js'], [tsrc, 'ticketing.html']].forEach(function (pair) {
+      oldNames.forEach(function (n) { if (pair[0].indexOf(n) >= 0) leaked.push(pair[1] + ':' + n); });
+    });
+    check('v3.59.1 화면·i18n·티켓팅 잔여 한자·가나 닉네임 0', leaked.length === 0, leaked.join(',') || null);
+    const jaNames = ['Doran', 'Kanavi', 'ShowMaker', 'Smash', 'Delight'];
+    check('v3.59.1 data.js nameJa·nameZh·nameTw 영문', PS.every(function (p) {
+      const m = dsrc.match(new RegExp("key: '" + p.key + "'[\\s\\S]{0,400}?nameTw: '([^']+)'"));
+      return m && m[1] === EN[p.key];
+    }) && jaNames.every(function (n) { return dsrc.indexOf("nameJa: '" + n + "'") >= 0; }), null);
+  }
   /* --- v3.59.0 기록실 3화면 정적 번들 --- */
   const careerSrc = fs.readFileSync(path.join(root, 'career.js'), 'utf8');
   let CAREER = null;

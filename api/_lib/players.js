@@ -23,7 +23,7 @@ const PLAYERS = [
   {
     key: 'doran', nameKo: '도란', pos: 'TOP', posKo: '탑', riotId: '어리고싶다#KR1',
     /* v3.39.0 푸시 다국어 — 화면(data.js pName)과 같은 표기 */
-    names: { ko: '도란', en: 'Doran', ja: 'ドラン', zh: '多兰', tw: '多蘭', vi: 'Doran', es: 'Doran', pt: 'Doran', th: 'Doran', id: 'Doran' },
+    names: { ko: '도란', en: 'Doran', ja: 'Doran', zh: 'Doran', tw: 'Doran', vi: 'Doran', es: 'Doran', pt: 'Doran', th: 'Doran', id: 'Doran' },
     accounts: [
       { riotId: '어리고싶다#KR1', role: 'main', region: 'KR', ranked: true, active: true, tier: '마스터', lp: '55 LP' },
       { riotId: '123123123213213#KR1', role: 'alt', region: 'KR', ranked: false, tier: '언랭크', lp: '' },
@@ -35,7 +35,7 @@ const PLAYERS = [
   },
   {
     key: 'kanavi', nameKo: '카나비', pos: 'JUNGLE', posKo: '정글', riotId: 'Black#294',
-    names: { ko: '카나비', en: 'Kanavi', ja: 'カナビ', zh: '卡纳维', tw: '卡納維', vi: 'Kanavi', es: 'Kanavi', pt: 'Kanavi', th: 'Kanavi', id: 'Kanavi' },
+    names: { ko: '카나비', en: 'Kanavi', ja: 'Kanavi', zh: 'Kanavi', tw: 'Kanavi', vi: 'Kanavi', es: 'Kanavi', pt: 'Kanavi', th: 'Kanavi', id: 'Kanavi' },
     accounts: [
       { riotId: 'Black#294', role: 'main', region: 'KR', ranked: true, active: true, tier: '마스터', lp: '5 LP' },
       { riotId: 'vinaka#KR1', role: 'alt', region: 'KR', ranked: true, tier: '다이아몬드 2', lp: '75 LP' },
@@ -50,7 +50,7 @@ const PLAYERS = [
   },
   {
     key: 'showmaker', nameKo: '쇼메이커', pos: 'MIDDLE', posKo: '미드', riotId: 'DK ShowMaker#KR1',
-    names: { ko: '쇼메이커', en: 'ShowMaker', ja: 'ショウメイカー', zh: '秀梅克', tw: '秀梅克', vi: 'ShowMaker', es: 'ShowMaker', pt: 'ShowMaker', th: 'ShowMaker', id: 'ShowMaker' },
+    names: { ko: '쇼메이커', en: 'ShowMaker', ja: 'ShowMaker', zh: 'ShowMaker', tw: 'ShowMaker', vi: 'ShowMaker', es: 'ShowMaker', pt: 'ShowMaker', th: 'ShowMaker', id: 'ShowMaker' },
     /* 2026-12-07 수아 님 확인 — 쇼메이커의 대표 계정은 MIDKING#asd 가 아니라 DK ShowMaker#KR1
      * (OP.GG 686판 · 매 시즌 챌린저 · DEEPLOL 1번 계정). MIDKING#asd 는 추가(부계정)입니다. */
     accounts: [
@@ -63,7 +63,7 @@ const PLAYERS = [
   },
   {
     key: 'smash', nameKo: '스매쉬', pos: 'BOTTOM', posKo: '원딜', riotId: 'Smash#KR2',
-    names: { ko: '스매쉬', en: 'Smash', ja: 'スマッシュ', zh: '斯马什', tw: '斯馬什', vi: 'Smash', es: 'Smash', pt: 'Smash', th: 'Smash', id: 'Smash' },
+    names: { ko: '스매쉬', en: 'Smash', ja: 'Smash', zh: 'Smash', tw: 'Smash', vi: 'Smash', es: 'Smash', pt: 'Smash', th: 'Smash', id: 'Smash' },
     accounts: [
       { riotId: 'Smash#KR2', role: 'alt', region: 'KR', ranked: true, active: true, tier: '마스터', lp: '350 LP' },
       { riotId: 'DK Smash#KR7', role: 'main', region: 'KR', ranked: true, tier: '다이아몬드 1', lp: '75 LP' },
@@ -74,7 +74,7 @@ const PLAYERS = [
   },
   {
     key: 'delight', nameKo: '딜라이트', pos: 'SUPPORT', posKo: '서폿', riotId: '죽각딜#KR02',
-    names: { ko: '딜라이트', en: 'Delight', ja: 'ディライト', zh: '迪莱特', tw: '迪萊特', vi: 'Delight', es: 'Delight', pt: 'Delight', th: 'Delight', id: 'Delight' },
+    names: { ko: '딜라이트', en: 'Delight', ja: 'Delight', zh: 'Delight', tw: 'Delight', vi: 'Delight', es: 'Delight', pt: 'Delight', th: 'Delight', id: 'Delight' },
     accounts: [
       { riotId: '죽각딜#KR02', role: 'main', region: 'KR', ranked: true, active: true, tier: '다이아몬드 1', lp: '75 LP' },
       { riotId: '2026sup1#111', role: 'alt', region: 'NA', ranked: true, tier: '다이아몬드 1', lp: '75 LP' },
