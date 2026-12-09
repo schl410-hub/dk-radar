@@ -53,6 +53,9 @@ def main():
                 'wr': r2(y['winRate']),
                 'uniq': y['uniqueChampions'],
                 'gamesAll': y.get('gamesAll', y['games']),
+                'winsAll': y.get('winsAll', y['wins']),
+                'lossesAll': y.get('lossesAll', y['losses']),
+                'wrAll': r2(y.get('winRateAll', y['winRate'])),
                 'uniqAll': y.get('uniqueChampionsAll', y['uniqueChampions']),
                 'sig': ({
                     'key': sig.get('key'), 'ko': sig.get('championKo'),

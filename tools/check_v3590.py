@@ -162,6 +162,15 @@ async def main():
         y18 = await pg.inner_text('#rcPaneShelf .rc-year')
         ck('⑤ 2018 책 펼침', 'VOL. 2018' in y18 and '서울' in y18, y18.replace('\n', ' ')[:90])
         ck('⑤ 연도 차트 9', await pg.eval_on_selector_all('#rcPaneShelf .rc-chart text.y', 'e=>e.length') == 9)
+        # 스매쉬 2021 = 2군 연도(37경기 56.8% · 2군 배지)
+        await pg.click('#rcPaneShelf [data-rc-p=smash]')
+        await pg.wait_for_timeout(400)
+        await pg.click('#rcPaneShelf .rc-spine:first-child')
+        await pg.wait_for_timeout(350)
+        y21 = (await pg.inner_text('#rcPaneShelf .rc-year')).replace('\n', ' ')
+        ck('⑤ 2군 연도(스매쉬 2021) 37경기 56.8%', '37' in y21 and '56.8%' in y21 and '2군' in y21, y21[:80])
+        await pg.click('#rcPaneShelf [data-rc-p=doran]')
+        await pg.wait_for_timeout(400)
         await pg.screenshot(path=str(OUT / 'v3590-local-04-shelf-390-ko.png'), full_page=True)
 
         # ============ ⑥ 5인 고유 컬러 ============

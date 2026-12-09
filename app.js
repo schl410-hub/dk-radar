@@ -10620,7 +10620,7 @@
     var idx = cp.years.map(function (v) { return v.y; }).indexOf(y.y) + 1;
     var games = y.lvl === 'tier2' ? y.gamesAll : y.games;
     var uniq = y.lvl === 'tier2' ? y.uniqAll : y.uniq;
-    var wr = y.wr;
+    var wr = y.lvl === 'tier2' ? y.wrAll : y.wr;
     var sig = y.sig;
     var res = (y.res || []).map(function (r) {
       var win = String(r.place) === '1';
@@ -10636,6 +10636,7 @@
         '<div class="rc-year-cell"><b>' + rcPct(wr) + '</b><span>' + esc(T('rc.yearWr')) + '</span></div>' +
         '<div class="rc-year-cell"><b>' + uniq + '</b><span>' + esc(T('rc.uniqueShort')) + '</span></div>' +
       '</div>' +
+      (y.gamesAll && y.gamesAll > games ? '<p class="rc-dex-note">' + esc(T('rc.withTier2', { n: y.gamesAll })) + '</p>' : '') +
       (sig ? '<div class="rc-year-sig"><img src="' + rcChampImg(sig.key) + '" alt="" loading="lazy" decoding="async">' +
         '<span class="tx"><b>' + esc(T('rc.sigYear', { name: rcChampName(sig) })) + '</b>' +
         '<span>' + esc(T('rc.sigYearSub', { picks: sig.picks, wr: rcPct(sig.wr) })) + '</span></span></div>' : '') +
