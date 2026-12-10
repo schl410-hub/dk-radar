@@ -62,6 +62,7 @@ async def main():
             await pg.evaluate(DISMISS)
             await pg.screenshot(path=str(OUT / 'v360-live-en-home.png'))
             print('EN home title', await pg.title())
+            print('EN brand', await pg.evaluate("()=>{const e=document.querySelector('.brand-name'); return {t:e.innerText, cut:e.scrollWidth-e.clientWidth};}"))
             await ctx.close()
 
             # ③ 번체 홈 — 5인 한자
@@ -78,6 +79,7 @@ async def main():
             body = await pg.evaluate("()=>document.body.innerText")
             found = {k: (k in body) for k in HANJA}
             print('TW hanja', found)
+            print('TW brand', await pg.evaluate("()=>{const e=document.querySelector('.brand-name'); return {t:e.innerText, cut:e.scrollWidth-e.clientWidth};}"))
             # 5인 보드가 화면 밖이면 그 카드만 캡처
             card = await pg.query_selector('.hm-roster, #homeRoster, .roster-card')
             if card:

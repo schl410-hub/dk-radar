@@ -77,7 +77,9 @@ PROBE = """() => {
   // ⑤ FAN CHEER 안내
   const cb = document.querySelector('.cb-book');
   if (cb) out.cbBook = { text: cb.textContent.trim().slice(0,30), cut: cb.scrollHeight - cb.clientHeight };
-  // ⑥ 1초 응원 버튼
+  // ⑥ 아바타 1글자 배지 — 화면 언어와 상관없이 영문 앞글자(D·K·S·S·D)
+  out.avatars = [...document.querySelectorAll('.hr-av, .mp-av')].slice(0,5).map(e=>(e.textContent||'').trim());
+  // ⑦ 1초 응원 버튼
   out.rx = [...document.querySelectorAll('.rx-btn .rx-lb')].slice(0,4).map(el => {
     const cs = getComputedStyle(el); const lh = parseFloat(cs.lineHeight) || 1;
     return { label: el.textContent.trim(), lines: Math.round(el.getBoundingClientRect().height / lh),
@@ -123,6 +125,7 @@ async def main():
             print(code, 'HOME', {k: home.get(k) for k in ('hOverflow', 'fl', 'gear', 'survey')})
             print(code, 'CAL', {k: cal.get(k) for k in ('hOverflow', 'sup')})
             print(code, 'CHEER', {k: cheer.get(k) for k in ('cbBook', 'rx')})
+            print(code, 'AVATARS', home.get('avatars'))
 
             if home.get('hOverflow', 0) > 1 or cal.get('hOverflow', 0) > 1:
                 bad.append('%s 가로 스크롤 %s/%s' % (code, home.get('hOverflow'), cal.get('hOverflow')))
@@ -141,6 +144,8 @@ async def main():
             for r in (cheer.get('rx') or []):
                 if r['lines'] > 3 or r['cut'] > 1:
                     bad.append('%s 1초 응원 %s' % (code, r))
+            if home.get('avatars') and home['avatars'] != ['D', 'K', 'S', 'S', 'D']:
+                bad.append('%s 아바타 배지 %s' % (code, home['avatars']))
             if errs:
                 bad.append('%s 콘솔/JS 오류 %s' % (code, errs[:3]))
             await ctx.close()

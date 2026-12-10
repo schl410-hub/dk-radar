@@ -370,9 +370,13 @@
     if (lang() === 'tw') return p.realTw || p.realZh || p.realEn || p.real;
     return p.realEn || p.real;
   }
+  /* v3.60.2 — 아바타 1글자 배지는 화면 언어와 상관없이 영문 앞글자로 (수아 님 2026-12-11).
+   *  도란 D · 카나비 K · 쇼메이커 S · 스매쉬 S · 딜라이트 D — 같은 글자는 5인 고유 컬러로 구분합니다. */
   function pAvatar(p) {
-    var n = pName(p);
-    return n ? n.charAt(0) : '?';
+    var n = String(p.nameIntl || p.nameEn || '').trim();
+    if (!n) n = pName(p) || '?';
+    n = n.replace(/^[^A-Za-z]+/, '');
+    return n ? n.charAt(0).toUpperCase() : '?';
   }
   function pPos(p) { return T('pos.' + (p.pos || 'TOP')); }
 
@@ -10999,7 +11003,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.60.1';
+  var FC_APP_VERSION = '3.60.2';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */

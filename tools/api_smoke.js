@@ -2574,8 +2574,8 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.59.2 version is wired', /const VERSION = '3\.59\.2'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.59\.2'/.test(appSrc) && /dk-signal-v105/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+  check('v3.60.2 version is wired', /const VERSION = '3\.60\.2'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.60\.2'/.test(appSrc) && /dk-signal-v108/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
     /id="rcPaneReport"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
   /* --- v3.59.2 홈 하단 빈 막대 4개 — fixed 4종은 3열 카드로 만들지 않음 --- */
   {
