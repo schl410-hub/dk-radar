@@ -1246,3 +1246,34 @@ html[data-base="white"] .sv-bn {
 
 /* 응원 배너에서 💬 오늘의 질문만 접기(홈 편집) */
 .chb.is-hide-q .cb-q { display: none; }
+
+/* =====================================================================
+   v3.60.0 🧩 390px 잘림·겹침 보정 (뮤즈 리포트 B)
+   ===================================================================== */
+
+/* ① 홈 미니 캘린더 '다가오는 일정' — 긴 제목이 오른쪽 'D-6 · 12. 17.' 을 밀어내던 문제.
+ *    제목 칸만 줄어들고(말줄임) 날짜 칸은 고정. 종류 배지는 폭 상한을 둡니다. */
+.fl-news li { min-width: 0; overflow: hidden; }
+.fl-news .fl-nk { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-news .fl-nt { flex: 1 1 0%; min-width: 0; }
+.fl-news .fl-nd { flex: none; }
+
+/* ② ⚙️ 홈 편집 버튼 — 스페인어·태국어·인도네시아어가 'Editar i…' 로 잘리던 문제.
+ *    버튼 폭을 조금 늘리고, 그래도 넘치면 말줄임(단어 중간에서 끊기지 않게). */
+@media (max-width: 1023px) {
+  .hx-gear { max-width: 132px; }
+  .hx-gear .g-t { max-width: 104px; }
+}
+@media (max-width: 359px) {
+  .hx-gear { max-width: 26px; }
+  .hx-gear .g-t { display: none; }
+}
+
+/* ③ 30초 설문 배너 부제 — 번역이 길어 문장 중간에서 잘리던 문제: 두 줄까지 허용 */
+@media (max-width: 1023px) {
+  .sv-bn-sub {
+    white-space: normal;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}

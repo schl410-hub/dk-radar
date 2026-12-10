@@ -7934,3 +7934,66 @@ html[data-base="white"] .psw.is-active { color: var(--pc-on); }
   .rc-chart { max-width: 720px; margin-left: auto; margin-right: auto; }
   .rc-legend { max-width: 720px; margin-left: auto; margin-right: auto; }
 }
+
+/* =====================================================================
+   v3.60.0 🧩 잘림·겹침 보정 (2026-12-11 뮤즈 리포트 B · 390px 기준)
+   · 캘린더 서포트 카드: 날짜 / D-day 배지 / 비고가 한 줄에서 겹치던 문제 → 3열 그리드
+   · FAN CHEER 아래 안내 2줄 잘림 · 1초 응원 버튼 단어 중간 줄바꿈
+   · 알림 패널 칩 오른쪽 잘림 힌트
+   ===================================================================== */
+
+/* ① 캘린더 탭 · 선택일 서포트 상세 카드 — '2026.11.29 ~ 2026.12.28' 과 '마감 D-17' 이
+ *    겹쳐 '2026.12.28D-17' 처럼 보이던 문제. 날짜 칸은 줄어들고 배지는 오른쪽 고정. */
+.sup-item .sup-rows li {
+  display: grid;
+  /* 라벨은 내용만큼(예: 인도네시아어 'Pengiriman') 넓어지고, 날짜 칸이 남는 폭을 씁니다 */
+  grid-template-columns: minmax(44px, max-content) minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 1px;
+  min-width: 0;
+}
+.sup-item .sup-rows span { width: auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.sup-item .sup-rows b {
+  white-space: normal;      /* 날짜는 좁으면 다음 줄로 (겹침 방지) */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.sup-item .sup-rows i { white-space: normal; text-align: right; }
+/* 비고('2군 챌코 기준 9주년')는 날짜 아래 한 줄 전체를 씁니다 */
+.sup-item .sup-rows i.is-note { grid-column: 2 / -1; text-align: left; }
+/* 팬 서포트 팝업(넓은 카드)도 같은 규칙 — 좁은 화면에서만 3열 */
+@media (max-width: 1023px) {
+  .sup-lines li { grid-template-columns: 60px minmax(0, 1fr) auto; }
+  .sup-lines b { white-space: normal; overflow-wrap: anywhere; }
+  .sup-lines i { white-space: normal; }
+  .sup-lines i.is-note { grid-column: 2 / -1; }
+}
+
+/* ② FAN CHEER 아래 안내 — 태국어·인도네시아어가 단어 중간에서 잘리던 문제 */
+.cb-book {
+  word-break: normal;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+}
+
+/* ③ 1초 응원 버튼 — 일본어 'お疲れさまでした' 가 'お疲れさまでし/た' 로 끊기던 문제.
+ *    단어 안에서는 끊지 않고, 한 단어가 칸보다 길 때만 끊습니다. */
+.rx-btn .rx-lb { overflow-wrap: break-word; line-break: strict; -webkit-line-clamp: 3; }
+
+/* ④ 알림 패널 선수 칩 — 오른쪽이 잘려 보이던 문제: 스크롤 힌트(그라데이션) */
+.nf-chips {
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  padding-right: 26px;
+}
+/* 알림 설정 버튼과 각주가 붙어 보이던 문제 */
+.nf-foot { gap: 12px; }
+.nf-foot .nf-restore { max-width: 46%; }
+
+/* ⑤ 자동 번역 줄 — '원문 아래 자동' 라벨과 번역문이 붙어 보이던 문제(라벨을 배지로 분리) */
+.cb-tl .tl-s {
+  display: inline-block; padding: 0 5px; border-radius: 999px;
+  background: var(--chip-bg); border: 1px solid var(--line-soft);
+}
+.cb-tl .tl-t { display: block; margin-top: 2px; }

@@ -691,7 +691,7 @@
       'app.title': 'DK SIGNAL',
       'app.short': 'DK SIGNAL',
       'app.desc': 'DK SIGNAL — Dplus KIA 2027 and Doran at a glance: official match schedule, live & highlight videos, solo queue, and every player’s stream. Dark neon mint and soft mint glass themes.',
-      'brand.sub': 'Dplus KIA tracker',
+      'brand.sub': 'DK SIGNAL',
       'brand.home': 'DK SIGNAL home',
       'lang.label': 'Language',
       'lang.menuAria': 'Choose a language',
@@ -1353,11 +1353,11 @@
 
     /* ================= 日本語 ================= */
     ja: {
-      'app.title': 'ディプギ・シグナル · DK SIGNAL',
-      'app.short': 'ディプギ・シグナル',
-      'app.desc': 'DoranとDplus KIA 2027の5人を一画面で。公式戦の日程・ライブ／ハイライト動画・ソロランク・各選手の配信をまとめたディプギ・シグナル。ダークネオンミント／ソフトミントテーマ対応。',
-      'brand.sub': 'ディプギ・シグナル',
-      'brand.home': 'ディプギ・シグナル ホーム',
+      'app.title': 'DK SIGNAL',
+      'app.short': 'DK SIGNAL',
+      'app.desc': 'DoranとDplus KIA 2027の5人を一画面で。公式戦の日程・ライブ／ハイライト動画・ソロランク・各選手の配信をまとめたDK SIGNAL。ダークネオンミント／ソフトミントテーマ対応。',
+      'brand.sub': 'DK SIGNAL',
+      'brand.home': 'DK SIGNAL ホーム',
       'lang.label': '言語',
       'lang.menuAria': '言語を選択',
       'lang.count': '10言語',
@@ -1847,7 +1847,7 @@
       'roster.title': 'ドカショスディル',
       'roster.meta': '2027シーズンDplus KIAの5人。名前をタップして選手を切り替えられます。',
 
-      'foot.about': '<b>ディプギ・シグナル</b> · 公式戦はLoL Esportsから自動取得し、ソロランクは公開戦績（KO.LOL・OP.GG・u.gg）を基準値にしています。下の「自動更新」の案内をご確認ください。',
+      'foot.about': '<b>DK SIGNAL</b> · 公式戦はLoL Esportsから自動取得し、ソロランクは公開戦績（KO.LOL・OP.GG・u.gg）を基準値にしています。下の「自動更新」の案内をご確認ください。',
       'foot.disclaimer': 'ファン制作の非公式ダッシュボードです。Dplus KIA・Riot Gamesとは関係ありません。',
       'foot.official': '試合日程・結果はLoL Esportsの公開日程から自動取得します。',
       'foot.solo': 'ソロランク記録は各選手アカウントの公開戦績を基準に表示します。',
@@ -1926,7 +1926,7 @@
       'records.set': '{w}勝{l}敗',
 
       'banner.testTitle': '{name} · テスト通知',
-      'banner.testOfficial': 'DK公式戦 · ディプギ・シグナル',
+      'banner.testOfficial': 'DK公式戦 · DK SIGNAL',
       'banner.testSoloBody': 'テスト通知です。{name}の新しいソロランクが始まるとこのように届きます。',
       'banner.testOfficialBody': 'テスト通知です。DKの次の公式戦が決まるとこのように届きます。',
       'banner.soloDone': '{name}のソロランク通知でテストを送りました。',
@@ -1940,7 +1940,7 @@
       'banner.iosInstallTitle': 'iPhone はホーム画面アプリで通知が届きます',
       'banner.iosInstallBody': 'Safari → 共有 → “ホーム画面に追加”で作ったアプリで開き直してテストしてください。',
       'banner.iosInstallNote': 'iPhone は Safari → 共有 → “ホーム画面に追加”で作ったアプリでしか通知が届きません。',
-      'banner.noneTitle': 'ディプギ・シグナル',
+      'banner.noneTitle': 'DK SIGNAL',
       'banner.noneBody': 'オンの通知がありません。通知設定でオンにしてから試してください。',
       'banner.noneNote': 'オンの通知がありません。まず通知をオンにしてください。',
       'banner.fallbackNote': 'アプリ内通知で代わりに表示しました。',
@@ -2006,7 +2006,7 @@
       'install.close': '閉じる',
       'install.installAria': 'アプリ追加の案内を開く',
       'install.already': '追加済み',
-      'install.cardTitle': 'ホーム画面にディプギシグナルを追加',
+      'install.cardTitle': 'ホーム画面にDK SIGNALを追加',
       'install.cardBody': '10秒で完了。アイコンを押せばアプリのように開きます。',
       'install.cardCta': '追加のしかた',
       'install.dismiss': '追加の案内を閉じる',
@@ -2018,11 +2018,11 @@
       'mt.panelSub': '最近の公式戦のセット別陣営・ピック&バン・K/D/A・ダメージ比率を見られます。',
     },
     zh: {
-      'app.title': 'DK SIGNAL · 迪普基信号',
-      'app.short': '迪普基信号',
-      'app.desc': '一眼掌握Doran与 Dplus KIA 五名选手官方比赛与单双排的迪普基信号。支持深色霓虹薄荷 / 柔和薄荷玻璃双主题。',
-      'brand.sub': '迪普基信号',
-      'brand.home': '迪普基信号首页',
+      'app.title': 'DK SIGNAL',
+      'app.short': 'DK SIGNAL',
+      'app.desc': '一眼掌握Doran与 Dplus KIA 五名选手官方比赛与单双排的DK SIGNAL。支持深色霓虹薄荷 / 柔和薄荷玻璃双主题。',
+      'brand.sub': 'DK SIGNAL',
+      'brand.home': 'DK SIGNAL首页',
       'lang.label': '语言',
       'lang.menuAria': '选择语言',
       'lang.count': '10 种语言',
@@ -2496,7 +2496,7 @@
       'roster.eyebrow': 'DPLUS KIA · 2027 阵容',
       'roster.title': '多卡秀斯迪',
       'roster.meta': '2027 赛季 Dplus KIA 五人。点击名字即可切换选手。',
-      'foot.about': '<b>迪普基信号</b> · 官方比赛自动从 LoL Esports 获取，单双排以公开战绩（KO.LOL·OP.GG·u.gg）为基准。请查看下方「自动更新」说明。',
+      'foot.about': '<b>DK SIGNAL</b> · 官方比赛自动从 LoL Esports 获取，单双排以公开战绩（KO.LOL·OP.GG·u.gg）为基准。请查看下方「自动更新」说明。',
       'foot.disclaimer': '本应用是粉丝制作的非官方面板，与 Dplus KIA、Riot Games 无关。',
       'foot.official': '比赛日程 · 结果自动从 LoL Esports 公开赛程获取。',
       'foot.solo': '单双排记录以各选手账号的公开战绩为基准显示。',
@@ -2571,7 +2571,7 @@
       'records.result.R3': '第3轮',
       'records.set': '{w}胜 {l}负',
       'banner.testTitle': '{name} · 测试通知',
-      'banner.testOfficial': 'DK 官方比赛 · 迪普基信号',
+      'banner.testOfficial': 'DK 官方比赛 · DK SIGNAL',
       'banner.testSoloBody': '这是测试通知。当 {name} 开始新的单双排时，会这样送达。',
       'banner.testOfficialBody': '这是测试通知。DK 下一场官方比赛日程确定时，会这样送达。',
       'banner.soloDone': '已通过 {name} 排位通知发送了测试。',
@@ -2585,7 +2585,7 @@
       'banner.iosInstallTitle': 'iPhone 需在“添加到主屏幕”的应用中接收通知',
       'banner.iosInstallBody': '请在 Safari → 分享 → “添加到主屏幕”生成的应用中重新测试。',
       'banner.iosInstallNote': 'iPhone 只有在 Safari → 分享 → “添加到主屏幕”生成的应用里才能收到通知。',
-      'banner.noneTitle': '迪普基信号',
+      'banner.noneTitle': 'DK SIGNAL',
       'banner.noneBody': '没有开启的通知。请在通知设置中开启后再试。',
       'banner.noneNote': '没有开启的通知，请先开启通知。',
       'banner.fallbackNote': '已改用应用内通知显示。',
@@ -2651,7 +2651,7 @@
       'install.close': '关闭',
       'install.installAria': '打开安装指南',
       'install.already': '已安装',
-      'install.cardTitle': '把迪普基信号装到主屏幕',
+      'install.cardTitle': '把DK SIGNAL装到主屏幕',
       'install.cardBody': '10 秒就好。点图标就能像应用一样打开。',
       'install.cardCta': '安装方法',
       'install.dismiss': '关闭安装提示',
@@ -2663,11 +2663,11 @@
       'mt.panelSub': '查看最近官方比赛每局的阵营、BP、K/D/A 和伤害占比。',
     },
     vi: {
-      'app.title': 'DK SIGNAL · Tín hiệu DK',
-      'app.short': 'Tín hiệu DK',
-      'app.desc': 'Tín hiệu DK — theo dõi Doran và 5 tuyển thủ Dplus KIA trong một màn hình: lịch thi đấu chính thức, video trực tiếp và highlight, xếp hạng đơn/đôi, cùng kênh của từng tuyển thủ. Hỗ trợ hai giao diện Xanh bạc hà neon tối và Xanh bạc hà kính sáng.',
-      'brand.sub': 'Tín hiệu DK',
-      'brand.home': 'Trang chủ Tín hiệu DK',
+      'app.title': 'DK SIGNAL',
+      'app.short': 'DK SIGNAL',
+      'app.desc': 'DK SIGNAL — theo dõi Doran và 5 tuyển thủ Dplus KIA trong một màn hình: lịch thi đấu chính thức, video trực tiếp và highlight, xếp hạng đơn/đôi, cùng kênh của từng tuyển thủ. Hỗ trợ hai giao diện Xanh bạc hà neon tối và Xanh bạc hà kính sáng.',
+      'brand.sub': 'DK SIGNAL',
+      'brand.home': 'Trang chủ DK SIGNAL',
       'lang.label': 'Ngôn ngữ',
       'lang.menuAria': 'Chọn ngôn ngữ',
       'lang.count': '10 ngôn ngữ',
@@ -3140,7 +3140,7 @@
       'roster.eyebrow': 'DPLUS KIA · ĐỘI HÌNH 2027',
       'roster.title': 'Do-Ka-Syo-Sm-De',
       'roster.meta': 'Năm người Dplus KIA mùa 2027. Chạm tên để đổi tuyển thủ.',
-      'foot.about': '<b>Tín hiệu DK</b> · Trận chính thức lấy tự động từ LoL Esports, xếp hạng đơn/đôi lấy thành tích công khai (KO.LOL · OP.GG · u.gg) làm mốc. Xem hướng dẫn “Tự động cập nhật” bên dưới.',
+      'foot.about': '<b>DK SIGNAL</b> · Trận chính thức lấy tự động từ LoL Esports, xếp hạng đơn/đôi lấy thành tích công khai (KO.LOL · OP.GG · u.gg) làm mốc. Xem hướng dẫn “Tự động cập nhật” bên dưới.',
       'foot.disclaimer': 'Đây là bảng tin không chính thức do fan làm, không liên quan tới Dplus KIA hay Riot Games.',
       'foot.official': 'Lịch và kết quả trận tự động lấy từ lịch công khai LoL Esports.',
       'foot.solo': 'Thành tích đơn/đôi hiển thị theo dữ liệu công khai của từng tài khoản tuyển thủ.',
@@ -3215,7 +3215,7 @@
       'records.result.R3': 'Vòng 3',
       'records.set': '{w} thắng {l} thua',
       'banner.testTitle': '{name} · thông báo thử',
-      'banner.testOfficial': 'Trận chính thức DK · Tín hiệu DK',
+      'banner.testOfficial': 'Trận chính thức DK · DK SIGNAL',
       'banner.testSoloBody': 'Đây là thông báo thử. Khi {name} vào trận đơn/đôi mới, tin sẽ tới như thế này.',
       'banner.testOfficialBody': 'Đây là thông báo thử. Khi có lịch trận chính thức tiếp theo của DK, tin sẽ tới như thế này.',
       'banner.soloDone': 'Đã gửi thử qua thông báo xếp hạng của {name}.',
@@ -3229,7 +3229,7 @@
       'banner.iosInstallTitle': 'Trên iPhone, thông báo cần ứng dụng ở màn hình chính',
       'banner.iosInstallBody': 'Hãy mở ứng dụng đã thêm qua Safari → Chia sẻ → "Thêm vào MH chính" rồi thử lại.',
       'banner.iosInstallNote': 'Trên iPhone, thông báo chỉ đến trong ứng dụng thêm qua Safari → Chia sẻ → "Thêm vào MH chính".',
-      'banner.noneTitle': 'Tín hiệu DK',
+      'banner.noneTitle': 'DK SIGNAL',
       'banner.noneBody': 'Không có thông báo nào bật. Hãy bật trong cài đặt thông báo rồi thử lại.',
       'banner.noneNote': 'Không có thông báo nào bật. Hãy bật thông báo trước.',
       'banner.fallbackNote': 'Đã hiện trong app thay thế.',
@@ -3295,7 +3295,7 @@
       'install.close': 'Đóng',
       'install.installAria': 'Mở hướng dẫn cài app',
       'install.already': 'Đã cài',
-      'install.cardTitle': 'Cài Tín hiệu DK vào màn hình chính',
+      'install.cardTitle': 'Cài DK SIGNAL vào màn hình chính',
       'install.cardBody': 'Mười giây là xong. Chạm biểu tượng là mở như app.',
       'install.cardCta': 'Cách cài',
       'install.dismiss': 'Đóng gợi ý cài đặt',
@@ -3309,11 +3309,11 @@
 
     /* ================= TW ================= */
     tw: {
-      'app.title': 'DK SIGNAL · 迪普基訊號',
-      'app.short': '迪普基訊號',
-      'app.desc': '一眼掌握Doran與 Dplus KIA 五名選手的官方比賽與單雙排的迪普基訊號。支援深色霓虹薄荷 / 柔和薄荷玻璃雙主題。',
-      'brand.sub': '迪普基訊號',
-      'brand.home': '迪普基訊號首頁',
+      'app.title': 'DK SIGNAL',
+      'app.short': 'DK SIGNAL',
+      'app.desc': '一眼掌握Doran與 Dplus KIA 五名選手的官方比賽與單雙排的DK SIGNAL。支援深色霓虹薄荷 / 柔和薄荷玻璃雙主題。',
+      'brand.sub': 'DK SIGNAL',
+      'brand.home': 'DK SIGNAL首頁',
       'lang.label': '語言',
       'lang.menuAria': '選擇語言',
       'lang.count': '10 種語言',
@@ -3486,7 +3486,7 @@
       'votePop.note': '投票在官方頁面進行。',
       'votePop.until': '截止 {md}',
       'install.btnPc': '安裝 PC 應用程式',
-      'install.cardTitlePc': '在 PC 安裝迪普基訊號',
+      'install.cardTitlePc': '在 PC 安裝DK SIGNAL',
       'install.cardBodyPc': '點網址列右側的安裝圖示，就能像應用程式一樣開啟。',
       'install.desktopTitle': 'Chrome · Edge（PC）',
       'install.desktopStep1': '點網址列右側的安裝圖示（螢幕 ⤓），或網址列內的 ⊕ 圖示。',
@@ -3798,7 +3798,7 @@
       'roster.title': '多卡秀斯迪',
       'roster.meta': '2027 賽季 Dplus KIA 五人。點選名字即可切換選手。',
 
-      'foot.about': '<b>迪普基訊號</b> · 官方比賽自動從 LoL Esports 取得，單雙排以公開戰績（KO.LOL · OP.GG · u.gg）為基準。請查看下方「自動更新」說明。',
+      'foot.about': '<b>DK SIGNAL</b> · 官方比賽自動從 LoL Esports 取得，單雙排以公開戰績（KO.LOL · OP.GG · u.gg）為基準。請查看下方「自動更新」說明。',
       'foot.disclaimer': '本應用程式是粉絲製作的非官方面板，與 Dplus KIA、Riot Games 無關。',
       'foot.official': '比賽賽程 · 結果自動從 LoL Esports 公開賽程取得。',
       'foot.solo': '單雙排紀錄以各選手帳號的公開戰績為基準顯示。',
@@ -3877,7 +3877,7 @@
       'records.set': '{w}勝 {l}敗',
 
       'banner.testTitle': '{name} · 測試通知',
-      'banner.testOfficial': 'DK 官方比賽 · 迪普基訊號',
+      'banner.testOfficial': 'DK 官方比賽 · DK SIGNAL',
       'banner.testSoloBody': '這是測試通知。當 {name} 開始新的單雙排時，會這樣送達。',
       'banner.testOfficialBody': '這是測試通知。DK 下一場官方比賽賽程確定時，會這樣送達。',
       'banner.soloDone': '已透過 {name} 積分通知傳送測試。',
@@ -3891,7 +3891,7 @@
       'banner.iosInstallTitle': 'iPhone 需在「加入主畫面」的應用程式接收通知',
       'banner.iosInstallBody': '請在 Safari → 分享 → 「加入主畫面」建立的應用程式中重新測試。',
       'banner.iosInstallNote': 'iPhone 只有在 Safari → 分享 → 「加入主畫面」建立的應用程式裡才收得到通知。',
-      'banner.noneTitle': '迪普基訊號',
+      'banner.noneTitle': 'DK SIGNAL',
       'banner.noneBody': '沒有開啟的通知。請在通知設定中開啟後再測試。',
       'banner.noneNote': '沒有開啟的通知，請先開啟通知。',
       'banner.fallbackNote': '已改用應用程式內通知顯示。',
@@ -3957,7 +3957,7 @@
       'install.close': '關閉',
       'install.installAria': '開啟安裝說明',
       'install.already': '已安裝',
-      'install.cardTitle': '把迪普基訊號裝到主畫面',
+      'install.cardTitle': '把DK SIGNAL裝到主畫面',
       'install.cardBody': '10 秒就好。點圖示就能像應用程式一樣開啟。',
       'install.cardCta': '安裝方法',
       'install.dismiss': '關閉安裝提示',
@@ -3971,11 +3971,11 @@
 
     /* ================= ES ================= */
     es: {
-      'app.title': 'DK SIGNAL · Señal DK',
-      'app.short': 'Señal DK',
-      'app.desc': 'Señal DK — Doran y los cinco jugadores de Dplus KIA en una sola pantalla: partidos oficiales, vídeos en directo y highlights, soloQ y el stream de cada jugador. Temas menta neón oscuro y menta cristal suave.',
-      'brand.sub': 'Señal DK',
-      'brand.home': 'Inicio de Señal DK',
+      'app.title': 'DK SIGNAL',
+      'app.short': 'DK SIGNAL',
+      'app.desc': 'DK SIGNAL — Doran y los cinco jugadores de Dplus KIA en una sola pantalla: partidos oficiales, vídeos en directo y highlights, soloQ y el stream de cada jugador. Temas menta neón oscuro y menta cristal suave.',
+      'brand.sub': 'DK SIGNAL',
+      'brand.home': 'Inicio de DK SIGNAL',
       'lang.label': 'Idioma',
       'lang.menuAria': 'Elige un idioma',
       'lang.count': '10 idiomas',
@@ -4149,7 +4149,7 @@
       'votePop.note': 'Las votaciones se hacen en la página oficial.',
       'votePop.until': 'Cierra el {md}',
       'install.btnPc': 'Instalar en el PC',
-      'install.cardTitlePc': 'Instalar Señal DK en el PC',
+      'install.cardTitlePc': 'Instalar DK SIGNAL en el PC',
       'install.cardBodyPc': 'Pulsa el icono de instalar a la derecha de la barra de direcciones y se abrirá como una app.',
       'install.desktopTitle': 'Chrome · Edge (PC)',
       'install.desktopStep1': 'Pulsa el icono de instalar (monitor ⤓) a la derecha de la barra de direcciones, o el icono ⊕ dentro de la barra.',
@@ -4462,7 +4462,7 @@
       'roster.title': 'Doka-Syo-Sdil',
       'roster.meta': 'Los cinco de Dplus KIA para la temporada 2027. Pulsa un nombre para cambiar de jugador.',
 
-      'foot.about': '<b>Señal DK</b> · los partidos oficiales se traen solos de LoL Esports y la soloQ toma como referencia los registros públicos (KO.LOL · OP.GG · u.gg). Revisa el aviso de actualización automática de abajo.',
+      'foot.about': '<b>DK SIGNAL</b> · los partidos oficiales se traen solos de LoL Esports y la soloQ toma como referencia los registros públicos (KO.LOL · OP.GG · u.gg). Revisa el aviso de actualización automática de abajo.',
       'foot.disclaimer': 'Esta app es un panel no oficial hecho por un aficionado, sin relación con Dplus KIA ni Riot Games.',
       'foot.official': 'El calendario y los resultados se traen solos del calendario público de LoL Esports.',
       'foot.solo': 'El historial de soloQ se muestra a partir de los registros públicos de cada cuenta.',
@@ -4541,7 +4541,7 @@
       'records.set': '{w}V {l}D',
 
       'banner.testTitle': '{name} · aviso de prueba',
-      'banner.testOfficial': 'Partido oficial de DK · Señal DK',
+      'banner.testOfficial': 'Partido oficial de DK · DK SIGNAL',
       'banner.testSoloBody': 'Este es un aviso de prueba. Cuando {name} empiece una partida de soloQ, llegará así.',
       'banner.testOfficialBody': 'Este es un aviso de prueba. Cuando se confirme el próximo partido oficial de DK, llegará así.',
       'banner.soloDone': 'Hemos enviado la prueba con los avisos de soloQ de {name}.',
@@ -4555,7 +4555,7 @@
       'banner.iosInstallTitle': 'En iPhone los avisos llegan desde la app del inicio',
       'banner.iosInstallBody': 'Prueba otra vez en la app creada con Safari → Compartir → «Añadir a pantalla de inicio».',
       'banner.iosInstallNote': 'En iPhone hay que abrirla desde la app creada con Safari → Compartir → «Añadir a pantalla de inicio» para recibir avisos.',
-      'banner.noneTitle': 'Señal DK',
+      'banner.noneTitle': 'DK SIGNAL',
       'banner.noneBody': 'No hay avisos activados. Actívalos en los ajustes de avisos y prueba.',
       'banner.noneNote': 'No hay avisos activados. Activa primero un aviso.',
       'banner.fallbackNote': 'Lo mostramos como aviso dentro de la app.',
@@ -4621,7 +4621,7 @@
       'install.close': 'Cerrar',
       'install.installAria': 'Abrir la guía de instalación',
       'install.already': 'Instalada',
-      'install.cardTitle': 'Instalar Señal DK en el inicio',
+      'install.cardTitle': 'Instalar DK SIGNAL en el inicio',
       'install.cardBody': 'Son 10 segundos. Pulsa el icono y se abre como una app.',
       'install.cardCta': 'Cómo instalar',
       'install.dismiss': 'Cerrar la guía de instalación',
@@ -4635,11 +4635,11 @@
 
     /* ================= PT ================= */
     pt: {
-      'app.title': 'DK SIGNAL · Sinal DK',
-      'app.short': 'Sinal DK',
-      'app.desc': 'Sinal DK — Doran e os cinco jogadores da Dplus KIA em uma tela: partidas oficiais, vídeos ao vivo e highlights, soloQ e a live de cada jogador. Temas menta neon escuro e menta vidro suave.',
-      'brand.sub': 'Sinal DK',
-      'brand.home': 'Início do Sinal DK',
+      'app.title': 'DK SIGNAL',
+      'app.short': 'DK SIGNAL',
+      'app.desc': 'DK SIGNAL — Doran e os cinco jogadores da Dplus KIA em uma tela: partidas oficiais, vídeos ao vivo e highlights, soloQ e a live de cada jogador. Temas menta neon escuro e menta vidro suave.',
+      'brand.sub': 'DK SIGNAL',
+      'brand.home': 'Início do DK SIGNAL',
       'lang.label': 'Idioma',
       'lang.menuAria': 'Escolha um idioma',
       'lang.count': '10 idiomas',
@@ -4812,7 +4812,7 @@
       'votePop.note': 'A votação acontece na página oficial.',
       'votePop.until': 'Encerra em {md}',
       'install.btnPc': 'Instalar no PC',
-      'install.cardTitlePc': 'Instalar o Sinal DK no PC',
+      'install.cardTitlePc': 'Instalar o DK SIGNAL no PC',
       'install.cardBodyPc': 'Toque no ícone de instalar à direita da barra de endereço e ele abre como um app.',
       'install.desktopTitle': 'Chrome · Edge (PC)',
       'install.desktopStep1': 'Toque no ícone de instalar (monitor ⤓) à direita da barra de endereço, ou no ícone ⊕ dentro dela.',
@@ -5125,7 +5125,7 @@
       'roster.title': 'Doka-Syo-Sdil',
       'roster.meta': 'Os cinco da Dplus KIA na temporada 2027. Toque num nome para trocar de jogador.',
 
-      'foot.about': '<b>Sinal DK</b> · as partidas oficiais vêm sozinhas do LoL Esports e a soloQ usa como base os registros públicos (KO.LOL · OP.GG · u.gg). Confira o aviso de atualização automática abaixo.',
+      'foot.about': '<b>DK SIGNAL</b> · as partidas oficiais vêm sozinhas do LoL Esports e a soloQ usa como base os registros públicos (KO.LOL · OP.GG · u.gg). Confira o aviso de atualização automática abaixo.',
       'foot.disclaimer': 'Este app é um painel não oficial feito por um fã, sem vínculo com a Dplus KIA ou a Riot Games.',
       'foot.official': 'O calendário e os resultados vêm sozinhos do calendário público do LoL Esports.',
       'foot.solo': 'O histórico de soloQ é mostrado a partir dos registros públicos de cada conta.',
@@ -5204,7 +5204,7 @@
       'records.set': '{w}V {l}D',
 
       'banner.testTitle': '{name} · aviso de teste',
-      'banner.testOfficial': 'Partida oficial da DK · Sinal DK',
+      'banner.testOfficial': 'Partida oficial da DK · DK SIGNAL',
       'banner.testSoloBody': 'Este é um aviso de teste. Quando {name} começar uma partida de soloQ, chega assim.',
       'banner.testOfficialBody': 'Este é um aviso de teste. Quando a próxima partida oficial da DK for marcada, chega assim.',
       'banner.soloDone': 'Enviamos o teste com os avisos de soloQ de {name}.',
@@ -5218,7 +5218,7 @@
       'banner.iosInstallTitle': 'No iPhone os avisos chegam pelo app do início',
       'banner.iosInstallBody': 'Teste de novo no app criado em Safari → Compartilhar → “Adicionar à Tela de Início”.',
       'banner.iosInstallNote': 'No iPhone é preciso abrir pelo app criado em Safari → Compartilhar → “Adicionar à Tela de Início” para os avisos chegarem.',
-      'banner.noneTitle': 'Sinal DK',
+      'banner.noneTitle': 'DK SIGNAL',
       'banner.noneBody': 'Nenhum aviso ligado. Ligue nos ajustes de avisos e teste.',
       'banner.noneNote': 'Nenhum aviso ligado. Ligue um aviso primeiro.',
       'banner.fallbackNote': 'Mostramos como aviso dentro do app.',
@@ -5284,7 +5284,7 @@
       'install.close': 'Fechar',
       'install.installAria': 'Abrir o guia de instalação',
       'install.already': 'Instalado',
-      'install.cardTitle': 'Instalar o Sinal DK no início',
+      'install.cardTitle': 'Instalar o DK SIGNAL no início',
       'install.cardBody': 'São 10 segundos. Toque no ícone e ele abre como um app.',
       'install.cardCta': 'Como instalar',
       'install.dismiss': 'Fechar o guia de instalação',
@@ -5298,11 +5298,11 @@
 
     /* ================= TH ================= */
     th: {
-      'app.title': 'DK SIGNAL · สัญญาณ DK',
-      'app.short': 'สัญญาณ DK',
-      'app.desc': 'สัญญาณ DK — โดรันและ 5 ผู้เล่น Dplus KIA ในหน้าเดียว ทั้งแมตช์ทางการ วิดีโอถ่ายทอดสดและไฮไลต์ โซโลคิว และสตรีมของแต่ละคน พร้อมธีมมิ้นต์นีออนมืดและมิ้นต์แก้วนุ่ม',
-      'brand.sub': 'สัญญาณ DK',
-      'brand.home': 'หน้าแรกสัญญาณ DK',
+      'app.title': 'DK SIGNAL',
+      'app.short': 'DK SIGNAL',
+      'app.desc': 'DK SIGNAL — โดรันและ 5 ผู้เล่น Dplus KIA ในหน้าเดียว ทั้งแมตช์ทางการ วิดีโอถ่ายทอดสดและไฮไลต์ โซโลคิว และสตรีมของแต่ละคน พร้อมธีมมิ้นต์นีออนมืดและมิ้นต์แก้วนุ่ม',
+      'brand.sub': 'DK SIGNAL',
+      'brand.home': 'หน้าแรกDK SIGNAL',
       'lang.label': 'ภาษา',
       'lang.menuAria': 'เลือกภาษา',
       'lang.count': '10 ภาษา',
@@ -5475,7 +5475,7 @@
       'votePop.note': 'โหวตกันบนหน้าทางการ',
       'votePop.until': 'ปิด {md}',
       'install.btnPc': 'ติดตั้งบน PC',
-      'install.cardTitlePc': 'ติดตั้งสัญญาณ DK บน PC',
+      'install.cardTitlePc': 'ติดตั้งDK SIGNAL บน PC',
       'install.cardBodyPc': 'กดไอคอนติดตั้งทางขวาของแถบที่อยู่ แล้วเปิดเหมือนแอป',
       'install.desktopTitle': 'Chrome · Edge (PC)',
       'install.desktopStep1': 'กดไอคอนติดตั้ง (จอ ⤓) ทางขวาของแถบที่อยู่ หรือไอคอน ⊕ ในแถบที่อยู่',
@@ -5788,7 +5788,7 @@
       'roster.title': 'โดคาโชสดีล',
       'roster.meta': '5 คนของ Dplus KIA ฤดูกาล 2027 กดที่ชื่อเพื่อสลับผู้เล่นได้',
 
-      'foot.about': '<b>สัญญาณ DK</b> · แมตช์ทางการดึงจาก LoL Esports อัตโนมัติ ส่วนโซโลคิวอ้างอิงสถิติสาธารณะ (KO.LOL · OP.GG · u.gg) โปรดดูกำกับเรื่องการอัปเดตอัตโนมัติด้านล่าง',
+      'foot.about': '<b>DK SIGNAL</b> · แมตช์ทางการดึงจาก LoL Esports อัตโนมัติ ส่วนโซโลคิวอ้างอิงสถิติสาธารณะ (KO.LOL · OP.GG · u.gg) โปรดดูกำกับเรื่องการอัปเดตอัตโนมัติด้านล่าง',
       'foot.disclaimer': 'แอปนี้เป็นแดชบอร์ดไม่เป็นทางการที่แฟนทำขึ้น ไม่เกี่ยวข้องกับ Dplus KIA และ Riot Games',
       'foot.official': 'ตารางและผลแมตช์ดึงจากตารางสาธารณะของ LoL Esports อัตโนมัติ',
       'foot.solo': 'บันทึกโซโลคิวแสดงจากสถิติสาธารณะของแต่ละบัญชี',
@@ -5866,7 +5866,7 @@
       'records.set': 'ชนะ {w} แพ้ {l}',
 
       'banner.testTitle': '{name} · แจ้งเตือนทดสอบ',
-      'banner.testOfficial': 'แมตช์ทางการ DK · สัญญาณ DK',
+      'banner.testOfficial': 'แมตช์ทางการ DK · DK SIGNAL',
       'banner.testSoloBody': 'นี่คือการแจ้งเตือนทดสอบ เมื่อ {name} เริ่มแมตช์โซโลคิวใหม่จะมาถึงแบบนี้',
       'banner.testOfficialBody': 'นี่คือการแจ้งเตือนทดสอบ เมื่อตารางแมตช์ทางการ DK นัดถัดไปถูกกำหนด จะมาถึงแบบนี้',
       'banner.soloDone': 'ส่งทดสอบผ่านแจ้งเตือนโซโลคิวของ {name} แล้ว',
@@ -5880,7 +5880,7 @@
       'banner.iosInstallTitle': 'iPhone รับแจ้งเตือนจากแอปบนหน้าแรก',
       'banner.iosInstallBody': 'ทดสอบอีกครั้งในแอปที่สร้างจาก Safari → แชร์ → “เพิ่มไปยังหน้าจอโฮม”',
       'banner.iosInstallNote': 'iPhone ต้องเปิดจากแอปที่สร้างด้วย Safari → แชร์ → “เพิ่มไปยังหน้าจอโฮม” จึงจะได้รับแจ้งเตือน',
-      'banner.noneTitle': 'สัญญาณ DK',
+      'banner.noneTitle': 'DK SIGNAL',
       'banner.noneBody': 'ยังไม่มีการแจ้งเตือนที่เปิดอยู่ เปิดในการตั้งค่าแล้วทดสอบได้',
       'banner.noneNote': 'ยังไม่มีการแจ้งเตือนที่เปิดอยู่ เปิดการแจ้งเตือนก่อน',
       'banner.fallbackNote': 'แสดงเป็นการแจ้งเตือนในแอปแทน',
@@ -5946,7 +5946,7 @@
       'install.close': 'ปิด',
       'install.installAria': 'เปิดคู่มือติดตั้ง',
       'install.already': 'ติดตั้งแล้ว',
-      'install.cardTitle': 'ติดตั้งสัญญาณ DK บนหน้าจอโฮม',
+      'install.cardTitle': 'ติดตั้งDK SIGNAL บนหน้าจอโฮม',
       'install.cardBody': 'ใช้เวลา 10 วินาที กดไอคอนก็เปิดเหมือนแอป',
       'install.cardCta': 'วิธีติดตั้ง',
       'install.dismiss': 'ปิดคู่มือติดตั้ง',
@@ -5960,11 +5960,11 @@
 
     /* ================= ID ================= */
     id: {
-      'app.title': 'DK SIGNAL · Sinyal DK',
-      'app.short': 'Sinyal DK',
-      'app.desc': 'Sinyal DK — Doran dan lima pemain Dplus KIA dalam satu layar: jadwal resmi, video siaran langsung dan highlight, soloQ, serta siaran tiap pemain. Tema mint neon gelap dan mint kaca lembut.',
-      'brand.sub': 'Sinyal DK',
-      'brand.home': 'Beranda Sinyal DK',
+      'app.title': 'DK SIGNAL',
+      'app.short': 'DK SIGNAL',
+      'app.desc': 'DK SIGNAL — Doran dan lima pemain Dplus KIA dalam satu layar: jadwal resmi, video siaran langsung dan highlight, soloQ, serta siaran tiap pemain. Tema mint neon gelap dan mint kaca lembut.',
+      'brand.sub': 'DK SIGNAL',
+      'brand.home': 'Beranda DK SIGNAL',
       'lang.label': 'Bahasa',
       'lang.menuAria': 'Pilih bahasa',
       'lang.count': '10 bahasa',
@@ -6137,7 +6137,7 @@
       'votePop.note': 'Voting dilakukan di halaman resmi.',
       'votePop.until': 'Ditutup {md}',
       'install.btnPc': 'Pasang di PC',
-      'install.cardTitlePc': 'Pasang Sinyal DK di PC',
+      'install.cardTitlePc': 'Pasang DK SIGNAL di PC',
       'install.cardBodyPc': 'Ketuk ikon pasang di kanan kolom alamat, aplikasi terbuka seperti app.',
       'install.desktopTitle': 'Chrome · Edge (PC)',
       'install.desktopStep1': 'Ketuk ikon pasang (monitor ⤓) di kanan kolom alamat, atau ikon ⊕ di dalam kolom alamat.',
@@ -6450,7 +6450,7 @@
       'roster.title': 'Doka-Syo-Sdil',
       'roster.meta': 'Lima pemain Dplus KIA musim 2027. Ketuk nama untuk berganti pemain.',
 
-      'foot.about': '<b>Sinyal DK</b> · pertandingan resmi diambil otomatis dari LoL Esports dan soloQ memakai catatan publik (KO.LOL · OP.GG · u.gg) sebagai acuan. Cek keterangan pembaruan otomatis di bawah.',
+      'foot.about': '<b>DK SIGNAL</b> · pertandingan resmi diambil otomatis dari LoL Esports dan soloQ memakai catatan publik (KO.LOL · OP.GG · u.gg) sebagai acuan. Cek keterangan pembaruan otomatis di bawah.',
       'foot.disclaimer': 'App ini dasbor tidak resmi buatan penggemar, tidak terkait dengan Dplus KIA maupun Riot Games.',
       'foot.official': 'Jadwal dan hasil diambil otomatis dari jadwal publik LoL Esports.',
       'foot.solo': 'Catatan soloQ ditampilkan berdasarkan catatan publik tiap akun pemain.',
@@ -6529,7 +6529,7 @@
       'records.set': '{w}M {l}K',
 
       'banner.testTitle': '{name} · notifikasi uji',
-      'banner.testOfficial': 'Pertandingan resmi DK · Sinyal DK',
+      'banner.testOfficial': 'Pertandingan resmi DK · DK SIGNAL',
       'banner.testSoloBody': 'Ini notifikasi uji. Saat {name} mulai pertandingan soloQ baru, notifikasinya datang seperti ini.',
       'banner.testOfficialBody': 'Ini notifikasi uji. Saat jadwal pertandingan resmi DK berikutnya ditetapkan, notifikasinya datang seperti ini.',
       'banner.soloDone': 'Uji dikirim lewat notifikasi soloQ {name}.',
@@ -6543,7 +6543,7 @@
       'banner.iosInstallTitle': 'Di iPhone notifikasi datang lewat app di beranda',
       'banner.iosInstallBody': 'Uji lagi di app yang dibuat lewat Safari → Bagikan → “Tambahkan ke Layar Utama”.',
       'banner.iosInstallNote': 'Di iPhone harus dibuka lewat app yang dibuat dengan Safari → Bagikan → “Tambahkan ke Layar Utama” agar notifikasi datang.',
-      'banner.noneTitle': 'Sinyal DK',
+      'banner.noneTitle': 'DK SIGNAL',
       'banner.noneBody': 'Tidak ada notifikasi yang aktif. Nyalakan di pengaturan notifikasi lalu uji.',
       'banner.noneNote': 'Tidak ada notifikasi yang aktif. Nyalakan notifikasi dulu.',
       'banner.fallbackNote': 'Ditampilkan sebagai notifikasi di dalam app.',
@@ -6609,7 +6609,7 @@
       'install.close': 'Tutup',
       'install.installAria': 'Buka panduan pemasangan',
       'install.already': 'Terpasang',
-      'install.cardTitle': 'Pasang Sinyal DK di layar utama',
+      'install.cardTitle': 'Pasang DK SIGNAL di layar utama',
       'install.cardBody': 'Cuma 10 detik. Ketuk ikonnya dan terbuka seperti app.',
       'install.cardCta': 'Cara memasang',
       'install.dismiss': 'Tutup panduan pemasangan',
@@ -9283,56 +9283,56 @@
       'gh.row1': 'Samsung Internetを使う場合',
       'gh.row1Body': 'Samsung Internet の設定 → サイトとダウンロード → サイトの通知 → 右上の <span class="gh-k">⋮</span> → <span class="gh-k">許可またはブロックしたサイト</span> で許可 <em class="gh-tip">(Chromeでインストールすると届きやすいです)</em>',
       'gh.row2': 'ポップアップ・音が出ないとき',
-      'gh.row2Body': '設定 → アプリ → ディプギ・シグナル(または Chrome・Samsung Internet) → 通知 → 通知カテゴリで <span class="gh-k">ポップアップで表示</span> をオン'
+      'gh.row2Body': '設定 → アプリ → DK SIGNAL(または Chrome・Samsung Internet) → 通知 → 通知カテゴリで <span class="gh-k">ポップアップで表示</span> をオン'
     },
     zh: {
       'gh.title': '❓ Galaxy 收不到通知时',
       'gh.row1': '使用三星浏览器时',
       'gh.row1Body': '三星浏览器 设置 → 网站和下载 → 网站通知 → 右上角 <span class="gh-k">⋮</span> → 在 <span class="gh-k">已允许或已屏蔽的网站</span> 中允许 <em class="gh-tip">(用 Chrome 安装更容易收到)</em>',
       'gh.row2': '没有弹窗或声音时',
-      'gh.row2Body': '设置 → 应用程序 → 迪普基信号(或 Chrome·三星浏览器) → 通知 → 在通知类别中开启 <span class="gh-k">显示为弹出窗口</span>'
+      'gh.row2Body': '设置 → 应用程序 → DK SIGNAL(或 Chrome·三星浏览器) → 通知 → 在通知类别中开启 <span class="gh-k">显示为弹出窗口</span>'
     },
     tw: {
       'gh.title': '❓ Galaxy 收不到通知時',
       'gh.row1': '使用三星瀏覽器時',
       'gh.row1Body': '三星瀏覽器 設定 → 網站與下載 → 網站通知 → 右上角 <span class="gh-k">⋮</span> → 在 <span class="gh-k">已允許或已封鎖的網站</span> 中允許 <em class="gh-tip">(用 Chrome 安裝更容易收到)</em>',
       'gh.row2': '沒有彈出視窗或聲音時',
-      'gh.row2Body': '設定 → 應用程式 → 迪普基訊號(或 Chrome·三星瀏覽器) → 通知 → 在通知類別中開啟 <span class="gh-k">以彈出視窗顯示</span>'
+      'gh.row2Body': '設定 → 應用程式 → DK SIGNAL(或 Chrome·三星瀏覽器) → 通知 → 在通知類別中開啟 <span class="gh-k">以彈出視窗顯示</span>'
     },
     vi: {
       'gh.title': '❓ Không nhận được thông báo trên Galaxy?',
       'gh.row1': 'Khi dùng Samsung Internet',
       'gh.row1Body': 'Samsung Internet → Cài đặt → Trang web và tải xuống → Thông báo trang web → <span class="gh-k">⋮</span> ở góc trên bên phải → cho phép trong <span class="gh-k">Trang web được phép hoặc bị chặn</span> <em class="gh-tip">(cài bằng Chrome sẽ nhận ổn hơn)</em>',
       'gh.row2': 'Khi không có cửa sổ bật lên hoặc âm thanh',
-      'gh.row2Body': 'Cài đặt → Ứng dụng → Tín hiệu DK (hoặc Chrome·Samsung Internet) → Thông báo → mục thông báo → bật <span class="gh-k">Hiển thị dưới dạng cửa sổ bật lên</span>'
+      'gh.row2Body': 'Cài đặt → Ứng dụng → DK SIGNAL (hoặc Chrome·Samsung Internet) → Thông báo → mục thông báo → bật <span class="gh-k">Hiển thị dưới dạng cửa sổ bật lên</span>'
     },
     es: {
       'gh.title': '❓ ¿No llegan las notificaciones en Galaxy?',
       'gh.row1': 'Si usas Samsung Internet',
       'gh.row1Body': 'Samsung Internet → Ajustes → Sitios y descargas → Notificaciones de sitios → <span class="gh-k">⋮</span> arriba a la derecha → permitir en <span class="gh-k">Sitios permitidos o bloqueados</span> <em class="gh-tip">(instalando con Chrome llegan mejor)</em>',
       'gh.row2': 'Si no aparecen ventanas ni sonido',
-      'gh.row2Body': 'Ajustes → Aplicaciones → Señal DK (o Chrome·Samsung Internet) → Notificaciones → categorías de notificación → activar <span class="gh-k">Mostrar como ventana emergente</span>'
+      'gh.row2Body': 'Ajustes → Aplicaciones → DK SIGNAL (o Chrome·Samsung Internet) → Notificaciones → categorías de notificación → activar <span class="gh-k">Mostrar como ventana emergente</span>'
     },
     pt: {
       'gh.title': '❓ Não recebe notificações no Galaxy?',
       'gh.row1': 'Ao usar o Samsung Internet',
       'gh.row1Body': 'Samsung Internet → Configurações → Sites e downloads → Notificações de sites → <span class="gh-k">⋮</span> no canto superior direito → permitir em <span class="gh-k">Sites permitidos ou bloqueados</span> <em class="gh-tip">(instalar pelo Chrome funciona melhor)</em>',
       'gh.row2': 'Sem pop-up ou som',
-      'gh.row2Body': 'Configurações → Aplicativos → Sinal DK (ou Chrome·Samsung Internet) → Notificações → categorias de notificação → ativar <span class="gh-k">Mostrar como pop-up</span>'
+      'gh.row2Body': 'Configurações → Aplicativos → DK SIGNAL (ou Chrome·Samsung Internet) → Notificações → categorias de notificação → ativar <span class="gh-k">Mostrar como pop-up</span>'
     },
     th: {
       'gh.title': '❓ ไม่มีการแจ้งเตือนบน Galaxy?',
       'gh.row1': 'เมื่อใช้ Samsung Internet',
       'gh.row1Body': 'ตั้งค่า Samsung Internet → เว็บไซต์และการดาวน์โหลด → การแจ้งเตือนเว็บไซต์ → <span class="gh-k">⋮</span> มุมขวาบน → อนุญาตใน <span class="gh-k">เว็บไซต์ที่อนุญาตหรือบล็อก</span> <em class="gh-tip">(ติดตั้งผ่าน Chrome จะชัวร์กว่า)</em>',
       'gh.row2': 'เมื่อไม่มีป๊อปอัปหรือเสียง',
-      'gh.row2Body': 'ตั้งค่า → แอปพลิเคชัน → สัญญาณ DK (หรือ Chrome·Samsung Internet) → การแจ้งเตือน → หมวดการแจ้งเตือน → เปิด <span class="gh-k">แสดงเป็นป๊อปอัป</span>'
+      'gh.row2Body': 'ตั้งค่า → แอปพลิเคชัน → DK SIGNAL (หรือ Chrome·Samsung Internet) → การแจ้งเตือน → หมวดการแจ้งเตือน → เปิด <span class="gh-k">แสดงเป็นป๊อปอัป</span>'
     },
     id: {
       'gh.title': '❓ Notifikasi tidak muncul di Galaxy?',
       'gh.row1': 'Saat memakai Samsung Internet',
       'gh.row1Body': 'Samsung Internet → Setelan → Situs dan unduhan → Notifikasi situs → <span class="gh-k">⋮</span> di kanan atas → izinkan di <span class="gh-k">Situs yang diizinkan atau diblokir</span> <em class="gh-tip">(pasang lewat Chrome lebih lancar)</em>',
       'gh.row2': 'Saat pop-up atau suara tidak muncul',
-      'gh.row2Body': 'Setelan → Aplikasi → Sinyal DK (atau Chrome·Samsung Internet) → Notifikasi → kategori notifikasi → aktifkan <span class="gh-k">Tampilkan sebagai pop-up</span>'
+      'gh.row2Body': 'Setelan → Aplikasi → DK SIGNAL (atau Chrome·Samsung Internet) → Notifikasi → kategori notifikasi → aktifkan <span class="gh-k">Tampilkan sebagai pop-up</span>'
     }
   };
 
@@ -9591,7 +9591,7 @@
       'ig.saved': 'カード画像を保存しました 📸',
       'ig.saveFail': 'カード画像を作れませんでした。少し後でもう一度お試しください。',
       'ig.shareSaved': '画像を保存しました。Xの投稿画面で写真を添付するとアップできます。',
-      'ig.shareText': '[DK SIGNAL] {name} · {champ} · {mode}（{n}）\n{tier} {lp}\n{url} #DK #ディプギシグナル',
+      'ig.shareText': '[DK SIGNAL] {name} · {champ} · {mode}（{n}）\n{tier} {lp}\n{url} #DK #DK SIGNAL',
       'notify.playerHead': '選手ごとの通知・ホームカード',
       'notify.playerSub': '選手ごとにプッシュ通知とホームカードを切り替えます',
       'notify.pushChip': '通知',
@@ -9626,7 +9626,7 @@
       'ig.saved': '已保存卡片图片 📸',
       'ig.saveFail': '无法生成卡片图片，请稍后再试。',
       'ig.shareSaved': '已保存图片。在 X 发帖窗口附上照片即可发布。',
-      'ig.shareText': '[DK SIGNAL] {name} · {champ} · {mode}（{n}）\n{tier} {lp}\n{url} #DK #迪普基信号',
+      'ig.shareText': '[DK SIGNAL] {name} · {champ} · {mode}（{n}）\n{tier} {lp}\n{url} #DK #DK SIGNAL',
       'notify.playerHead': '按选手通知与主页卡片',
       'notify.playerSub': '可分别为每位选手开关推送通知和主页卡片',
       'notify.pushChip': '推送',
@@ -9661,7 +9661,7 @@
       'ig.saved': '已儲存卡片圖片 📸',
       'ig.saveFail': '無法產生卡片圖片，請稍後再試。',
       'ig.shareSaved': '已儲存圖片。在 X 發文視窗附上照片即可發布。',
-      'ig.shareText': '[DK SIGNAL] {name} · {champ} · {mode}（{n}）\n{tier} {lp}\n{url} #DK #迪普基訊號',
+      'ig.shareText': '[DK SIGNAL] {name} · {champ} · {mode}（{n}）\n{tier} {lp}\n{url} #DK #DK SIGNAL',
       'notify.playerHead': '依選手通知與首頁卡片',
       'notify.playerSub': '可分別為每位選手開關推播通知和首頁卡片',
       'notify.pushChip': '推播',
@@ -9979,19 +9979,19 @@
     ja: {
       'summary.saveAria': '要約カード画像を保存',
       'summary.postXAria': '要約カードをXに投稿',
-      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #ディプギシグナル',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DK SIGNAL',
       'summary.shareSolo': 'DK 5人 · 直近5試合 {w}勝{l}敗'
     },
     zh: {
       'summary.saveAria': '保存摘要卡图片',
       'summary.postXAria': '把摘要卡发到 X',
-      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #迪普基信号',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DK SIGNAL',
       'summary.shareSolo': 'DK 五人 · 最近5场 {w}胜{l}负'
     },
     tw: {
       'summary.saveAria': '儲存摘要卡圖片',
       'summary.postXAria': '把摘要卡發到 X',
-      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #迪普基訊號',
+      'summary.shareText': '[DK SIGNAL] {head}\n{url} #DK #DK SIGNAL',
       'summary.shareSolo': 'DK 五人 · 最近 5 場 {w}勝 {l}敗'
     },
     vi: {
@@ -17202,7 +17202,7 @@
       'fc.errSongLength': '노래 추천은 60자까지 쓸 수 있어요',
       'fc.trKeep': '원문',
       'fc.trKeepNote': '가수·곡명은 원문 그대로',
-      'fc.trAuto': '원문 아래 자동',
+      'fc.trAuto': '자동 번역',
       'fc.emptySong': '{name}에게 아직 노래 추천이 없어요. 첫 곡을 추천해 보세요!',
       'fc.note': '해외 팬 글은 원문 아래에 번역이 기본으로 펼쳐져요 · 🌐 번역 접기로 접고, 원문과 가수·곡명은 그대로 둬요'
     },
@@ -17227,7 +17227,7 @@
       'fc.errSongLength': 'Song picks can be up to 60 characters',
       'fc.trKeep': 'original',
       'fc.trKeepNote': 'artist and title stay as written',
-      'fc.trAuto': 'auto, under the original',
+      'fc.trAuto': 'auto',
       'fc.emptySong': 'No song picks for {name} yet. Be the first to recommend one!',
       'fc.note': 'Foreign fan posts show a translation under the original by default · 🌐 Hide translation folds it, and the artist and title stay as written'
     },
@@ -17252,7 +17252,7 @@
       'fc.errSongLength': '曲のおすすめは60文字までです',
       'fc.trKeep': '原文',
       'fc.trKeepNote': 'アーティスト・曲名は原文のまま',
-      'fc.trAuto': '原文の下に自動',
+      'fc.trAuto': '自動翻訳',
       'fc.emptySong': '{name}への曲のおすすめはまだありません。最初の一曲をどうぞ！',
       'fc.note': '海外ファンの投稿は原文の下に翻訳が最初から開いています · 🌐 翻訳を閉じるで畳め、原文とアーティスト・曲名はそのまま残ります'
     },
@@ -17277,7 +17277,7 @@
       'fc.errSongLength': '推荐歌曲最多 60 字',
       'fc.trKeep': '原文',
       'fc.trKeepNote': '歌手·歌名保留原文',
-      'fc.trAuto': '原文下方自动',
+      'fc.trAuto': '自动翻译',
       'fc.emptySong': '{name}还没有推荐歌曲，来推荐第一首吧！',
       'fc.note': '海外粉丝的内容会在原文下方默认展开翻译 · 点 🌐 收起翻译后，原文和歌手·歌名仍原样保留'
     },
@@ -17302,7 +17302,7 @@
       'fc.errSongLength': '推薦歌曲最多 60 字',
       'fc.trKeep': '原文',
       'fc.trKeepNote': '歌手·歌名保留原文',
-      'fc.trAuto': '原文下方自動',
+      'fc.trAuto': '自動翻譯',
       'fc.emptySong': '{name}還沒有推薦歌曲，來推薦第一首吧！',
       'fc.note': '海外粉絲的內容會在原文下方預設展開翻譯 · 點 🌐 收起翻譯後，原文和歌手·歌名仍原樣保留'
     },
@@ -17327,7 +17327,7 @@
       'fc.errSongLength': 'Gợi ý bài hát tối đa 60 ký tự',
       'fc.trKeep': 'nguyên văn',
       'fc.trKeepNote': 'ca sĩ và tên bài giữ nguyên',
-      'fc.trAuto': 'tự động dưới nguyên văn',
+      'fc.trAuto': 'tự động',
       'fc.emptySong': '{name} chưa có gợi ý bài hát nào. Hãy gợi ý bài đầu tiên!',
       'fc.note': 'Bài của fan nước ngoài hiện bản dịch ngay dưới nguyên văn · 🌐 Ẩn bản dịch để thu gọn, ca sĩ và tên bài vẫn giữ nguyên'
     },
@@ -17352,7 +17352,7 @@
       'fc.errSongLength': 'La recomendación admite hasta 60 caracteres',
       'fc.trKeep': 'original',
       'fc.trKeepNote': 'artista y título se mantienen',
-      'fc.trAuto': 'automático bajo el original',
+      'fc.trAuto': 'automática',
       'fc.emptySong': '{name} aún no tiene canciones recomendadas. ¡Recomienda la primera!',
       'fc.note': 'Los mensajes de fans extranjeros muestran la traducción bajo el original · 🌐 Ocultar traducción la pliega y el artista y el título se mantienen'
     },
@@ -17377,7 +17377,7 @@
       'fc.errSongLength': 'A recomendação aceita até 60 caracteres',
       'fc.trKeep': 'original',
       'fc.trKeepNote': 'artista e título ficam como estão',
-      'fc.trAuto': 'automático abaixo do original',
+      'fc.trAuto': 'automática',
       'fc.emptySong': '{name} ainda não tem músicas recomendadas. Recomende a primeira!',
       'fc.note': 'Mensagens de fãs estrangeiros mostram a tradução abaixo do original · 🌐 Ocultar tradução recolhe, e o artista e o título permanecem'
     },
@@ -17402,7 +17402,7 @@
       'fc.errSongLength': 'แนะนำเพลงได้ไม่เกิน 60 ตัวอักษร',
       'fc.trKeep': 'ต้นฉบับ',
       'fc.trKeepNote': 'ศิลปินและชื่อเพลงคงต้นฉบับ',
-      'fc.trAuto': 'อัตโนมัติใต้ต้นฉบับ',
+      'fc.trAuto': 'อัตโนมัติ',
       'fc.emptySong': '{name} ยังไม่มีเพลงที่ถูกแนะนำ มาแนะนำเพลงแรกกัน!',
       'fc.note': 'โพสต์ของแฟนต่างชาติแสดงคำแปลใต้ต้นฉบับให้อัตโนมัติ · 🌐 ซ่อนคำแปลเพื่อพับ และศิลปินกับชื่อเพลงยังคงต้นฉบับ'
     },
@@ -17427,7 +17427,7 @@
       'fc.errSongLength': 'Rekomendasi lagu maksimal 60 karakter',
       'fc.trKeep': 'asli',
       'fc.trKeepNote': 'artis dan judul tetap asli',
-      'fc.trAuto': 'otomatis di bawah teks asli',
+      'fc.trAuto': 'otomatis',
       'fc.emptySong': '{name} belum punya rekomendasi lagu. Rekomendasikan yang pertama!',
       'fc.note': 'Postingan fan asing menampilkan terjemahan di bawah teks asli · 🌐 Sembunyikan terjemahan untuk melipat, artis dan judul tetap asli'
     }
@@ -29312,6 +29312,122 @@
 
   var V359F = {"ko": {"rc.withTier2": "2군 포함 {n}경기"}, "en": {"rc.withTier2": "incl. {n} academy games"}, "ja": {"rc.withTier2": "2軍含む{n}試合"}, "zh": {"rc.withTier2": "含二级{n}场"}, "tw": {"rc.withTier2": "含二級{n}場"}, "vi": {"rc.withTier2": "gồm {n} trận đội 2"}, "es": {"rc.withTier2": "incl. {n} de academia"}, "pt": {"rc.withTier2": "incl. {n} da academia"}, "th": {"rc.withTier2": "รวมทีมรอง {n} เกม"}, "id": {"rc.withTier2": "termasuk {n} game akademi"}};
   Object.keys(V359F).forEach(function (code) { if (!DICT[code]) return; Object.keys(V359F[code]).forEach(function (k) { DICT[code][k] = V359F[code][k]; }); });
+
+  /* =====================================================================
+   * v3.60.0 🌐 번역·표기 일괄 정리 (2026-12-11 뮤즈 리포트 + 수아 님 지시)
+   *  · 5인 본명 한자는 data.js 에서 바로잡았습니다(도란 崔玄準 · 카나비 徐進赫 ·
+   *    스매쉬 申錦財 · 딜라이트 劉煥中 · 쇼메이커 許秀 — 중문 위키 DK 로스터·2026 월즈 표와 교차 확인).
+   *  · 여기서는 ① 복수형 문구 ② '만난 프로' 앞 구분점 ③ 브랜드명(DK SIGNAL) 통일
+   *    ④ 일본어 조수사(個→件) ⑤ 인도네시아어 서수(Debut ke-8)를 한 곳에서 덮어씁니다.
+   *    (DICT 는 아래에서 위로 덮어쓰는 구조라 마지막 블록이 이깁니다)
+   * ===================================================================== */
+  var V360 = {
+    ko: {
+      'app.title': '딮기 시그널 · DK SIGNAL', 'app.short': '딮기 시그널',
+      'brand.sub': '디플러스 기아 5인', 'brand.home': '딮기 시그널 홈',
+      'fc.metaOne': '5인 · 오늘 {n}개 응원', 'fc.metaMany': '5인 · 오늘 {n}개 응원',
+      'time.dayOne': '{n}일 전', 'time.dayMany': '{n}일 전',
+      'ig.metaPro': '· 만난 프로 {n}명',
+      'an.debutN': '데뷔 {n}주년',
+      'dkf.cardAria': '2027 DK 5인 완주 기념 카드'
+    },
+    en: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA five', 'brand.home': 'DK SIGNAL home',
+      'fc.metaOne': '5 players · {n} cheer today', 'fc.metaMany': '5 players · {n} cheers today',
+      'time.dayOne': '{n}d ago', 'time.dayMany': '{n}d ago',
+      'ig.metaPro': '· {n} pros met',
+      'an.debutN': 'Debut {n}y',
+      'hc.open': 'Edit',
+      'dkf.cardAria': '2027 DK 5 completion card',
+      'summary.sub': 'Doka-Syo-Sdil 5 · last 5 games {w}W {l}L'
+    },
+    ja: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA 5人', 'brand.home': 'DK SIGNAL ホーム',
+      'fc.metaOne': '5人 · 今日 {n}件の応援', 'fc.metaMany': '5人 · 今日 {n}件の応援',
+      'time.dayOne': '{n}日前', 'time.dayMany': '{n}日前',
+      'ig.metaPro': '· プロと{n}人',
+      'an.debutN': 'デビュー{n}年',
+      'hc.open': '編集',
+      'dkf.cardAria': '2027 DK 5人 コンプ記念カード',
+      'fc.rxToday': '今日 {n}件', 'fc.rxAria': '{label} · 今日 {n}件', 'fc.qEtcAria': 'その他・今日{n}件',
+      'solo.panelMetaMerged': '{name}選手のKRアカウント{c}件の戦績を新しい順にまとめました。勝ち・負けで絞り込めます。'
+    },
+    zh: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA 五人', 'brand.home': 'DK SIGNAL 首页',
+      'fc.metaOne': '五人 · 今天 {n} 条应援', 'fc.metaMany': '五人 · 今天 {n} 条应援',
+      'time.dayOne': '{n}天前', 'time.dayMany': '{n}天前',
+      'ig.metaPro': '· 遇到职业选手 {n}人',
+      'summary.sub': '多卡秀斯迪 五人 · 最近5场 {w}胜{l}负',
+      'dkf.cardAria': '2027 DK 五人 集齐纪念卡',
+      'hc.open': '编辑'
+    },
+    tw: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA 五人', 'brand.home': 'DK SIGNAL 首頁',
+      'fc.metaOne': '五人 · 今天 {n} 則應援', 'fc.metaMany': '五人 · 今天 {n} 則應援',
+      'time.dayOne': '{n}天前', 'time.dayMany': '{n}天前',
+      'ig.metaPro': '· 遇到職業選手 {n}人',
+      'summary.sub': '多卡秀斯迪 五人 · 最近 5 場 {w}勝 {l}敗',
+      'dkf.cardAria': '2027 DK 五人 集滿紀念卡',
+      'hc.open': '編輯'
+    },
+    vi: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA 5 người', 'brand.home': 'Trang chủ DK SIGNAL',
+      'fc.metaOne': '5 người · hôm nay {n} lời cổ vũ', 'fc.metaMany': '5 người · hôm nay {n} lời cổ vũ',
+      'time.dayOne': '{n} ngày trước', 'time.dayMany': '{n} ngày trước',
+      'ig.metaPro': '· gặp {n} tuyển thủ',
+      'summary.sub': 'Doka-Syo-Sdil 5 người · 5 trận gần nhất {w} thắng {l} thua',
+      'dkf.cardAria': 'Thẻ kỷ niệm 2027 DK 5 người đủ bộ',
+      'hc.open': 'Sửa'
+    },
+    es: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA cinco', 'brand.home': 'Inicio de DK SIGNAL',
+      'fc.metaOne': '5 jugadores · hoy {n} mensaje', 'fc.metaMany': '5 jugadores · hoy {n} mensajes',
+      'time.dayOne': 'Hace {n} día', 'time.dayMany': 'Hace {n} días',
+      'ig.metaPro': '· {n} pros encontrados',
+      'summary.sub': 'Doka-Syo-Sdil, cinco jugadores · últimas 5 partidas: {w}V {l}D',
+      'dkf.cardAria': 'Tarjeta 2027 DK 5 completo',
+      'hc.open': 'Editar'
+    },
+    pt: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA cinco', 'brand.home': 'Início do DK SIGNAL',
+      'fc.metaOne': '5 jogadores · hoje {n} mensagem', 'fc.metaMany': '5 jogadores · hoje {n} mensagens',
+      'time.dayOne': 'Há {n} dia', 'time.dayMany': 'Há {n} dias',
+      'ig.metaPro': '· {n} pros encontrados',
+      'summary.sub': 'Doka-Syo-Sdil, cinco jogadores · últimas 5 partidas: {w}V {l}D',
+      'dkf.cardAria': 'Cartão 2027 DK 5 completo',
+      'hc.open': 'Editar'
+    },
+    th: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA 5 คน', 'brand.home': 'หน้าแรก DK SIGNAL',
+      'fc.metaOne': '5 คน · วันนี้ {n} ข้อความ', 'fc.metaMany': '5 คน · วันนี้ {n} ข้อความ',
+      'time.dayOne': '{n} วันที่แล้ว', 'time.dayMany': '{n} วันที่แล้ว',
+      'ig.metaPro': '· เจอโปร {n} คน',
+      'dkf.cardAria': 'การ์ดครบ 2027 DK 5 คน',
+      'hc.open': 'แก้ไข'
+    },
+    id: {
+      'app.title': 'DK SIGNAL', 'app.short': 'DK SIGNAL',
+      'brand.sub': 'Dplus KIA lima', 'brand.home': 'Beranda DK SIGNAL',
+      'fc.metaOne': '5 pemain · hari ini {n} dukungan', 'fc.metaMany': '5 pemain · hari ini {n} dukungan',
+      'time.dayOne': '{n} hari lalu', 'time.dayMany': '{n} hari lalu',
+      'ig.metaPro': '· bertemu {n} pro',
+      'an.debutN': 'Debut ke-{n}',
+      'dkf.cardAria': 'Kartu 2027 DK 5 lengkap',
+      'hc.open': 'Edit'
+    }
+  };
+  Object.keys(V360).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V360[code]).forEach(function (k) { DICT[code][k] = V360[code][k]; });
+  });
 
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';

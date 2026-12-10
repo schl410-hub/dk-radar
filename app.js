@@ -424,7 +424,7 @@
     var diff = Math.round((base - d) / 86400000);
     if (diff <= 0) return T('day.today');
     if (diff === 1) return T('day.yesterday');
-    if (diff <= 7) return T('time.day', { n: diff });
+    if (diff <= 7) return T(pk('time.day', diff), { n: diff });
     return matchDate(str);
   }
   function recent(p, n) { return p.matches.slice(0, n || 5); }
@@ -452,7 +452,7 @@
     if (diff < 60000) return T('time.just');
     if (diff < 3600000) return T('time.min', { n: Math.floor(diff / 60000) });
     if (diff < 86400000) return T('time.hour', { n: Math.floor(diff / 3600000) });
-    if (diff < 604800000) return T('time.day', { n: Math.floor(diff / 86400000) });
+    if (diff < 604800000) { var dd = Math.floor(diff / 86400000); return T(pk('time.day', dd), { n: dd }); }
     return T('time.old');
   }
 
@@ -10999,7 +10999,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.59.2';
+  var FC_APP_VERSION = '3.60.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -11327,7 +11327,7 @@
   function fcRenderMeta() {
     var meta = $('#fcMeta');
     if (meta) {
-      meta.innerHTML = T('fc.meta', { n: '<b>' + fcNum(FC.today) + '</b>' });
+      meta.innerHTML = T(pk('fc.meta', FC.today), { n: '<b>' + fcNum(FC.today) + '</b>' });
       /* {n} 자리에 <b> 를 넣었으므로 태그가 살아 있도록 textContent 대신 innerHTML — 값은 숫자뿐입니다. */
     }
     var total = $('#fcTotal');
@@ -16757,6 +16757,21 @@
     if ($('#supPop') && !$('#supPop').hidden) renderSupPop();
     /* v3.41.0 — 번역은 화면 언어로 받으므로 언어를 바꾸면 번역 캐시를 비우고 다시 채웁니다 */
     FC.tr = {};
+    /* v3.60.0 — 이전 언어 잔류 수정 (뮤즈 리포트 A-1 1번)
+     *  · 지금 보고 있지 않은 탭의 동적 카드(1초 응원·오늘의 질문·메시지북 표지)까지
+     *    탭과 상관없이 새 언어로 다시 그리고, 응원·메시지북 데이터도 새로 받아 옵니다.
+     *  · 예전에는 다른 탭에 있는 동안에는 다시 그리지 않아, 돌아왔을 때 이전 언어가 남았습니다. */
+    try {
+      fcRenderPicks(); fcRenderMeta(); fcRenderTabCounts();
+      fcRenderList(); bkRenderCover(); bkRenderCorners();
+      if (typeof chbClear === 'function') { chbClear(); renderCheerBanner(); }
+    } catch (e) {}
+    var hadFC = FC.loaded, hadBK = BK.loaded;
+    FC.loaded = false; BK.loaded = false;
+    if (canUseApi() && !LIVE.offline) {
+      if (hadFC) fcLoad(true);
+      if (hadBK) bkLoad(true);
+    }
     /* v3.58.0 — 번역 바의 언어 칩(내 언어 제외)과 ON/OFF 표기도 새 언어로 */
     renderTrBar();
     /* v3.49.1 — 가사 팝업이 열려 있으면 번역 버튼·번역문도 새 언어 기준으로 다시 그립니다 */

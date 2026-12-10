@@ -1969,7 +1969,68 @@ function lowSongText(t) {
 /* ---------- 번역 ---------- */
 
 function trHash(text, to) {
-  return crypto.createHash('sha256').update(String(to) + '|' + String(text)).digest('hex').slice(0, 24);
+  /* v3.60.0 — 번역 규칙이 바뀌면 캐시도 새로 (예전 오역이 그대로 남지 않게 접두어를 붙입니다) */
+  return crypto.createHash('sha256').update('v360|' + String(to) + '|' + String(text)).digest('hex').slice(0, 24);
+}
+
+/* ---------- v3.60.0 번역 용어집 · 후처리 ----------------------------------
+ *  ① 5인 이름과 로스터 약칭은 기계번역에 맡기지 않습니다.
+ *     '도카쇼스딜' 이 Kiin·Canyon·Kellin·Deft 같은 다른 선수로 바뀌던 문제(뮤즈 리포트 A-1 4번).
+ *  ② 도란은 남성 선수인데 영어 she/prettiest, 스페인어 bonita/abrumada, 중국어 漂亮,
+ *     베트남어 xinh nhất, 인도네시아어 cantik 으로 여성형이 나오던 문제(A-1 5번).
+ *  ③ 번역기가 같은 언어쌍에 돌려주는 'PLEASE SELECT TWO DISTINCT LANGUAGES' 오류문이
+ *     화면에 그대로 노출되던 문제(A-2 English).
+ *  · 사람이 쓴 글은 지우거나 요약하지 않고, 위 세 가지만 정확히 바로잡습니다.
+ */
+const GLOSSARY = [
+  [/도카쇼스딜/g, 'DOKASYOSDEAL'],
+  [/딮기\s*시그널/g, 'DK SIGNAL'],
+  [/딮기/g, 'DK'],
+  [/디플러스\s*기아/g, 'Dplus KIA'],
+  [/도란/g, 'Doran'], [/카나비/g, 'Kanavi'], [/쇼메이커/g, 'ShowMaker'],
+  [/스매쉬/g, 'Smash'], [/스매시/g, 'Smash'], [/딜라이트/g, 'Delight']
+];
+const PLAYER_WORDS = /(도란|카나비|쇼메이커|스매쉬|스매시|딜라이트|Doran|Kanavi|ShowMaker|Smash|Delight|DOKASYOSDEAL)/i;
+const FEMININE = {
+  en: [[/\bprettiest\b/gi, 'most handsome'], [/\bpretty\b/gi, 'handsome'], [/\bbeautiful\b/gi, 'handsome'],
+       [/\bgorgeous\b/gi, 'handsome'], [/\bshe\b/g, 'he'], [/\bher\b/g, 'his'], [/\bhers\b/g, 'his']],
+  es: [[/\bbonita\b/gi, 'guapo'], [/\bhermosa\b/gi, 'guapo'], [/\bpreciosa\b/gi, 'guapo'],
+       [/\babrumada\b/gi, 'abrumado'], [/\borgullosa\b/gi, 'orgulloso'], [/\bcansada\b/gi, 'cansado'],
+       [/\bemocionada\b/gi, 'emocionado'], [/\bella\b/gi, 'él']],
+  pt: [[/\bbonita\b/gi, 'bonito'], [/\blinda\b/gi, 'bonito'], [/\bela\b/gi, 'ele'],
+       [/\borgulhosa\b/gi, 'orgulhoso'], [/\bcansada\b/gi, 'cansado'], [/\bemocionada\b/gi, 'emocionado']],
+  vi: [[/xinh nhất/gi, 'đẹp trai nhất'], [/xinh gái/gi, 'đẹp trai'], [/cô ấy/gi, 'cậu ấy']],
+  zh: [[/漂亮/gi, '帅气'], [/美女/gi, '帅哥']],
+  tw: [[/漂亮/gi, '帥氣'], [/美女/gi, '帥哥']],
+  id: [[/cantik/gi, 'tampan'], [/dia tertawa/gi, 'dia tertawa']],
+  ja: [[/美しい/gi, 'かっこいい'], [/可愛い/gi, 'かっこいい']]
+};
+/* 번역기 오류문 — 화면에 절대 내보내지 않습니다. */
+const TR_ERROR = /PLEASE SELECT TWO DISTINCT LANGUAGES|MYMEMORY WARNING|QUERY LENGTH LIMIT/i;
+const HANGUL_CHK = /[\uac00-\ud7a3]/;
+
+function glossary(text) {
+  let out = String(text || '');
+  GLOSSARY.forEach(function (pair) { out = out.replace(pair[0], pair[1]); });
+  return out;
+}
+function postFix(out, to, src) {
+  let t = String(out || '');
+  /* 딮기 → DPG 같은 축약 오역(베트남어) */
+  t = t.replace(/\bDPG\b/g, 'DK');
+  /* 5인 이름이 나온 글에서만 성별 표현을 바로잡습니다(다른 사람을 가리키는 글은 건드리지 않음) */
+  if (PLAYER_WORDS.test(src) && FEMININE[to]) {
+    FEMININE[to].forEach(function (pair) { t = t.replace(pair[0], pair[1]); });
+  }
+  return t.trim();
+}
+/* 번역 결과가 쓸 만한지 — 오류문·한국어 잔류(일본어·중국어) 확인 */
+function usable(out, to, src) {
+  const t = String(out || '').trim();
+  if (!t) return false;
+  if (TR_ERROR.test(t)) return false;
+  if ((to === 'ja' || to === 'zh' || to === 'tw') && HANGUL_CHK.test(t) && !HANGUL_CHK.test(src)) return false;
+  return true;
 }
 
 /* 무료 번역 — MyMemory(1차) → Google gtx(2차). 둘 다 실패하면 null (앱은 원문만 보여 줍니다). */
@@ -2004,6 +2065,9 @@ async function translate(text, to, from, ms) {
   const target = LANGS.indexOf(String(to)) > -1 ? String(to) : 'ko';
   const source = LANGS.indexOf(String(from)) > -1 ? String(from) : 'auto';
   if (!src.trim()) return { ok: false, error: 'empty' };
+  /* v3.60.0 — 같은 언어끼리 번역을 부르면 번역기가 'PLEASE SELECT TWO DISTINCT LANGUAGES' 를
+   * 돌려주고 그것이 화면에 그대로 노출됐습니다. 같은 언어면 원문을 그대로 씁니다. */
+  if (source === target) return { ok: true, text: src, same: true, to: target };
 
   const key = KEYS.tr(trHash(src, target));
   try {
@@ -2011,12 +2075,13 @@ async function translate(text, to, from, ms) {
     if (hit && hit.text) return { ok: true, text: hit.text, cached: true, to: target };
   } catch (e) { /* 캐시를 못 읽으면 그냥 새로 번역 */ }
 
+  const sendSrc = glossary(src);
   let out = '';
 
   /* 1차 · MyMemory — 하루 5,000자 무료, 언어쌍을 직접 지정합니다. */
   if (source !== 'auto') {
     const pair = MYMEMORY_LANG[source] + '|' + MYMEMORY_LANG[target];
-    const raw = await fetchText('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(src) +
+    const raw = await fetchText('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(sendSrc) +
       '&langpair=' + encodeURIComponent(pair) + '&de=dk-signal@users.noreply.github.com', timeout);
     if (raw) {
       try {
@@ -2030,7 +2095,7 @@ async function translate(text, to, from, ms) {
   /* 2차 · Google gtx (자동 언어 감지) */
   if (!out) {
     const raw = await fetchText('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
-      encodeURIComponent(target) + '&dt=t&q=' + encodeURIComponent(src), timeout);
+      encodeURIComponent(target) + '&dt=t&q=' + encodeURIComponent(sendSrc), timeout);
     if (raw) {
       try {
         const data = JSON.parse(raw);
@@ -2041,6 +2106,22 @@ async function translate(text, to, from, ms) {
   }
 
   if (!out) return { ok: false, error: 'fail' };
+  /* v3.60.0 — 오류문이 섞였거나(일본어·중국어에 한국어 잔류) 결과가 이상하면 한 번 더,
+   * 그래도 안 되면 실패로 돌려 앱이 원문만 보여 주게 합니다. */
+  if (!usable(out, target, src)) {
+    const raw2 = await fetchText('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
+      encodeURIComponent(target) + '&dt=t&q=' + encodeURIComponent(sendSrc), timeout);
+    if (raw2) {
+      try {
+        const data2 = JSON.parse(raw2);
+        const parts2 = Array.isArray(data2 && data2[0]) ? data2[0] : [];
+        const alt = parts2.map(function (row) { return (row && row[0]) || ''; }).join('').trim();
+        if (usable(alt, target, src)) out = alt;
+      } catch (e) {}
+    }
+  }
+  if (!usable(out, target, src)) return { ok: false, error: 'fail' };
+  out = postFix(out, target, src);
   try { await store.setJSON(key, { text: out, at: nowISO() }, 86400); } catch (e) {}
   return { ok: true, text: out, cached: false, to: target };
 }
