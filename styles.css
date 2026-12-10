@@ -7997,3 +7997,10 @@ html[data-base="white"] .psw.is-active { color: var(--pc-on); }
   background: var(--chip-bg); border: 1px solid var(--line-soft);
 }
 .cb-tl .tl-t { display: block; margin-top: 2px; }
+
+/* ⑥ 좁은 화면(≤420px) 헤더 — 긴 외국어 설치 버튼('安裝應用程式'·'Install app')이
+ *    브랜드 'DK SIGNAL' 을 'DK Sl…' 로 밀어내던 문제. 설치 버튼은 아이콘만 남깁니다. */
+@media (max-width: 420px) {
+  .install-btn .ib-txt { display: none; }
+  .install-btn { padding: 0 9px; }
+}
