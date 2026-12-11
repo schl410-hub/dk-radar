@@ -3288,6 +3288,8 @@
     voteDoneSave(ids);
     renderVotes();
     renderDdayBanner();
+    /* v3.61.0 — 홈 한 줄 통합 안내의 🗳️ 칩(참여 완료 → 차분한 상태)도 같이 갱신 */
+    renderGuideBanner();
     var pop = $('#votePop');
     if (pop && !pop.hidden) renderVotePop();
     var host = srcHost || $('#votesHost');
@@ -8018,6 +8020,7 @@
   function dismissSurveyToday() {
     store.set(SV_KEY_HIDE, svToday());
     renderSurveyBanner();
+    renderGuideBanner();
   }
 
   /* 2번 문항 1~3 은 열 때마다 순서가 달라지고, '기타'는 언제나 맨 끝 */
@@ -8211,6 +8214,8 @@
     store.set(SV_KEY_DONE, '1');
     closeSurvey();
     renderSurveyBanner();
+    /* v3.61.0 — 참여를 마치면 홈 한 줄 통합 안내의 📝 칩도 바로 사라집니다. */
+    renderGuideBanner();
     toast(T(msgKey));
   }
 
