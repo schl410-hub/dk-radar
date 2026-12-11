@@ -2670,7 +2670,7 @@ async function main() {
       url: '/api/config?app=1',
       headers: { 'x-admin-pin': '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45' }
     });
-    check('v3.61.1 PIN 요청은 ?app=1 이어도 no-store + 관리자 값 유지', /no-store/.test(pinCfg.headers['cache-control'] || '') &&
+    check('v3.61.1 PIN 요청 응답은 no-store(CDN 저장 금지) + 관리자 값 유지', /no-store/.test(pinCfg.headers['cache-control'] || '') &&
       pinCfg.json && pinCfg.json.admin === true && !!pinCfg.json.pushStats, pinCfg.headers['cache-control']);
     const logCfg = await call(cfgs, { url: '/api/config?app=1&log=1', headers: { 'x-admin-pin': '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45' } });
     check('v3.61.1 ?log=1 운영 로그도 no-store', /no-store/.test(logCfg.headers['cache-control'] || ''), logCfg.headers['cache-control']);
