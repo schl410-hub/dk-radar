@@ -6,7 +6,7 @@
  *  - matchups  : 최근 경기에서 잡힌 DK 5인끼리(듀오·내전) / 타 팀 프로 선수(with·vs)
  *  - 서버리스 함수를 늘리지 않으려고 /api/solo 응답에 함께 실어 보냅니다(Vercel Hobby 함수 12개 한도).
  */
-const { json, fail, kst } = require('./_lib/http');
+const { json, fail, kst, cachePublic } = require('./_lib/http');
 const store = require('./_lib/store');
 const riot = require('./_lib/riot');
 const snapshot = require('./_lib/snapshot');
@@ -267,6 +267,10 @@ function enrich(players, collected, proIndex, dkByPuuid) {
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return json(res, 204, {});
   if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'GET 만 지원해요');
+
+  /* v3.61.1 — 공개 조회(목록·판 상세·더 보기)는 CDN 캐시(45초)를 태워 Riot 호출과
+   *  Upstash 명령을 줄입니다. ?refresh=1 은 예전처럼 no-store 입니다. */
+  cachePublic(res, req, 'solo');
 
   const url = new URL(req.url || '/api/solo', 'https://dk-signal.vercel.app');
   const detailId = (url.searchParams.get('detail') || '').trim();

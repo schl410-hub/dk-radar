@@ -2,7 +2,7 @@
  *   ?lang=ko|en|ja|zh|vi : 일정 문구 언어 (기본 ko)
  *   ?refresh=1      : 캐시 건너뛰기
  */
-const { json, fail } = require('./_lib/http');
+const { json, fail, cachePublic } = require('./_lib/http');
 const { getDkOfficial, hlFor, messageFor } = require('./_lib/official');
 const store = require('./_lib/store');
 
@@ -11,6 +11,10 @@ const CACHE_TTL = 90; /* 초 */
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return json(res, 204, {});
   if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'GET 만 지원해요');
+
+  /* v3.61.1 — 공개 조회는 CDN 캐시(120초)를 태워 서버리스 호출·Upstash 명령을 줄입니다.
+   *  ?refresh=1 은 예전처럼 no-store 로 빠집니다. */
+  cachePublic(res, req, 'official');
 
   const url = new URL(req.url || '/api/official', 'https://dk-signal.vercel.app');
   const refresh = url.searchParams.get('refresh') === '1';

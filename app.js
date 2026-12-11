@@ -10651,6 +10651,51 @@
   }
   function rcYearGamesOf(v) { return v.lvl === 'tier2' ? (v.gamesAll || 0) : (v.games || 0); }
 
+  /* v3.61.1 — PC(≥1024px)는 책장을 1단(2018~2022)·2단(2023~신간) 두 단으로 나눕니다.
+   *  모바일은 두 단 묶음을 CSS display:contents 로 풀어 v3.61.0 과 똑같이 한 줄 가로 스크롤입니다.
+   *  책 폭·높이는 --bw/--bh 로 넘겨 PC에서만 폭을 1.2배로 키웁니다(두께 비례 유지). */
+  var RC_SHELF_SPLIT = 2022;
+
+  function rcSpineHTML(v, cp, maxG) {
+    var tm = rcYearTeam(v, cp);
+    var on = v.y === RC.year;
+    var g = rcYearGamesOf(v);
+    var box = rcBookBox(g, maxG);
+    var col = tm ? rcTeamColor(tm.team) : '#5B6B78';
+    var code = tm ? rcTeamCode(tm.team) : '—';
+    var segs = (v.teams || []).filter(function (t) { return Number(t.games) > 0; });
+    var band = segs.length > 1
+      ? segs.map(function (t) { return '<i style="flex:' + Math.max(1, Number(t.games) || 1) + ';background:' + rcTeamColor(t.team) + '"></i>'; }).join('')
+      : '<i style="flex:1;background:' + col + '"></i>';
+    var label = v.y + ' ' + (tm ? rcTeamName(tm.team) : '-') + ' · ' + T('rc.yearGames') + ' ' + rcNum(g);
+    return '<button class="rc-spine' + (on ? ' is-on' : '') + (v.lvl === 'tier2' ? ' is-t2' : '') + '" type="button" data-rc-year="' + v.y + '"' +
+      ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"' +
+      ' style="--bw:' + box.w + ';--bh:' + box.h + ';--tc:' + col + '">' +
+      '<span class="sp" aria-hidden="true"></span>' +
+      '<span class="band" aria-hidden="true">' + band + '</span>' +
+      '<span class="yy" aria-hidden="true">' + String(v.y).split('').map(function (ch) { return '<i>' + ch + '</i>'; }).join('') + '</span>' +
+      (v.lvl === 'tier2' ? '<span class="t2" aria-hidden="true">' + esc(T('rc.tier2')) + '</span>' : '') +
+      '<span class="gm" aria-hidden="true">' + rcNum(g) + '</span>' +
+      '<span class="tm" aria-hidden="true">' + esc(code) + '</span>' +
+      '<span class="bandb" aria-hidden="true" style="background:' + col + '"></span>' +
+    '</button>';
+  }
+
+  function rcNewBookHTML(ny, ntm) {
+    var aria = T('rc.newBookAria', { year: ny, team: rcTeamName(ntm), n: 0 });
+    return '<button class="rc-spine is-new" type="button" data-rc-next="1"' +
+      ' aria-label="' + esc(aria) + '"' +
+      ' title="' + esc(aria) + '"' +
+      ' style="--bw:36;--bh:106;--tc:#88DBE1">' +
+      '<span class="sp" aria-hidden="true"></span>' +
+      '<span class="dash" aria-hidden="true"></span>' +
+      '<span class="yy" aria-hidden="true">' + String(ny).split('').map(function (ch) { return '<i>' + ch + '</i>'; }).join('') + '</span>' +
+      '<span class="seal" aria-hidden="true"></span>' +
+      '<span class="tm" aria-hidden="true">' + esc(rcTeamCode(ntm)) + '</span>' +
+      '<span class="newtag" aria-hidden="true">' + esc(T('rc.newBook')) + '</span>' +
+    '</button>';
+  }
+
   function rcShelfHTML() {
     var d = rcD();
     if (!d) return '<p class="rc-empty">' + esc(T('rc.noData')) + '</p>';
@@ -10683,59 +10728,47 @@
       '</div>' +
     '</section>';
 
-    /* ① 책등 선반 — 가로 스크롤 · 두께/높이 = 경기 수 · 2027 신간 한 권 */
+    /* ① 책등 선반 — 두께/높이 = 경기 수 · 2027 신간 한 권
+     *  모바일: 한 줄 가로 스크롤 (v3.61.0 그대로)
+     *  PC: 1단 2018~2022 / 2단 2023~2027 신간 두 단 + 단마다 선반 받침줄·명패 */
     var maxG = 1;
     years.forEach(function (v) { var g = rcYearGamesOf(v); if (g > maxG) maxG = g; });
     var ny = (years[years.length - 1] && years[years.length - 1].y ? years[years.length - 1].y : 2026) + 1;
     var ntm = cp.teamNow || 'Dplus Kia';
-    var spines = '';
+    var spinesA = '', spinesB = '';
     years.forEach(function (v) {
-      var tm = rcYearTeam(v, cp);
-      var on = v.y === RC.year;
-      var g = rcYearGamesOf(v);
-      var box = rcBookBox(g, maxG);
-      var col = tm ? rcTeamColor(tm.team) : '#5B6B78';
-      var code = tm ? rcTeamCode(tm.team) : '—';
-      var segs = (v.teams || []).filter(function (t) { return Number(t.games) > 0; });
-      var band = segs.length > 1
-        ? segs.map(function (t) { return '<i style="flex:' + Math.max(1, Number(t.games) || 1) + ';background:' + rcTeamColor(t.team) + '"></i>'; }).join('')
-        : '<i style="flex:1;background:' + col + '"></i>';
-      var label = v.y + ' ' + (tm ? rcTeamName(tm.team) : '-') + ' · ' + T('rc.yearGames') + ' ' + rcNum(g);
-      spines += '<button class="rc-spine' + (on ? ' is-on' : '') + (v.lvl === 'tier2' ? ' is-t2' : '') + '" type="button" data-rc-year="' + v.y + '"' +
-        ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"' +
-        ' style="width:' + box.w + 'px;height:' + box.h + 'px;--tc:' + col + '">' +
-        '<span class="sp" aria-hidden="true"></span>' +
-        '<span class="band" aria-hidden="true">' + band + '</span>' +
-        '<span class="yy" aria-hidden="true">' + String(v.y).split('').map(function (ch) { return '<i>' + ch + '</i>'; }).join('') + '</span>' +
-        (v.lvl === 'tier2' ? '<span class="t2" aria-hidden="true">' + esc(T('rc.tier2')) + '</span>' : '') +
-        '<span class="gm" aria-hidden="true">' + rcNum(g) + '</span>' +
-        '<span class="tm" aria-hidden="true">' + esc(code) + '</span>' +
-        '<span class="bandb" aria-hidden="true" style="background:' + col + '"></span>' +
-      '</button>';
+      if (v.y <= RC_SHELF_SPLIT) spinesA += rcSpineHTML(v, cp, maxG);
+      else spinesB += rcSpineHTML(v, cp, maxG);
     });
-    spines += '<button class="rc-spine is-new" type="button" data-rc-next="1"' +
-      ' aria-label="' + esc(T('rc.newBookAria', { year: ny, team: rcTeamName(ntm), n: 0 })) + '"' +
-      ' title="' + esc(T('rc.newBookAria', { year: ny, team: rcTeamName(ntm), n: 0 })) + '"' +
-      ' style="width:36px;height:106px;--tc:#88DBE1">' +
-      '<span class="sp" aria-hidden="true"></span>' +
-      '<span class="dash" aria-hidden="true"></span>' +
-      '<span class="yy" aria-hidden="true">' + String(ny).split('').map(function (ch) { return '<i>' + ch + '</i>'; }).join('') + '</span>' +
-      '<span class="seal" aria-hidden="true"></span>' +
-      '<span class="tm" aria-hidden="true">' + esc(rcTeamCode(ntm)) + '</span>' +
-      '<span class="newtag" aria-hidden="true">' + esc(T('rc.newBook')) + '</span>' +
-    '</button>';
+    spinesB += rcNewBookHTML(ny, ntm);
+    var tierA = years.filter(function (v) { return v.y <= RC_SHELF_SPLIT; });
+    var rows = '';
+    if (spinesA) {
+      rows += '<div class="rc-row" data-row="1">' +
+        '<div class="rc-rowbooks">' + spinesA + '</div>' +
+        '<div class="rc-rowboard" aria-hidden="true"><span class="rc-rowplate">' +
+          tierA[0].y + ' — ' + tierA[tierA.length - 1].y + '</span></div>' +
+      '</div>';
+    }
+    rows += '<div class="rc-row" data-row="2">' +
+      '<div class="rc-rowbooks">' + spinesB + '</div>' +
+      '<div class="rc-rowboard" aria-hidden="true"><span class="rc-rowplate">' +
+        esc(pName(pl)) + ' · ' + esc(pReal(pl)) + '</span></div>' +
+    '</div>';
 
     out += '<section class="card rc-card rc-shelf" data-p="' + cp.id + '">' +
       '<div class="rc-ch"><h4>SEASON SHELF</h4><span>' + years[0].y + ' → ' + ny + ' · ' + esc(T('rc.booksN', { n: years.length })) + ' + ' + esc(T('rc.newBook')) + '</span></div>' +
       '<p class="rc-shelf-hint">' + esc(T('rc.shelfHint', { year: RC.year })) + '</p>' +
-      '<div class="rc-shelfbox">' +
-        '<div class="rc-shelfback" aria-hidden="true"></div>' +
-        '<div class="rc-shelfscroll" id="rcShelfScroll" role="group" aria-label="' + esc(T('rc.tabShelf')) + '">' +
-          '<div class="rc-spines">' + spines + '</div>' +
+      '<div class="rc-shelf2">' +
+        '<div class="rc-shelfbox">' +
+          '<div class="rc-shelfback" aria-hidden="true"></div>' +
+          '<div class="rc-shelfscroll" id="rcShelfScroll" role="group" aria-label="' + esc(T('rc.tabShelf')) + '">' +
+            '<div class="rc-spines">' + rows + '</div>' +
+          '</div>' +
+          '<div class="rc-spine-sill"><span class="rc-sill-plate">' + esc(pName(pl)) + ' · ' + esc(pReal(pl)) + '</span></div>' +
         '</div>' +
-        '<div class="rc-spine-sill"><span class="rc-sill-plate">' + esc(pName(pl)) + ' · ' + esc(pReal(pl)) + '</span></div>' +
+        '<div class="rc-year">' + rcYearHTML(cp, y) + '</div>' +
       '</div>' +
-      '<div class="rc-year">' + rcYearHTML(cp, y) + '</div>' +
     '</section>';
 
     /* 연도별 챔피언 폭 */
@@ -11206,7 +11239,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.61.0';
+  var FC_APP_VERSION = '3.61.1';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -15388,9 +15421,13 @@
     return /^https?:$/.test(location.protocol);
   }
 
+  /* v3.61.1 — 공개 조회(GET)는 브라우저 기본 캐시를 그대로 씁니다.
+   *  예전 cache:'no-store' 는 매 폴링마다 서버 함수를 깨워 Upstash 명령을 썼습니다.
+   *  이제 서버가 s-maxage 를 주므로 Vercel CDN 이 45~300초 동안 같은 응답을 나눠 줍니다
+   *  (관리자·개인·쓰기 요청은 서버가 여전히 no-store 로 내려줍니다). */
   function apiGet(path) {
     if (LIVE.offline || !canUseApi()) return Promise.resolve(null);
-    return fetch(path, { cache: 'no-store', headers: { Accept: 'application/json' } })
+    return fetch(path, { headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
@@ -15767,7 +15804,7 @@
      *  (언어를 바꾸면 그 전 요청이 뒤늦게 도착해 다른 언어의 제목으로 덮어쓸 수 있습니다.) */
     var reqLang = lang();
     return Promise.all([
-      LIVE.config ? Promise.resolve(LIVE.config) : apiGet('./api/config'),
+      LIVE.config ? Promise.resolve(LIVE.config) : apiGet('./api/config?app=1'),
       apiGet('./api/official?lang=' + reqLang),
       apiGet('./api/solo'),
       apiGet('./api/live?lang=' + reqLang),

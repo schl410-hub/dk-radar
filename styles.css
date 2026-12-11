@@ -7867,7 +7867,10 @@ html[data-base="white"] .psw.is-active { color: var(--pc-on); }
 .rc-shelfbox::before { left: 0; background: linear-gradient(90deg, var(--card), transparent); border-radius: 12px 0 0 0; }
 .rc-shelfbox::after { right: 0; background: linear-gradient(270deg, var(--card), transparent); border-radius: 0 12px 0 0; }
 .rc-spines { display: flex; align-items: flex-end; gap: 10px; width: max-content; min-height: 100px; padding: 0 0 6px; }
-.rc-spine { position: relative; flex: 0 0 auto; display: block; min-width: 34px; min-height: 44px; padding: 0; border: 0; background: none;
+/* v3.61.1 — PC 2단 묶음(.rc-row)은 모바일에서 통째로 풀어 v3.61.0 과 같은 한 줄 스크롤을 유지합니다. */
+.rc-row, .rc-rowbooks { display: contents; }
+.rc-rowboard { display: none; }
+.rc-spine { position: relative; flex: 0 0 auto; display: block; width: calc(var(--bw, 34) * 1px); height: calc(var(--bh, 96) * 1px); min-width: 34px; min-height: 44px; padding: 0; border: 0; background: none;
   border-radius: 4px 4px 2px 2px; transition: transform .16s ease, filter .16s ease; }
 /* 히트 영역 — 좌우 5px 씩 넓혀 34px 책도 44px 로 눌립니다(옆 책과 겹치지 않게 gap 10px). */
 .rc-spine::after { content: ""; position: absolute; inset: 0 -5px; }
