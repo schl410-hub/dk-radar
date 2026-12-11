@@ -2574,9 +2574,45 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.60.2 version is wired', /const VERSION = '3\.60\.2'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.60\.2'/.test(appSrc) && /dk-signal-v108/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+  check('v3.60.3 version is wired', /const VERSION = '3\.60\.3'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.60\.3'/.test(appSrc) && /dk-signal-v109/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
     /id="rcPaneReport"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
+  /* --- v3.60.3 b.stage Awards 대상 본선(12.11 10:00~12.20 23:59) 반영 --- */
+  {
+    const dataSrc = fs.readFileSync(path.join(root, 'data.js'), 'utf8');
+    const FINAL_ID = '6b1ac05787fdb52864f0147f';
+    const cfgSrc = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    check('v3.60.3 본선 poll id·공식 URL·마감(12.20 23:59)',
+      cfgSrc.indexOf("BSTAGE_POLL_ID = '" + FINAL_ID + "'") > 0 &&
+      cfgSrc.indexOf("Date.parse('2026-12-20T23:59:59+09:00')") > 0 &&
+      dataSrc.indexOf('https://bstageplus.com/ranking/' + FINAL_ID) > 0, null);
+    const VS = (function () {
+      const vm = require('vm');
+      const i = dataSrc.indexOf('const VOTES = [');
+      const j = dataSrc.indexOf('\n];', i);
+      const box = {};
+      vm.runInNewContext(dataSrc.slice(i, j + 3) + '\nthis.__V = VOTES;', box);
+      return box.__V || [];
+    })();
+    const fin = VS.filter(function (v) { return v.id === 'bstage-doran-2026-final'; })[0];
+    check('v3.60.3 본선 투표 항목(기간·bstage·dk·timed)',
+      !!fin && fin.start === '2026-12-11T10:00:00+09:00' && fin.deadline === '2026-12-20T23:59:00+09:00' &&
+      fin.bstage === true && fin.dk === true && fin.timed === true, fin && JSON.stringify({ s: fin.start, d: fin.deadline }));
+    check('v3.60.3 본선 항목 VOTES 맨 앞 + 예선은 마감 기록(bstage:false)',
+      VS[0].id === 'bstage-doran-2026-final' &&
+      VS.filter(function (v) { return v.id === 'bstage-doran-2026'; })[0].bstage === false, VS[0].id);
+    const LANGS10 = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+    const KEYS = ['event', 'title', 'calLabel', 'short', 'calTitle', 'calSub', 'candidate', 'candidateNote', 'method', 'rule'];
+    const missing = [];
+    KEYS.forEach(function (k) {
+      LANGS10.forEach(function (l) {
+        if (!fin || !fin[k] || !String(fin[k][l] || '').trim()) missing.push(k + ':' + l);
+      });
+    });
+    check('v3.60.3 본선 10개국어 문구 누락 0', missing.length === 0, missing.slice(0, 6).join(','));
+    check('v3.60.3 본선 도란 표기(zh 崔玄准 · tw 崔玄準)',
+      !!fin && fin.candidate.zh === 'Doran（崔玄准）' && fin.candidate.tw === 'Doran（崔玄準）', null);
+  }
   /* --- v3.59.2 홈 하단 빈 막대 4개 — fixed 4종은 3열 카드로 만들지 않음 --- */
   {
     const fixedIds = (appSrc.match(/\{ id: '[a-z]+'[^}]*fixed: true \}/g) || []).map(function (s) { return (s.match(/id: '([a-z]+)'/) || [])[1]; });

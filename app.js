@@ -1390,7 +1390,7 @@
     }
     var open = openVotes();
     if (open.length) {
-      /* 2026 b.stage Awards 대상 예선(도란)은 순위 바·광고 투표권 안내가 붙은 카드로,
+      /* 2026 b.stage Awards 대상 본선(도란)은 순위 바·광고 투표권 안내가 붙은 카드로,
        * 나머지 투표(하이원 인기상·신인상)는 마감이 가까운 순으로 한 장에 묶습니다. */
       var bs = open.filter(function (v) { return !!v.bstage; })[0];
       if (bs) cards.push(voteBstageCardHTML(bs));
@@ -1434,7 +1434,7 @@
     if (!cards.length) return '<p class="hm-empty">' + esc(T('home.noSched')) + '</p>';
     return cards.slice(0, 3).join('');
   }
-  /* 홈 · b.stage 예선 카드 (순위 바 + 광고 투표권 안내 + 공식 페이지 CTA) */
+  /* 홈 · b.stage 본선 카드 (순위 바 + 광고 투표권 안내 + 공식 페이지 CTA) */
   function voteBstageCardHTML(v) {
     var dd = daysUntil(v.deadline);
     return '<article class="hm-ev is-vote is-bstage">' +
@@ -3409,11 +3409,11 @@
     });
   }
 
-  /* ---------- 🗳️ b.stage 예선 순위 (서버 /api/config → bstageVote) ----------
+  /* ---------- 🗳️ b.stage 본선 순위 (서버 /api/config → bstageVote) ----------
    *  b.stage+ 는 로그인 없이도 순위 JSON 을 주지만 앱이 매번 부르지 않도록,
    *  서버가 10분마다 확인해 Redis 에 담아 둔 값을 받아 그립니다.
    *  서버 응답이 없을 때(오프라인)는 마지막으로 확인된 값을 그대로 씁니다. */
-  var BSTAGE_FALLBACK = { rank: 1, pct: 46.3, votes: 10603, totalVotes: 22889, updatedAt: '12.01 18:57' };
+  var BSTAGE_FALLBACK = { rank: 1, pct: 97.8, votes: 6844, totalVotes: 6995, updatedAt: '12.11 10:20' };
   function bstageVote() {
     var v = LIVE && LIVE.config && LIVE.config.bstageVote;
     if (!v || !Number(v.rank)) return BSTAGE_FALLBACK;
@@ -11003,7 +11003,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.60.2';
+  var FC_APP_VERSION = '3.60.3';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */

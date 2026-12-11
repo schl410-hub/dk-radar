@@ -5,7 +5,7 @@
  *         - langStats     : 언어별 구독 기기 수 (기록이 없는 기기는 unknown)
  *         - daily/dailyDelta/dailyHistory : 오늘 증감 + 최근 7일 구독자 기록
  *         - banner        : 메인 화면 한 줄 공지
- *         - bstageVote    : 2026 b.stage Awards 대상 예선 · 도란 순위/득표 (10분 자동 갱신)
+ *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
  *         - notifRecent   : 🔔 지난 알림함(팬 공개 · 30일 보관 중 최근 120건 · 종류·제목·시각만, 발송 수치 없음)
  *
  *  GET + 관리자 (X-Admin-Pin 헤더 = 관리자 PIN SHA-256) 만 내려가는 값 — 공개 응답에는 키 자체가 없습니다.
@@ -22,7 +22,7 @@
  *         { action: 'runCheck' }                     점검 1회 실행 (api/check.js 의 runCheck)
  *         { action: 'setBanner', text, enabled }      한 줄 공지 저장 (dk:banner)
  *         { action: 'setBstageVote', rank, pct, votes, updatedAt, totalVotes }
- *                                                    b.stage 예선 순위 수기 저장 (dk:bstage-vote)
+ *                                                    b.stage 본선 순위 수기 저장 (dk:bstage-vote-final)
  *         { action: 'broadcast', title, body }        전체 구독자에게 알림 발송
  *         { action: 'schedulePush', at, title, body }  예약 발송 등록 (dk:push-schedule)
  *         { action: 'cancelPush', id }                 예약 발송 취소
@@ -46,10 +46,10 @@ const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.60.2';
+const VERSION = '3.60.3';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
-const BSTAGE_KEY = 'dk:bstage-vote';
+const BSTAGE_KEY = 'dk:bstage-vote-final';
 const DAILY_KEY = stats.KEY;
 const LANGS = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
 const KEEP_LOG = 10;
@@ -156,21 +156,22 @@ function langStats(subs) {
   return { lang: LANGS, counts: counts, total: subs.length };
 }
 
-/* ───────────── 🗳️ 2026 b.stage Awards 대상 예선 · 도란 ─────────────
+/* ───────────── 🗳️ 2026 b.stage Awards 대상 본선 · 도란 ─────────────
+ * 본선(결선)은 2026-12-11 10:00 ~ 12-20 23:59 KST · 후보 12인 · poll 6b1ac05787fdb52864f0147f.
  * b.stage+ 는 로그인 없이도 순위를 JSON 으로 내려주는 공개 엔드포인트가 있습니다.
  *   GET /svc/ranking-poll/api/v1/polls/{pollId}/candidates
  *   → { totalCount, totalPollCount, candidates: { content: [{ rank, id, title, subTitle, pollCount, percentage }] } }
  * Referer·User-Agent 를 요구하고, 도란 후보 id 는 pollId 와 다른 값이라 이름(title 'Doran')으로 찾습니다.
- * 앱이 열 때마다 부르지 않도록 Redis(dk:bstage-vote)에 10분 캐시로 담아 두고,
+ * 앱이 열 때마다 부르지 않도록 Redis(dk:bstage-vote-final)에 10분 캐시로 담아 두고,
  * 캐시가 낡았을 때만 b.stage+ 를 4초 타임아웃으로 확인합니다.
- * 예선이 끝난 뒤(2026-12-11 00:00 KST)나 확인에 실패하면 마지막 저장값을 그대로 씁니다. */
-const BSTAGE_POLL_ID = '6b0d447514c83cebc6123169';
+ * 본선이 끝난 뒤(2026-12-20 23:59 KST)나 확인에 실패하면 마지막 저장값을 그대로 씁니다. */
+const BSTAGE_POLL_ID = '6b1ac05787fdb52864f0147f';
 const BSTAGE_API = 'https://bstageplus.com/svc/ranking-poll/api/v1/polls/' + BSTAGE_POLL_ID + '/candidates?size=999';
 const BSTAGE_REFERER = 'https://bstageplus.com/ranking/' + BSTAGE_POLL_ID + '?tab=candidate';
 const BSTAGE_TTL = 10 * 60 * 1000;                       /* 10분 — 이 안에서는 저장값을 그대로 */
-const BSTAGE_END = Date.parse('2026-12-11T00:00:00+09:00'); /* 예선 마감 뒤에는 실시간 확인을 멈춤 */
+const BSTAGE_END = Date.parse('2026-12-20T23:59:59+09:00'); /* 본선 마감 뒤에는 실시간 확인을 멈춤 */
 const BSTAGE_DEFAULT = {
-  rank: 1, pct: 46.3, votes: 10603, totalVotes: 22889, updatedAt: '12.01 18:57', ts: 0
+  rank: 1, pct: 97.8, votes: 6844, totalVotes: 6995, updatedAt: '12.11 10:20', ts: 0
 };
 
 /* KST 'MM.DD HH:mm' — 앱이 '12.01 18:57 집계'로 그대로 씁니다. */

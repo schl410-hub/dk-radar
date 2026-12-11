@@ -958,9 +958,10 @@ const EVENTS = [
   }
 ];
 
-/* 🗳️ 투표 모아보기 (2026-12-01 확인)
- *  - 2026 b.stage Awards with FLO 대상 예선: 12.01 10:00 ~ 12.10 23:59 · 광고 보고 투표권 받기(로그인 필요)
+/* 🗳️ 투표 모아보기 (2026-12-11 확인)
+ *  - 2026 b.stage Awards with FLO 대상 본선: 12.11 10:00 ~ 12.20 23:59 · 광고 보고 투표권 받기(로그인 필요)
  *    → 순위·득표수는 /api/config 의 bstageVote(서버가 10분마다 b.stage+ 에서 자동 확인)로 그립니다.
+ *  - 2026 b.stage Awards with FLO 대상 예선: 12.01 10:00 ~ 12.10 23:59 (마감 · 지난 기록으로 남김)
  *  - 하이원 e스포츠 대상 본선 팬 투표: 11.23 ~ 12.04 23:59 · 마이원픽 1일 1회 무료 투표
  *  - 2026 이스포츠 명예의 전당 헌액식 '스타즈' 팬 투표: 12.02 ~ 12.07 23:59 · 구글 폼 1인당 1회(최대 6명)
  *  - LCK 어워드 업비트 ALL-TIME HIGH 팀 상: 11.26 23:59 마감 (지난 투표는 앱이 '마감'으로 내려 보여줍니다)
@@ -970,12 +971,85 @@ const EVENTS = [
  *  timed:true   → 기간을 '12.01 10:00 ~ 12.10 23:59'처럼 시각까지 표기합니다. */
 const VOTES = [
   {
+    id: 'bstage-doran-2026-final',
+    start: '2026-12-11T10:00:00+09:00',
+    deadline: '2026-12-20T23:59:00+09:00',
+    /* 2026-12-11 10:00 개시한 b.stage Awards 대상 본선(결선) · 후보 12인.
+     * 마감이 가장 늦어 목록에서는 뒤에 서지만, 진행 중인 b.stage 투표는 이 카드 하나뿐이라
+     * 홈·진입 팝업의 순위 바 카드로 그대로 그려집니다. */
+    bstage: true,
+    timed: true,
+    dk: true,
+    event: {
+      ko: '2026 b.stage Awards with FLO',
+      en: '2026 b.stage Awards with FLO',
+      ja: '2026 b.stage Awards with FLO',
+      zh: '2026 b.stage Awards with FLO', tw: '2026 b.stage Awards with FLO', 'vi': '2026 b.stage Awards with FLO',
+      es: '2026 b.stage Awards with FLO', pt: '2026 b.stage Awards with FLO', th: '2026 b.stage Awards with FLO', id: '2026 b.stage Awards with FLO'},
+    title: {
+      ko: '대상 본선 투표',
+      en: 'Grand Prize final vote',
+      ja: '大賞 本戦投票',
+      zh: '大奖 决赛投票', tw: '大獎 決賽投票', 'vi': 'Bình chọn chung kết Grand Prize',
+      es: 'Votación final del Gran Premio', pt: 'Votação final do Grande Prêmio', th: 'โหวตรอบชิง Grand Prize', id: 'Voting final Grand Prize'},
+    calLabel: {
+      ko: 'b.stage 대상 본선 마감 · 도란',
+      en: 'b.stage Grand Prize final ends · Doran',
+      ja: 'b.stage 大賞 本戦 締切 · Doran',
+      zh: 'b.stage 大奖决赛截止 · Doran', tw: 'b.stage 大獎決賽截止 · Doran', vi: 'Hết hạn chung kết b.stage · Doran',
+      es: 'Cierra la final de b.stage · Doran', pt: 'Encerra a final do b.stage · Doran', th: 'ปิดโหวตรอบชิง b.stage · Doran', id: 'Penutupan final b.stage · Doran'},
+    short: {
+      ko: 'b.stage 대상 본선',
+      en: 'b.stage Grand Prize final',
+      ja: 'b.stage 大賞 本戦',
+      zh: 'b.stage 大奖决赛', tw: 'b.stage 大獎決賽', vi: 'Chung kết b.stage',
+      es: 'Final b.stage', pt: 'Final b.stage', th: 'รอบชิง b.stage', id: 'Final b.stage'},
+    calTitle: {
+      ko: 'b.stage 대상 본선 마감 · 도란',
+      en: 'b.stage Grand Prize final closes · Doran',
+      ja: 'b.stage 大賞 本戦 締切 · Doran',
+      zh: 'b.stage 大奖决赛截止 · Doran', tw: 'b.stage 大獎決賽截止 · Doran', vi: 'Hết hạn chung kết b.stage · Doran',
+      es: 'La final de b.stage cierra · Doran', pt: 'A final do b.stage encerra · Doran', th: 'b.stage รอบชิงปิด · Doran', id: 'b.stage final ditutup · Doran'},
+    calSub: {
+      ko: '2026 b.stage Awards with FLO · 23:59까지',
+      en: '2026 b.stage Awards with FLO · until 23:59',
+      ja: '2026 b.stage Awards with FLO · 23:59まで',
+      zh: '2026 b.stage Awards with FLO · 至 23:59', tw: '2026 b.stage Awards with FLO · 至 23:59', vi: '2026 b.stage Awards with FLO · đến 23:59',
+      es: '2026 b.stage Awards with FLO · hasta las 23:59', pt: '2026 b.stage Awards with FLO · até 23:59', th: '2026 b.stage Awards with FLO · ถึง 23:59', id: '2026 b.stage Awards with FLO · sampai 23:59'},
+    candidate: {
+      ko: '도란 (최현준)',
+      en: 'Doran (Choi Hyeon-jun)',
+      ja: 'Doran（チェ・ヒョンジュン）',
+      zh: 'Doran（崔玄准）', tw: 'Doran（崔玄準）', 'vi': 'Doran (Choi Hyeon-jun)',
+      es: 'Doran (Choi Hyeon-jun)', pt: 'Doran (Choi Hyeon-jun)', th: 'Doran (Choi Hyeon-jun)', id: 'Doran (Choi Hyeon-jun)'},
+    candidateNote: {
+      ko: '대상 부문',
+      en: 'Grand Prize',
+      ja: '大賞部門',
+      zh: '大奖 部门', tw: '大獎 部門', 'vi': 'Hạng mục Grand Prize',
+      es: 'Gran Premio', pt: 'Grande Prêmio', th: 'Grand Prize', id: 'Grand Prize'},
+    method: {
+      ko: '광고 보고 투표권 받기',
+      en: 'Watch an ad for a vote',
+      ja: '広告を見て投票券をもらう',
+      zh: '看广告领取投票券', tw: '看廣告領取投票券', 'vi': 'Xem quảng cáo nhận phiếu',
+      es: 'Mira un anuncio y gana un voto', pt: 'Assista a um anúncio e ganhe um voto', th: 'ดูโฆษณารับสิทธิ์โหวต', id: 'Tonton iklan dapat suara'},
+    rule: {
+      ko: 'b.stage+ 로그인 필요',
+      en: 'b.stage+ login required',
+      ja: 'b.stage+ ログインが必要',
+      zh: '需要 b.stage+ 登录', tw: '需要 b.stage+ 登入', 'vi': 'Cần đăng nhập b.stage+',
+      es: 'requiere iniciar sesión en b.stage+', pt: 'requer login no b.stage+', th: 'ต้องล็อกอิน b.stage+', id: 'perlu masuk b.stage+'},
+    url: 'https://bstageplus.com/ranking/6b1ac05787fdb52864f0147f'
+  },
+  {
     id: 'bstage-doran-2026',
     start: '2026-12-01T10:00:00+09:00',
     deadline: '2026-12-10T23:59:00+09:00',
     /* 2026-12-02 수아 님 결정: 투표 목록(진입 팝업·🗳️ 투표 탭)은 전체 마감이 급한 순으로.
-     * b.stage 를 pinned 로 맨 위에 고정하지 않고 마감(12.10) 순서를 따릅니다. */
-    bstage: true,
+     * b.stage 를 pinned 로 맨 위에 고정하지 않고 마감(12.10) 순서를 따릅니다.
+     * 2026-12-11 본선 개시로 예선은 마감 기록으로만 남깁니다(순위 바 없음). */
+    bstage: false,
     timed: true,
     dk: true,
     event: {
@@ -1038,12 +1112,6 @@ const VOTES = [
       ja: 'b.stage+ ログインが必要',
       zh: '需要 b.stage+ 登录', tw: '需要 b.stage+ 登入', 'vi': 'Cần đăng nhập b.stage+',
       es: 'requiere iniciar sesión en b.stage+', pt: 'requer login no b.stage+', th: 'ต้องล็อกอิน b.stage+', id: 'perlu masuk b.stage+'},
-    phase: {
-      ko: '본선 12.11~12.20',
-      en: 'Final 12.11–12.20',
-      ja: '本戦 12.11〜12.20',
-      zh: '决赛 12.11~12.20', tw: '決賽 12.11~12.20', 'vi': 'Chung kết 12.11–12.20',
-      es: 'Final 12.11–12.20', pt: 'Final 12.11–12.20', th: 'รอบชิง 12.11–12.20', id: 'Final 12.11–12.20'},
     url: 'https://bstageplus.com/ranking/6b0d447514c83cebc6123169'
   },
   {
