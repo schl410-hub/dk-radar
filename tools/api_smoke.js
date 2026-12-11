@@ -2622,8 +2622,8 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.61.1 version is wired', /const VERSION = '3\.61\.1'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.61\.1'/.test(appSrc) && /dk-signal-v111/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+  check('v3.61.2 version is wired', /const VERSION = '3\.61\.2'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.61\.2'/.test(appSrc) && /dk-signal-v112/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
     /id="rcPaneReport"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
   /* --- v3.61.1 📚 PC 시즌 책장 2열 (좌 40% 2단 · 우 60% 펼친 책) --- */
   {
@@ -2640,65 +2640,69 @@ async function main() {
     check('v3.61.1 기록실 3탭 PC 620px 가운데 정렬', /\.rc-tabs\s*\{\s*max-width:\s*620px/.test(cssD3611), null);
   }
 
-  /* --- v3.61.1 🚀 B안 · 공개 읽기 GET 만 Vercel CDN 캐시(Upstash 명령·대역폭 절감) --- */
+  /* --- v3.61.2 🚫 공개 조회 CDN 캐시(B안) 제거 — 예전처럼 100% no-store 실시간 복구 --- */
   {
     const vj = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
     const apiHeader = (vj.headers || []).filter(function (h) { return h.source === '/api/(.*)'; });
-    check('v3.61.1 vercel.json 전역 /api no-store 헤더 제거', apiHeader.length === 0, apiHeader.length);
+    check('v3.61.2 vercel.json 전역 /api no-store 헤더 복구', apiHeader.length === 1 &&
+      /no-store, max-age=0/.test(((apiHeader[0] || {}).headers || []).map(function (h) { return h.value; }).join(',')),
+      JSON.stringify(apiHeader));
 
+    const httpText = fs.readFileSync(path.join(root, 'api/_lib/http.js'), 'utf8');
     const httpLib = require(path.join(root, 'api/_lib/http.js'));
-    check('v3.61.1 CDN 캐시 값(공개 45~300초 + stale-while-revalidate)',
-      httpLib.PUBLIC_CACHE.solo === 'public, s-maxage=45, stale-while-revalidate=90' &&
-      httpLib.PUBLIC_CACHE.config.indexOf('s-maxage=45') > -1 &&
-      httpLib.PUBLIC_CACHE.official.indexOf('s-maxage=120') > -1 &&
-      httpLib.PUBLIC_CACHE.notices.indexOf('s-maxage=180') > -1 &&
-      httpLib.PUBLIC_CACHE.youtube.indexOf('s-maxage=300') > -1 &&
-      Object.keys(httpLib.PUBLIC_CACHE).every(function (k) {
-        return /^public, s-maxage=\d+, stale-while-revalidate=\d+$/.test(httpLib.PUBLIC_CACHE[k]);
-      }), httpLib.PUBLIC_CACHE);
+    check('v3.61.2 http.js CDN 캐시 헬퍼 제거(PUBLIC_CACHE·publicCache·cachePublic·__dkCache)',
+      !httpLib.PUBLIC_CACHE && !httpLib.publicCache && !httpLib.cachePublic &&
+      !/PUBLIC_CACHE|publicCache|cachePublic|__dkCache/.test(httpText), null);
+    const hdr = {};
+    httpLib.json({ setHeader: function (k, v) { hdr[k.toLowerCase()] = v; }, end: function () {} }, 200, { ok: true });
+    check('v3.61.2 json() 기본 Cache-Control = no-store, max-age=0',
+      hdr['cache-control'] === 'no-store, max-age=0', hdr['cache-control']);
 
     const cfgs = require('../api/config');
-    const pubCfg = await call(cfgs, { url: '/api/config?app=1' });
-    check('v3.61.1 /api/config?app=1 → 공개 CDN 캐시', /public, s-maxage=45/.test(pubCfg.headers['cache-control'] || ''),
-      pubCfg.headers['cache-control']);
-    check('v3.61.1 /api/config?app=1 공개 응답에는 관리자 값 없음', pubCfg.json && pubCfg.json.admin === false &&
-      !pubCfg.json.pushStats && !pubCfg.json.pushLog && !pubCfg.json.surveyStats, null);
     const plainCfg = await call(cfgs, { url: '/api/config' });
-    check('v3.61.1 관리자·점검용 /api/config(쿼리 없음) → no-store', /no-store/.test(plainCfg.headers['cache-control'] || ''),
+    check('v3.61.2 /api/config → no-store', /no-store/.test(plainCfg.headers['cache-control'] || ''),
       plainCfg.headers['cache-control']);
+    check('v3.61.2 공개 /api/config 에 관리자 값 없음', plainCfg.json && plainCfg.json.admin === false &&
+      !plainCfg.json.pushStats && !plainCfg.json.pushLog && !plainCfg.json.surveyStats, plainCfg.json && plainCfg.json.admin);
+    const appCfg = await call(cfgs, { url: '/api/config?app=1' });
+    check('v3.61.2 /api/config?app=1 도 no-store(옛 앱·SW 호환)', /no-store/.test(appCfg.headers['cache-control'] || ''),
+      appCfg.headers['cache-control']);
     const pinCfg = await call(cfgs, {
-      url: '/api/config?app=1',
+      url: '/api/config',
       headers: { 'x-admin-pin': '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45' }
     });
-    check('v3.61.1 PIN 요청 응답은 no-store(CDN 저장 금지) + 관리자 값 유지', /no-store/.test(pinCfg.headers['cache-control'] || '') &&
+    check('v3.61.2 PIN 요청 no-store + 관리자 값 유지', /no-store/.test(pinCfg.headers['cache-control'] || '') &&
       pinCfg.json && pinCfg.json.admin === true && !!pinCfg.json.pushStats, pinCfg.headers['cache-control']);
-    const logCfg = await call(cfgs, { url: '/api/config?app=1&log=1', headers: { 'x-admin-pin': '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45' } });
-    check('v3.61.1 ?log=1 운영 로그도 no-store', /no-store/.test(logCfg.headers['cache-control'] || ''), logCfg.headers['cache-control']);
+    const postCfg = await call(cfgs, { method: 'POST', url: '/api/config', headers: { 'x-admin-pin': 'x' }, body: { action: 'nope' } });
+    check('v3.61.2 POST 응답 no-store', /no-store/.test(postCfg.headers['cache-control'] || ''), postCfg.headers['cache-control']);
 
     const offc = await call(require('../api/official'), { url: '/api/official?lang=ko' });
-    check('v3.61.1 /api/official 공개 GET → s-maxage=120', /public, s-maxage=120/.test(offc.headers['cache-control'] || ''),
+    check('v3.61.2 /api/official 공개 GET → no-store', /no-store/.test(offc.headers['cache-control'] || ''),
       offc.headers['cache-control']);
-    const offR = await call(require('../api/official'), { url: '/api/official?refresh=1' });
-    check('v3.61.1 /api/official?refresh=1 → no-store', /no-store/.test(offR.headers['cache-control'] || ''),
-      offR.headers['cache-control']);
     const lv = await call(require('../api/live'), { url: '/api/live?lang=ko' });
-    check('v3.61.1 /api/live 공개 GET → s-maxage=45', /public, s-maxage=45/.test(lv.headers['cache-control'] || ''),
+    check('v3.61.2 /api/live 공개 GET → no-store', /no-store/.test(lv.headers['cache-control'] || ''),
       lv.headers['cache-control']);
     const sl = await call(require('../api/solo'), { url: '/api/solo' });
-    check('v3.61.1 /api/solo 공개 GET → s-maxage=45', /public, s-maxage=45/.test(sl.headers['cache-control'] || ''),
+    check('v3.61.2 /api/solo 공개 GET → no-store', /no-store/.test(sl.headers['cache-control'] || ''),
       sl.headers['cache-control']);
     const nt = await call(require('../api/notices'), { url: '/api/notices?lang=ko' });
-    check('v3.61.1 /api/notices 공개 GET → s-maxage=180', /public, s-maxage=180/.test(nt.headers['cache-control'] || ''),
+    check('v3.61.2 /api/notices 공개 GET → no-store', /no-store/.test(nt.headers['cache-control'] || ''),
       nt.headers['cache-control']);
     const yt = await call(require('../api/dk-youtube'), { url: '/api/dk-youtube' });
-    check('v3.61.1 /api/dk-youtube 공개 GET → s-maxage=300', /public, s-maxage=300/.test(yt.headers['cache-control'] || ''),
+    check('v3.61.2 /api/dk-youtube 공개 GET → no-store', /no-store/.test(yt.headers['cache-control'] || ''),
       yt.headers['cache-control']);
-    const postCfg = await call(cfgs, { method: 'POST', url: '/api/config', headers: { 'x-admin-pin': 'x' }, body: { action: 'nope' } });
-    check('v3.61.1 POST 응답은 no-store', /no-store/.test(postCfg.headers['cache-control'] || ''), postCfg.headers['cache-control']);
+    const apiSrcs = fs.readdirSync(path.join(root, 'api')).filter(function (f) { return /\.js$/.test(f); })
+      .map(function (f) { return fs.readFileSync(path.join(root, 'api', f), 'utf8'); }).join('\n');
+    check('v3.61.2 api/*.js 에 cachePublic·PUBLIC_CACHE·app=1 분기 없음',
+      !/cachePublic|publicCache\(|PUBLIC_CACHE|app=1/.test(apiSrcs), null);
 
-    check('v3.61.1 앱 공개 폴링은 CDN 캐시를 탐(cache:no-store 제거)', /function apiGet\(path\)[\s\S]{0,400}fetch\(path, \{ headers: \{ Accept: 'application\/json' \} \}\)/.test(appSrc) &&
-      /api\/config\?app=1/.test(appSrc), null);
-    check('v3.61.1 sw 도 ?app=1 로 config 를 받음', /SW_CFG_URL = '\.\/api\/config\?app=1/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')), null);
+    check('v3.61.2 앱 공개 폴링 cache:no-store 복구',
+      /function apiGet\(path\)[\s\S]{0,300}fetch\(path, \{ cache: 'no-store', headers: \{ Accept: 'application\/json' \} \}\)/.test(appSrc) &&
+      /apiGet\('\.\/api\/config'\)/.test(appSrc) && !/\?app=1/.test(appSrc), null);
+    const swSrc3 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    check('v3.61.2 sw config 원래대로 + no-store · 캐시 v112',
+      /SW_CFG_URL = '\.\/api\/config';/.test(swSrc3) && /fetch\(SW_CFG_URL, \{ cache: 'no-store' \}\)/.test(swSrc3) &&
+      /const CACHE = 'dk-signal-v112';/.test(swSrc3) && !/\?app=1/.test(swSrc3), null);
   }
   /* --- v3.61.0 ① 📖 메시지북 참여 동선 · ② 📚 시즌 책장 · ③ 🏠 홈 슬림화 · ④ 🔔 SW 구독 복구 --- */
   {

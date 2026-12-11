@@ -1,38 +1,9 @@
 /* 공통 HTTP·시간 유틸 (Vercel Serverless Function, CommonJS) */
 
-/* v3.61.1 — 공개 읽기 GET 응답만 CDN(Vercel Edge) 캐시를 태깁니다.
- *  · public: 공유 캐시 · s-maxage: CDN 보관 초 · stale-while-revalidate: 만료 뒤 재검증 동안 내줄 수 있는 초
- *  · 지우기·개인 데이터·POST 응답은 그대로 no-store 입니다(publicCache 를 부르지 않으면 예전 그대로).
- *  · ?refresh=1 은 캐시를 건너뛰는 뜻이라 CDN 에도 저장하지 않습니다. */
-const PUBLIC_CACHE = {
-  config: 'public, s-maxage=45, stale-while-revalidate=120',
-  solo: 'public, s-maxage=45, stale-while-revalidate=90',
-  live: 'public, s-maxage=45, stale-while-revalidate=60',
-  official: 'public, s-maxage=120, stale-while-revalidate=600',
-  notices: 'public, s-maxage=180, stale-while-revalidate=600',
-  youtube: 'public, s-maxage=300, stale-while-revalidate=900'
-};
-
-/* 이 응답의 Cache-Control 을 CDN 캐시 값으로 바꿉니다(json() 이 이 값을 씁니다). */
-function publicCache(res, kind) {
-  const v = PUBLIC_CACHE[kind];
-  if (v && res) res.__dkCache = v;
-  return v || '';
-}
-
-/* 공개 조회면 CDN 캐시를 켜고, 아니면(비 GET · ?refresh=1) 아무것도 하지 않습니다. */
-function cachePublic(res, req, kind) {
-  if (!req) return '';
-  const method = req.method || 'GET';
-  if (method !== 'GET' && method !== 'HEAD') return '';
-  if (/[?&]refresh=1(?:&|$)/.test(String(req.url || ''))) return '';
-  return publicCache(res, kind);
-}
-
 function json(res, status, body, extraHeaders) {
   const headers = Object.assign({
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': (res && res.__dkCache) || 'no-store, max-age=0',
+    'Cache-Control': 'no-store, max-age=0',
     'Access-Control-Allow-Origin': '*'
   }, extraHeaders || {});
   if (res.setHeader) {
@@ -154,4 +125,4 @@ function relative(epoch, nowMs) {
   return fmt(Math.round(abs / 86400000), '일 전');
 }
 
-module.exports = { json, fail, header, fetchJson, readBody, kst, relative, publicCache, cachePublic, PUBLIC_CACHE };
+module.exports = { json, fail, header, fetchJson, readBody, kst, relative };

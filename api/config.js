@@ -31,7 +31,7 @@
  *
  *  ※ 모든 집계는 숫자만 내려갑니다. endpoint·keys·기기 정보는 응답에 넣지 않습니다.
  */
-const { json, header, readBody, publicCache } = require('./_lib/http');
+const { json, header, readBody } = require('./_lib/http');
 const store = require('./_lib/store');
 const push = require('./_lib/push');
 const pushlog = require('./_lib/pushlog');
@@ -46,7 +46,7 @@ const stats = require('./_lib/stats');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.61.1';
+const VERSION = '3.61.2';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote-final';
@@ -279,16 +279,9 @@ module.exports = async function handler(req, res) {
    * 팬 앱은 공개 값(설정·공지·지난 알림)만 쓰고, 없어진 키를 읽는 곳이 없습니다. */
   const isAdmin = adminOk(req);
 
-  const qs = new URL(req.url || '/', 'http://local').searchParams;
-
-  /* v3.61.1 — 팬 앱의 공개 조회만 CDN 캐시(45초)를 태웁니다(Upstash 명령·대역폭 절감).
-   *  · 관리자 PIN 이 있는 요청, ?log=1, POST 는 예전처럼 no-store (아래 마지막 줄에서만 켭니다)
-   *  · 팬 앱은 ?app=1 로 부릅니다 → 관리자·점검용 /api/config(쿼리 없음)와 캐시 키가 섞이지 않습니다. */
-  const publicAppCall = !isAdmin && !qs.get('log') && qs.get('app') === '1' &&
-    (req.method === 'GET' || req.method === 'HEAD');
-
   /* v2.9 운영 활동 로그 — 관리자 PIN 확인 뒤에만. `?log=1&days=7&kind=all&q=...`
    * config 폴링(60초)에는 싣지 않고, 운영 탭을 열 때만 따로 부릅니다. */
+  const qs = new URL(req.url || '/', 'http://local').searchParams;
   if (qs.get('log')) {
     if (!isAdmin) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
     const out = await adminlog.list({
@@ -405,8 +398,6 @@ module.exports = async function handler(req, res) {
     try { out.surveyStats = await survey.aggregate(); } catch (e) { out.surveyStats = null; }
   }
 
-  /* v3.61.1 — 성공한 공개 응답에만 CDN 캐시 헤더를 붙입니다(오류 응답은 no-store). */
-  if (publicAppCall) publicCache(res, 'config');
   return json(res, 200, out, originAllowed ? cors : {});
 };
 

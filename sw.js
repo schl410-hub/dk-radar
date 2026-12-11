@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v111';
+const CACHE = 'dk-signal-v112';
 const ASSETS = [
   './',
   './index.html',
@@ -256,8 +256,7 @@ self.addEventListener('notificationclick', (event) => {
  *  ③ 서버가 renew:true(410 Gone)로 답하면 새 구독도 버리고 한 번만 더 받아 재전송합니다.
  *  여기서 실패해도 앱을 열면 syncPush 가 새 구독으로 갈아끼웁니다(2차 안전망).
  * ===================================================================== */
-/* v3.61.1 — 팬 앱과 같은 ?app=1 로 불러 CDN 캐시를 함께 씁니다. */
-const SW_CFG_URL = './api/config?app=1&src=sw';
+const SW_CFG_URL = './api/config';
 
 /* base64url → Uint8Array (applicationServerKey) */
 function swKeyToBytes(base64) {
@@ -272,7 +271,7 @@ function swKeyToBytes(base64) {
 /* 서버 /api/config 의 push.publicKey — SW 는 앱의 메모리 값을 못 보므로 직접 받아 옵니다. */
 async function swVapidKey() {
   try {
-    const res = await fetch(SW_CFG_URL);
+    const res = await fetch(SW_CFG_URL, { cache: 'no-store' });
     if (!res.ok) return null;
     const cfg = await res.json();
     const key = cfg && cfg.push && cfg.push.publicKey;

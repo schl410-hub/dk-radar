@@ -11239,7 +11239,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.61.1';
+  var FC_APP_VERSION = '3.61.2';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -15421,13 +15421,9 @@
     return /^https?:$/.test(location.protocol);
   }
 
-  /* v3.61.1 — 공개 조회(GET)는 브라우저 기본 캐시를 그대로 씁니다.
-   *  예전 cache:'no-store' 는 매 폴링마다 서버 함수를 깨워 Upstash 명령을 썼습니다.
-   *  이제 서버가 s-maxage 를 주므로 Vercel CDN 이 45~300초 동안 같은 응답을 나눠 줍니다
-   *  (관리자·개인·쓰기 요청은 서버가 여전히 no-store 로 내려줍니다). */
   function apiGet(path) {
     if (LIVE.offline || !canUseApi()) return Promise.resolve(null);
-    return fetch(path, { headers: { Accept: 'application/json' } })
+    return fetch(path, { cache: 'no-store', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
@@ -15804,7 +15800,7 @@
      *  (언어를 바꾸면 그 전 요청이 뒤늦게 도착해 다른 언어의 제목으로 덮어쓸 수 있습니다.) */
     var reqLang = lang();
     return Promise.all([
-      LIVE.config ? Promise.resolve(LIVE.config) : apiGet('./api/config?app=1'),
+      LIVE.config ? Promise.resolve(LIVE.config) : apiGet('./api/config'),
       apiGet('./api/official?lang=' + reqLang),
       apiGet('./api/solo'),
       apiGet('./api/live?lang=' + reqLang),

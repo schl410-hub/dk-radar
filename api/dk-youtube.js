@@ -11,7 +11,7 @@
  *  - RSS 가 막히면 api/_lib/dk-youtube-snapshot.js · api/_lib/showtube-snapshot.js 의 마지막 확인본을 stale=true 로 내려줍니다.
  *  - 선수 채널을 추가하려면 api/_lib/showtube.js 의 CHANNELS 배열에 한 줄만 넣으면 됩니다.
  */
-const { json, fail, cachePublic } = require('./_lib/http');
+const { json, fail } = require('./_lib/http');
 const lib = require('./_lib/dk-youtube');
 const snapshot = require('./_lib/dk-youtube-snapshot');
 const showtube = require('./_lib/showtube');
@@ -34,9 +34,6 @@ function send(res, body) {
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return json(res, 204, {});
   if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'GET 만 지원해요');
-
-  /* v3.61.1 — 공개 조회는 CDN 캐시(300초)를 태워 서버리스 호출·Upstash 명령을 줄입니다. */
-  cachePublic(res, req, 'youtube');
 
   const url = new URL(req.url || '/api/dk-youtube', 'https://dk-signal.vercel.app');
   const refresh = url.searchParams.get('refresh') === '1';

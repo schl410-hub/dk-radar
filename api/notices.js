@@ -10,7 +10,7 @@
  *    · schedules 는 공지 본문에서 읽은 방송 예정 날짜(soop-notice.js). 없으면 빈 배열이고,
  *      그때 앱은 지금처럼 제목·작성일 기준으로 표시합니다.
  */
-const { json, fail, cachePublic } = require('./_lib/http');
+const { json, fail } = require('./_lib/http');
 const store = require('./_lib/store');
 const { PLAYERS } = require('./_lib/players');
 const { stationNotice } = require('./_lib/soop-notice');
@@ -97,9 +97,6 @@ async function readAll() {
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return json(res, 204, {});
   if (req.method !== 'GET') return fail(res, 405, 'GET 만 지원해요');
-
-  /* v3.61.1 — 공개 조회는 CDN 캐시(180초)를 태워 서버리스 호출·Upstash 명령을 줄입니다. */
-  cachePublic(res, req, 'notices');
 
   const url = new URL(req.url || '/api/notices', 'https://dk-signal.vercel.app');
   const refresh = url.searchParams.get('refresh') === '1';

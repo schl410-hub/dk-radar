@@ -5,7 +5,7 @@
  *
  * 45초 캐시. 앱은 90초마다 자동 갱신하며, 라이브 배지와 '방송 시작' 푸시(/api/check)가 이 값을 씁니다.
  */
-const { json, cachePublic } = require('./_lib/http');
+const { json } = require('./_lib/http');
 const store = require('./_lib/store');
 const { getLive } = require('./_lib/live');
 const titletr = require('./_lib/titletr');
@@ -35,9 +35,6 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return json(res, 405, { ok: false, error: 'GET 만 지원해요' });
   }
-
-  /* v3.61.1 — 공개 조회는 CDN 캐시(45초)를 태워 서버리스 호출·Upstash 명령을 줄입니다. */
-  cachePublic(res, req, 'live');
 
   const url = new URL(req.url || '/api/live', 'https://dk-signal.vercel.app');
   const refresh = url.searchParams.get('refresh') === '1';

@@ -8,11 +8,11 @@
 
 ## 지금 동작하는 것
 
-### v3.61.1 (2026-12-11) 📚 **PC 시즌 책장 2열** · 🚀 **공개 조회 CDN 캐시(Upstash 절감 B안)**
+### v3.61.2 (2026-12-11) 📚 **PC 시즌 책장 2열 유지** · 🚫 **공개 조회 CDN 캐시 제거(전 API no-store 실시간 복구)**
 
 - **📚 PC 시즌 책장 2열 (수아 님 확정 시안 `work/dk-v3611-mockups/mockup-pc-shelf-2col.png`)**: `@media (min-width:1024px)` 에서 `기록실 › 시즌 책장` 을 **좌 40% 2단 선반 / 우 60% 펼친 책** 으로 나눴습니다. 1단 **2018~2022**, 2단 **2023~2027 신간** — 단마다 **선반 받침줄을 온전히** 두고 명패를 달았습니다(`2018 — 2022` / `도란 · 최현준`). 책 폭은 라이브 공식(`34 + 24·r^0.6`)에 **1.2배만** 곱해 두께 비례는 그대로 두고(책 폭은 `--bw`/`--bh` 변수로 넘김), 칸이 모자라면 비율 그대로 줄어듭니다(쇼메이커 1단 6권도 넘침 0). 책등 연도 글씨도 2열에 맞춰 키웠습니다(2027 신간은 띠·봉인 위치 조정). **모바일(390px)은 `display:contents` 로 두 단 묶음을 풀어 v3.61.0 의 한 줄 가로 스크롤·받침·가운데 정렬을 100% 그대로** 유지합니다. 기록실 3탭(`통산 리포트·챔피언 도감·시즌 책장`)은 PC에서 **폭 620px 가운데 정렬**, 안내줄은 책장 위 왼쪽으로 붙였습니다.
-- **🚀 공개 조회 CDN 캐시 (Upstash 요금·대역폭 절감 '가볍게 바로 적용' B안)**: `vercel.json` 의 전역 `/api/(.*)` `no-store` 헤더를 없애고, **공개 GET 응답만** `Cache-Control: public, s-maxage=…, stale-while-revalidate=…` 를 답니다 — `official` 120초 · `notices` 180초 · `dk-youtube` 300초 · `solo`/`live`/`config` 45초(+SWR 60~120초). 값은 `api/_lib/http.js` 의 `PUBLIC_CACHE`/`cachePublic()` 한 곳에 있고, `json()` 이 `res.__dkCache` 가 있을 때만 씁니다. **관리자 PIN·`?log=1`·POST·`?refresh=1` 응답은 예전 그대로 `no-store`** 입니다. 팬 앱은 `/api/config?app=1` 로 부르고(관리자·점검용 쿼리 없는 `/api/config` 와 CDN 캐시 키가 섞이지 않게), `tools/`·`sw.js` 도 같은 주소입니다. 클라이언트 `apiGet()` 의 `cache:'no-store'` 도 걷어내 브라우저 기본 캐시를 타게 했습니다.
-- **검증**: `tools/api_smoke.js` **798/798 PASS**(신규 16건 — 2열 배선 5건 + CDN 캐시 11건: 공개 6종 `s-maxage` · PIN/`?log=1`/POST/`?refresh=1` `no-store` · 앱·SW 주소) · `tools/check_v3611.py` **79/79 PASS**(390×844 한 줄 스크롤 그대로 · 1024/1280/1440 2열 40:60 · 단별 명패·받침 · 가로 넘침 0 · 3탭 620px · 10개국어 × 390/1280 콘솔 오류 0) · sw 캐시 **v111**.
+- **🚫 공개 조회 CDN 캐시(B안) 제거 — 100% 실시간 복구**: v3.61.1 에서 넣었던 `PUBLIC_CACHE`·`cachePublic()`·`publicCache()`·`res.__dkCache` 를 `api/_lib/http.js` 에서 걷어내고, `vercel.json` 의 전역 **`/api/(.*)` → `Cache-Control: no-store, max-age=0`** 헤더를 되살렸습니다. `config`·`official`·`solo`·`live`·`notices`·`dk-youtube` 6개 함수의 `cachePublic()` 호출과 `/api/config?app=1` 분기(공개 캐시용 쿼리)도 모두 제거 — 팬 앱 `apiGet()` 은 **`cache: 'no-store'`** 와 `./api/config` 원래 주소로, `sw.js` 는 `SW_CFG_URL = './api/config'` + `fetch(..., { cache: 'no-store' })` 로 돌아갔습니다. 이제 라이브는 캐시 없이 매 요청 서버리스·Upstash 를 그대로 타지만, 솔랭·라이브·공지·공식 일정이 항상 최신입니다. sw 캐시 **v112**.
+- **검증**: `tools/api_smoke.js` **798/798 PASS**(v3.61.2 신규 16건 — 공개 6종·`?app=1`·PIN·POST 모두 `no-store`, `vercel.json` 전역 헤더 복구, `api/*.js` 에 `cachePublic`/`app=1` 잔여 0, 앱·SW `cache:no-store` 복구, 캐시 v112 / 2열 책장 배선 5건 유지) · `tools/check_v3611.py` **79/79 PASS**(PC 2열 책장 그대로: 390×844 한 줄 스크롤 · 1024/1280/1440 2열 40:60 · 단별 명패·받침 · 가로 넘침 0 · 3탭 620px · 10개국어 콘솔 오류 0).
 
 ### v3.61.0 (2026-12-11) 📖 **메시지북 참여 동선 · 📚 SEASON SHELF · 🏠 홈 슬림화 · 🔔 구독 자동 복구**
 
@@ -666,7 +666,7 @@ api/live.js           선수 라이브 방송 상태(SOOP·CHZZK)
 api/_lib/stats.js     구독자 일별 통계(dk:stats:daily · 오늘 기준값 + 최근 7일)
 api/_lib/pushlog.js   실제 발송 기록(dk:pushlog · 최대 15건 · 개인정보 없음)
 api/_lib/             공식 일정·Riot·저장소·푸시·HTTP 유틸, 스냅샷(자동 생성)
-vercel.json           Cron(하루 1회) · 함수 실행시간 · /api 캐시 금지 헤더 (관리자 /admin rewrite 제거됨)
+vercel.json           Cron(하루 1회) · 함수 실행시간 · /api 전역 no-store 캐시 금지 헤더 (관리자 /admin rewrite 제거됨)
 package.json          의존성(web-push)
 tools/dev_server.js   로컬 서버(정적 + /api) · 픽스처 모드 · DK_LIVE_FAKE 라이브 배지 검증
 tools/fixtures/       검증용 고정 일정(다음 경기 없음/있음) · 공식 경기 상세(match-detail.json)
