@@ -180,10 +180,9 @@ module.exports = async function handler(req, res) {
   if (!sub) return fail(res, 400, '푸시 구독 정보(endpoint · keys)가 올바르지 않아요');
 
   const prefs = cleanPrefs(body.prefs);
-  const lang = TEST_LANGS.indexOf(body.lang) > -1 ? body.lang : '';
+  let lang = TEST_LANGS.indexOf(body.lang) > -1 ? body.lang : '';
   const id = subId(sub.endpoint);
   const now = new Date().toISOString();
-
   /* 410 Gone 으로 사라진 구독입니다(보통 점검·테스트 발송에서 확인됨).
    * 그대로 저장하면 영원히 알림이 오지 않으므로 저장하지 않고 renew:true 로 답합니다.
    * 앱은 이 응답을 받으면 기존 구독을 unsubscribe 하고 새 구독을 받아 다시 보냅니다. */
@@ -201,6 +200,22 @@ module.exports = async function handler(req, res) {
 
   const existing = subs.filter(function (s) { return s.id === id; })[0];
 
+  /* v3.61.0 — 서비스 워커가 백그라운드에서 구독을 갈아끼울 때(pushsubscriptionchange ·
+   *  앱을 며칠 안 열어 만료·교체된 경우) 옛 endpoint 를 함께 보냅니다.
+   *  SW 는 localStorage 를 못 읽어 prefs 를 모르므로, 옛 구독의 알림 설정·언어·UA 를 새 구독으로 옮깁니다.
+   *  (안 옮기면 선수별 솔로랭크·방송 알림이 기본값으로 초기화된 새 행이 저장됩니다.)
+   *  옛 행 삭제는 그 구독이 실제로 만료(410 Gone)일 때만 — 남의 endpoint 로 남의 구독을 지우는 길을 막습니다. */
+  let inherit = null;
+  if (!existing && body.oldEndpoint && String(body.oldEndpoint) !== sub.endpoint) {
+    const oldId = subId(String(body.oldEndpoint));
+    inherit = subs.filter(function (s) { return s.id === oldId; })[0] || null;
+  }
+  if (inherit) {
+    /* 앱이 prefs 를 안 보낸 경우(SW 갱신)에만 옛 설정을 물려받습니다 — 앱이 보낸 값이 항상 최신입니다. */
+    if (!body.prefs) Object.assign(prefs, cleanPrefs(inherit.prefs));
+    if (!lang && inherit.lang) lang = inherit.lang;
+  }
+
   if (existing) {
     existing.prefs = prefs;
     existing.updatedAt = now;
@@ -209,9 +224,17 @@ module.exports = async function handler(req, res) {
     if (lang) existing.lang = lang;
   } else {
     if (subs.length >= MAX_SUBS) return fail(res, 507, '구독이 너무 많아요');
-    const row = { id: id, endpoint: sub.endpoint, keys: sub.keys, prefs: prefs, ua: String(body.ua || '').slice(0, 180), createdAt: now, updatedAt: now };
+    const row = { id: id, endpoint: sub.endpoint, keys: sub.keys, prefs: prefs, ua: String(body.ua || (inherit && inherit.ua) || '').slice(0, 180), createdAt: now, updatedAt: now };
     if (lang) row.lang = lang;
     subs.push(row);
+  }
+
+  /* 옛 구독이 실제로 만료(410)면 그 행을 지웁니다 — 같은 기기의 죽은 구독이 쌓이지 않게.
+   *  만료 표시가 없으면 그대로 둡니다(남의 endpoint 로 남의 구독을 지우는 길을 막습니다). */
+  if (inherit && inherit.id !== id) {
+    let gone = false;
+    try { gone = await push.isGone(inherit.id); } catch (e) { gone = false; }
+    if (gone) subs = subs.filter(function (s) { return s.id !== inherit.id; });
   }
 
   try { await store.setJSON(SUBS_KEY, subs); } catch (e) { return json(res, 503, { ok: false, error: 'store_error' }); }

@@ -449,8 +449,16 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { ok: false, error: 'admin_view' }, cors);
   }
 
-  /* v3.46.0 메시지북 — 입덕 계기 · 이번 주 팬 앙케이트 (v3.50.0: 책에 담길 한마디 조회 제거) */
+  /* v3.46.0 메시지북 — 입덕 계기 · 이번 주 팬 앙케이트 (v3.50.0: 책에 담길 한마디 조회 제거)
+   *  v3.61.0 — lite=poll 이면 응원·질문 화면의 앙케이트 카드용으로 표 집계만 내려줍니다. */
   if (q.book === '1' || q.book === 'true') {
+    if (q.lite === 'poll') {
+      const out = await cheer.bookPoll({
+        player: q.player,
+        deviceHash: queryDeviceHash(req, q)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
     const out = await cheer.bookPage({
       player: q.player,
       deviceHash: queryDeviceHash(req, q)

@@ -3266,6 +3266,23 @@ async function bookPage(input) {
   };
 }
 
+/* v3.61.0 ?book=1&lite=poll — 응원·질문 화면의 '이번 주 팬 앙케이트' 카드만 제목으로 부를 때
+ *  입덕 계기·03·04 목록까지 읽지 않고 이번 주 표 집계만 돌려줍니다(Upstash 명령 수 절약). */
+async function bookPoll(input) {
+  const player = String(input.player || '');
+  if (!isPlayer(player)) return { ok: false, error: 'player', status: 400 };
+  const poll = await bpollState(input.deviceHash, null, player);
+  return {
+    ok: true,
+    player: player,
+    week: poll.week,
+    poll: {
+      idx: poll.idx, opts: poll.opts, counts: poll.counts, total: poll.total, mine: poll.mine,
+      player: poll.player, options: poll.options
+    }
+  };
+}
+
 module.exports = {
   BADGES,
   PLAYERS, PLAYER_NAME, LANGS, BOOK_TYPES, REASONS, REACT_KINDS,
@@ -3281,7 +3298,7 @@ module.exports = {
   SONG_MAX, SONG_ARTIST_MAX, SONG_TITLE_MAX, SONG_REASON_MAX, KINDS,
   publicItem,
   /* v3.46.0 메시지북 · 플레이리스트 */
-  weekKey, bpollIdx, createStory, storyList, storyTotal, bpollState, bpollVote, bookEntries, bookPage,
+  weekKey, bpollIdx, createStory, storyList, storyTotal, bpollState, bpollVote, bookEntries, bookPage, bookPoll,
   /* v3.51.0 메시지북 ③ 첫인상 vs 현인상 */
   createFirstImp, firstImpList, firstImpAll, firstImpTotal, firstImpState, firstImpHeart, firstImpHide,
   /* v3.51.3 관리자 — 03 첫인상 관리(목록·책에 담기) · 신고가 코너를 넘어 글을 찾음 */

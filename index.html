@@ -174,6 +174,10 @@
           <!-- 1) MY PICK · 최애 카드 (별 · 🔔 알림 · OP.GG · 방송국 바로가기) -->
           <section class="pick hm-pick" id="pickBanner" aria-live="polite"></section>
 
+          <!-- 1-0) v3.61.0 홈 한 줄 통합 안내 — 설문·투표·티켓팅을 칩 하나로 (app.js renderGuideBanner)
+               예전 한 줄 배너 3종(#surveyBn·#ddayBn·#gameBn)은 홈에서 그리지 않고 숨겨 둡니다. -->
+          <section class="gd-bn" id="guideBn" aria-live="polite" hidden></section>
+
           <!-- 1-0) v3.45.0 오늘 마감 투표 한 줄 배너 — MY PICK 바로 아래 (app.js renderDdayBanner)
                오늘 23:59 에 마감하는 진행 중 투표가 있을 때만 나타나고, '참여 완료'를 누르면
                앰버를 풀고 민트 체크로 차분해집니다. -->
@@ -713,6 +717,31 @@
       <p class="fc-pillhint" data-i18n="fc.pillHint">배지 숫자는 이 선수에게 온 공개 글 수예요</p>
 
       <div class="fc-pane" id="fcPaneCheer">
+
+        <!-- v3.61.0 📖 메시지북 참여 동선 — 응원·질문 첫머리의 참여 배너 + 다섯 코너 빠른 진입
+             · 참여 인원은 /api/cheer?book=1&lite=poll 의 이번 주 앙케이트 표 수(실제 값)
+             · 누르면 메시지북 탭의 그 코너가 열립니다(app.js mkOpenCorner) -->
+        <section class="mk-join" id="mkJoin" aria-labelledby="mkJoinTitle">
+          <button class="mk-join-in" type="button" data-mk-corner="story">
+            <span class="mk-bk" aria-hidden="true">📖</span>
+            <span class="mk-tx">
+              <b class="mk-t" id="mkJoinTitle"><span data-i18n="mk.joinTitle">메시지북 · VOL.1 참여하기</span> <em class="mk-new" aria-hidden="true">NEW</em></b>
+              <span class="mk-s" id="mkJoinSub" data-i18n="mk.joinSubNone">다섯 코너 · 첫 참여를 기다려요</span>
+            </span>
+            <span class="mk-go"><span data-i18n="mk.joinGo">참여하기</span><i aria-hidden="true">›</i></span>
+          </button>
+        </section>
+        <section class="mk-quick" id="mkQuick" aria-labelledby="mkQuickLead">
+          <p class="mk-qlead" id="mkQuickLead"><span data-i18n="mk.lead">메시지북 다섯 코너</span> <b data-i18n="mk.leadGo">바로 열기</b></p>
+          <div class="mk-qrow">
+            <button class="mk-q" type="button" data-mk-corner="story"><em aria-hidden="true">01</em><span data-i18n="bk.storyTitle">입덕 계기</span></button>
+            <button class="mk-q" type="button" data-mk-corner="poll"><em aria-hidden="true">02</em><span data-i18n="bk.pollTitle">이번 주 팬 앙케이트</span></button>
+            <button class="mk-q" type="button" data-mk-corner="first"><em aria-hidden="true">03</em><span data-i18n="bk.fiTitle">첫인상 vs 현인상</span></button>
+            <button class="mk-q" type="button" data-mk-corner="map"><em aria-hidden="true">04</em><span data-i18n="bk.foodTitle">맛집 지도</span></button>
+            <button class="mk-q is-soon" type="button" data-mk-corner="tmi" disabled><em aria-hidden="true">05</em><span data-i18n="bk.tmiTitle">TMI 역질문</span><i data-i18n="bk.soon">준비 중</i></button>
+          </div>
+        </section>
+
         <div id="recCheer">
         <section class="card fc-card" aria-labelledby="fcTitle">
           <div class="card-head fc-head">
@@ -742,6 +771,27 @@
               </div>
               <div class="rx-grid" id="fcRxGrid" role="group" data-i18n-attr="aria-label:fc.rxTitle" aria-label="1초 응원"></div>
               <p class="rx-note" id="fcRxNote"></p>
+            </div>
+
+            <!-- v3.61.0 📊 이번 주 팬 앙케이트 — ⚡ 1초 응원 바로 아래 상시 노출(메시지북을 열지 않아도 한 번 탭으로 투표).
+                 구분선·여백·섹션 제목으로 1초 응원과 확실히 나누고, 투표하면 아래 '다음 코너' 풀폭 버튼이 열립니다. -->
+            <div class="fc-poll" id="fcPoll">
+              <div class="fp-sep" role="heading" aria-level="3">
+                <span class="fp-sep-l"><span class="fp-sep-ic" aria-hidden="true">📊</span><b data-i18n="bk.pollTitle">이번 주 팬 앙케이트</b></span>
+              </div>
+              <div class="fp-card">
+                <p class="fp-q" id="fpQ"></p>
+                <p class="fp-lead" data-i18n="mk.pollLead">메시지북을 열지 않아도 한 표로 끝나요 · 매주 월요일 새 질문</p>
+                <div class="fp-opts" id="fpOpts" role="radiogroup" data-i18n-attr="aria-label:bk.pollTitle" aria-label="이번 주 팬 앙케이트"></div>
+                <p class="fp-done" id="fpDone" role="status" aria-live="polite" hidden></p>
+                <div class="fp-foot">
+                  <span class="fp-total" id="fpTotal"></span>
+                  <button class="fp-more" id="fpMore" type="button" data-mk-corner="poll"><span data-i18n="mk.seeAll">메시지북에서 보기</span> <i aria-hidden="true">›</i></button>
+                </div>
+                <button class="fp-next" id="fpNext" type="button" data-mk-corner="first" hidden>
+                  <span id="fpNextTx"></span><i aria-hidden="true">›</i>
+                </button>
+              </div>
             </div>
 
             <!-- v3.33.0 💬 오늘의 질문 — KST 0시에 7일 로테이션으로 바뀌고, 힌트 칩은 첫 문장만 채웁니다 -->

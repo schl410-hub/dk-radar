@@ -2574,9 +2574,50 @@ async function main() {
   check('5 vertical cover images exist', coverFiles.every(function (f) {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
-  check('v3.60.3 version is wired', /const VERSION = '3\.60\.3'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.60\.3'/.test(appSrc) && /dk-signal-v109/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+  check('v3.61.0 version is wired', /const VERSION = '3\.61\.0'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.61\.0'/.test(appSrc) && /dk-signal-v110/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
     /id="rcPaneReport"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
+  /* --- v3.61.0 ① 📖 메시지북 참여 동선 · ② 📚 시즌 책장 · ③ 🏠 홈 슬림화 · ④ 🔔 SW 구독 복구 --- */
+  {
+    const idxSrc2 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const cssSrc2 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const i18nSrc2 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const swSrc2 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const subSrc2 = fs.readFileSync(path.join(root, 'api/subscribe.js'), 'utf8');
+    const cheerSrc2 = fs.readFileSync(path.join(root, 'api/cheer.js'), 'utf8');
+    check('v3.61.0 메시지북 참여 배너·다섯 코너 칩·앙케이트 카드·다음 코너 CTA',
+      /id="mkJoin"/.test(idxSrc2) && /id="mkQuick"/.test(idxSrc2) && /id="fcPoll"/.test(idxSrc2) &&
+      /id="fpNext"/.test(idxSrc2) && /data-mk-corner="first"/.test(idxSrc2) &&
+      (idxSrc2.indexOf('id="fcPoll"') > idxSrc2.indexOf('id="fcRx"')) &&
+      /mkRenderFlow/.test(appSrc) && /mkOpenCorner/.test(appSrc) &&
+      /bookPoll/.test(cheerSrc2) && /lite === 'poll'/.test(cheerSrc2), null);
+    check('v3.61.0 SEASON SHELF 가로 스크롤·최소 폭/히트·2027 신간·펼친 책',
+      /rc-shelfscroll/.test(cssSrc2) && /min-width: 34px/.test(cssSrc2) && /inset: 0 -5px/.test(cssSrc2) &&
+      /rc-spine-sill/.test(cssSrc2) && /rc-ribbon/.test(cssSrc2) && /rc-pages/.test(cssSrc2) &&
+      /rc-spine\b[^}]*is-new/.test(cssSrc2) && /rcBookBox/.test(appSrc) && /rcShelfCenter/.test(appSrc) &&
+      /'GRF'/.test(appSrc) && !/'GBF'/.test(appSrc), null);
+    const offDefault = (appSrc.match(/offDefault: true/g) || []).length;
+    check('v3.61.0 홈 기본값 = 핵심 카드 + 한 줄 통합 안내 + 나머지 4개 기본 꺼짐',
+      offDefault === 4 && /id="guideBn"/.test(idxSrc2) && /presetSlim/.test(appSrc) &&
+      /renderGuideBanner/.test(appSrc) && /HOME_LEGACY_BANNERS = false/.test(appSrc), 'offDefault=' + offDefault);
+    check('v3.61.0 pushsubscriptionchange 자동 복구(oldEndpoint·VAPID·renew 재시도)',
+      /oldEndpoint/.test(swSrc2) && /swVapidKey/.test(swSrc2) && /out\.renew/.test(swSrc2) &&
+      /oldEndpoint/.test(subSrc2) && /inherit/.test(subSrc2) && /isGone\(inherit\.id\)/.test(subSrc2), null);
+    const vi = i18nSrc2.indexOf('var V361 =');
+    const vj = i18nSrc2.indexOf('Object.keys(V361)', vi);
+    const V361 = i18nSrc2.slice(vi, vj);
+    const keysNeeded = ['mk.joinTitle', 'mk.joinSub', 'mk.pollLead', 'mk.next', 'mk.seeAll', 'rc.shelfHint',
+      'rc.seasonSummary', 'rc.gamesUnit', 'rc.champSub', 'rc.wrBar', 'rc.nextVol', 'rc.nextVolNote', 'rc.newBook',
+      'hc.presetSlim', 'hc.moreOn', 'gd.survey', 'gd.vote', 'gd.game'];
+    const langs = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+    const block = JSON.parse(V361.slice(V361.indexOf('{'), V361.lastIndexOf('}') + 1));
+    const miss361 = [];
+    langs.forEach(function (l) {
+      if (!block[l]) { miss361.push(l + ':*'); return; }
+      keysNeeded.forEach(function (k) { if (!String(block[l][k] || '').trim()) miss361.push(k + ':' + l); });
+    });
+    check('v3.61.0 새 문구 10개국어 누락 0', miss361.length === 0, miss361.slice(0, 6).join(','));
+  }
   /* --- v3.60.3 b.stage Awards 대상 본선(12.11 10:00~12.20 23:59) 반영 --- */
   {
     const dataSrc = fs.readFileSync(path.join(root, 'data.js'), 'utf8');

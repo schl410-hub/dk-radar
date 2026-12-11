@@ -1562,10 +1562,11 @@
     { id: 'notice', em: '📢', tone: 'is-cast',  name: 'hc.notice', sub: 'hc.noticeSub', h: 330 },
     { id: 'cal',    em: '📅', tone: 'is-cal',   name: 'hc.cal',    sub: 'hc.calSub',    h: 440 },
     { id: 'score',  em: '🏆', tone: 'is-score', name: 'hc.score',  sub: 'hc.scoreSub',  h: 330 },
-    { id: 'video',  em: '🎬', tone: 'is-video', name: 'hc.video',  sub: 'hc.videoSub',  h: 400 },
-    { id: 'sched',  em: '🗓️', tone: 'is-sched', name: 'home.schedTitle', sub: 'home.schedSub', h: 280 },
-    { id: 'hot',    em: '🔥', tone: 'is-hot',   name: 'home.hlTitle', sub: 'hc.hotSub',    h: 400 },
-    { id: 'anni',   em: '🎂', tone: 'is-anni',  name: 'hc.anni',   sub: 'hc.anniSub',   h: 330 },
+    /* v3.61.0 홈 슬림화(A안) — 아래 네 장은 '기본은 꺼짐'. 홈 편집에서 한 번에 켜고 끕니다. */
+    { id: 'video',  em: '🎬', tone: 'is-video', name: 'hc.video',  sub: 'hc.videoSub',  h: 400, offDefault: true },
+    { id: 'sched',  em: '🗓️', tone: 'is-sched', name: 'home.schedTitle', sub: 'home.schedSub', h: 280, offDefault: true },
+    { id: 'hot',    em: '🔥', tone: 'is-hot',   name: 'home.hlTitle', sub: 'hc.hotSub',    h: 400, offDefault: true },
+    { id: 'anni',   em: '🎂', tone: 'is-anni',  name: 'hc.anni',   sub: 'hc.anniSub',   h: 330, offDefault: true },
     /* v3.24.1: 🔔 알림 설정 카드는 홈에서 뺐습니다 — 상단 🔔 지난 알림 시트 아래 ⚙️ 알림 설정으로 모았습니다. */
     { id: 'solo',   em: '⚔️', tone: 'is-solo',  name: 'hc.solo',   sub: 'hc.soloSub',   h: 250, baseOff: true },
     /* v3.58.0 — 설문 1·4번: 홈에 있던 한 줄 배너 3종과 💬 오늘의 질문도 목록에서 켜고 끕니다.
@@ -1578,6 +1579,8 @@
 
   /* 원클릭 프리셋 — 선택형(5인 솔랭)은 프리셋에서 뺍니다. */
   var HOME_PRESETS = [
+    /* v3.61.0 — 맨 앞이 '기본 5개'(처음 들어온 기기의 기본값과 같은 구성) */
+    { id: 'slim',  em: '🎯', label: 'hc.presetSlim',  on: ['notice', 'cal', 'score'] },
     { id: 'all',   em: '✨', label: 'hc.presetAll',   on: ['notice', 'cal', 'score', 'video', 'sched', 'hot', 'anni', 'dday', 'game', 'survey', 'q'] },
     { id: 'light', em: '⚡', label: 'hc.presetLight', on: ['notice', 'cal', 'score', 'sched', 'q'] },
     { id: 'media', em: '🎥', label: 'hc.presetMedia', on: ['notice', 'video', 'hot'] }
@@ -1592,7 +1595,7 @@
   function homeDefault() {
     return {
       order: HOME_CARDS.map(function (c) { return c.id; }),
-      hidden: HOME_CARDS.filter(function (c) { return !!c.baseOff; }).map(function (c) { return c.id; })
+      hidden: HOME_CARDS.filter(function (c) { return !!c.baseOff || !!c.offDefault; }).map(function (c) { return c.id; })
     };
   }
   /* 저장된 설정 → 없거나 깨졌으면 기본 구성으로 되돌립니다.
@@ -1706,8 +1709,11 @@
     var board = $('.hm-block-board');
     var install = $('#installCard');
     var ig = $('#igHomeCard');
-    [pick, dday, gbn, chb, install, board, ig].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
+    var gd = $('#guideBn');
+    [pick, gd, dday, gbn, chb, install, board, ig].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
     if (pick) cols[0].appendChild(pick);
+    /* v3.61.0 — 한 줄 통합 안내는 MY PICK 바로 아래 */
+    if (gd) cols[0].appendChild(gd);
     /* 오늘 마감 투표 한 줄 배너 (v3.45.0) — MY PICK 바로 아래 */
     if (dday) cols[0].appendChild(dday);
     /* 🎟️ 롤파크 티켓팅 연습 배너 (v3.56.0) — MY PICK 바로 아래 */
@@ -1763,8 +1769,10 @@
 
     if (!isWideHome()) {
       /* 모바일 1열: MY PICK → 오늘 마감 투표 배너 → 응원 배너 → (인게임 중이면 인게임 카드) → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
-      var pick = $('#pickBanner'), dday = $('#ddayBn'), gbn = $('#gameBn'), chb = $('#cheerBn'), board = $('.hm-block-board'), install = $('#installCard'), igHome = $('#igHomeCard');
+      var pick = $('#pickBanner'), dday = $('#ddayBn'), gbn = $('#gameBn'), chb = $('#cheerBn'), board = $('.hm-block-board'), install = $('#installCard'), igHome = $('#igHomeCard'), gdHome = $('#guideBn');
       if (pick) { pick.style.order = '1'; cols[0].appendChild(pick); }
+      /* v3.61.0 한 줄 통합 안내 — MY PICK 다음 */
+      if (gdHome) { gdHome.style.order = '2'; cols[0].appendChild(gdHome); }
       if (dday) { dday.style.order = '2'; cols[0].appendChild(dday); }
       /* v3.56.0 — 🎟️ 티켓팅 레이스 배너는 MY PICK 바로 아래(오늘 마감 투표 다음) */
       if (gbn) { gbn.style.order = '3'; cols[0].appendChild(gbn); }
@@ -2276,15 +2284,15 @@
 
   /* ---------- 홈 카드 전체 렌더 ---------- */
   function applyHomeBlocks() {
-    /* v3.58.0 — 홈 편집에서 끈 한 줄 배너 3종 + 💬 오늘의 질문을 숨깁니다.
-     *  · dday·survey 는 각자 렌더 함수가 hidden 을 정하고, 다시 켜면 renderHomeCards 가 다시 그립니다.
-     *  · game 은 고정 마크업이라 여기서 hidden 만 바꿉니다.
-     *  · q 는 응원 배너 안 '오늘의 질문' 블록이라 클래스로 접습니다(응원 글은 그대로). */
+    /* v3.61.0 홈 슬림화(A안) — 설문·투표·티켓팅은 MY PICK 아래 '한 줄 통합 안내'(#guideBn)의
+     *  칩으로 모였습니다. 예전 세 배너는 홈에서 그리지 않고(중복 방지) 숨깁니다.
+     *  홈 편집의 세 스위치는 그대로 살아 있어 guideBn 에서 어느 칩을 보일지 정합니다. */
     var gbn = $('#gameBn');
-    if (gbn) gbn.hidden = !homeOn('game');
+    if (gbn) gbn.hidden = true;
     var chb = $('#cheerBn');
     if (chb) chb.classList.toggle('is-hide-q', !homeOn('q'));
-    /* 언어를 바꿔도 '숨김 설정 N개' 줄이 새 언어로 다시 그려지게 여기서 함께 갱신합니다. */
+    renderGuideBanner();
+    /* 언어를 바꿔도 'N개 더 켜기' 줄이 새 언어로 다시 그려지게 여기서 함께 갱신합니다. */
     renderHomeHiddenLine();
   }
   function renderHomeCards() {
@@ -2422,8 +2430,40 @@
     host.hidden = false;
     host.innerHTML = '<button class="hcl-in" type="button" id="hcHiddenGo">' +
       '<span class="hcl-ico" aria-hidden="true">⚙️</span>' +
-      '<span class="hcl-t">' + esc(T('hc.hiddenLine', { n: n })) + '</span>' +
+      '<span class="hcl-t">' + esc(T('hc.moreOn', { n: n })) + '</span>' +
       '<span class="hcl-go" aria-hidden="true">›</span></button>';
+  }
+
+  /* ---------- v3.61.0 홈 한 줄 통합 안내 (설문 · 투표 · 티켓팅) ----------
+   *  MY PICK 바로 아래 한 줄. 홈 편집에서 켜 둔 것만 칩으로 나옵니다.
+   *  · 설문: 아직 안 한 기기에만(svAllowed)   · 투표: 오늘 마감 투표가 있을 때 + 남은 시간
+   *  · 티켓팅: 늘 있음 — 누르면 게임 화면이 바로 열립니다. */
+  function renderGuideBanner() {
+    var host = $('#guideBn');
+    if (!host) return;
+    var chips = [];
+    if (homeOn('survey') && svAllowed()) {
+      chips.push({ k: 'survey', ic: '📝', label: T('gd.survey'), tag: T('gd.surveyTag'), hot: false });
+    }
+    if (homeOn('dday')) {
+      var list = voteDdayList();
+      if (list.length) {
+        var pend = list.filter(function (v) { return !voteIsDone(v); })[0] || list[0];
+        var done = voteIsDone(pend);
+        chips.push({ k: 'vote', ic: '🗳️', label: T('gd.vote'), tag: done ? '' : voteLeftText(pend), hot: !done });
+      }
+    }
+    if (homeOn('game')) {
+      chips.push({ k: 'game', ic: '🎟️', label: T('gd.game'), tag: T('gd.gameTag'), hot: false });
+    }
+    if (!chips.length) { host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    host.innerHTML = '<div class="gd-row" role="group" aria-label="' + esc(T('gd.aria')) + '">' +
+      chips.map(function (c) {
+        return '<button class="gd-chip' + (c.hot ? ' is-hot' : '') + '" type="button" data-gd="' + c.k + '">' +
+          '<span class="gd-ic" aria-hidden="true">' + c.ic + '</span><b>' + esc(c.label) + '</b>' +
+          (c.tag ? '<em>' + esc(c.tag) + '</em>' : '') + '</button>';
+      }).join('') + '</div>';
   }
 
   var homeCustomBtn = $('#homeCustomBtn');
@@ -3322,9 +3362,13 @@
     '<path d="M9 5.5l6.5 6.5L9 18.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var DD_CHECK_SVG = '<svg viewBox="0 0 24 24" width="9" height="9" fill="none">' +
     '<path d="M4.6 12.6l4.6 4.6L19.4 6.8" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  /* v3.61.0 홈 슬림화 — 홈의 설문·투표·티켓팅은 MY PICK 아래 '한 줄 통합 안내'(#guideBn)로 모였습니다.
+   *  예전 한 줄 배너를 다시 쓰려면 이 값을 true 로 바꾸면 됩니다(두 렌더 함수가 그대로 살아 있음). */
+  var HOME_LEGACY_BANNERS = false;
   function renderDdayBanner() {
     var host = $('#ddayBn');
     if (!host) return;
+    if (!HOME_LEGACY_BANNERS) { host.hidden = true; host.innerHTML = ''; return; }
     var list = voteDdayList();
     if (!list.length || !homeOn('dday')) {
       host.hidden = true;
@@ -3588,6 +3632,9 @@
         if (t) t.textContent = voteLeftText(lead);
       }
     }
+    /* ②-1 v3.61.0 홈 한 줄 통합 안내의 🗳️ 칩 남은 시간도 같은 주기로 */
+    var gd = $('#guideBn');
+    if (gd && !gd.hidden) renderGuideBanner();
     /* ③ 진입 투표 팝업 */
     var pop = $('#votePop');
     if (pop && !pop.hidden) {
@@ -7951,6 +7998,7 @@
   function renderSurveyBanner() {
     var host = $('#surveyBn');
     if (!host) return;
+    if (!HOME_LEGACY_BANNERS) { host.hidden = true; host.innerHTML = ''; return; }
     if (!svAllowed() || !homeOn('survey')) { host.hidden = true; host.innerHTML = ''; return; }
     /* v3.57.0 — 2단 카드에서 '티켓팅 연습' 배너 같은 슬림 1줄로 (2026-12-08 수아 님) */
     host.innerHTML =
@@ -10560,7 +10608,44 @@
     return out;
   }
 
-  /* ---------- ③ 시즌 책장 ---------- */
+  /* ---------- ③ 시즌 책장 (v3.61.0) ----------
+   *  · 책 두께·높이 = 그 해 1군 경기 수(최소값을 넉넉히 두고 '경기 수 비례 차이' 위주로)
+   *  · 얇은 책(2018·2019)도 손가락으로 쉽게 누르게 최소 34px 폭 + 44px 히트 영역,
+   *    책장은 가로 스크롤(overflow-x:auto)이고 고른 책은 가운데로 옮겨 줍니다.
+   *  · 2027 DK 는 '신간'(0경기) 책으로 봉인 표시 — 2026 T1 책과 배지·라벨로 구분합니다.
+   *  · 아래 상세는 제본 그림자·책갈피 리본이 있는 펼친 책 두 쪽. 연도는 한 번만 적습니다. */
+  var RC_TEAM_CODE = {
+    'Seoul': 'SEO', 'Griffin': 'GRF', 'DRX (DragonX)': 'DRX', 'DRX': 'DRX', 'KT Rolster': 'KT',
+    'Gen.G': 'GEN', 'Hanwha Life Esports': 'HLE', 'T1': 'T1', 'T1 (1군)': 'T1', 'Dplus Kia': 'DK',
+    'DWG KIA': 'DWG', 'DAMWON Gaming': 'DWG', 'JD Gaming': 'JDG', 'Top Esports': 'TES',
+    'Fredit BRION': 'BRO', 'T1 Rookies': 'T1R', 'T1 Challengers': 'T1C', 'T1 Esports Academy': 'T1A'
+  };
+  var RC_TEAM_COL = {
+    'Seoul': '#8C9EAF', 'Griffin': '#2E7D4F', 'DRX (DragonX)': '#00A3E0', 'DRX': '#00A3E0',
+    'KT Rolster': '#FF3B3B', 'Gen.G': '#C9A227', 'Hanwha Life Esports': '#F37321', 'T1': '#E4002B',
+    'T1 (1군)': '#E4002B', 'Dplus Kia': '#88DBE1', 'DWG KIA': '#0FA3A3', 'DAMWON Gaming': '#0FA3A3',
+    'JD Gaming': '#C8102E', 'Top Esports': '#E03A2F', 'Fredit BRION': '#2E6B4F',
+    'T1 Rookies': '#B0553A', 'T1 Challengers': '#B0553A', 'T1 Esports Academy': '#B0553A'
+  };
+  function rcTeamCode(t) {
+    var m = RC_TEAM_CODE[t];
+    if (m) return m;
+    var nm = RC_TEAM[t];
+    if (nm) return String(nm.en || nm.short || t).slice(0, 3).toUpperCase();
+    return String(t || '').slice(0, 3).toUpperCase();
+  }
+  function rcTeamColor(t) { return RC_TEAM_COL[t] || '#5B6B78'; }
+  /* 경기 수 → 책 폭·높이. 폭 34~58px(최소 34px), 높이 96~142px(최소 96px).
+   *  선반 받침과 그림자가 잘리지 않게 스크롤 상자 안에 위아래 여백을 둡니다. */
+  function rcBookBox(g, max) {
+    var r = Math.max(0, Math.min(1, (Number(g) || 0) / (max || 1)));
+    return {
+      w: Math.round(34 + 24 * Math.pow(r, 0.6)),
+      h: Math.round(96 + 46 * Math.pow(r, 0.5))
+    };
+  }
+  function rcYearGamesOf(v) { return v.lvl === 'tier2' ? (v.gamesAll || 0) : (v.games || 0); }
+
   function rcShelfHTML() {
     var d = rcD();
     if (!d) return '<p class="rc-empty">' + esc(T('rc.noData')) + '</p>';
@@ -10593,22 +10678,58 @@
       '</div>' +
     '</section>';
 
-    /* 책등 선반 */
+    /* ① 책등 선반 — 가로 스크롤 · 두께/높이 = 경기 수 · 2027 신간 한 권 */
+    var maxG = 1;
+    years.forEach(function (v) { var g = rcYearGamesOf(v); if (g > maxG) maxG = g; });
+    var ny = (years[years.length - 1] && years[years.length - 1].y ? years[years.length - 1].y : 2026) + 1;
+    var ntm = cp.teamNow || 'Dplus Kia';
     var spines = '';
-    var prevTeam = '';
     years.forEach(function (v) {
       var tm = rcYearTeam(v, cp);
       var on = v.y === RC.year;
-      var tmShort = tm ? rcTeamShort(tm.team) : '—';
-      spines += '<button class="rc-spine' + (on ? ' is-on' : '') + (v.lvl === 'tier2' ? ' is-t2' : '') + '" type="button" data-rc-year="' + v.y + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-        (v.lvl === 'tier2' ? '<span class="bk">2군</span>' : '') +
-        '<span class="yy">' + String(v.y).split('').join('<br>') + '</span>' +
-        '<span class="tm">' + esc(tmShort) + '</span></button>';
+      var g = rcYearGamesOf(v);
+      var box = rcBookBox(g, maxG);
+      var col = tm ? rcTeamColor(tm.team) : '#5B6B78';
+      var code = tm ? rcTeamCode(tm.team) : '—';
+      var segs = (v.teams || []).filter(function (t) { return Number(t.games) > 0; });
+      var band = segs.length > 1
+        ? segs.map(function (t) { return '<i style="flex:' + Math.max(1, Number(t.games) || 1) + ';background:' + rcTeamColor(t.team) + '"></i>'; }).join('')
+        : '<i style="flex:1;background:' + col + '"></i>';
+      var label = v.y + ' ' + (tm ? rcTeamName(tm.team) : '-') + ' · ' + T('rc.yearGames') + ' ' + rcNum(g);
+      spines += '<button class="rc-spine' + (on ? ' is-on' : '') + (v.lvl === 'tier2' ? ' is-t2' : '') + '" type="button" data-rc-year="' + v.y + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"' +
+        ' style="width:' + box.w + 'px;height:' + box.h + 'px;--tc:' + col + '">' +
+        '<span class="sp" aria-hidden="true"></span>' +
+        '<span class="band" aria-hidden="true">' + band + '</span>' +
+        '<span class="yy" aria-hidden="true">' + String(v.y).split('').map(function (ch) { return '<i>' + ch + '</i>'; }).join('') + '</span>' +
+        (v.lvl === 'tier2' ? '<span class="t2" aria-hidden="true">' + esc(T('rc.tier2')) + '</span>' : '') +
+        '<span class="gm" aria-hidden="true">' + rcNum(g) + '</span>' +
+        '<span class="tm" aria-hidden="true">' + esc(code) + '</span>' +
+        '<span class="bandb" aria-hidden="true" style="background:' + col + '"></span>' +
+      '</button>';
     });
+    spines += '<button class="rc-spine is-new" type="button" data-rc-next="1"' +
+      ' aria-label="' + esc(T('rc.newBookAria', { year: ny, team: rcTeamName(ntm), n: 0 })) + '"' +
+      ' title="' + esc(T('rc.newBookAria', { year: ny, team: rcTeamName(ntm), n: 0 })) + '"' +
+      ' style="width:36px;height:106px;--tc:#88DBE1">' +
+      '<span class="sp" aria-hidden="true"></span>' +
+      '<span class="dash" aria-hidden="true"></span>' +
+      '<span class="yy" aria-hidden="true">' + String(ny).split('').map(function (ch) { return '<i>' + ch + '</i>'; }).join('') + '</span>' +
+      '<span class="seal" aria-hidden="true"></span>' +
+      '<span class="tm" aria-hidden="true">' + esc(rcTeamCode(ntm)) + '</span>' +
+      '<span class="newtag" aria-hidden="true">' + esc(T('rc.newBook')) + '</span>' +
+    '</button>';
+
     out += '<section class="card rc-card rc-shelf" data-p="' + cp.id + '">' +
-      '<div class="rc-ch"><h4>SEASON SHELF</h4><span>' + years[0].y + ' → ' + years[years.length - 1].y + ' · ' + esc(T('rc.booksN', { n: years.length })) + '</span></div>' +
-      '<div class="rc-spines">' + spines + '</div>' +
-      '<div class="rc-spine-sill"></div>' +
+      '<div class="rc-ch"><h4>SEASON SHELF</h4><span>' + years[0].y + ' → ' + ny + ' · ' + esc(T('rc.booksN', { n: years.length })) + ' + ' + esc(T('rc.newBook')) + '</span></div>' +
+      '<p class="rc-shelf-hint">' + esc(T('rc.shelfHint', { year: RC.year })) + '</p>' +
+      '<div class="rc-shelfbox">' +
+        '<div class="rc-shelfback" aria-hidden="true"></div>' +
+        '<div class="rc-shelfscroll" id="rcShelfScroll" role="group" aria-label="' + esc(T('rc.tabShelf')) + '">' +
+          '<div class="rc-spines">' + spines + '</div>' +
+        '</div>' +
+        '<div class="rc-spine-sill"><span class="rc-sill-plate">' + esc(pName(pl)) + ' · ' + esc(pReal(pl)) + '</span></div>' +
+      '</div>' +
       '<div class="rc-year">' + rcYearHTML(cp, y) + '</div>' +
     '</section>';
 
@@ -10623,32 +10744,92 @@
     return out;
   }
 
+  /* 다음 권 카드(NEXT VOLUME)로 이동 + 잠깐 강조 — 2027 신간 책을 눌렀을 때 */
+  function rcFlashNext(delay) {
+    setTimeout(function () {
+      var nb = $('.rc-nextbook');
+      if (!nb) return;
+      if (nb.scrollIntoView) { try { nb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { nb.scrollIntoView(); } }
+      nb.classList.add('is-flash');
+      setTimeout(function () { nb.classList.remove('is-flash'); }, 1600);
+    }, delay || 0);
+  }
+
+  /* 고른 책을 책장 가운데로 — renderRecords 가 책장을 그린 뒤 한 번 부릅니다. */
+  function rcShelfCenter() {
+    var box = $('#rcShelfScroll');
+    if (!box) return;
+    var on = box.querySelector('.rc-spine.is-on');
+    if (!on) return;
+    var left = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+    try { box.scrollLeft = Math.max(0, Math.round(left)); }
+    catch (e) { if (on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  }
+
+  /* ② 펼친 책 두 쪽 — 왼쪽: 그 해 · 오른쪽: 시즌 요약 + 다음 권 */
   function rcYearHTML(cp, y) {
     var tm = rcYearTeam(y, cp);
     var idx = cp.years.map(function (v) { return v.y; }).indexOf(y.y) + 1;
     var games = y.lvl === 'tier2' ? y.gamesAll : y.games;
+    var wins = y.lvl === 'tier2' ? (y.winsAll == null ? y.wins : y.winsAll) : y.wins;
+    var losses = y.lvl === 'tier2' ? (y.lossesAll == null ? y.losses : y.lossesAll) : y.losses;
     var uniq = y.lvl === 'tier2' ? y.uniqAll : y.uniq;
     var wr = y.lvl === 'tier2' ? y.wrAll : y.wr;
     var sig = y.sig;
+    var col = tm ? rcTeamColor(tm.team) : '#5B6B78';
+    var teamName = tm ? rcTeamName(tm.team) : '-';
     var res = (y.res || []).map(function (r) {
       var win = String(r.place) === '1';
       return '<span class="rc-res' + (win ? ' is-win' : '') + '">' + esc(T('rc.res', { g: r.g, n: lang() === 'ko' ? r.ko : r.n, p: rcPlace(r.place, r.placeKo) })) + '</span>';
     }).join('');
-    return '<div class="rc-year-top">' +
-        '<div><div class="rc-year-vol">VOL. ' + y.y + ' · ' + esc(T('rc.volN', { n: idx })) + '</div>' +
-        '<div class="rc-year-team">' + esc(tm ? rcTeamName(tm.team) : '-') + '<em>' + esc(roleText(cp.role)) + '</em></div></div>' +
-        '<span class="rc-tag">' + (y.lvl === 'tier2' ? esc(T('rc.tier2')) : esc(T('rc.tier1'))) + '</span>' +
-      '</div>' +
-      '<div class="rc-year-grid">' +
-        '<div class="rc-year-cell"><b>' + rcNum(games) + '</b><span>' + esc(T('rc.yearGames')) + '</span></div>' +
-        '<div class="rc-year-cell"><b>' + rcPct(wr) + '</b><span>' + esc(T('rc.yearWr')) + '</span></div>' +
-        '<div class="rc-year-cell"><b>' + uniq + '</b><span>' + esc(T('rc.uniqueShort')) + '</span></div>' +
-      '</div>' +
-      (y.gamesAll && y.gamesAll > games ? '<p class="rc-dex-note">' + esc(T('rc.withTier2', { n: y.gamesAll })) + '</p>' : '') +
-      (sig ? '<div class="rc-year-sig"><img src="' + rcChampImg(sig.key) + '" alt="" loading="lazy" decoding="async">' +
-        '<span class="tx"><b>' + esc(T('rc.sigYear', { name: rcChampName(sig) })) + '</b>' +
-        '<span>' + esc(T('rc.sigYearSub', { picks: sig.picks, wr: rcPct(sig.wr) })) + '</span></span></div>' : '') +
-      (res ? '<div class="rc-year-res">' + res + '</div>' : '<p class="rc-dex-note">' + esc(T('rc.noRes')) + '</p>');
+    /* 오른쪽 페이지 미니 바 — 해마다 경기 수 */
+    var maxG = 1;
+    cp.years.forEach(function (v) { var g = rcYearGamesOf(v); if (g > maxG) maxG = g; });
+    var bars = cp.years.map(function (v) {
+      var h = Math.max(8, Math.round(rcYearGamesOf(v) / maxG * 100));
+      return '<i class="' + (v.y === y.y ? 'is-on' : '') + '" style="height:' + h + '%"></i>';
+    }).join('');
+    var yrs = cp.years.map(function (v) {
+      return '<span class="' + (v.y === y.y ? 'is-on' : '') + '">' + String(v.y).slice(2) + '</span>';
+    }).join('');
+    var isLast = idx === cp.years.length;
+    var next = isLast
+      ? '<span class="rc-nextbook">' +
+          '<span class="rc-nb-k">' + esc(T('rc.nextVol')) + '</span>' +
+          '<b>' + esc(T('rc.nextVolTitle')) + '</b>' +
+          '<span class="rc-nb-note">' + esc(T('rc.nextVolNote')) + '</span>' +
+        '</span>'
+      : '';
+    return '<span class="rc-ribbon" aria-hidden="true"></span>' +
+      '<span class="rc-pages">' +
+        '<span class="rc-pg is-l">' +
+          '<span class="rc-pg-frame" aria-hidden="true"></span>' +
+          '<span class="rc-pg-k">' + esc(T('rc.volIdx', { n: ('0' + idx).slice(-2) })) + ' · ' + esc(T(y.lvl === 'tier2' ? 'rc.tier2' : 'rc.tier1')) + '</span>' +
+          '<b class="rc-pg-year">' + y.y + '</b>' +
+          '<span class="rc-pg-team"><i style="background:' + col + '"></i><b>' + esc(teamName) + '</b><em>' + esc(roleText(cp.role)) + '</em></span>' +
+          '<span class="rc-pg-rule"></span>' +
+          (sig ? '<span class="rc-sigpick"><img src="' + rcChampImg(sig.key) + '" alt="" loading="lazy" decoding="async">' +
+            '<span class="tx"><b>' + esc(T('rc.sigYear', { name: rcChampName(sig) })) + '</b>' +
+            '<span>' + esc(T('rc.sigYearSub', { picks: sig.picks, wr: rcPct(sig.wr) })) + '</span></span></span>' : '') +
+          '<span class="rc-reslist">' + (res || '<span class="rc-pg-note">' + esc(T('rc.noRes')) + '</span>') + '</span>' +
+          '<span class="rc-pg-foot">DK SIGNAL · ' + esc(teamName) + '</span>' +
+        '</span>' +
+        '<span class="rc-pg is-r">' +
+          '<span class="rc-pg-frame" aria-hidden="true"></span>' +
+          '<span class="rc-pg-k">' + esc(T('rc.seasonSummary')) + '</span>' +
+          '<span class="rc-stat"><b>' + rcNum(games) + '<small>' + esc(T('rc.gamesUnit')) + '</small></b>' +
+            '<em>' + rcNum(wins) + esc(T('rc.wins')) + ' · ' + rcNum(losses) + esc(T('rc.losses')) + '</em></span>' +
+          '<span class="rc-wrbar"><i style="width:' + Math.max(1.5, Math.min(100, Number(wr) || 0)) + '%"></i><b style="left:50%"></b></span>' +
+          '<span class="rc-wrleg"><b>' + esc(T('rc.wrBar', { pct: rcPct(wr) })) + '</b><em>' + esc(T('rc.midLine')) + '</em></span>' +
+          '<span class="rc-pg-rule"></span>' +
+          '<span class="rc-stat"><b>' + uniq + '<small>' + esc(T('rc.champUnit')) + '</small></b><em>' + esc(T('rc.champSub')) + '</em></span>' +
+          next +
+          '<span class="rc-minibars"><span class="rc-mb-k">' + esc(T('rc.seasonGames', { from: cp.years[0].y, to: cp.years[cp.years.length - 1].y })) + '</span>' +
+            '<span class="rc-mb-row">' + bars + '</span><span class="rc-mb-yrs">' + yrs + '</span></span>' +
+          '<span class="rc-pageno" aria-hidden="true">— ' + idx + ' —</span>' +
+        '</span>' +
+      '</span>' +
+      (y.gamesAll && y.gamesAll > games ? '<p class="rc-dex-note">' + esc(T('rc.withTier2', { n: y.gamesAll })) + '</p>' : '');
   }
 
   function rcShelfAllHTML() {
@@ -10913,7 +11094,11 @@
     ps.hidden = RC.view !== 'shelf';
     if (RC.view === 'report') pr.innerHTML = rcReportHTML();
     else if (RC.view === 'dex') pd.innerHTML = rcDexHTML();
-    else ps.innerHTML = rcShelfHTML();
+    else {
+      ps.innerHTML = rcShelfHTML();
+      /* v3.61.0 — 고른 책이 책장 한가운데 오도록(가로 스크롤) */
+      setTimeout(rcShelfCenter, 30);
+    }
     /* 기록실이 열려 있으면 화면 이름표도 새 문구로 */
     var meta = $('#soloPanelMeta');
     if (meta && mtState.view === 'records') meta.textContent = T('records.sub');
@@ -10946,6 +11131,19 @@
     if (ch) { e.preventDefault(); RC.champ = ch.getAttribute('data-rc-champ'); renderRecords(); return; }
     var yr = t.closest && t.closest('[data-rc-year]');
     if (yr) { e.preventDefault(); RC.year = Number(yr.getAttribute('data-rc-year')); renderRecords(); return; }
+    /* v3.61.0 — 2027 신간 책을 누르면 마지막 시즌(2026) 상세의 NEXT VOLUME 카드로 안내 */
+    if (t.closest && t.closest('[data-rc-next]')) {
+      e.preventDefault();
+      var cpN = rcP(state.player);
+      var ys = cpN ? cpN.years : [];
+      var lastY = ys.length ? ys[ys.length - 1].y : null;
+      if (!$('.rc-nextbook') && lastY && RC.year !== lastY) {
+        RC.year = lastY;
+        renderRecords();
+      }
+      rcFlashNext(0);
+      return;
+    }
     if (t.closest && t.closest('[data-rc-dexmore]')) {
       e.preventDefault();
       var list = rcDexList(RC.all);
@@ -11003,7 +11201,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.60.3';
+  var FC_APP_VERSION = '3.61.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -11896,6 +12094,8 @@
     fcRenderMeta();
     fcRenderList();
     fcSyncForm();
+    /* v3.61.0 — 메시지북 참여 배너·이번 주 앙케이트 카드 */
+    bkLoadPoll(false);
   }
 
   /* 선수 칩을 바꾸면 ⚡ 1초 응원 수·안내 바를 초기화합니다(메시지북은 안내+사후 철회로 바뀌어 동의 상태가 없음). */
@@ -11931,6 +12131,8 @@
     fcRenderPicks();
     fcRenderMeta();
     fcRenderList();
+    /* v3.61.0 — 응원·질문 화면을 열 때마다 배너·앙케이트 카드를 지금 값으로(이미 받았으면 다시 안 부름) */
+    bkLoadPoll(false);
   }
 
   /* v3.51.1 — 응원·질문 탭의 🎵 노래 추천도 플레이리스트와 같은 3칸(가수 · 곡명 · 추천 이유)으로 씁니다. */
@@ -13194,6 +13396,8 @@
     player: '', loaded: false, loading: false, err: '',
     stories: [], storyTotal: 0,
     poll: { idx: 1, opts: 4, counts: [0, 0, 0, 0], total: 0, mine: 0, player: '', options: null },
+    /* v3.61.0 — 응원·질문 화면의 앙케이트 카드용 경량 조회 상태 */
+    pollKey: '', pollLoaded: false, pollLoading: false, pollSeq: 0,
     /* v3.51.0 ③ 첫인상 vs 현인상 */
     fi: [], fiCounts: {}, fiTotal: 0, fiTab: 'all', fiShow: 4, fiSending: false,
     /* v3.52.0 ④ 팬들이 모으는 맛집 지도 */
@@ -13257,6 +13461,9 @@
         }
         BK.week = d.week || '';
         BK.poll = d.poll || BK.poll;
+        /* v3.61.0 — 메시지북을 열 때 받은 앙케이트 집계는 응원·질문 카드와 같은 값입니다. */
+        BK.pollKey = FC.player;
+        BK.pollLoaded = true;
         bkRenderAll();
       })
       .catch(function () {
@@ -13468,6 +13675,95 @@
       note.textContent = mine ? T('bk.pollDone') : '';
     }
   }
+  /* ---------- v3.61.0 📖 응원·질문 화면의 메시지북 참여 동선 ----------
+   *  · 참여 배너 인원 = 이번 주 앙케이트 표 수(실제 집계) — 0이면 '첫 참여를 기다려요'
+   *  · 1초 응원 아래 앙케이트 카드는 메시지북 탭을 열지 않아도 한 번 탭으로 투표
+   *  · 투표 뒤에는 '다음 코너 · 03 첫인상 vs 현인상' 풀폭 버튼이 열립니다.
+   *  · 데이터는 /api/cheer?book=1&lite=poll (이번 주 표 집계만 — 목록 조회 없음). */
+  function bkLoadPoll(force) {
+    var who = FC.player || 'doran';
+    if (BK.pollLoading) return;
+    if (!force && BK.pollLoaded && BK.pollKey === who) { mkRenderFlow(); return; }
+    if (typeof canUseApi === 'function' && !canUseApi()) { mkRenderFlow(); return; }
+    BK.pollLoading = true;
+    var seq = ++BK.pollSeq;
+    fcFetch(fcQuery('?book=1&lite=poll&player=' + encodeURIComponent(who)))
+      .then(function (d) {
+        if (seq !== BK.pollSeq) return;
+        BK.pollLoading = false;
+        if (!d || !d.ok) { mkRenderFlow(); return; }
+        BK.poll = d.poll || BK.poll;
+        BK.pollKey = who;
+        BK.pollLoaded = true;
+        bkRenderPoll();
+        mkRenderFlow();
+      })
+      .catch(function () {
+        if (seq !== BK.pollSeq) return;
+        BK.pollLoading = false;
+        mkRenderFlow();
+      });
+  }
+
+  function mkRenderFlow() {
+    var keys = bkPollKeys();
+    var labels = bkPollLabels(keys);
+    var poll = BK.poll || {};
+    var counts = poll.counts || [0, 0, 0, 0];
+    var sum = counts.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+    var mine = Number(poll.mine) || 0;
+    var total = Number(poll.total) || 0;
+
+    /* ① 상단 참여 배너 — 실제 이번 주 참여 인원 */
+    var sub = $('#mkJoinSub');
+    if (sub) sub.textContent = total > 0 ? T('mk.joinSub', { n: fcNum(total) }) : T('mk.joinSubNone');
+
+    /* ② 앙케이트 카드 */
+    var q = $('#fpQ');
+    if (q) q.textContent = T(keys.q, bkPollVars());
+    var host = $('#fpOpts');
+    if (host) {
+      host.innerHTML = keys.o.map(function (k, i) {
+        var n = Number(counts[i]) || 0;
+        var on = mine === i + 1;
+        var pct = sum > 0 ? (n / sum) * 100 : 0;
+        return '<button class="fp-opt' + (on ? ' is-on' : '') + '" type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-fp-opt="' + (i + 1) + '">' +
+          '<span class="fo-bar" style="width:' + pct.toFixed(1) + '%" aria-hidden="true"></span>' +
+          '<span class="fo-t">' + (on ? '<i aria-hidden="true">✓</i> ' : '') + esc(labels[i]) + '</span>' +
+          '<span class="fo-n">' + fcNum(n) + '</span></button>';
+      }).join('');
+    }
+    var done = $('#fpDone');
+    if (done) {
+      done.hidden = !mine;
+      done.textContent = mine ? T('bk.pollDone') : '';
+    }
+    var tot = $('#fpTotal');
+    if (tot) tot.textContent = T('bk.pollTotal', { n: fcNum(total) });
+    var more = $('#fpMore');
+    if (more) more.hidden = !!mine;
+    /* ③ 투표 직후 다음 코너(03 첫인상 vs 현인상) 풀폭 CTA */
+    var next = $('#fpNext');
+    if (next) {
+      next.hidden = !mine;
+      var tx = $('#fpNextTx');
+      if (tx) tx.textContent = T('mk.next', { name: T('bk.fiTitle') });
+    }
+  }
+
+  /* 메시지북 탭의 그 코너를 열고 그 자리로 이동합니다. */
+  function mkOpenCorner(corner) {
+    if (!corner || corner === 'tmi' || !BK_SEC_EL[corner]) return;
+    fcSetView('book');
+    BK.open = corner;
+    bkRenderCorners();
+    setTimeout(function () {
+      var sec = $(BK_SEC_EL[corner]);
+      if (!sec || !sec.scrollIntoView) return;
+      try { sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { sec.scrollIntoView(); }
+    }, 140);
+  }
+
   /* ---------- 03 첫인상 vs 현인상 (v3.51.0) ----------
    *  "처음 봤을 땐 ___ → 지금은 ___" 한 쌍(각 40자). 서버 book=1 응답에 최근 20쌍이 함께 오고,
    *  선수 칩은 앱에서 거릅니다(전체 = 다섯 명 합친 최신순). 하트는 기기 1쌍 1번. */
@@ -14093,6 +14389,8 @@
         if (!d || !d.ok) { bkNote(d && d.error ? fcErrText(d.error) : T('fc.errSend'), true); return; }
         BK.poll = d.poll || BK.poll;
         bkRenderPoll();
+        /* v3.61.0 — 응원·질문 화면의 앙케이트 카드도 같이 갱신(다음 코너 CTA가 열립니다) */
+        mkRenderFlow();
       })
       .catch(function () {
         BK.voting = false;
@@ -14179,6 +14477,12 @@
     if (e.target.closest('#bkStoryMore')) { BK.showStory += 10; bkRenderStories(); return; }
     var bkOpt = e.target.closest('[data-bk-opt]');
     if (bkOpt) { bkVote(Number(bkOpt.getAttribute('data-bk-opt')) || 0); return; }
+
+    /* ---------- v3.61.0 📖 응원·질문 → 메시지북 참여 동선 ---------- */
+    var mkGo = e.target.closest('[data-mk-corner]');
+    if (mkGo) { mkOpenCorner(mkGo.getAttribute('data-mk-corner')); return; }
+    var fpOpt = e.target.closest('[data-fp-opt]');
+    if (fpOpt) { bkVote(Number(fpOpt.getAttribute('data-fp-opt')) || 0); return; }
 
     /* ---------- v3.51.0 ③ 첫인상 vs 현인상 ---------- */
     var fiChip = e.target.closest('[data-fi-chip]');
@@ -15685,6 +15989,14 @@
     if (svTrBtn) { svSetTr(svTrBtn.getAttribute('data-sv-tr')); return; }
     if (e.target.closest('#svSubmit')) { svSubmit(); return; }
 
+    /* v3.61.0 — 홈 한 줄 통합 안내 칩(설문 · 투표 · 티켓팅) */
+    var gdChip = e.target.closest('[data-gd]');
+    if (gdChip) {
+      var gd = gdChip.getAttribute('data-gd');
+      if (gd === 'survey') { openSurvey(); return; }
+      if (gd === 'vote') { openVotePop(); return; }
+      if (gd === 'game') { openTicketGame(); return; }
+    }
     /* 인게임 배지·칩을 누르면 양 팀 챔피언 시트를 엽니다 (타일 선택보다 먼저) */
     var liveHit = e.target.closest('[data-live]');
     if (liveHit) {

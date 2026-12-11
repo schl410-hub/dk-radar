@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v109';
+const CACHE = 'dk-signal-v110';
 const ASSETS = [
   './',
   './index.html',
@@ -244,17 +244,103 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-/* 브라우저가 구독을 갱신해야 할 때 서버에도 새 구독을 알립니다. */
+/* =====================================================================
+ * v3.61.0 — 백그라운드 푸시 구독 자동 복구 강화
+ *
+ * 안드로이드 Chrome/WebAPK 는 앱을 며칠 안 열면 푸시 구독을 만료시키거나 교체합니다.
+ *  · pushsubscriptionchange 가 오면 ① 새 구독(이벤트가 주는 newSubscription 이 있으면 그대로,
+ *    없으면 지금 구독, 그것도 없으면 VAPID 공개키로 새로 생성)
+ *  ② 옛 endpoint(oldEndpoint)를 함께 보내 서버가 **그 기기의 알림 설정(prefs)·언어·UA 를
+ *    새 구독으로 옮기게** 합니다. (서비스 워커는 localStorage 를 못 읽어 prefs 를 모릅니다 —
+ *    옛 endpoint 를 안 보내면 서버가 기본값으로 새로 저장해 선수별 알림 설정이 초기화됩니다.)
+ *  ③ 서버가 renew:true(410 Gone)로 답하면 새 구독도 버리고 한 번만 더 받아 재전송합니다.
+ *  여기서 실패해도 앱을 열면 syncPush 가 새 구독으로 갈아끼웁니다(2차 안전망).
+ * ===================================================================== */
+const SW_CFG_URL = './api/config';
+
+/* base64url → Uint8Array (applicationServerKey) */
+function swKeyToBytes(base64) {
+  const pad = '='.repeat((4 - (base64.length % 4)) % 4);
+  const s = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(s);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+/* 서버 /api/config 의 push.publicKey — SW 는 앱의 메모리 값을 못 보므로 직접 받아 옵니다. */
+async function swVapidKey() {
+  try {
+    const res = await fetch(SW_CFG_URL, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const cfg = await res.json();
+    const key = cfg && cfg.push && cfg.push.publicKey;
+    return typeof key === 'string' && key.length > 20 ? key : null;
+  } catch (e) { return null; }
+}
+
+async function swCreateSubscription(oldSub) {
+  const key = await swVapidKey();
+  if (key) {
+    try {
+      return await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: swKeyToBytes(key)
+      });
+    } catch (e) { /* 아래 옛 키로 한 번 더 시도 */ }
+  }
+  const oldKey = oldSub && oldSub.options && oldSub.options.applicationServerKey;
+  if (oldKey) {
+    return self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: oldKey });
+  }
+  return self.registration.pushManager.subscribe({ userVisibleOnly: true });
+}
+
+/* 새 구독을 서버에 알립니다 — 옛 endpoint 를 함께 보내 설정을 옮깁니다. */
+async function swPostSubscription(sub, oldEndpoint) {
+  const body = {
+    subscription: sub.toJSON(),
+    ua: (self.navigator && self.navigator.userAgent) || '',
+    /* SW 가 앱에 '구독이 바뀌었다'고 알리는 표시 — 서버는 알림 설정·언어를 옛 구독에서 물려받습니다. */
+    renew: true
+  };
+  if (oldEndpoint && oldEndpoint !== sub.endpoint) body.oldEndpoint = oldEndpoint;
+  const res = await fetch('./api/subscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => null);
+  return { ok: !!res.ok, renew: !!(data && data.renew === true) };
+}
+
 self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil((async () => {
-    try {
-      const options = event.oldSubscription ? event.oldSubscription.options : { userVisibleOnly: true };
-      const sub = await self.registration.pushManager.subscribe(options);
-      await fetch('./api/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subscription: sub.toJSON() })
-      });
-    } catch (e) { /* 앱을 다시 열면 재구독됩니다 */ }
+    let old = event.oldSubscription || null;
+    if (!old) {
+      try { old = await self.registration.pushManager.getSubscription(); } catch (e) { old = null; }
+    }
+    const oldEndpoint = old ? old.endpoint : '';
+
+    let sub = event.newSubscription || null;
+    if (!sub) {
+      try { sub = await swCreateSubscription(old); } catch (e) { sub = null; }
+    }
+    /* 구독을 못 만들면 앱을 열 때 syncPush 가 다시 시도합니다. */
+    if (!sub) return;
+
+    let out;
+    try { out = await swPostSubscription(sub, oldEndpoint); }
+    catch (e) { return; }
+
+    if (out.renew) {
+      /* 서버가 410(만료)로 봤다면 이 구독도 버리고 한 번만 새로 받아 재전송합니다. */
+      try { await sub.unsubscribe(); } catch (e) {}
+      let again = null;
+      try { again = await swCreateSubscription(old); } catch (e) { again = null; }
+      if (again) {
+        try { await swPostSubscription(again, oldEndpoint); } catch (e) {}
+      }
+    }
   })());
 });
