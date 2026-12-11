@@ -301,7 +301,7 @@ async function swPostSubscription(sub, oldEndpoint) {
   const body = {
     subscription: sub.toJSON(),
     ua: (self.navigator && self.navigator.userAgent) || '',
-    /* SW 가 앱에 '구독이 바뀌었다'고 알리는 표시 — 서버는 알림 설정·언어를 옛 구독에서 물려받습니다. */
+    /* 참고 표시(SW 갱신). 알림 설정·언어는 아래 oldEndpoint 로 옛 구독에서 물려받습니다. */
     renew: true
   };
   if (oldEndpoint && oldEndpoint !== sub.endpoint) body.oldEndpoint = oldEndpoint;

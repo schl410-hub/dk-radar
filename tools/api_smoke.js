@@ -990,6 +990,54 @@ async function main() {
   const badSub = await call(subscribe, { method: 'POST', url: '/api/subscribe', body: { subscription: { endpoint: 'http://insecure/x', keys: { p256dh: 'a', auth: 'b' } } } });
   check('subscribe rejects http endpoint', badSub.status === 400, badSub.status);
 
+  /* --- 5-1. v3.61.0 SW 구독 갱신(pushsubscriptionchange) — 옛 endpoint 로 알림 설정·언어 이어받기 --- */
+  {
+    const pushLib = require('../api/_lib/push');
+    const oldEp = 'https://fcm.googleapis.com/wp/sw-renew-old';
+    const newEp = 'https://fcm.googleapis.com/wp/sw-renew-new';
+    const oldPost = await call(subscribe, { method: 'POST', url: '/api/subscribe', body: {
+      subscription: { endpoint: oldEp, keys: { p256dh: p256dh, auth: auth } },
+      prefs: { solo: ['showmaker'], official: false, live: true, notice: false, spoilerBlock: true },
+      lang: 'th', ua: 'old-ua'
+    } });
+    check('sw renew: 옛 구독 저장', oldPost.json && oldPost.json.ok === true, oldPost.status);
+    const renewed = await call(subscribe, { method: 'POST', url: '/api/subscribe', body: {
+      subscription: { endpoint: newEp, keys: { p256dh: p256dh, auth: auth } },
+      oldEndpoint: oldEp, ua: 'sw-ua', renew: true
+    } });
+    check('sw renew: prefs 물려받기(선수·공식·스포일러)',
+      renewed.json && JSON.stringify(renewed.json.prefs.solo) === '["showmaker"]' &&
+      renewed.json.prefs.official === false && renewed.json.prefs.notice === false && renewed.json.prefs.spoilerBlock === true,
+      renewed.json && JSON.stringify(renewed.json.prefs));
+    check('sw renew: 언어 물려받기', renewed.json && renewed.json.lang === 'th', renewed.json && renewed.json.lang);
+    const stillOld = await call(subscribe, { url: '/api/subscribe?endpoint=' + encodeURIComponent(oldEp) });
+    check('sw renew: 만료 아닌 옛 행은 남겨 둠', stillOld.json && stillOld.json.registered === true,
+      stillOld.json && stillOld.json.registered);
+    /* 만료(410) 표시가 있는 옛 구독이면 새 구독으로 옮기고 옛 행은 정리 */
+    const goneEp = 'https://fcm.googleapis.com/wp/sw-renew-gone';
+    await call(subscribe, { method: 'POST', url: '/api/subscribe', body: {
+      subscription: { endpoint: goneEp, keys: { p256dh: p256dh, auth: auth } },
+      prefs: { solo: ['delight'] }, ua: 'gone-ua'
+    } });
+    await pushLib.markGone(pushLib.subId(goneEp));
+    const moved = await call(subscribe, { method: 'POST', url: '/api/subscribe', body: {
+      subscription: { endpoint: 'https://fcm.googleapis.com/wp/sw-renew-moved', keys: { p256dh: p256dh, auth: auth } },
+      oldEndpoint: goneEp, renew: true
+    } });
+    const goneRow = await call(subscribe, { url: '/api/subscribe?endpoint=' + encodeURIComponent(goneEp) });
+    check('sw renew: 만료된 옛 행은 정리 + 설정 이동',
+      moved.json && JSON.stringify(moved.json.prefs.solo) === '["delight"]' &&
+      goneRow.json && goneRow.json.registered === false,
+      (moved.json && JSON.stringify(moved.json.prefs)) + ' / old=' + (goneRow.json && goneRow.json.registered));
+    /* 뒤따르는 발송 테스트가 구독 수를 세므로, 이 블록에서 만든 기기는 지웁니다. */
+    const clean = [oldEp, newEp, 'https://fcm.googleapis.com/wp/sw-renew-moved'];
+    for (const ep of clean) {
+      await call(subscribe, { method: 'DELETE', url: '/api/subscribe', body: { endpoint: ep } });
+    }
+    const left = await call(subscribe, { url: '/api/subscribe?endpoint=' + encodeURIComponent(endpoint) });
+    check('sw renew: 검증 뒤 구독 수 원복', left.json && left.json.registered === true && left.json.total === 1, left.json && left.json.total);
+  }
+
   /* --- 6. 점검: 기준선 → 새 경기 감지 --- */
   const checkFn = require('../api/check');
   const unauthorized = await call(checkFn, { url: '/api/check' });
