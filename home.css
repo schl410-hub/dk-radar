@@ -9,11 +9,14 @@
 .hm-col > * { margin: 0; }
 .hm .hc-card, .hm .hm-block, .hm .pick, .hm .install-card, .hm .hm-hl { margin: 0; }
 
-/* ---------- 날짜 줄: ⚙️ 버튼이 둘째 줄로 내려가지 않게 한 줄 유지 ---------- */
+/* ---------- 날짜 줄 ----------
+ * v3.63.4 — 선수 이름이 말줄임으로 사라지던 문제: 이름은 줄바꿈해서 다 보이게 하고,
+ * 날짜·확인 시각·⚙️ 버튼만 한 줄에 고정합니다. */
 @media (max-width: 1023px) {
-  .feed-meta { flex-wrap: nowrap; row-gap: 0; }
+  .feed-meta { flex-wrap: wrap; row-gap: 1px; }
   .feed-meta .upd, .feed-meta > .live-chip, .feed-meta .hx-gear { flex: none; }
-  .feed-meta #feedNames { min-width: 0; flex: 1 1 auto; }
+  .feed-meta #feedNames { min-width: 0; flex: 1 1 100%; order: 3; margin-top: 1px;
+    white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.4; }
 }
 
 /* ---------- 날짜 줄 끝 ⚙️ 홈 꾸미기 버튼 ---------- */

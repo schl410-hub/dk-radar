@@ -1222,6 +1222,7 @@
    * 값(이름·기간·링크·포스터)은 data.js `SUPPORTS`, 문구는 i18n.js `sup.*`(10개국어). */
   var SUP_POP_KEY = 'dk.signal.supPop.hide';      /* 예전 한 건짜리 키 — 오늘 하루 전체 숨김으로 계속 동작 */
   var SUP_HIDE_KEY = 'dk.signal.supPop.hide.';    /* 서포트별 '오늘 하루 보지 않기' */
+  var SUP_SEEN_KEY = 'dk.signal.supPop.seen.';    /* v3.63.4 — 한 번 닫으면 다시 안 뜨게(서포트별) */
   var supSeen = {};          /* 이번 화면에서 이미 띄운 서포트 id */
   var supActiveId = '';      /* 지금 팝업에 열려 있는 서포트 id */
   var supChain = false;      /* 이 팝업을 닫으면 다음 서포트(2/2)로 이어서 띄울지 — 진입 안내에서만 true */
@@ -8246,6 +8247,21 @@
 
   /* ---------- 진행 중인 투표 팝업 ---------- */
   var VOTE_POP_KEY = 'dk.signal.votePop.hide';
+  /* v3.63.4 — 한 번 닫은 투표 팝업은 다시 뜨지 않게 (투표 id + 마감일 단위로 이 기기에 저장).
+   *  예전 '오늘 하루 보지 않기'(VOTE_POP_KEY)는 그대로 함께 존중합니다. */
+  var VOTE_SEEN_KEY = 'dk.signal.votePop.seen';
+  function voteSeenList() {
+    try { var a = JSON.parse(store.get(VOTE_SEEN_KEY, '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function voteSeenKeyOf(v) { return String(v && v.id || '') + '@' + String(v && v.deadline || '').slice(0, 10); }
+  function voteSeenMark() {
+    var list = voteSeenList();
+    openVotes().forEach(function (v) {
+      var k = voteSeenKeyOf(v);
+      if (k && list.indexOf(k) < 0) list.push(k);
+    });
+    store.set(VOTE_SEEN_KEY, JSON.stringify(list.slice(-40)));
+  }
 
   function votePopMd(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
@@ -8329,8 +8345,10 @@
     var modal = $('#votePop');
     if (modal) modal.hidden = true;
     document.body.classList.remove('is-sheet');
-    /* v3.58.0 — 투표 팝업 뒤에 ✨ 업데이트 안내 팝업이 이어집니다(버전당 1회). */
-    queueUpdatePop(320);
+    /* v3.63.4 — 닫은 투표는 이 기기에 기억해 새로고침해도 다시 뜨지 않습니다.
+     *  (예전처럼 뒤에 업데이트 안내를 이어서 띄우지 않습니다 — 진입 팝업은 한 번에 하나) */
+    try { voteSeenMark(); } catch (e) {}
+    markEntryClosed();
   }
   function hideVotePopToday() {
     var d = new Date();
@@ -8343,10 +8361,13 @@
    * 서포트를 모두 '오늘 하루 보지 않기'로 숨겼으면 투표 팝업이 바로 뜨고,
    * 투표 팝업을 보지 않기로 했으면 서포트만 순서대로 뜨고 끝납니다. */
   function votePopAllowed() {
-    if (!openVotes().length) return false;
+    var votes = openVotes();
+    if (!votes.length) return false;
     var d = new Date();
     var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    return store.get(VOTE_POP_KEY, '') !== today;
+    if (store.get(VOTE_POP_KEY, '') === today) return false;
+    var seen = voteSeenList();
+    return votes.some(function (v) { return seen.indexOf(voteSeenKeyOf(v)) < 0; });
   }
   /* 서포트 안내가 모두 끝난 뒤(또는 뜰 서포트가 없을 때) 투표 팝업을 띄웁니다. */
   function queueVotePop(delay) {
@@ -8389,6 +8410,7 @@
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     store.set(UP_KEY, UP_VER);
+    markEntryClosed();
     document.body.classList.remove('is-sheet');
   }
   /* 앞 순서 팝업이 열려 있으면 잠시 뒤 다시 시도합니다(최대 3회). */
@@ -8444,8 +8466,15 @@
     }, 260);
   }
 
-  /* 앱 진입 — 아직 안 띄운 서포트가 있으면 서포트부터, 다 숨겼으면 투표 팝업부터 */
+  /* v3.63.4 — 진입 팝업은 하루에 한 번, 한 번에 하나만.
+   *  닫는 순간 '오늘은 닫았다'를 저장해 새로고침·재방문에도 다시 뜨지 않고,
+   *  서포트/투표는 이벤트 단위로도 기억해 다음 날에도 같은 안내가 반복되지 않습니다. */
+  var ENTRY_KEY = 'dk.signal.entryPop.closed';
+  function entryClosedToday() { return store.get(ENTRY_KEY, '') === ymd(new Date()); }
+  function markEntryClosed() { try { store.set(ENTRY_KEY, ymd(new Date())); } catch (e) {} }
+  /* 앱 진입 — 서포트 → 투표 → 업데이트 안내 순, 오늘 이미 닫았으면 아무것도 띄우지 않습니다. */
   function initEntryPopups() {
+    if (entryClosedToday()) return;
     if (nextSupId()) { queueSupportPop(900); return; }
     if (votePopAllowed()) { queueVotePop(900); return; }
     queueUpdatePop(900);
@@ -8458,7 +8487,10 @@
     if (store.get(SUP_POP_KEY, '') === today) return true;
     return !!id && store.get(SUP_HIDE_KEY + id, '') === today;
   }
-  function supPopAllowed(id) { return !!id && !supSeen[id] && !supHiddenToday(id); }
+  function supPopAllowed(id) {
+    if (!id || supSeen[id] || supHiddenToday(id)) return false;
+    return !store.get(SUP_SEEN_KEY + id, '');
+  }
   /* 아직 안 띄운 서포트 중 순서상 첫 번째 — 팝업은 언제나 모금이 빨리 시작한 서포트부터 */
   function nextSupId() {
     var list = supOrdered();
@@ -8535,20 +8567,22 @@
   function closeSupportPop() {
     var modal = $('#supPop');
     if (modal) modal.hidden = true;
-    supActiveId = '';
     document.body.classList.remove('is-sheet');
-    var chained = supChain;
-    supChain = false;
-    /* 진입 안내로 띄운 팝업을 닫으면 다음 서포트 → 다 떴으면 투표 팝업 → 그다음 업데이트 안내로 이어집니다. */
-    if (chained) {
-      if (nextSupId()) queueSupportPop(380);
-      else if (votePopAllowed()) queueVotePop(380);
-      else queueUpdatePop(380);
+    /* v3.63.4 — 한 번 닫은 서포트 안내는 이 기기에 기억해 다시 뜨지 않습니다.
+     *  진입 팝업은 한 번에 하나만 — 닫을 때 다른 팝업을 이어서 띄우지 않습니다. */
+    if (supActiveId) {
+      try { store.set(SUP_SEEN_KEY + supActiveId, '1'); } catch (e) {}
     }
+    /* 진입 안내로 떴을 때만 '오늘 진입 팝업 닫음' — 홈·캘린더에서 직접 열어 본 경우는
+     * 나중에 진입 팝업(투표·업데이트 안내)을 볼 기회를 남겨 둡니다. */
+    if (supChain) markEntryClosed();
+    supActiveId = '';
+    supChain = false;
   }
   function hideSupportPopToday() {
     if (supActiveId) {
       store.set(SUP_HIDE_KEY + supActiveId, ymd(new Date()));
+      store.set(SUP_SEEN_KEY + supActiveId, '1');
       popPing(supActiveId, 'hide');
     }
     closeSupportPop();
@@ -13523,6 +13557,8 @@
     pollKey: '', pollLoaded: false, pollLoading: false, pollSeq: 0,
     /* v3.51.0 ③ 첫인상 vs 현인상 */
     fi: [], fiCounts: {}, fiTotal: 0, fiTab: 'all', fiShow: 4, fiSending: false,
+    /* v3.63.4 — 카드 두 칸('처음 봤을 땐'·'지금은') 자동번역 캐시 (id:필드 → {state,to,text}) */
+    fiTr: {},
     /* v3.52.0 ④ 팬들이 모으는 맛집 지도 */
     map: { items: [], counts: {}, total: 0, mine: [] },
     week: '', showStory: 4,
@@ -13927,6 +13963,51 @@
       && fcLen(before.value || '') <= BK_FI_MAX && fcLen(after.value || '') <= BK_FI_MAX;
     b.disabled = BK.fiSending || !ok;
   }
+  /* ---------- v3.63.4 메시지북 카드 자동번역 ----------
+   * 일반 응원 카드와 같은 파이프라인(/api/cheer?tr=1 · 언어별 캐시 · 자동번역 ON일 때만)을
+   * '처음 봤을 때'·'지금은' 두 칸에도 그대로 씁니다. 번역이 오면 그 칸만 다시 그리고,
+   * 원문은 작은 줄로 함께 남겨 팬이 쓴 말을 지우지 않습니다. */
+  function bkFiTextLang(it, text) {
+    return fcLangGuess(text) || it.lang || '';
+  }
+  function bkFiTrNeeded(it, text) {
+    if (!TR.on || !text) return false;
+    if (fcTrSkipped({ text: text, lang: it.lang })) return false;
+    var actual = bkFiTextLang(it, text);
+    return !!actual && actual !== lang();
+  }
+  function bkFiTrGet(it, field, text) {
+    var hit = BK.fiTr[it.id + ':' + field];
+    if (hit && hit.to === lang() && hit.state === 'ok' && hit.text && hit.text !== text) return hit.text;
+    return '';
+  }
+  function bkFiTrFetch(it) {
+    var fields = [['before', it.before], ['after', it.after]];
+    var to = lang();
+    fields.forEach(function (f) {
+      var key = it.id + ':' + f[0];
+      var text = String(f[1] || '');
+      if (!text || !bkFiTrNeeded(it, text)) return;
+      var hit = BK.fiTr[key];
+      if (hit && (hit.to === to || hit.state === 'loading')) return;
+      BK.fiTr[key] = { state: 'loading', to: to, text: '' };
+      fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(bkFiTextLang(it, text)) +
+        '&text=' + encodeURIComponent(text))
+        .then(function (d) {
+          if (lang() !== to) return;
+          BK.fiTr[key] = { state: d && d.ok ? 'ok' : 'fail', to: to, text: d && d.ok ? String(d.text || '') : '' };
+          bkRenderFirstImp();
+        })
+        .catch(function () { BK.fiTr[key] = { state: 'fail', to: to, text: '' }; });
+    });
+  }
+  function bkFiPaneHTML(it, field, text, tagKey) {
+    var tr = bkFiTrGet(it, field, text);
+    return '<div class="fi-pane ' + field + '"><i>' + esc(T(tagKey)) + '</i>' +
+      (tr ? '<p>' + esc(tr) + '</p><em class="fi-orig">' + esc(text) + '</em>'
+          : '<p>' + esc(text) + '</p>') + '</div>';
+  }
+
   function bkRenderFirstImp() {
     var total = $('#bkFirstTotal');
     if (total) total.textContent = T('bk.fiCount', { n: fcNum(BK.fiTotal) });
@@ -13947,6 +14028,7 @@
     var list = $('#bkFiList');
     var all = bkFiFiltered();
     if (list) {
+      all.slice(0, BK.fiShow).forEach(function (it) { try { bkFiTrFetch(it); } catch (e) {} });
       list.innerHTML = all.slice(0, BK.fiShow).map(function (it) {
         var nick = it.nick ? esc(it.nick) : esc(T('fc.anon'));
         var av = it.nick ? esc(Array.from(it.nick)[0] || '?') : '·';
@@ -13965,9 +14047,9 @@
               (rep ? ' disabled' : '') + ' aria-label="' + esc(T(rep ? 'bk.fiReported' : 'bk.fiReportAria')) + '">' +
               '<span aria-hidden="true">🚩</span></button></div>' +
           '<div class="fi-pair">' +
-            '<div class="fi-pane before"><i>' + esc(T('bk.fiBeforeTag')) + '</i><p>' + esc(it.before) + '</p></div>' +
+            bkFiPaneHTML(it, 'before', it.before, 'bk.fiBeforeTag') +
             '<span class="fi-parr" aria-hidden="true">→</span>' +
-            '<div class="fi-pane after"><i>' + esc(T('bk.fiAfterTag')) + '</i><p>' + esc(it.after) + '</p></div>' +
+            bkFiPaneHTML(it, 'after', it.after, 'bk.fiAfterTag') +
           '</div></li>';
       }).join('');
     }
@@ -18207,7 +18289,16 @@
     syncUrlTab(state.tab);
     var langParam = params.get('lang');
     if (langParam && window.I18N.LANGS.some(function (l) { return l.code === langParam; }) && langParam !== lang()) {
-      window.I18N.setLang(langParam);
+      /* v3.63.4 — 공유 링크의 언어는 이번 방문에만 적용하고 기기 기본 언어는 그대로 둡니다. */
+      window.I18N.setLang(langParam, { persist: false });
+    }
+    if (params.get('lang')) {
+      /* 주소창에서 ?lang= 을 지워 새로고침 때 다른 사람 링크 언어가 다시 붙지 않게 */
+      try {
+        params.delete('lang');
+        var qs = params.toString();
+        history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+      } catch (e) {}
     }
   } catch (e) {}
 })();

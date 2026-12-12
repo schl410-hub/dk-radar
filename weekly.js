@@ -36,6 +36,14 @@
     var L = global.I18N ? global.I18N.lang : 'ko';
     return (W01[L] || W01.en)[0];
   }
+  /* v3.63.4 — 12주 이름 모두 10개국어 (i18n-titles.js dkt.wt.*) */
+  function weekTitle(w) {
+    if (!w) return '???';
+    var k = 'dkt.wt.' + w.id;
+    var v = '';
+    try { v = global.I18N ? global.I18N.t(k) : ''; } catch (e) { v = ''; }
+    return (v && v !== k) ? v : (w.title || '???');
+  }
   function w01Desc(ko) {
     if (!ko || ko.indexOf('딮기 시그널 첫') < 0) return ko;
     var L = global.I18N ? global.I18N.lang : 'ko';
@@ -168,7 +176,7 @@
               '<span class="cp-tl" aria-hidden="true"></span><span class="cp-tr" aria-hidden="true"></span>' +
               '<span class="cp-pin" aria-hidden="true">' + coin(cur, d) + '</span>' +
               '<span class="cp-tx"><span class="cp-k">SEASON 0' + d.season + ' · ' + esc(cur.id) + ' · ' + esc(T('dkt.grade.secret')) + '</span>' +
-              '<span class="cp-t">' + esc(cur.title ? w01Title(cur.title) : '???') + '</span></span>' +
+              '<span class="cp-t">' + esc(cur.title ? weekTitle(cur) : '???') + '</span></span>' +
               (mine ? '<span class="cp-m">#' + pad(d.mySeq) + '/' + d.limit + '</span>' : '') +
             '</span>' +
           '</div>' +
@@ -191,7 +199,7 @@
   }
 
   function weekName(w) {
-    if (w.title) return w.emoji + ' ' + w01Title(w.title);
+    if (w.title) return w.emoji + ' ' + weekTitle(w);
     return '🔒 ???';
   }
 
@@ -212,7 +220,7 @@
       var em = w.state === 'lock' ? T('dkt.wkRowLock') : (mine ? T('dkt.wkRowMine', { n: w.mine }) : (pre ? T('dkt.wkPreview') : (w.remaining > 0 ? T('dkt.wkRowOpen', { n: w.remaining }) : T('dkt.wkRowOut'))));
       return '<div class="wk-row ' + cls + '">' +
         '<span class="wk-w">' + esc(w.id) + '</span>' +
-        '<span class="wk-row-t"><b>' + esc(mine ? (w.emoji + ' ' + w01Title(w.title)) : weekName(w)) + '</b><em>' + esc(em) + '</em>' +
+        '<span class="wk-row-t"><b>' + esc(mine ? (w.emoji + ' ' + weekTitle(w)) : weekName(w)) + '</b><em>' + esc(em) + '</em>' +
           (w.state === 'now' && w.remaining > 0 ? '<span class="wk-row-bar" aria-hidden="true"><i style="width:' + Math.round(w.sold / d.limit * 100) + '%"></i></span>' : '') +
         '</span>' +
         '<span class="wk-chip ' + (mine ? 'is-gold' : (w.state === 'now' ? 'is-live' : (w.state === 'lock' ? 'is-lock' : 'is-miss'))) + '">' + esc(chip) + '</span>' +

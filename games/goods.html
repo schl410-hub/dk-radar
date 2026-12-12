@@ -834,7 +834,7 @@ html[data-embed="1"] body{padding-bottom:0}
 
     <div class="rows">
       <div class="row"><span>배송비</span><b>무료</b></div>
-      <div class="row"><span>출고</span><b>12/12(금) 순차 출고</b></div>
+      <div class="row"><span>출고</span><b>12/12(토)부터 순차</b></div>
       <div class="row"><span>교환·반품</span><b>수령 후 7일 이내</b></div>
       <div class="row"><span>구매 제한</span><b id="dLimit">1인 1개</b></div>
     </div>
@@ -1631,7 +1631,6 @@ function refreshNow(){
 /* 오픈 전 — 아직 판매예정, 기다리는 사람 수만 갱신 */
 function readyRefresh(){
   st.rfUntil = Date.now() + RF_MIN_MS;
-  st.waiting += 6 + Math.floor(Math.random()*30);
   paintLive();
   toast("아직 판매예정이에요 · [4초 카운트다운]으로 시작하면 정각에 열려요");
   flashScreen();
@@ -1926,7 +1925,7 @@ function paintLive(){
   const el = $("#lbText");
   if(!el) return;
   if(st.phase!=="open"){
-    el.innerHTML = `지금 <b>${st.waiting.toLocaleString("ko-KR")}명</b>이 함께 기다리고 있어요`;
+    el.innerHTML = "연습 모드 · 정각 오픈런 시뮬레이션";
     el.parentElement.querySelector(".lb-dot").style.background = "var(--amber)";
   } else {
     paintLiveLine();
@@ -1973,7 +1972,7 @@ function loop(){
         st.tickSec = secIdx;
         try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
       }
-      if(now-(st.qAt||0)>260){ st.qAt=now; st.waiting += Math.floor(Math.random()*7); paintLive(); }
+      if(now-(st.qAt||0)>260){ st.qAt=now; paintLive(); }
       paintHero();
     }
   } else if(st.phase==="load"){
@@ -2023,11 +2022,9 @@ function simulate(now){
     });
     maybeRestock(p, now);
   });
-  if(now-st.liveAt>1200 && (!st.eventAt || now-st.eventAt>2400)){
-    st.liveAt = now;
-    st.liveHtml = fakeLine(t);
-    paintLiveLine();
-  }
+  /* v3.63.4 — 가짜 결제·대기 인원 수치를 없앴습니다(수아 님: 가짜 수치 금지).
+   *  실제 재고 변화로 생기는 logLine 만 보여 줍니다. */
+  if(now-st.liveAt>1200 && (!st.eventAt || now-st.eventAt>2400)){ st.liveAt = now; }
 }
 
 /* 갑자기 조금씩 풀리는 수량 — 정해진 주기가 아니라 매번 다른 간격으로, 한 번에 1~2개 */

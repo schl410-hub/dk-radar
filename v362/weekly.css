@@ -405,6 +405,8 @@
 .wk-flow {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;          /* v3.63.4 — es·pt·id에서 3단계 문구가 잘리지 않게 줄바꿈 */
+  row-gap: 3px;
   gap: 4px;
   margin-top: 8px;
   padding: 6px 8px;
@@ -420,10 +422,9 @@
   font-weight: 800;
   color: #8FA6B2;
   letter-spacing: -.02em;
-  white-space: nowrap;
+  white-space: normal;      /* v3.63.4 — 긴 번역은 줄바꿈해서 다 보이게 */
+  overflow-wrap: anywhere;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .wk-step i { font-style: normal; }
 .wk-num {
@@ -560,9 +561,9 @@ html[data-base="white"] .wk-step.is-3 { color: #0C6F79; }
   font-size: calc(8.2px * var(--fs));
   color: #7E96A2;
   letter-spacing: -.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  white-space: normal;      /* v3.63.4 — 잘리던 주간 아카이브 안내 문구 */
+  overflow-wrap: anywhere;
 }
 .wk-row.is-now .wk-row-t em { color: #D9B77E; }
 .wk-row-bar {

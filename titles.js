@@ -179,7 +179,8 @@
   function saveBadge() {
     var t = BY_ID[me.equipped];
     var text = '';
-    if (t && gotOf(t)) text = (t.emoji ? t.emoji + ' ' : '') + String(t.title || '');
+    /* v3.63.4 — 장착 칭호 문구도 지금 언어로 (언어를 바꾸면 saveBadge 가 다시 저장) */
+    if (t && gotOf(t)) text = (t.emoji ? t.emoji + ' ' : '') + String(titleName(t) || '');
     set(K_BADGE, { id: t ? t.id : '', text: text.slice(0, 24) });
   }
 
@@ -233,7 +234,7 @@
     }
     return false;
   }
-  function ownedCount() { return ALL.filter(function (t) { return !!me.owned[t.id]; }).length; }
+  function ownedCount() { return ALL.filter(function (t) { return gotOf(t); }).length; }
 
   var pendingToast = [];
   function evaluate() {
@@ -281,6 +282,16 @@
     if (lang() === 'ko' || !trOn() || !text) return '';
     return trCache[text] || '';
   }
+  /* v3.63.4 — 칭호 이름·조건·설명은 i18n(10개국어)에 정적으로 들어 있어 언어를 바꾸면 즉시 바뀝니다.
+   *  (v362/i18n-titles.js · 없으면 기존 자동번역 캐시 → 한국어 원문 순서로) */
+  function i18nText(key, fallback) {
+    var v = T(key);
+    return (v && v !== key) ? v : fallback;
+  }
+  function titleName(t) { return i18nText('dkt.tt.' + t.id, trGet(t.title) || t.title); }
+  function titleCond(t) { return i18nText('dkt.tc.' + t.id, trGet(t.cond) || t.cond); }
+  function titleDesc(t) { return i18nText('dkt.td.' + t.id, trGet(t.desc) || t.desc); }
+
   function trAsk(text) {
     if (!text || trCache[text] !== undefined) return;
     trQueue.push(text);
@@ -335,7 +346,7 @@
   function plateHTML(t, opt) {
     opt = opt || {};
     var pin = PIN_OF[t.player] || GRADE_PIN[t.g] || 'pin-normal';
-    var title = opt.lockTitle ? '???' : (trGet(t.title) || t.title);
+    var title = opt.lockTitle ? '???' : titleName(t);
     var key = t.player ? pname(t.player) : '';
     var size = opt.size || 'cp--row';
     return '<span class="cp ' + size + ' ' + GRADE_CLS[t.g] + (t.player ? ' a-' + t.player : '') +
@@ -357,23 +368,25 @@
   var PAGE = 24;
   var shown = PAGE;
 
+  /* v3.63.4 — 등급 합계도 101종(일반 37 · 레어 45 · 시크릿 19)과 정확히 맞춥니다.
+   *  🚗 딮붕이1(시크릿)을 포함하고, 주인장 모드에서는 화면에 열려 보이는 그대로 셉니다. */
   function countBy(g) {
-    return TITLES.filter(function (t) { return t.g === g; }).length;
+    return ALL.filter(function (t) { return t.g === g; }).length;
   }
   function ownedBy(g) {
-    return TITLES.filter(function (t) { return t.g === g && me.owned[t.id]; }).length;
+    return ALL.filter(function (t) { return t.g === g && gotOf(t); }).length;
   }
 
   function cardHTML(t) {
     var got = gotOf(t);
     var mask = !got && t.g === 'secret';
-    var title = mask ? '???' : (trGet(t.title) || t.title);
+    var title = mask ? '???' : titleName(t);
     var pin = PIN_OF[t.player] || GRADE_PIN[t.g] || 'pin-normal';
     var meta = got
       ? '<i class="cp-tag ' + GRADE_CHIP[t.g] + '">' + esc(T('dkt.grade.' + t.g)) + '</i>' +
         (t.player ? '<span class="cp-pl">' + esc(pname(t.player)) + '</span>' : '')
       : '<i class="cp-tag ' + GRADE_CHIP[t.g] + '">' + esc(T('dkt.lock')) + '</i>' +
-        '<span class="cp-card-cond"' + (mask ? '' : '') + '>' + esc(trGet(t.cond) || t.cond) + '</span>';
+        '<span class="cp-card-cond"' + (mask ? '' : '') + '>' + esc(titleCond(t)) + '</span>';
     var noTxt = t.no ? ('0' + t.no).slice(-2) : '★';
     return '<article class="cp-card ' + GRADE_CLS[t.g] + (got ? ' has-pin' : ' is-lock') + (t.id === 's101' ? ' is-final' : '') + '" data-title="' + t.id + '" tabindex="0" role="button" aria-label="' + esc(title) + '">' +
       '<span class="cp-card-no">#' + noTxt + '</span><span class="cp-card-hole" aria-hidden="true"></span>' +
@@ -391,7 +404,7 @@
       if (filter === 'lock' && got) return false;
       if (filter === 'normal' || filter === 'rare' || filter === 'secret') { if (t.g !== filter) return false; }
       if (query) {
-        var hay = (t.title + ' ' + t.cond + ' ' + t.desc + ' ' + pname(t.player));
+        var hay = (t.title + ' ' + t.cond + ' ' + t.desc + ' ' + titleName(t) + ' ' + titleCond(t) + ' ' + pname(t.player));
         if (hay.toLowerCase().indexOf(query.toLowerCase()) < 0) return false;
       }
       return true;
@@ -436,13 +449,13 @@
         (isOwner() ? '<div class="cp-owner-row">👑 ' + esc(T('dkt.ownerOn')) + ' · <span>' + esc(T('dkt.ownerAll')) + '</span></div>' : '') +
         '<div class="cp-eq"><div class="cp-eq-h"><b>' + esc(T('dkt.eqTitle')) + '</b><em>' + esc(T('dkt.eqOn')) + '</em></div>' +
           '<div class="cp-hero-wrap">' + eqPlate(eq) + '</div>' +
-          (eq ? '<p class="cp-cond" data-tr="' + esc(eq.cond) + '">' + esc(trGet(eq.cond) || eq.cond) + '</p>' : '') +
+          (eq ? '<p class="cp-cond" data-tr="' + esc(eq.cond) + '">' + esc(titleCond(eq)) + '</p>' : '') +
         '</div>' +
         '<div class="cp-slots"><span class="cp-slots-h"><b>' + esc(T('dkt.slots')) + '</b><span>' + esc(T('dkt.slotsSub')) + '</span></span>' + slots + '</div>' +
         '<div class="cp-sum"><span class="cp-sum-t"><b>' + esc(T('dkt.collectTitle')) + '</b><span><b>' + own + '</b> / ' + ALL.length + '</span></span>' +
           '<span class="cp-bar" aria-hidden="true">' +
             '<i class="is-n" style="flex:' + ownedBy('normal') + '"></i><i class="is-r" style="flex:' + ownedBy('rare') + '"></i>' +
-            '<i class="is-s" style="flex:' + ownedBy('secret') + '"></i><i class="is-e" style="flex:' + (ALL.length - own) + '"></i></span>' + +
+            '<i class="is-s" style="flex:' + ownedBy('secret') + '"></i><i class="is-e" style="flex:' + (ALL.length - own) + '"></i></span>' +
           '<span class="cp-chips">' + gradeChips + '</span></div>';
     }
 
@@ -459,7 +472,8 @@
       ].map(function (c) {
         return '<button class="cp-chip' + (filter === c[0] ? ' is-on' : '') + '" type="button" data-dkt-filter="' + c[0] + '">' + esc(c[1]) + '</button>';
       }).join('');
-      var head = '<div class="cp-head"><h3>' + esc(T('dkt.dexTitle')) + '</h3><span class="cp-n">' + list.length + ' / ' + ALL.length + '</span></div>' +
+      /* v3.63.4 — 도감 제목 옆 숫자도 '획득 / 전체' 한 가지 기준으로 (수집 현황과 동일). */
+      var head = '<div class="cp-head"><h3>' + esc(T('dkt.dexTitle')) + '</h3><span class="cp-n">' + ownedCount() + ' / ' + ALL.length + '</span></div>' +
         '<p class="cp-sub">' + esc(T('dkt.dexSub')) + '</p>' +
         '<div class="cp-tabs" role="tablist">' + chips + '</div>' +
         '<div class="cp-search"><input id="dktSearch" type="search" value="' + esc(query) + '" placeholder="' + esc(T('dkt.search')) + '" aria-label="' + esc(T('dkt.search')) + '"></div>';
@@ -483,11 +497,12 @@
     var sheet = $('#dktSheet');
     if (!sheet) return;
     var body = $('#dktSheetBody');
+    trAsk(t.desc);
     body.innerHTML =
       '<div class="cp-dt-plate">' + plateHTML(t, { size: 'cp--hero', ts: '16px', lock: !got, lockTitle: mask }) + '</div>' +
-      '<p class="cp-dt-desc" data-tr="' + esc(t.desc) + '">' + esc(trGet(t.desc) || t.desc) + '</p>' +
+      '<p class="cp-dt-desc" data-tr="' + esc(t.desc) + '">' + esc(titleDesc(t)) + '</p>' +
       '<div class="cp-dt-rows">' +
-        '<div><span>' + esc(T('dkt.dtCond')) + '</span><b data-tr="' + esc(t.cond) + '">' + esc(trGet(t.cond) || t.cond) + '</b></div>' +
+        '<div><span>' + esc(T('dkt.dtCond')) + '</span><b data-tr="' + esc(t.cond) + '">' + esc(titleCond(t)) + '</b></div>' +
         '<div><span>' + esc(T('dkt.dtGrade')) + '</span><b>' + esc(T('dkt.grade.' + t.g)) + '</b></div>' +
         (t.player ? '<div><span>' + esc(T('dkt.dtPlayer')) + '</span><b>' + esc(pname(t.player)) + '</b></div>' : '') +
         '<div><span>' + esc(T('dkt.dtState')) + '</span><b>' + esc(got ? T('dkt.owned') : T('dkt.lock')) + '</b></div>' +
