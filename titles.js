@@ -134,6 +134,33 @@
     if (!OWNER_RE.test(k)) return '';
     return isOwner() ? '' : 'owner_only';
   }
+  /* v3.63.3 — 주인장 PIN 줄은 평소 숨김.
+   *  · 닉네임 칸에 '딮그널 주인장'을 쳤을 때(또는 이 닉네임으로 저장을 시도할 때)만 PIN 줄이 나타납니다.
+   *  · 이미 인증된 기기에서는 PIN 버튼 대신 해제 버튼만 깔끔하게 보입니다. */
+  var ownerReveal = false;
+  function ownerTrigger(v) {
+    var k = String(v || '').toLowerCase().replace(/\s+/g, '');
+    return k.indexOf('딮그널') === 0 && k.indexOf('주인장') > -1;
+  }
+  function syncOwner() {
+    var line = $('#dktOwnerLine'), btn = $('#dktOwnerBtn'), st = $('#dktOwnerState'), off = $('#dktOwnerOff');
+    var box = $('#dktOwnerBox'), msg = $('#dktOwnerMsg');
+    if (!line) return;
+    var owner = isOwner();
+    var inp = $('#dktNickInput');
+    var show = owner || ownerReveal || (inp ? ownerTrigger(inp.value) : false);
+    line.hidden = !show;
+    if (st) {
+      st.textContent = owner ? T('dkt.ownerOn') : T('dkt.ownerOff');
+      st.className = 'cp-owner-state' + (owner ? ' is-on' : '');
+    }
+    if (btn) { btn.hidden = owner; btn.classList.toggle('is-on', owner); }
+    if (off) off.hidden = !owner;
+    if (!show) {
+      if (box) box.hidden = true;
+      if (msg) msg.hidden = true;
+    }
+  }
   /* 🐾 친구들 도감 7종 완주 — 🚗 딮붕이1 완주 칭호의 해금 조건 */
   function dexCount() {
     try {
@@ -383,12 +410,8 @@
     if (!wrap) return;
     var badge = $('#gpTitleN');
     if (badge) badge.textContent = ownedCount() + '/' + ALL.length;
-    var ownBtn = $('#dktOwnerBtn'), ownSt = $('#dktOwnerState');
-    if (ownSt) {
-      ownSt.textContent = isOwner() ? T('dkt.ownerOn') : T('dkt.ownerOff');
-      ownSt.className = 'cp-owner-state' + (isOwner() ? ' is-on' : '');
-    }
-    if (ownBtn) ownBtn.classList.toggle('is-on', isOwner());
+    /* v3.63.3 — 주인장 PIN 줄은 기본 숨김(syncOwner) — 일반 팬에게는 아예 보이지 않습니다 */
+    syncOwner();
     var meBox = $('#dktMe');
     if (meBox) {
       var eq = BY_ID[me.equipped];
@@ -492,6 +515,13 @@
     if (inp) inp.value = me.nick || '';
     s.hidden = false;
     document.body.classList.add('is-sheet');
+    /* v3.63.3 — 주인장 PIN 줄은 매번 기본 숨김에서 시작합니다 */
+    ownerReveal = false;
+    var box = $('#dktOwnerBox'), msg = $('#dktOwnerMsg'), pin = $('#dktOwnerPin');
+    if (box) box.hidden = true;
+    if (msg) msg.hidden = true;
+    if (pin) pin.value = '';
+    syncOwner();
     if (inp) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 80);
   }
   function closeNick() {
@@ -505,6 +535,8 @@
     var v = (inp ? inp.value : '').replace(/\s+/g, ' ').trim().slice(0, 10);
     /* v3.63 — 운영자 사칭 닉네임은 주인장 모드에서만 저장됩니다 */
     if (v && nickReserved(v)) {
+      /* v3.63.3 — '딮그널 주인장'으로 저장을 시도하면 그때 PIN 줄을 열어 줍니다 */
+      if (ownerTrigger(v)) { ownerReveal = true; syncOwner(); }
       if (err) {
         err.hidden = false;
         err.textContent = T('dkt.ownerOnly');
@@ -527,10 +559,30 @@
     var go = $('#dktOwnerGo');
     var pin = $('#dktOwnerPin');
     var msg = $('#dktOwnerMsg');
+    var off = $('#dktOwnerOff');
     if (btn && box) {
       btn.onclick = function () {
         box.hidden = !box.hidden;
         if (!box.hidden && pin) setTimeout(function () { try { pin.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      };
+    }
+    /* v3.63.3 — 닉네임 칸에 '딮그널 주인장'을 치면 PIN 줄이 나타나고, 지우면 다시 숨습니다 */
+    var nickInp = $('#dktNickInput');
+    if (nickInp) nickInp.addEventListener('input', function () {
+      var e = $('#dktNickErr');
+      if (e && !e.hidden && !nickReserved(nickInp.value)) e.hidden = true;
+      if (!isOwner()) syncOwner();
+    });
+    if (off) {
+      off.onclick = function () {
+        setOwner(false);
+        ownerReveal = false;
+        if (pin) pin.value = '';
+        if (box) box.hidden = true;
+        if (msg) msg.hidden = true;
+        syncOwner();
+        render();
+        try { document.dispatchEvent(new CustomEvent('dk-owner-changed')); } catch (e) {}
       };
     }
     if (go) {
@@ -544,6 +596,8 @@
             if (msg) { msg.hidden = false; msg.textContent = T('dkt.ownerDone'); }
             pin.value = '';
             if (box) box.hidden = true;
+            ownerReveal = false;
+            syncOwner();
             render();
             /* 주간 한정 12주 미리보기도 곧바로 다시 받습니다 */
             try { document.dispatchEvent(new CustomEvent('dk-owner-changed')); } catch (e) {}

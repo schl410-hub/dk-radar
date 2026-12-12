@@ -820,8 +820,14 @@ html[data-base="white"] .cp-search input { background: rgba(23,41,50,.05); }
 .cp-owner-row span { font-weight: 700; color: rgba(255, 225, 166, .8); }
 .cp-card.is-final { box-shadow: 0 0 0 1px rgba(241, 193, 118, .45), 0 10px 24px -16px rgba(241, 193, 118, .8); }
 
-/* 닉네임 시트 안 — 주인장 PIN */
+/* 닉네임 시트 안 — 주인장 PIN (v3.63.3 · 평소 숨김) */
 .cp-owner-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 0; }
+.cp-owner-line[hidden], .cp-owner-box[hidden], .cp-owner-msg[hidden], .cp-owner-btn[hidden], .cp-owner-off[hidden] { display: none !important; }
+.cp-owner-off {
+  flex: 0 0 auto; height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--muted); font-size: calc(10.4px * var(--fs)); font-weight: 800;
+}
+.cp-owner-off:active { transform: translateY(1px); }
 .cp-owner-btn {
   height: 30px; padding: 0 11px; border-radius: 9px; border: 1px solid rgba(241, 193, 118, .38);
   background: rgba(241, 193, 118, .1); color: #FFE1A6; font-size: calc(11px * var(--fs)); font-weight: 800;

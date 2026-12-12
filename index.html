@@ -1233,7 +1233,7 @@
       </div>
       <div class="view-switch gm-switch" id="gpSwitch" role="tablist" data-i18n-attr="aria-label:game.viewsAria" aria-label="게임 화면 선택">
         <button class="vs-btn is-on" type="button" role="tab" aria-selected="true" data-gp-view="ticket" aria-controls="gpPaneTicket">
-          <span class="vs-ico" aria-hidden="true">🎮</span><span data-i18n="game.viewGames">미니게임</span><span class="vs-count vs-count-n">1</span>
+          <span class="vs-ico" aria-hidden="true">🎮</span><span data-i18n="game.viewGames">미니게임</span><span class="vs-count vs-count-n">2</span>
         </button>
         <button class="vs-btn" type="button" role="tab" aria-selected="false" data-gp-view="title" aria-controls="gpPaneTitle">
           <span class="vs-ico" aria-hidden="true">🏅</span><span data-i18n="dkt.viewTitle">도감 · 칭호</span><span class="vs-count" id="gpTitleN">0/100</span>
@@ -1349,10 +1349,12 @@
           <input id="dktNickInput" type="text" maxlength="10" autocomplete="off" placeholder="도토리">
           <div class="cp-nick-tag"><span data-i18n="dkt.nickTag">태그</span><b id="dktNickTagV">#4821</b><span data-i18n="dkt.nickTagSub">는 자동으로 붙어요</span></div>
           <p class="cp-nick-err" id="dktNickErr" hidden></p>
-          <!-- v3.63 🔑 주인장 모드 — 관리자 PIN 을 확인하면 '딮그널 주인장' 닉네임 + 칭호 100종 전체 열람 -->
-          <div class="cp-owner-line">
+          <!-- v3.63.3 🔑 주인장 모드 — 평소엔 숨김. 닉네임 칸에 '딮그널 주인장'을 쳤을 때만 PIN 줄이 나타나고,
+               이미 인증된 기기에서는 해제 옵션만 보입니다 (titles.js syncOwner). -->
+          <div class="cp-owner-line" id="dktOwnerLine" hidden>
             <button class="cp-owner-btn" type="button" id="dktOwnerBtn">🔑 <span data-i18n="dkt.ownerBtn">주인장 PIN</span></button>
             <span class="cp-owner-state" id="dktOwnerState" data-i18n="dkt.ownerOff">일반 모드</span>
+            <button class="cp-owner-off" type="button" id="dktOwnerOff" hidden data-i18n="dkt.ownerOffBtn">해제</button>
           </div>
           <div class="cp-owner-box" id="dktOwnerBox" hidden>
             <input id="dktOwnerPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN">
