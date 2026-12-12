@@ -2731,7 +2731,10 @@ function identity(){
   }catch(e){}
   if(!nick){ try{ nick = String(JSON.parse(localStorage.getItem("tk_nick")||'""')||"").trim().slice(0,12); }catch(e){} }
   let ownerToken = "";
-  try{ ownerToken = localStorage.getItem("dk.signal.owner.token")||""; }catch(e){}
+  try{
+    var ov = localStorage.getItem("dk.signal.owner.token");
+    if(ov){ try{ ov = JSON.parse(ov); }catch(e){} ownerToken = String(ov||"").replace(/^"|"$/g,""); }
+  }catch(e){}
   return {nick:nick, tag:tag, title:title, ownerToken:ownerToken};
 }
 /* 결과를 서버(/api/ticketing?goods=1)에 남깁니다 — 실패해도 게임 화면에는 영향 없음 */

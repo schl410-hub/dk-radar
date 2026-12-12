@@ -70,7 +70,15 @@
     return (d > 0 ? d + T('dkt.dayShort') + ' ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
   }
 
-  function ownerToken() { try { return localStorage.getItem('dk.signal.owner.token') || ''; } catch (e) { return ''; } }
+  /* titles.js 는 JSON.stringify 로 저장합니다 — 따옴표를 벗겨야 헤더 서명이 맞습니다 */
+  function ownerToken() {
+    try {
+      var v = localStorage.getItem('dk.signal.owner.token');
+      if (!v) return '';
+      try { v = JSON.parse(v); } catch (e) { /* 옛 값은 그대로 */ }
+      return String(v || '').replace(/^"|"$/g, '');
+    } catch (e) { return ''; }
+  }
   function fetchStatus() {
     if (state.loading) return;
     state.loading = true;

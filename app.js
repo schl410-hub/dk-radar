@@ -8366,7 +8366,7 @@
    * · 순서: 진입 팝업(서포트 → 투표)이 떠 있으면 그게 닫힌 뒤에 이어서 뜹니다.
    * · 네 줄을 누르면 팝업을 닫고 그 화면(홈 편집 · 알림 설정 · 번역 바 · 게임 탭)으로 갑니다. */
   var UP_KEY = 'dk.signal.update.seen';
-  var UP_VER = '3.63.1';
+  var UP_VER = '3.63.2';
   /* v3.62.1 — 수아 님 지시(12-12): 굿즈 오픈런·주간 한정을 완성해 다시 열 때 함께 띄우려고
    * 지금은 업데이트 안내 팝업을 내려 둡니다. 다시 켤 때 이 값만 true 로. */
   var UP_POP_ON = true;
@@ -11262,7 +11262,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.63.1';
+  var FC_APP_VERSION = '3.63.2';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -17426,7 +17426,7 @@
     if (frame && !frame.getAttribute('src')) {
       var base = document.documentElement.getAttribute('data-base');
       frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
-        '&lang=' + encodeURIComponent(lang()) + '&v=3631';
+        '&lang=' + encodeURIComponent(lang()) + '&v=3632';
     }
     view.hidden = false;
     document.body.classList.add('is-sheet');

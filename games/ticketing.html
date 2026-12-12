@@ -3733,7 +3733,15 @@ function titleProfile(){
     return { nick: String(me.nick || '').trim(), tag: tag, title: title };
   }catch(e){ return { nick: '', tag: '', title: '' }; }
 }
-function ownerToken(){ try{ return localStorage.getItem('dk.signal.owner.token') || ''; }catch(e){ return ''; } }
+function ownerToken(){
+  /* titles.js 가 JSON.stringify 로 저장 — 따옴표를 벗깁니다 */
+  try{
+    var v = localStorage.getItem('dk.signal.owner.token');
+    if(!v) return '';
+    try{ v = JSON.parse(v); }catch(e){}
+    return String(v || '').replace(/^"|"$/g, '');
+  }catch(e){ return ''; }
+}
 function isOwner(){ try{ return localStorage.getItem('dk.signal.owner') === '1' && !!ownerToken(); }catch(e){ return false; } }
 function nickReserved(v){
   var k = String(v || '').toLowerCase().replace(/\s+/g, '');
