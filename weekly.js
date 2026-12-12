@@ -178,7 +178,8 @@
         (w.seq === d.current + 1 ? T('dkt.wkTileLock') : (w.state === 'soldout' ? T('dkt.wkTileOut') : '???')));
       return '<span class="wk-tile ' + cls + '"><b>' + esc(w.id) + '</b><i aria-hidden="true">' + esc(w.emoji || '?') + '</i><em>' + esc(label) + '</em></span>';
     }).join('');
-    var rows = d.weeks.map(function (w) {
+    /* 아카이브 줄은 지금·다음 주·지난/획득 주차만 — 잠긴 9주는 위 타일로 충분합니다 */
+    var rows = d.weeks.filter(function (w) { return w.state !== 'lock' || w.seq === d.current + 1; }).map(function (w) {
       var mine = w.mine > 0;
       var cls = mine || w.state === 'now' ? 'is-now' : (w.state === 'lock' ? 'is-next' : (w.state === 'soldout' ? 'is-miss' : 'is-past'));
       var chip = mine ? '#' + pad(w.mine) + '/' + d.limit : (w.state === 'now' && w.remaining > 0 ? w.remaining + ' ' + T('dkt.wkLeftShort') : (w.state === 'lock' ? '🔒' : '50/50'));
