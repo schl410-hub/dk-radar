@@ -67,6 +67,7 @@
  */
 const { json, header, readBody } = require('./_lib/http');
 const { corsHeaders, adminOk } = require('./_lib/adminauth');
+const owner = require('./_lib/owner');
 const cheer = require('./_lib/cheer');
 const songinfo = require('./_lib/songinfo');
 const store = require('./_lib/store');
@@ -200,6 +201,11 @@ module.exports = async function handler(req, res) {
       const out = await cheer.create({
         player: body.player,
         nick: body.nick,
+        /* v3.63 — 주인장 모드(수아 님 기기)면 '딮그널 주인장' 같은 예약어 닉네임도 허용 */
+        owner: owner.ownerOk(req),
+        /* v3.63 — 칭호 도감 프로필의 #태그·장착 칭호 이름 */
+        tag: body.tag,
+        title: body.title,
         text: body.text,
         /* v3.41.0 — 응원(cheer) / 🎵 노래 추천(song) · 없으면 서버가 'cheer' 로 읽습니다(구버전 호환) */
         kind: body.kind,

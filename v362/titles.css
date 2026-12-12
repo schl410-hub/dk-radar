@@ -802,3 +802,39 @@ html[data-base="white"] .cp-search input { background: rgba(23,41,50,.05); }
   .wk-plate { max-width: 540px; }
   .wk-plate .cp { max-width: 540px; }
 }
+
+/* ================= v3.63 — ✏️ 닉네임 편집 아이콘 · 👑 주인장 모드 · 🚗 완주 칭호 ================= */
+.cp-who-t b { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.cp-edit {
+  flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  font-size: 11px; line-height: 1; display: inline-grid; place-items: center;
+}
+.cp-edit:active { transform: translateY(1px); }
+.cp-hash { font-style: normal; font-family: var(--mono); font-size: .72em; letter-spacing: -.03em; color: var(--muted); }
+.cp-owner-row {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; text-align: left;
+  font-size: calc(10.6px * var(--fs)); font-weight: 800; color: #FFE1A6;
+  background: rgba(241, 193, 118, .1); border: 1px solid rgba(241, 193, 118, .3);
+}
+.cp-owner-row span { font-weight: 700; color: rgba(255, 225, 166, .8); }
+.cp-card.is-final { box-shadow: 0 0 0 1px rgba(241, 193, 118, .45), 0 10px 24px -16px rgba(241, 193, 118, .8); }
+
+/* 닉네임 시트 안 — 주인장 PIN */
+.cp-owner-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 0; }
+.cp-owner-btn {
+  height: 30px; padding: 0 11px; border-radius: 9px; border: 1px solid rgba(241, 193, 118, .38);
+  background: rgba(241, 193, 118, .1); color: #FFE1A6; font-size: calc(11px * var(--fs)); font-weight: 800;
+}
+.cp-owner-btn.is-on { background: rgba(241, 193, 118, .22); border-color: rgba(241, 193, 118, .65); }
+.cp-owner-state { font-size: calc(10px * var(--fs)); font-weight: 800; color: var(--muted); }
+.cp-owner-state.is-on { color: #FFE1A6; }
+.cp-owner-box { display: flex; gap: 6px; margin-top: 8px; }
+.cp-owner-box input {
+  flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 11px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  font-family: var(--mono); font-size: calc(12px * var(--fs)); letter-spacing: .08em;
+}
+.cp-owner-box .cp-btn { flex: 0 0 auto; height: 34px; padding: 0 13px; }
+.cp-owner-msg, .cp-nick-err { margin: 7px 0 0; font-size: calc(10.5px * var(--fs)); font-weight: 800; color: #FFB4B8; }
+.cp-owner-msg { color: #C9F4F7; }

@@ -81,9 +81,10 @@ async function readCounts() {
   return WEEKS.map((w, i) => Math.max(0, Math.min(LIMIT, Number(vals[i]) || 0)));
 }
 
-async function status(device, nowMs) {
+async function status(device, nowMs, opts) {
   const now = Number(nowMs) || Date.now();
   const cur = curIndex(now);
+  const ownerView = !!(opts && opts.owner);   /* 운영자(수아 님) 미리보기 — 12주 전체 공개 */
   const counts = await readCounts();
   const dk = hashDevice(device);
   let mineSeq = 0;
@@ -95,11 +96,11 @@ async function status(device, nowMs) {
     const sold = counts[i];
     const out = sold >= LIMIT;
     const owner = (i === cur && mineSeq > 0) || false;
-    const reveal = owner || (started && !out);
+    const reveal = ownerView || owner || (started && !out);
     return {
       id: w.id,
       seq: i,
-      state: !started ? 'lock' : (out ? (owner ? 'mine' : 'soldout') : (i === cur ? 'now' : 'closed')),
+      state: !started ? (ownerView ? 'preview' : 'lock') : (out ? (owner ? 'mine' : 'soldout') : (i === cur ? 'now' : 'closed')),
       opensAt: openAt(i),
       closesAt: closeAt(i),
       sold,
@@ -117,6 +118,7 @@ async function status(device, nowMs) {
     season: SEASON,
     limit: LIMIT,
     now,
+    owner: ownerView,
     current: cur,
     mySeq: cur >= 0 ? mineSeq : 0,
     weeks

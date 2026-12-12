@@ -9,9 +9,10 @@
 (function (global) {
   'use strict';
 
-  /* v3.62.1 — 수아 님 지시(12-12): 월요일 20:00 정식 오픈 전까지 화면에 그리지 않습니다.
-   *  다시 켤 때는 WEEK_VISIBLE 을 true 로 바꾸고 index.html 의 #wkMount hidden 만 빼면 됩니다. */
-  var WEEK_VISIBLE = false;
+  /* v3.63 — 수아 님 지시(12-12): 주간 한정 칭호를 다시 켭니다.
+   *  · 12/14(월) 20:00 오픈 전에는 서버가 이름을 비워 보내므로 '🔒 ???' 로 보입니다.
+   *  · 주인장 모드(수아 님 기기)에서만 12주 전체가 미리보기로 보입니다. */
+  var WEEK_VISIBLE = true;
   if (!WEEK_VISIBLE) { try { var _m = document.getElementById('wkMount'); if (_m) _m.hidden = true; } catch (e) {} return; }
 
   var K = 'dk.signal.weekly.v1';
@@ -69,12 +70,16 @@
     return (d > 0 ? d + T('dkt.dayShort') + ' ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
   }
 
+  function ownerToken() { try { return localStorage.getItem('dk.signal.owner.token') || ''; } catch (e) { return ''; } }
   function fetchStatus() {
     if (state.loading) return;
     state.loading = true;
     render();
     var url = '/api/ticketing?weekly=1&device=' + encodeURIComponent(device()) + '&_=' + Date.now();
-    fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    var h = {};
+    var tk = ownerToken();
+    if (tk) h['X-Owner-Token'] = tk;   /* v3.63 — 주인장 모드면 12주 전체를 미리보기 */
+    fetch(url, { cache: 'no-store', headers: h }).then(function (r) { return r.json(); }).then(function (d) {
       state.loading = false;
       if (!d || !d.ok) { state.err = (d && d.error) || 'error'; }
       else { state.data = d; state.err = ''; }
@@ -126,14 +131,20 @@
 
   function heroHTML(d) {
     var cur = d.weeks[d.current] || d.weeks[0];
+    /* v3.63 — 주인장 모드: 아직 안 열린 주차도 이름·핀을 미리 봅니다 */
+    /* v3.63 — 오픈 전(잠금) 주차는 이름·핀을 숨긴 채 '오픈까지' 카운트다운만 보여 줍니다.
+     *  주인장 모드(preview)에서는 이름까지 미리 보입니다. */
+    var pre = cur.state === 'preview' || cur.state === 'lock';
     var mine = d.mySeq > 0;
     var sold = cur.remaining <= 0;
     var pct = Math.round(cur.sold / d.limit * 100);
-    var cta = mine
-      ? '<button class="wk-btn is-main is-got" type="button" disabled>' + esc(T('dkt.wkMine', { n: d.mySeq })) + '</button>'
-      : (sold
-        ? '<button class="wk-btn is-main" type="button" disabled>' + esc(T('dkt.wkSoldoutBtn')) + '</button>'
-        : '<button class="wk-btn is-main" type="button" id="wkClaim">' + esc(T('dkt.wkCta')) + ' <span aria-hidden="true">›</span></button>');
+    var cta = pre
+      ? '<button class="wk-btn is-main" type="button" disabled>' + esc(T(d.owner ? 'dkt.wkPreview' : 'dkt.wkPreOpen')) + '</button>'
+      : (mine
+        ? '<button class="wk-btn is-main is-got" type="button" disabled>' + esc(T('dkt.wkMine', { n: d.mySeq })) + '</button>'
+        : (sold
+          ? '<button class="wk-btn is-main" type="button" disabled>' + esc(T('dkt.wkSoldoutBtn')) + '</button>'
+          : '<button class="wk-btn is-main" type="button" id="wkClaim">' + esc(T('dkt.wkCta')) + ' <span aria-hidden="true">›</span></button>'));
     return '' +
       '<section class="wk-hero card" aria-labelledby="wkHeroT">' +
         '<span class="wk-bg" aria-hidden="true"></span>' +
@@ -155,8 +166,8 @@
           '</div>' +
           '<div class="wk-side">' +
             '<div class="wk-cd-row">' +
-              '<span class="wk-cd-l"><span class="wk-live" aria-hidden="true"></span><b>' + esc(mine || sold ? T('dkt.wkClosedAt') : T('dkt.wkUntil')) + '</b></span>' +
-              '<b class="wk-cd" id="wkCd" data-at="' + cur.closesAt + '">--:--:--</b>' +
+              '<span class="wk-cd-l"><span class="wk-live" aria-hidden="true"></span><b>' + esc(pre ? T('dkt.wkUntilOpen') : (mine || sold ? T('dkt.wkClosedAt') : T('dkt.wkUntil'))) + '</b></span>' +
+              '<b class="wk-cd" id="wkCd" data-at="' + (pre ? cur.opensAt : cur.closesAt) + '">--:--:--</b>' +
             '</div>' +
             '<div class="wk-gauge">' +
               '<div class="wk-gauge-h"><span>' + esc(T('dkt.wkLeft')) + '</span><b>' + cur.remaining + '</b><i>/ ' + d.limit + '</i>' +
@@ -183,12 +194,14 @@
         (w.seq === d.current + 1 ? T('dkt.wkTileLock') : (w.state === 'soldout' ? T('dkt.wkTileOut') : '???')));
       return '<span class="wk-tile ' + cls + '"><b>' + esc(w.id) + '</b><i aria-hidden="true">' + esc(w.emoji || '?') + '</i><em>' + esc(label) + '</em></span>';
     }).join('');
-    /* 아카이브 줄은 지금·다음 주·지난/획득 주차만 — 잠긴 9주는 위 타일로 충분합니다 */
-    var rows = d.weeks.filter(function (w) { return w.state !== 'lock' || w.seq === d.current + 1; }).map(function (w) {
+    /* 아카이브 줄은 지금·다음 주·지난/획득 주차만 — 잠긴 9주는 위 타일로 충분합니다.
+     *  v3.63 주인장 모드는 12주 전체를 보여 줍니다. */
+    var rows = d.weeks.filter(function (w) { return d.owner || w.state !== 'lock' || w.seq === d.current + 1; }).map(function (w) {
       var mine = w.mine > 0;
+      var pre = w.state === 'preview';
       var cls = mine || w.state === 'now' ? 'is-now' : (w.state === 'lock' ? 'is-next' : (w.state === 'soldout' ? 'is-miss' : 'is-past'));
-      var chip = mine ? '#' + pad(w.mine) + '/' + d.limit : (w.state === 'now' && w.remaining > 0 ? w.remaining + ' ' + T('dkt.wkLeftShort') : (w.state === 'lock' ? '🔒' : '50/50'));
-      var em = w.state === 'lock' ? T('dkt.wkRowLock') : (mine ? T('dkt.wkRowMine', { n: w.mine }) : (w.remaining > 0 ? T('dkt.wkRowOpen', { n: w.remaining }) : T('dkt.wkRowOut')));
+      var chip = mine ? '#' + pad(w.mine) + '/' + d.limit : (w.state === 'now' && w.remaining > 0 ? w.remaining + ' ' + T('dkt.wkLeftShort') : (w.state === 'lock' ? '🔒' : (pre ? T('dkt.wkPreview') : '50/50')));
+      var em = w.state === 'lock' ? T('dkt.wkRowLock') : (mine ? T('dkt.wkRowMine', { n: w.mine }) : (pre ? T('dkt.wkPreview') : (w.remaining > 0 ? T('dkt.wkRowOpen', { n: w.remaining }) : T('dkt.wkRowOut'))));
       return '<div class="wk-row ' + cls + '">' +
         '<span class="wk-w">' + esc(w.id) + '</span>' +
         '<span class="wk-row-t"><b>' + esc(mine ? (w.emoji + ' ' + w01Title(w.title)) : weekName(w)) + '</b><em>' + esc(em) + '</em>' +
@@ -236,6 +249,14 @@
 
   /* 보이는 순간에만 1회 조회하고, 탭을 떠나면 시계를 멈춥니다(폴링 없음) */
   var loadedAt = 0;
+  /* v3.63 — 주인장 모드로 바뀌면 12주 전체를 다시 받아 미리보기로 그립니다 */
+  try {
+    document.addEventListener('dk-owner-changed', function () {
+      state.data = null; loadedAt = 0;
+      if (!document.getElementById('wkMount')) return;
+      fetchStatus();
+    });
+  } catch (e) {}
   function open() {
     var mount = $('#wkMount');
     if (!mount) return;

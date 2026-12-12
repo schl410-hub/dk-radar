@@ -2,6 +2,12 @@
 # -*- coding: utf-8 -*-
 """games/goods.html 빌드 — DK 굿즈 오픈런 연습 v4.4 (딮기 시그널 v3.62.0)
 
+⚠️ v3.63(2026-12-12)부터는 이 스크립트로 다시 만들지 마세요.
+   다중 목표(최대 3개) · 단일 상품(부채·무드등·딮끼는 옵션 없음) · 서버 랭킹(/api/ticketing?goods=1)
+   · #태그/칭호 닉네임 연동은 games/goods.html 에 직접 반영했고, 이 원본 스냅샷(mini-apps/dk-goods-demo v4.3)에는 없습니다.
+   그대로 돌리면 v3.62.1 이후 수정(홈 칩 겹침·목표 접기·누끼 썸네일·10개국어 151키)과 v3.63 기능이 사라집니다.
+   아래 GUARD 가 기본으로 실행을 막고, 정말 필요할 때만 DK_GOODS_FORCE=1 로 통과시킵니다.
+
 원본: mini-apps/dk-goods-demo/index.html (v4.3)
 바꾸는 것
   · 상품 5종: 딮붕이 무드등 · 딮끼 인형 · 26 시즌 자켓 · 26 시즌 유니폼 · 월즈 자켓
@@ -23,6 +29,13 @@ OUT = os.path.join(APP, 'games', 'goods.html')
 
 s = io.open(SRC, encoding='utf-8').read()
 orig = s
+
+# v3.63 GUARD — v3.62.1 이후 패치가 사라지지 않게 기본은 실행을 막습니다.
+if os.path.exists(OUT) and not os.environ.get('DK_GOODS_FORCE'):
+    cur = io.open(OUT, encoding='utf-8').read()
+    if 'v4.5' in cur or 'gc-toggle' in cur:
+        raise SystemExit('games/goods.html 에 v3.62.1~v3.63 패치가 들어 있습니다. '\
+                         '그대로 돌리면 사라집니다. 정말 다시 만들려면 DK_GOODS_FORCE=1 로 실행하세요.')
 
 
 def rep(old, new, count=1):

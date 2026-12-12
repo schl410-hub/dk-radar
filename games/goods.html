@@ -335,6 +335,32 @@ img{display:block;max-width:100%}
 .board-h{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-bottom:1px solid var(--line2)}
 .board-h b{font-size:12px;font-weight:800;letter-spacing:.02em}
 .board-h span{font-size:10px;color:var(--dim)}
+/* ============ v3.63 · 서버 실시간 랭킹 ============ */
+.grank{margin:9px 1px 0;padding:11px 12px 12px;border:1px solid var(--line);border-radius:13px;
+  background:linear-gradient(160deg,#0E1A1C 0%,#0A1214 100%)}
+.gr-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gr-h b{font-size:12.5px;font-weight:800;letter-spacing:-.01em}
+.gr-h span{font-size:9.5px;color:var(--dim);font-family:var(--mono);letter-spacing:-.03em}
+.gr-tabs{display:flex;gap:5px;margin-top:8px}
+.gr-tab{flex:1;height:27px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
+  color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:-.01em}
+.gr-tab[aria-pressed="true"]{border-color:var(--mint);background:rgba(136,219,225,.12);color:var(--mint2)}
+.gr-list{margin-top:7px;display:flex;flex-direction:column;gap:3px}
+.grrow{display:flex;align-items:center;gap:6px;min-height:22px;font-size:11px;color:var(--muted)}
+.grrow .n{flex:0 0 15px;text-align:center;font-family:var(--mono);font-size:9.5px;font-weight:800;color:var(--dim)}
+.grrow.me .n,.grrow.me .nm{color:var(--mint2)}
+.grrow .nm{flex:0 1 auto;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grrow .tg{flex:0 0 auto;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:-.03em}
+.grrow .tt{flex:0 1 auto;min-width:0;font-size:9px;font-weight:800;color:#C9F4F7;background:rgba(136,219,225,.1);
+  border:1px solid rgba(136,219,225,.24);border-radius:999px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grrow .tm{margin-left:auto;flex:0 0 auto;font-family:var(--mono);font-size:10px;font-weight:800;color:var(--mint2);letter-spacing:-.03em}
+.gr-empty{padding:6px 0;font-size:10.5px;color:var(--dim)}
+.gr-meta{margin-top:9px;padding-top:8px;border-top:1px solid var(--line2);display:flex;flex-wrap:wrap;gap:4px 10px;
+  font-size:9.5px;color:var(--dim);line-height:1.5}
+.gr-meta b{color:var(--mint2);font-family:var(--mono);font-weight:800}
+.gr-goals{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+.gr-goal{font-size:9.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 7px}
+.gr-goal b{color:var(--mint2);font-family:var(--mono);font-size:9px;margin-left:3px}
 .brow{display:flex;align-items:center;gap:9px;padding:8px 12px;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,.03)}
 .brow:last-child{border-bottom:0}
 .brow .n{width:26px;font-family:var(--mono);font-size:10.5px;color:var(--dim);text-align:center;flex:0 0 auto}
@@ -545,6 +571,30 @@ img{display:block;max-width:100%}
 .goalcard.is-fold .gc-head{margin-bottom:2px}
 .goalcard.is-fold .gc-sum{margin-top:8px;padding-top:0;border-top:0}
 .gc-row{display:flex;align-items:center;gap:7px;margin-top:9px}
+/* v4.5 — 여러 개 목표 목록 · + 목표에 담기 */
+.gc-goals{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+.gl{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:9px;
+  border:1px solid var(--line);background:var(--panel);text-align:left;cursor:pointer}
+.gl.is-on{border-color:var(--mint);background:rgba(136,219,225,.1)}
+.gl-n{flex:0 0 14px;text-align:center;font-family:var(--mono);font-size:9.5px;font-weight:800;
+  color:var(--dim);letter-spacing:-.04em}
+.gl.is-on .gl-n{color:var(--mint2)}
+.gl-th{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center}
+.gl-th img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.gl-t{flex:1;min-width:0;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl.is-on .gl-t{color:var(--mint2)}
+.gl-x{flex:0 0 auto;width:22px;height:22px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.03);color:var(--dim);font-size:10px;font-weight:900;line-height:1}
+.gl-x:active{transform:translateY(1px)}
+.gc-add{margin-top:7px;width:100%;height:31px;border-radius:9px;border:1px dashed rgba(136,219,225,.4);
+  background:rgba(136,219,225,.06);color:var(--mint2);font-size:11px;font-weight:800;letter-spacing:-.01em;
+  display:flex;align-items:center;justify-content:center;gap:6px}
+.gc-add em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--dim);letter-spacing:-.03em}
+.gc-add:disabled{opacity:.55;border-style:solid}
+.gc-add:active{transform:translateY(1px)}
+.gc-many{font-style:normal;margin-left:4px;font-family:var(--mono);font-size:9px;color:var(--mint)}
+.gc-plus{font-style:normal;margin:0 3px;color:var(--dim);font-weight:700}
 .gc-lab{flex:0 0 26px;font-size:9px;font-weight:800;letter-spacing:.05em;color:var(--dim)}
 .gc-prods{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:0}
 .gp{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 6px;border-radius:9px;
@@ -710,6 +760,8 @@ html[data-embed="1"] body{padding-bottom:0}
       </div>
     </div>
     <div class="gc-body" id="goalBody">
+      <div class="gc-goals" id="goalList"></div>
+      <button class="gc-add" id="goalAdd" type="button"><span>＋ 목표에 담기</span><em id="goalAddN">1/3</em></button>
       <div class="gc-row"><span class="gc-lab">상품</span><div class="gc-prods" id="goalProds"></div></div>
       <div class="gc-row"><span class="gc-lab">마킹</span><div class="gc-marks" id="goalMarks"></div></div>
       <div class="gc-row"><span class="gc-lab">옵션</span><div class="gc-sizes" id="goalSizes"></div></div>
@@ -729,6 +781,15 @@ html[data-embed="1"] body{padding-bottom:0}
 
   <div class="livebar" id="livebar">
     <span class="lb-label">LIVE</span><span class="lb-dot"></span><span class="lb-text" id="lbText">오픈 대기 중</span>
+  </div>
+
+  <!-- v3.63 — 서버 실시간 랭킹 (연습·실전·지옥 모드별 최고 기록 · 성공 카운트 · 인기 목표) -->
+  <div class="grank" id="gRank">
+    <div class="gr-h"><b>🏆 굿즈 오픈런 랭킹</b><span id="grWeek">이번 주</span></div>
+    <div class="gr-tabs" id="grTabs" role="tablist"></div>
+    <div class="gr-list" id="grList"></div>
+    <div class="gr-meta" id="grMeta"></div>
+    <div class="gr-goals" id="grGoals"></div>
   </div>
 
   <div class="sec-head"><b>상품</b><span id="gridCount">6개</span></div>
@@ -915,14 +976,14 @@ try{
 const LIMIT = 300;               // 상품별 한정 수량
 const P = [
   { id:"mood", brand:"DK GOODS", name:"딮붕이 무드등", short:"딮붕이 무드등", price:28000,
-    img:"../assets/goods/mood.webp", tag:"신상", mark:false, kind:"options", limit:3, hot:false,
-    opts:[{k:"W",l:"웜화이트",s:150,r:1.8},{k:"M",l:"민트그린",s:150,r:1.0}] },
+    img:"../assets/goods/mood.webp", tag:"신상", mark:false, kind:"one", limit:3, hot:false,
+    opts:[{k:"ONE",l:"단일 상품",s:300,r:2.8}] },
   { id:"fan", brand:"DK GOODS", name:"딮붕이 왕부채 (딮채)", short:"딮붕이 왕부채", price:8000,
-    img:"../assets/goods/fan.webp", tag:"인기", mark:false, kind:"options", limit:3, hot:false,
-    opts:[{k:"A",l:"A형",s:150,r:2.2},{k:"B",l:"B형",s:150,r:1.4}] },
+    img:"../assets/goods/fan.webp", tag:"인기", mark:false, kind:"one", limit:3, hot:false,
+    opts:[{k:"ONE",l:"단일 상품",s:300,r:3.6}] },
   { id:"rabbit", brand:"DK GOODS", name:"딮끼 인형", short:"딮끼 인형", price:28000,
-    img:"../assets/goods/rabbit.webp", tag:"한정", mark:false, kind:"options", limit:2, hot:true,
-    opts:[{k:"A",l:"A형",s:170,r:2.4},{k:"B",l:"B형",s:130,r:1.1}] },
+    img:"../assets/goods/rabbit.webp", tag:"한정", mark:false, kind:"one", limit:2, hot:true,
+    opts:[{k:"ONE",l:"단일 상품",s:300,r:3.5}] },
   { id:"jacket", brand:"DK GOODS", name:"26 시즌 자켓", short:"26 시즌 자켓", price:179000,
     img:"../assets/goods/jacket.webp", tag:"한정", mark:true, kind:"sizes", limit:1, hot:true,
     opts:[{k:"S",l:"S",s:60,r:0.6},{k:"M",l:"M",s:90,r:2.2},{k:"L",l:"L",s:100,r:5.4},{k:"XL",l:"XL",s:30,r:1.0},{k:"2XL",l:"2XL",s:15,r:1.4},{k:"3XL",l:"3XL",s:5,r:0.7}] },
@@ -953,8 +1014,10 @@ const CUE_MS = 4000;             // 정각까지 카운트다운
 const MISS_GRACE = 2500;         // 정각을 놓쳤을 때 자동으로 열리기까지
 const OK_EARLY = 0.15;           // 정각 0.15초 전에 눌렀으면 정각 반응으로 인정
 
-/* ---------------- v4 · 목표 조합 ---------------- */
-const GOAL_KEY = "dk-goods-goal-v1";
+/* ---------------- v4.5 · 목표 조합 (최대 3개 동시 목표) ---------------- */
+const GOAL_KEY = "dk-goods-goal-v1";        /* 예전 1개 목표 — 처음 한 번만 옮겨 옵니다 */
+const GOALS_KEY = "dk-goods-goals-v2";      /* v4.5 — 목표 목록(1~3개) */
+const GOAL_MAX = 3;
 /* v4.5 — 목표 조합은 6종 전부(유니폼 3종 + 부채·무드등·인형). 유니폼만 마킹을 고릅니다. */
 const GOAL_PRODS = ["jacket","shirt","worlds","fan","mood","rabbit"];
 const SIZE_LIST = ["S","M","L","XL","2XL","3XL"];
@@ -963,61 +1026,118 @@ function optLabelOf(p, k){
   const o = p.opts.find(x=>x.k===k);
   return o ? o.l : (k || "");
 }
-function loadGoal(){
+function normGoal(g){
+  if(!g || !GOAL_PRODS.includes(g.pid)) return null;
+  const p = P.find(x=>x.id===g.pid);
+  if(!p) return null;
+  const size = p.opts.some(o=>o.k===g.size) ? g.size : p.opts[0].k;
+  const mark = (p.mark && PLAYERS.some(m=>m.k===g.mark)) ? g.mark : "none";
+  return {pid:p.id, mark:mark, size:size};
+}
+function loadGoals(){
   try{
-    const g = JSON.parse(localStorage.getItem(GOAL_KEY)||"null");
-    if(g && GOAL_PRODS.includes(g.pid)){
-      const p = P.find(x=>x.id===g.pid);
-      const opt = (p && p.opts.some(o=>o.k===g.size)) ? g.size : (p ? p.opts[0].k : "");
-      const mark = (p && p.mark && PLAYERS.some(m=>m.k===g.mark)) ? g.mark : "none";
-      if(p && opt) return {pid:g.pid, mark:mark, size:opt};
+    const arr = JSON.parse(localStorage.getItem(GOALS_KEY)||"null");
+    if(Array.isArray(arr)){
+      const list = arr.map(normGoal).filter(Boolean).slice(0,GOAL_MAX);
+      if(list.length) return list;
     }
   }catch(e){}
-  return {pid:"jacket", mark:"showmaker", size:"L"};
+  try{
+    const one = normGoal(JSON.parse(localStorage.getItem(GOAL_KEY)||"null"));
+    if(one) return [one];
+  }catch(e){}
+  return [{pid:"jacket", mark:"showmaker", size:"L"}];
 }
-function saveGoal(){ try{ localStorage.setItem(GOAL_KEY, JSON.stringify(st.goal)); }catch(e){} }
+function saveGoals(){ try{ localStorage.setItem(GOALS_KEY, JSON.stringify(st.goals)); }catch(e){} }
 function goalProdLabel(p){ return p ? p.short : ""; }
 function goalText(g){
   if(!g) return "";
   const p = P.find(x=>x.id===g.pid); if(!p) return "";
-  return goalProdLabel(p) + (p.mark && g.mark !== "none" ? " · " + playerLabel(g.mark) : "") + " · " + optLabelOf(p, g.size);
+  const opt = p.kind==="one" ? "" : (" · " + optLabelOf(p, g.size));
+  return goalProdLabel(p) + (p.mark && g.mark !== "none" ? " · " + playerLabel(g.mark) : "") + opt;
 }
-function randomGoal(){
+function goalsText(){ return (st.goals||[]).map(goalText).filter(Boolean).join(" + "); }
+function goalMeta(){ return (st.goals||[]).length + "/" + GOAL_MAX; }
+function randomGoalObj(used){
   /* 6종이 골고루 나오도록 균등 추첨, 옵션도 그 상품의 옵션에서 */
-  const pid = GOAL_PRODS[Math.floor(Math.random()*GOAL_PRODS.length)];
+  const pool = GOAL_PRODS.filter(id=>!(used||[]).includes(id));
+  const src = pool.length ? pool : GOAL_PRODS;
+  const pid = src[Math.floor(Math.random()*src.length)];
   const p = P.find(x=>x.id===pid);
   const mark = (p && p.mark) ? PLAYERS[Math.floor(Math.random()*PLAYERS.length)].k : "none";
   const opts = (p ? p.opts : []).slice();
   const size = opts.length ? opts[Math.floor(Math.random()*opts.length)].k : "L";
-  st.goal = {pid, mark, size};
-  saveGoal(); paintGoal();
-  toast(`🎲 랜덤 목표 · ${goalText(st.goal)}`);
+  return {pid, mark, size};
+}
+function randomGoal(){
+  if(!st.goals.length) st.goals = [randomGoalObj([])];
+  st.goals[st.gI] = randomGoalObj(st.goals.filter((g,i)=>i!==st.gI).map(g=>g.pid));
+  st.goalChanges = (st.goalChanges || 0) + 1;
+  saveGoals(); paintGoal();
+  toast(`🎲 랜덤 목표 · ${goalText(st.goals[st.gI])}`);
+}
+/* + 목표에 담기 — 아직 안 고른 상품 중에서 하나를 더 담습니다(최대 3개) */
+function addGoal(){
+  if(st.goals.length >= GOAL_MAX){ toast(`목표는 ${GOAL_MAX}개까지 담을 수 있어요`, true); return; }
+  const used = st.goals.map(g=>g.pid);
+  st.goals.push(randomGoalObj(used));
+  st.gI = st.goals.length - 1;
+  st.goalChanges = (st.goalChanges || 0) + 1;
+  saveGoals(); paintGoal();
+  toast(`🎯 목표 추가 · ${goalText(st.goals[st.gI])}`);
+}
+function removeGoal(i){
+  if(st.goals.length <= 1){ toast("목표는 최소 1개는 필요해요", true); return; }
+  st.goals.splice(i,1);
+  if(st.gI >= st.goals.length) st.gI = st.goals.length - 1;
+  st.goalChanges = (st.goalChanges || 0) + 1;
+  saveGoals(); paintGoal();
 }
 function setGoalProd(pid){
   const p = P.find(x=>x.id===pid); if(!p) return;
-  st.goal = { pid: pid, mark: p.mark ? (st.goal.mark !== "none" ? st.goal.mark : "showmaker") : "none", size: p.opts[0].k };
+  const cur = st.goals[st.gI] || {mark:"none"};
+  st.goals[st.gI] = { pid: pid, mark: p.mark ? (cur.mark && cur.mark !== "none" ? cur.mark : "showmaker") : "none", size: p.opts[0].k };
   st.goalChanges = (st.goalChanges || 0) + 1;
-  saveGoal(); paintGoal();
+  saveGoals(); paintGoal();
 }
 function setGoalOpt(k){
-  const p = P.find(x=>x.id===st.goal.pid); if(!p) return;
+  const g = st.goals[st.gI]; if(!g) return;
+  const p = P.find(x=>x.id===g.pid); if(!p) return;
   if(!p.opts.some(o=>o.k===k)) return;
-  st.goal.size = k;
+  g.size = k;
   st.goalChanges = (st.goalChanges || 0) + 1;
-  saveGoal(); paintGoal();
+  saveGoals(); paintGoal();
+}
+function setGoalMark(k){
+  const g = st.goals[st.gI]; if(!g) return;
+  g.mark = k;
+  st.goalChanges = (st.goalChanges || 0) + 1;
+  saveGoals(); paintGoal();
 }
 function goalOfLine(ln){
   const p = P.find(x=>x.id===ln.pid); if(!p || !GOAL_PRODS.includes(ln.pid)) return null;
   return {pid:ln.pid, mark:(p.mark && ln.mark) ? ln.mark : "none", size:ln.opt};
 }
 
+/* 여러 목표를 모두 샀는지 — 같은 상품을 하나로 두 번 세지 않습니다 */
 function goalMatch(lines){
-  if(!st.goal || !lines || !lines.length) return {hit:false, ln:(lines&&lines[0])||null, got:null};
-  for(const ln of lines){
-    const g = goalOfLine(ln);
-    if(g && g.pid===st.goal.pid && g.mark===st.goal.mark && g.size===st.goal.size) return {hit:true, ln, got:g};
-  }
-  return {hit:false, ln:lines[0], got:goalOfLine(lines[0])};
+  const out = {hit:false, pairs:[], missing:[], got:null, ln:(lines&&lines[0])||null};
+  const goals = st.goals || [];
+  if(!goals.length || !lines || !lines.length){ out.missing = goals.slice(); return out; }
+  const used = [];
+  goals.forEach(g=>{
+    let found = null;
+    for(const ln of lines){
+      if(used.indexOf(ln) > -1) continue;
+      const lg = goalOfLine(ln);
+      if(lg && lg.pid===g.pid && lg.mark===g.mark && lg.size===g.size){ found = {ln, got:lg}; break; }
+    }
+    if(found){ used.push(found.ln); out.pairs.push({goal:g, ln:found.ln, got:found.got}); }
+    else out.missing.push(g);
+  });
+  out.got = out.pairs.length ? out.pairs[0].got : (lines[0] ? goalOfLine(lines[0]) : null);
+  out.hit = out.missing.length === 0;
+  return out;
 }
 
 /* ---------------- storage ---------------- */
@@ -1046,7 +1166,7 @@ const st = {
   waiting:1284, liveHtml:"", liveAt:0, eventAt:0,
   shownSoldOut:false, paying:false, payT0:0, payTick:null, hellCancel:false, runId:0,
   footKey:"", heroPhase:"",
-  goal:loadGoal(), react:null, reactState:null, refreshed:false, reloadUntil:0,
+  goals:loadGoals(), gI:0, react:null, reactState:null, refreshed:false, reloadUntil:0,
   cueLen:CUE_MS, early:0, tickSec:0, mKey:"", gVis:null
 };
 const $ = s => document.querySelector(s);
@@ -1166,6 +1286,8 @@ function setMode(m){
   resetRun(true);
   paintModes();
   paintHero();
+  RANK.mode = null;
+  if(RANK.data) renderRanking();
   toast(`${CFG[m].label} 모드로 바꿨어요`);
 }
 
@@ -1363,9 +1485,30 @@ function setGoalFold(v, save){
 }
 
 function paintGoal(){
-  const g = st.goal; if(!g) return;
+  if(!st.goals || !st.goals.length) st.goals = loadGoals();
+  if(st.gI >= st.goals.length) st.gI = st.goals.length - 1;
+  if(st.gI < 0) st.gI = 0;
+  const g = st.goals[st.gI]; if(!g) return;
+  const list = $("#goalList"), add = $("#goalAdd"), addN = $("#goalAddN");
   const prods = $("#goalProds"), marks = $("#goalMarks"), sizes = $("#goalSizes"), sum = $("#goalSum");
   if(!prods) return;
+  if(list){
+    list.innerHTML = st.goals.map((x,i)=>{
+      const p = byId(x.pid);
+      const on = i === st.gI;
+      return `<div class="gl${on?" is-on":""}" data-gi="${i}" role="button" tabindex="0" aria-pressed="${on}">`
+        + `<b class="gl-n">${i+1}</b>`
+        + `<span class="gl-th"><img src="${p.img}" alt=""></span>`
+        + `<span class="gl-t">${goalText(x)}</span>`
+        + (st.goals.length > 1 ? `<button class="gl-x" type="button" data-gdel="${i}" aria-label="목표 삭제">✕</button>` : "")
+        + `</div>`;
+    }).join("");
+  }
+  if(add){
+    add.disabled = st.goals.length >= GOAL_MAX;
+    add.classList.toggle("is-full", st.goals.length >= GOAL_MAX);
+  }
+  if(addN) addN.textContent = goalMeta();
   prods.innerHTML = GOAL_PRODS.map(id=>{
     const p = byId(id);
     return `<button class="gp" data-gp="${id}" aria-pressed="${g.pid===id}" aria-label="${goalProdLabel(p)}"><span class="gt"><img src="${p.img}" alt=""></span><span>${goalProdLabel(p)}</span></button>`;
@@ -1375,14 +1518,18 @@ function paintGoal(){
   if(markRow) markRow.hidden = !(gp && gp.mark);
   marks.innerHTML = (gp && gp.mark) ? PLAYERS.map(m=>`<button class="gm" data-gm="${m.k}" aria-pressed="${g.mark===m.k}">${m.l}</button>`).join("") : "";
   const sizeRow = sizes ? sizes.closest(".gc-row") : null;
-  /* v3.62.1 — 비의류(부채·무드등·인형)는 옵션 행만, 의류는 사이즈 행 */
+  /* v4.5 — 비의류(부채·무드등·딮끼)는 마킹·사이즈·옵션 행이 모두 없습니다 */
+  const single = !!(gp && gp.kind === "one");
   if(sizeRow){
     const lab = sizeRow.querySelector(".gc-lab");
     if(lab) lab.textContent = (gp && gp.kind === "sizes") ? "사이즈" : "옵션";
-    sizeRow.hidden = !(gp && gp.opts && gp.opts.length);
+    sizeRow.hidden = single || !(gp && gp.opts && gp.opts.length > 1);
   }
-  sizes.innerHTML = (gp ? gp.opts : []).map(o=>`<button class="gs" data-gs="${o.k}" aria-pressed="${g.size===o.k}">${o.l}</button>`).join("");
-  if(sum) sum.innerHTML = `<span>내 목표</span>🎯 ${goalText(g)}`;
+  sizes.innerHTML = (gp && !single ? gp.opts : []).map(o=>`<button class="gs" data-gs="${o.k}" aria-pressed="${g.size===o.k}">${o.l}</button>`).join("");
+  if(sum){
+    const many = st.goals.length > 1;
+    sum.innerHTML = `<span>내 목표 <em class="gc-many">${goalMeta()}</em></span>${st.goals.map(x=>`🎯 ${goalText(x)}`).join(many ? `<i class="gc-plus">+</i>` : "")}`;
+  }
   paintGoalFold();
   st.mKey = "";
   paintMission();
@@ -1390,12 +1537,12 @@ function paintGoal(){
 function paintMission(){
   const bar = $("#missionBar"); if(!bar) return;
   const show = st.phase!=="ready";
-  const key = (show?1:0) + "|" + goalText(st.goal) + "|" + (st.react==null?"":st.react.toFixed(2));
+  const key = (show?1:0) + "|" + goalsText() + "|" + (st.react==null?"":st.react.toFixed(2));
   if(st.mKey===key) return;
   st.mKey = key;
   bar.hidden = !show;
   if(!show) return;
-  const t = $("#missionText"); if(t) t.textContent = goalText(st.goal);
+  const t = $("#missionText"); if(t) t.textContent = goalsText();
   const rt = $("#missionReact"); if(rt) rt.textContent = st.react==null ? "" : "정각 +" + st.react.toFixed(2);
 }
 function paintRefresh(now){
@@ -1922,7 +2069,9 @@ function fakeLine(t){
 /* ---------------- detail ---------------- */
 function openDetail(pid){
   st.pid = pid;
-  st.sel = {step:1, mark:null, opt:null, qty:1};
+  const pd = byId(pid);
+  /* v4.5 — 단일 상품(부채·무드등·딮끼)은 옵션 단계 없이 바로 수량 */
+  st.sel = (pd && pd.kind==="one") ? {step:2, mark:null, opt:"ONE", qty:1} : {step:1, mark:null, opt:null, qty:1};
   st.shownSoldOut = false;
   show("detail");
   const p = byId(pid);
@@ -1932,10 +2081,12 @@ function openDetail(pid){
   $("#dBrand").textContent = p.brand;
   $("#dName").textContent = p.name;
   $("#dPrice").textContent = p.price.toLocaleString("ko-KR");
-  $("#dMeta").textContent = "총 300개 한정 · " + (p.kind==="sizes" ? "사이즈별 재고" : "옵션별 재고");
+  $("#dMeta").textContent = "총 300개 한정 · " + (p.kind==="sizes" ? "사이즈별 재고" : (p.kind==="one" ? "단일 상품" : "옵션별 재고"));
   $("#dOptHint").textContent = p.mark
     ? "선수 마킹·사이즈는 [구매하기]를 누르면 나오는 옵션 창에서 골라요"
-    : "옵션·수량은 [구매하기]를 누르면 나오는 옵션 창에서 골라요";
+    : (p.kind==="one"
+      ? "옵션 없이 바로 주문해요 · 수량은 [구매하기]에서 골라요"
+      : "옵션·수량은 [구매하기]를 누르면 나오는 옵션 창에서 골라요");
   $("#dLimit").textContent = "1인 " + p.limit + "개";
   paintDetailLive();
   resetScroll();
@@ -1997,7 +2148,7 @@ function closeSheet(){ $("#sheet").hidden = true; }
 
 function openOptionSheet(){
   const p = byId(st.pid); if(!p) return;
-  st.sel = {step:1, mark:null, opt:null, qty:1};
+  st.sel = (p.kind==="one") ? {step:2, mark:null, opt:"ONE", qty:1} : {step:1, mark:null, opt:null, qty:1};
   st.shownSoldOut = false;
   renderOptSheet();
   $("#sheet").hidden = false;
@@ -2016,9 +2167,9 @@ function selText(){
   const p = byId(st.pid); if(!p) return "";
   const parts = [];
   if(p.mark && st.sel.mark && st.sel.mark!=="none") parts.push(playerLabel(st.sel.mark));
-  if(st.sel.opt){ const o = optOf(p, st.sel.opt); if(o) parts.push(o.l); }
+  if(st.sel.opt && p.kind!=="one"){ const o = optOf(p, st.sel.opt); if(o) parts.push(o.l); }
   if(st.sel.qty>1) parts.push(st.sel.qty + "개");
-  return parts.join(" · ");
+  return parts.join(" · ") || (p.kind==="one" ? "단일 상품" : "");
 }
 
 function optionBtnHtml(p,o,cls){
@@ -2047,6 +2198,21 @@ function step1Html(p){
 }
 
 function step2Html(p){
+  if(p.kind==="one"){
+    const o = st.sel.opt ? optOf(p, st.sel.opt) : null;
+    const max = o ? selOptMax(p,o) : 1;
+    return `
+      <div class="osh-one">옵션 없이 바로 주문하는 단일 상품이에요</div>
+      <div class="osh-qty" style="border-top:0;padding-top:4px">
+        <span>수량</span>
+        <div class="stepper">
+          <button data-q="-1" aria-label="수량 줄이기" ${st.sel.qty<=1?"disabled":""}>−</button>
+          <b>${st.sel.qty}</b>
+          <button data-q="1" aria-label="수량 늘리기" ${st.sel.qty>=max?"disabled":""}>+</button>
+        </div>
+        <small>최대 ${max}개</small>
+      </div>`;
+  }
   if(p.mark){
     const o = st.sel.opt ? optOf(p, st.sel.opt) : null;
     const max = o ? selOptMax(p,o) : 1;
@@ -2080,18 +2246,21 @@ function step2Html(p){
 
 function renderOptSheet(){
   const p = byId(st.pid); if(!p) return;
-  const step2 = st.sel.step===2;
+  const one = p.kind==="one";
+  const step2 = one || st.sel.step===2;
   const ready = selReady();
   const txt = selText();
   const c = cfg();
   const selO = st.sel.opt ? optOf(p, st.sel.opt) : null;
   const stale = !!(selO && selO.left===0);
+  const title = one ? "수량 선택" : (p.mark ? (step2 ? "사이즈 선택" : "선수 선택") : (step2 ? "수량 선택" : "옵션 선택"));
+  const sub = one ? "단일 상품이에요 · 수량만 골라 주세요" + (c.hide?" · 재고는 1~2초 늦게 반영돼요":"") : (p.mark ? "유니폼 마킹과 사이즈를 차례로 골라 주세요" : "옵션을 고르고 수량을 확인해 주세요") + (c.hide?" · 재고는 1~2초 늦게 반영돼요":"");
   $("#sheetBody").innerHTML = `
     <div class="grab"></div>
     <div class="osh-top">
       <div>
-        <b>${p.mark ? (step2 ? "사이즈 선택" : "선수 선택") : (step2 ? "수량 선택" : "옵션 선택")}</b>
-        <small>${p.mark ? "유니폼 마킹과 사이즈를 차례로 골라 주세요" : "옵션을 고르고 수량을 확인해 주세요"}${c.hide?" · 재고는 1~2초 늦게 반영돼요":""}</small>
+        <b>${title}</b>
+        <small>${sub}</small>
       </div>
       <button class="osh-x" data-x aria-label="닫기">×</button>
     </div>
@@ -2103,10 +2272,10 @@ function renderOptSheet(){
       </div>
       <span class="pill ${c.hide?"red":""}" style="margin-left:auto;flex:0 0 auto">${c.label} 모드</span>
     </div>
-    <div class="osh-steps">
+    ${one ? "" : `<div class="osh-steps">
       <span class="${step2?"done":"on"}">${p.mark?"1 선수":"1 옵션"}</span><i></i>
       <span class="${step2?"on":""}">${p.mark?"2 사이즈":"2 수량"}</span>
-    </div>
+    </div>`}
     ${step2 ? step2Html(p) : step1Html(p)}
     <div id="oshWarn" class="osh-warn" hidden></div>
     <div class="osh-foot">
@@ -2240,7 +2409,7 @@ function renderCart(){
   }
   box.innerHTML = st.cart.map((ln,i)=>{
     const p = byId(ln.pid), o = optOf(p, ln.opt);
-    const optTxt = [ (p.mark && ln.mark!=="none") ? playerLabel(ln.mark) : "", o?o.l:"", ln.qty+"개" ].filter(Boolean).join(" · ");
+    const optTxt = [ (p.mark && ln.mark!=="none") ? playerLabel(ln.mark) : "", (p.kind==="one" ? "" : (o?o.l:"")), ln.qty+"개" ].filter(Boolean).join(" · ");
     return `<div class="citem">
       <div class="cithumb"><img src="${p.img}" alt=""></div>
       <div class="ci-info">
@@ -2316,7 +2485,8 @@ function goOrder(lines){
 
 function lineOptionText(p, ln){
   const o = optOf(p, ln.opt);
-  return [ (p.mark && ln.mark!=="none") ? playerLabel(ln.mark) : "", o?o.l:"", ln.qty>1 ? ln.qty+"개" : "" ].filter(Boolean).join(" · ");
+  const one = p.kind==="one";
+  return [ (p.mark && ln.mark!=="none") ? playerLabel(ln.mark) : "", (one ? "" : (o?o.l:"")), ln.qty>1 ? ln.qty+"개" : "" ].filter(Boolean).join(" · ") || (one ? "단일 상품 · 1개" : "");
 }
 
 function renderOrder(){
@@ -2549,17 +2719,50 @@ function finishFail(t, p, o, ln, reason){
   renderResult();
 }
 
+/* v3.63 — 이 기기의 🏅 칭호 도감 프로필(닉네임 #태그 · 장착 칭호)과 주인장 토큰 */
+function identity(){
+  let nick = "", tag = "", title = "";
+  try{
+    const me = JSON.parse(localStorage.getItem("dk.signal.titles.v1")||"null")||{};
+    nick = String(me.nick||"").trim().slice(0,12);
+    tag = String(me.tag||"").replace(/[^0-9]/g,"").slice(0,4);
+    const badge = JSON.parse(localStorage.getItem("dk.signal.titles.badge")||"null")||{};
+    if(me.equipped && badge && badge.id === me.equipped && badge.text) title = String(badge.text).slice(0,24);
+  }catch(e){}
+  if(!nick){ try{ nick = String(JSON.parse(localStorage.getItem("tk_nick")||'""')||"").trim().slice(0,12); }catch(e){} }
+  let ownerToken = "";
+  try{ ownerToken = localStorage.getItem("dk.signal.owner.token")||""; }catch(e){}
+  return {nick:nick, tag:tag, title:title, ownerToken:ownerToken};
+}
+/* 결과를 서버(/api/ticketing?goods=1)에 남깁니다 — 실패해도 게임 화면에는 영향 없음 */
+function postServer(win, ms, reason){
+  try{
+    const id = identity();
+    const body = {
+      action:"goods", mode: st.mode, success: !!win, durationMs: Math.round((ms || 0) * 1000),
+      goals: (st.goals||[]).map(g=>g.pid), price: orderTotal(),
+      lang: (typeof GLANG === "string" && GLANG) ? GLANG : "ko",
+      nickname: id.nick, tag: id.tag, title: id.title, ts: Date.now()
+    };
+    const headers = { "Content-Type":"application/json" };
+    if(id.ownerToken) headers["X-Owner-Token"] = id.ownerToken;
+    fetch("/api/ticketing", { method:"POST", headers: headers, body: JSON.stringify(body), keepalive: true })
+      .then(r=>r.json())
+      .then(()=>{ setTimeout(function(){ loadRanking(true, function(){ if(st.view==="result") renderResultBoard(); }); }, 380); })
+      .catch(()=>{});
+  }catch(e){}
+}
 /* 결과를 부모(딮기 시그널)에 알려 칭호 카운터를 올립니다 */
 function postResult(win, ms, reason){
   try{
-    if(window.parent === window) return;
     const ln = st.lines[0] || {};
-    const goal = st.goal || {};
     const hit = goalMatch(st.lines).hit;
+    postServer(win, ms, reason);
+    if(window.parent === window) return;
     window.parent.postMessage({ type:"goods-result", r:{
       win: !!win, mode: st.mode, ms: Math.round((ms || 0) * 1000),
       reason: reason || "", pid: ln.pid || "", mark: (ln.mark && ln.mark !== "none") ? ln.mark : "",
-      goalHit: !!hit, goalChanges: st.goalChanges || 0,
+      goalHit: !!hit, goalN: (st.goals||[]).length, goalChanges: st.goalChanges || 0,
       refresh: st.refreshCount || 0, refreshed: !!(st.refreshCount || st.refreshedFlag),
       price: orderTotal(), quick: st.react != null ? Math.round(st.react * 1000) : null,
       cancel: !!(st.lastWasCancel), hour: new Date().getHours(),
@@ -2567,6 +2770,88 @@ function postResult(win, ms, reason){
     }}, "*");
   }catch(e){}
 }
+/* ---------------- v3.63 · 서버 실시간 랭킹 ---------------- */
+const RANK = { data:null, at:0, busy:false, mode:null };
+/* 화면 난이도(practice/real/hell) ↔ 서버 모드 키(easy/normal/final) */
+const API_MODE = { practice:"easy", real:"normal", hell:"final" };
+function rankMode(){ return RANK.mode || st.mode; }
+function msToSec(ms){ return (Math.max(0, Number(ms)||0)/1000).toFixed(1); }
+function esc2(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]); }
+function loadRanking(force, cb){
+  if(RANK.busy) return;
+  const now = Date.now();
+  if(!force && RANK.data && now - RANK.at < 20000){ if(cb) cb(); return; }
+  RANK.busy = true;
+  fetch("/api/ticketing?goods=1&_=" + now, { cache:"no-store" })
+    .then(r=>r.json())
+    .then(d=>{ RANK.busy = false; if(!d || !d.ok) return; RANK.data = d; RANK.at = Date.now(); renderRanking(); if(cb) cb(); })
+    .catch(()=>{ RANK.busy = false; });
+}
+function rankRowHtml(x, i, meNick){
+  const isMe = !!(meNick && x.nick === meNick);
+  return `<div class="grrow${isMe?" me":""}">`
+    + `<span class="n">${x.rank || (i+1)}</span>`
+    + `<span class="nm">${esc2(x.nick)}</span>`
+    + (x.tag ? `<span class="tg">#${esc2(x.tag)}</span>` : "")
+    + (x.title ? `<span class="tt">${esc2(x.title)}</span>` : "")
+    + `<span class="tm">${msToSec(x.ms)}초</span></div>`;
+}
+function renderRanking(){
+  const d = RANK.data; if(!d) return;
+  const mode = rankMode();
+  const tabs = $("#grTabs");
+  if(tabs){
+    tabs.innerHTML = MODES.map(m=>`<button class="gr-tab" type="button" data-grm="${m}" aria-pressed="${mode===m}">${CFG[m].label}</button>`).join("");
+  }
+  const me = identity();
+  const list = $("#grList");
+  if(list){
+    const rows = (d.leaderboard && d.leaderboard[API_MODE[mode] || mode]) || [];
+    list.innerHTML = rows.length
+      ? rows.map((x,i)=>rankRowHtml(x, i, me.nick)).join("")
+      : `<div class="gr-empty">아직 이 모드 기록이 없어요 · 첫 기록을 남겨 보세요</div>`;
+  }
+  const wk = $("#grWeek");
+  if(wk) wk.textContent = "이번 주" + (d.week && d.week.key ? " " + d.week.key : "");
+  const meta = $("#grMeta");
+  if(meta){
+    const bm = (d.byMode && d.byMode[API_MODE[mode] || mode]) || {plays:0,ok:0,rate:0};
+    const tot = d.total || {plays:0,ok:0};
+    const n1 = Number(tot.plays||0).toLocaleString("ko-KR"), n2 = Number(tot.ok||0).toLocaleString("ko-KR");
+    const n3 = Number(bm.plays||0).toLocaleString("ko-KR");
+    meta.innerHTML = `<span>총 ${n1}판 · 성공 ${n2}판</span>`
+      + `<span>${CFG[mode].label} ${n3}판 · 성공률 ${bm.rate||0}%</span>`;
+  }
+  const goals = $("#grGoals");
+  if(goals){
+    const arr = (d.goals||[]).filter(g=>g.n>0).slice(0,3);
+    goals.innerHTML = arr.length
+      ? arr.map(g=>`<span class="gr-goal">🎯 ${esc2(g.name)}<b>${g.share}%</b></span>`).join("")
+      : "";
+  }
+}
+/* 결과 화면의 랭킹 보드 — 이번 주 서버 기록 TOP 5 */
+function renderResultBoard(){
+  const box = $("#rBoard"); if(!box) return;
+  const d = RANK.data;
+  const me = identity();
+  const mode = rankMode();
+  const rows = d ? ((d.leaderboard && d.leaderboard[API_MODE[mode] || mode]) || []) : [];
+  const head = `<div class="board-h"><b>🏆 굿즈 오픈런 랭킹</b><span>${CFG[mode].label} · 이번 주</span></div>`;
+  const body = rows.length
+    ? rows.slice(0,5).map((x,i)=>rankRowHtml(x, i, me.nick)).join("")
+    : `<div class="gr-empty" style="padding:10px 0">${d ? "아직 이 모드 기록이 없어요" : "랭킹을 불러오는 중…"}</div>`;
+  box.innerHTML = `<div class="board">${head}<div class="gr-list" style="padding:8px 12px 11px">${body}</div></div>`;
+  if(!d) loadRanking(true, renderResultBoard);
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest && e.target.closest("[data-grm]");
+  if(!b) return;
+  RANK.mode = b.getAttribute("data-grm");
+  renderRanking();
+  if(st.view === "result") renderResultBoard();
+});
+
 function resultOptText(){
   const r = st.result, ln = r.line || st.lines[0];
   const p = byId(ln.pid);
@@ -2621,30 +2906,37 @@ function gdLine(prefix, pid, mark, size, goal){
   return `<div class="gd">${prefix} · ${f1} · ${f2} · ${f3}</div>`;
 }
 function goalStripHtml(){
-  const g = st.goal; if(!g) return "";
+  const goals = st.goals || [];
+  if(!goals.length) return "";
   const gm = goalMatch(st.lines);
+  const hitOf = g => gm.pairs.some(p=>p.goal === g);
+  const rows = goals.map((g,i)=>`<div class="gd">${hitOf(g) ? "✅" : "⚠️"} ${goalText(g)}</div>`).join("");
   if(gm.hit){
     return `<div class="rgoal hit"><div class="gi">🎯</div><div class="gb">
-      <b>목표 달성!</b>
-      <div class="gd">${goalText(g)}</div>
+      <b>${goals.length > 1 ? `목표 ${goals.length}개 모두 담았어요!` : "목표 달성!"}</b>
+      ${rows}
       <div class="gn">오픈 전에 정한 조합 그대로 잡았어요</div></div></div>`;
   }
   const got = gm.got;
   let why = "목표와 다른 조합이에요";
   if(got){
-    if(got.pid!==g.pid) why = "목표 상품이 아닌 차선으로 잡았어요";
-    else if(got.mark!==g.mark) why = "마킹만 달랐어요 · 차선으로 잡았어요";
+    if(!goals.some(g=>g.pid===got.pid)) why = "목표 상품이 아닌 차선으로 잡았어요";
+    else if(!goals.some(g=>g.mark===got.mark)) why = "마킹만 달랐어요 · 차선으로 잡았어요";
     else why = "사이즈만 달랐어요 · 차선으로 잡았어요";
   } else if(gm.ln){
-    why = "유니폼이 아닌 상품이라 목표 조합에서 벗어났어요";
+    why = "목표 상품이 아닌 옷·굿즈를 담았어요";
   }
+  const head = goals.length > 1
+    ? `목표 ${goals.length}개 중 ${gm.pairs.length}개 달성`
+    : "차선 구매 성공";
   const gotLine = got
-    ? gdLine("구매", got.pid, got.mark, got.size, g)
+    ? gdLine("구매", got.pid, got.mark, got.size, goals[0])
     : (gm.ln ? `<div class="gd">구매 · ${shortName(byId(gm.ln.pid))}</div>` : "");
   return `<div class="rgoal miss"><div class="gi">🔄</div><div class="gb">
-    <b>차선 구매 성공</b>
+    <b>${head}</b>
     <div class="rgoal-lead">목표와 달랐지만 재고 확보에 성공했어요</div>
-    <div class="gd">목표 · ${goalText(g)}</div>
+    <div class="gd">목표 · ${goalsText()}</div>
+    ${rows}
     ${gotLine}
     <div class="gn">${why}</div></div></div>`;
 }
@@ -2749,42 +3041,12 @@ function renderResult(){
         <div class="rwhy">⚠️ <span>${R.body(r)}</span></div>
         ${R.flow ? `<div class="rcflow">${R.flow.map((s,i)=>`${i?"<i>→</i>":""}<span class="${i===R.flow.length-1?"bad":""}">${s}</span>`).join("")}</div>` : ""}
         <div class="rtip">▸ ${R.tip}</div>
-        <div class="rtip">🎯 이번 목표 · ${goalText(st.goal)}</div>
+        <div class="rtip">🎯 이번 목표 · ${goalsText()}</div>
       </div>`;
   }
 
-  const names = HANDLES.slice(0,5);
-  let boardRows;
-  if(r.ok && r.rank <= 5){
-    boardRows = [];
-    for(let i=1;i<=5;i++){
-      const tm = i===r.rank ? r.t : Math.max(0.7, r.t*(1+(i-r.rank)*0.07));
-      boardRows.push(i===r.rank
-        ? {name:"나", t:tm, me:true, rank:i}
-        : {name:names[i-1], t:tm, rank:i});
-    }
-  } else if(r.ok){
-    const base = Math.max(0.6, r.t*0.52);
-    boardRows = names.map((n,i)=>({name:n, t:base + i*0.09 + (i%3)*0.02, rank:i+1}));
-  } else {
-    boardRows = names.map((n,i)=>({name:n, t:1.1+i*0.35, rank:i+1}));
-  }
-  const myRow = (r.ok && r.rank > 5) ? {name:"나", t:r.t, me:true, rank:r.rank} : null;
-  const boardList = myRow ? [...boardRows, myRow] : boardRows;
-  const meIdx = r.ok ? boardList.findIndex(x=>x.me) : -1;
-  const shown = (meIdx >= 5) ? [...boardList.slice(0,5), boardList[meIdx]] : boardList.slice(0,5);
-  const boardTitle = p.short;
-  const boardName = r.ok ? `선착순 ${r.rank} / 300` : "선착순 마감";
-  $("#rBoard").innerHTML = `
-    <div class="board">
-      <div class="board-h"><b>이번 판 TOP 5</b><span>${boardTitle} · ${boardName}</span></div>
-      ${shown.map((x,i)=>`
-        <div class="brow ${x.me?"me":""}">
-          <span class="n">${x.rank || (i+1)}</span>
-          <span class="nm">${x.name}</span>
-          <span class="t">${secs(x.t)}초</span>
-        </div>`).join("")}
-    </div>`;
+  /* v3.63 — 이번 판 가짜 TOP 5 대신 서버 실시간 랭킹을 그립니다 */
+  renderResultBoard();
 
   const alt = p.opts.find(x=>x.left>0);
   if(r.ok){
@@ -2862,16 +3124,27 @@ $("#heroActions").addEventListener("click", e=>{
   if(act==="mode"){ show("shop"); st.view="shop"; resetRun(true); resetScroll(); }
 });
 $("#goalCard").addEventListener("click", e=>{
-  const b = e.target.closest("button"); if(!b) return;
-  /* 접기/펼치기는 오픈런 중에도 언제나 됩니다(보기만 바뀌니까) */
-  if(b.id==="goalToggle"){ setGoalFold(!goalFolded()); return; }
+  const b = e.target.closest("button");
+  /* 접기/펼치기·목표 줄 선택은 오픈런 중에도 됩니다(보기만 바뀌니까) */
+  if(b && b.id==="goalToggle"){ setGoalFold(!goalFolded()); return; }
+  const del = e.target.closest("[data-gdel]");
+  if(del){
+    if(st.phase!=="ready"){ toast("오픈런 중에는 목표를 바꿀 수 없어요", true); return; }
+    removeGoal(Number(del.dataset.gdel)); return;
+  }
+  const row = e.target.closest("[data-gi]");
+  if(row){
+    st.gI = Number(row.dataset.gi) || 0;
+    paintGoal();
+    return;
+  }
+  if(!b) return;
   if(st.phase!=="ready"){ toast("오픈런 중에는 목표를 바꿀 수 없어요", true); return; }
   if(b.id==="goalRandom"){ randomGoal(); return; }
+  if(b.id==="goalAdd"){ addGoal(); return; }
   if(b.dataset.gp){ setGoalProd(b.dataset.gp); return; }
-  if(b.dataset.gm){ st.goal.mark = b.dataset.gm; }
-  else if(b.dataset.gs){ setGoalOpt(b.dataset.gs); return; }
-  else return;
-  saveGoal(); paintGoal();
+  if(b.dataset.gm){ setGoalMark(b.dataset.gm); return; }
+  if(b.dataset.gs){ setGoalOpt(b.dataset.gs); return; }
 });
 $("#modes").addEventListener("click", e=>{
   const b = e.target.closest("[data-mode]"); if(!b) return;
@@ -2975,6 +3248,7 @@ paintGoal();
 paintModes();
 paintCTAs();
 paintCards(); paintHero(); paintLive();
+loadRanking(true);
 requestAnimationFrame(loop);
 })();
 </script>

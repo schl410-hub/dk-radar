@@ -1,0 +1,1 @@
+rep('<span id="gridCount">5개</span>', '<span id="gridCount">6개</span>')

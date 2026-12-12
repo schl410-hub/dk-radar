@@ -1,0 +1,9 @@
+rep('''  if(b.dataset.gp) st.goal.pid = b.dataset.gp;
+  else if(b.dataset.gm) st.goal.mark = b.dataset.gm;
+  else if(b.dataset.gs) st.goal.size = b.dataset.gs;
+  else return;
+  saveGoal(); paintGoal();''','''  if(b.dataset.gp){ setGoalProd(b.dataset.gp); return; }
+  if(b.dataset.gm){ st.goal.mark = b.dataset.gm; }
+  else if(b.dataset.gs){ setGoalOpt(b.dataset.gs); return; }
+  else return;
+  saveGoal(); paintGoal();''')

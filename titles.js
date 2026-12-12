@@ -17,10 +17,18 @@
   var K_ME = 'dk.signal.titles.v1';
   var K_CT = 'dk.signal.titles.ct.v1';
   var K_TR = 'dk.signal.titles.tr.';
+  /* v3.63 — 장착 칭호의 표시 문구를 다른 화면(랭킹·응원)이 그대로 쓸 수 있게 저장 */
+  var K_BADGE = 'dk.signal.titles.badge';
+  /* v3.63 — 주인장(운영자) 모드: 관리자 PIN 을 한 번 확인하고 받은 서명 토큰 */
+  var K_OWNER = 'dk.signal.owner';
+  var K_OWNER_TOKEN = 'dk.signal.owner.token';
 
   var TITLES = D.titles;
+  /* v3.63 — 🚗 딮붕이1 은 100종 도감 밖의 '완주 칭호'(D.special). 목록 맨 앞에 보여 줍니다. */
+  var SPECIAL = D.special || [];
+  var ALL = SPECIAL.concat(TITLES);
   var BY_ID = {};
-  TITLES.forEach(function (t) { BY_ID[t.id] = t; });
+  ALL.forEach(function (t) { BY_ID[t.id] = t; });
 
   var PLAYER_NAME = { doran: '도란', kanavi: '카나비', showmaker: '쇼메이커', smash: '스매쉬', delight: '딜라이트', duo: '듀오', all5: '5인' };
   /* 화면에 쓰는 선수 이름은 앱의 10개국어 이름(data.js PLAYERS)을 그대로 씁니다 */
@@ -79,6 +87,75 @@
     set(K_ME, me);
   }
 
+  /* ---------------- 주인장(운영자) 모드 (v3.63) ---------------- */
+  var OWNER_RE = /(주인장|딮그널|운영자|관리자|운영진|운영팀|어드민|admin|owner|official|공식)/;
+  function ownerToken() { return String(get(K_OWNER_TOKEN, '') || ''); }
+  function isOwner() { return get(K_OWNER, false) === true && !!ownerToken(); }
+  function ownerHeaders(h) { h = h || {}; var t = ownerToken(); if (t) h['X-Owner-Token'] = t; return h; }
+  function setOwner(on) { set(K_OWNER, !!on); if (!on) { try { localStorage.removeItem(K_OWNER_TOKEN); } catch (e) {} } }
+  /* 토큰이 아직 살아 있는지 서버에 확인 */
+  function ownerCheck() {
+    if (!ownerToken()) { setOwner(false); return Promise.resolve(false); }
+    return fetch('/api/ticketing?owner=1&_=' + Date.now(), { cache: 'no-store', headers: ownerHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var ok = !!(d && d.ok && d.owner);
+        setOwner(ok);
+        if (!ok) { try { localStorage.removeItem(K_OWNER_TOKEN); } catch (e) {} }
+        return ok;
+      })
+      .catch(function () { return isOwner(); });
+  }
+  /* PIN → SHA-256 해시 → 서버 확인 → 1년 서명 토큰 (PIN 원문은 보내지 않습니다)
+   *  · 관리자 앱과 같은 방식: sha256('dk-signal-admin:v1:' + PIN) */
+  var OWNER_SALT = 'dk-signal-admin:v1:';
+  function ownerLogin(pin) {
+    var raw = String(pin || '').replace(/[^0-9a-zA-Z]/g, '');
+    if (!raw) return Promise.resolve({ ok: false, error: 'empty' });
+    if (!(global.crypto && global.crypto.subtle)) return Promise.resolve({ ok: false, error: 'no_crypto' });
+    return global.crypto.subtle.digest('SHA-256', new TextEncoder().encode(OWNER_SALT + raw)).then(function (h) {
+      var hex = Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      return fetch('/api/ticketing', {
+        method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Pin': hex },
+        body: JSON.stringify({ action: 'owner' })
+      });
+    }).then(function (r) { return r.ok ? r.json() : { ok: false, error: 'pin' }; })
+      .then(function (d) {
+        if (d && d.ok && d.token) { set(K_OWNER_TOKEN, d.token); setOwner(true); return { ok: true, exp: d.exp }; }
+        setOwner(false);
+        return { ok: false, error: (d && d.error) || 'pin' };
+      })
+      .catch(function () { return { ok: false, error: 'network' }; });
+  }
+  /* 예약어 닉네임 — 주인장 모드에서만 통과 */
+  function nickReserved(v) {
+    var k = String(v || '').toLowerCase().replace(/\s+/g, '');
+    if (!OWNER_RE.test(k)) return '';
+    return isOwner() ? '' : 'owner_only';
+  }
+  /* 🐾 친구들 도감 7종 완주 — 🚗 딮붕이1 완주 칭호의 해금 조건 */
+  function dexCount() {
+    try {
+      var d = JSON.parse(localStorage.getItem('dk.signal.dex') || '{}') || {};
+      var got = d.got || {};
+      var ids = ['doran', 'kanavi', 'showmaker', 'smash', 'delight', 'car', 'fan'];
+      var n = 0;
+      for (var i = 0; i < ids.length; i++) if (got[ids[i]]) n++;
+      return n;
+    } catch (e) { return 0; }
+  }
+  function dexDone() { return dexCount() === 7; }
+  /* 내가 가진(입을 수 있는) 칭호인가 — 주인장 모드는 100종 + 완주 칭호를 전부 열어 봅니다 */
+  function gotOf(t) { return !!(t && (me.owned[t.id] || isOwner())); }
+  /* 장착 칭호의 표시 문구를 저장 — 랭킹·응원·굿즈가 그대로 읽어 닉네임 옆에 답니다 */
+  function saveBadge() {
+    var t = BY_ID[me.equipped];
+    var text = '';
+    if (t && gotOf(t)) text = (t.emoji ? t.emoji + ' ' : '') + String(t.title || '');
+    set(K_BADGE, { id: t ? t.id : '', text: text.slice(0, 24) });
+  }
+
   /* ---------------- 카운터 ---------------- */
   var ct = get(K_CT, null);
   if (!ct || typeof ct !== 'object') ct = {};
@@ -129,13 +206,20 @@
     }
     return false;
   }
-  function ownedCount() { return Object.keys(me.owned).length; }
+  function ownedCount() { return ALL.filter(function (t) { return !!me.owned[t.id]; }).length; }
 
   var pendingToast = [];
   function evaluate() {
     var got = [];
-    TITLES.forEach(function (t) {
+    ALL.forEach(function (t) {
       if (me.owned[t.id]) return;
+      /* v3.63 — 🚗 딮붕이1 은 🐾 친구들 도감 7종 완주로 해금 */
+      if (t.id === 's101') {
+        if (!dexDone()) return;
+        me.owned[t.id] = { at: nowIso(), g: t.g };
+        got.push(t);
+        return;
+      }
       if (!passes(RULES[t.no])) return;
       me.owned[t.id] = { at: nowIso(), g: t.g };
       got.push(t);
@@ -254,7 +338,7 @@
   }
 
   function cardHTML(t) {
-    var got = !!me.owned[t.id];
+    var got = gotOf(t);
     var mask = !got && t.g === 'secret';
     var title = mask ? '???' : (trGet(t.title) || t.title);
     var pin = PIN_OF[t.player] || GRADE_PIN[t.g] || 'pin-normal';
@@ -263,16 +347,19 @@
         (t.player ? '<span class="cp-pl">' + esc(pname(t.player)) + '</span>' : '')
       : '<i class="cp-tag ' + GRADE_CHIP[t.g] + '">' + esc(T('dkt.lock')) + '</i>' +
         '<span class="cp-card-cond"' + (mask ? '' : '') + '>' + esc(trGet(t.cond) || t.cond) + '</span>';
-    return '<article class="cp-card ' + GRADE_CLS[t.g] + (got ? ' has-pin' : ' is-lock') + '" data-title="' + t.id + '" tabindex="0" role="button" aria-label="' + esc(title) + '">' +
-      '<span class="cp-card-no">#' + ('0' + t.no).slice(-2) + '</span><span class="cp-card-hole" aria-hidden="true"></span>' +
+    var noTxt = t.no ? ('0' + t.no).slice(-2) : '★';
+    return '<article class="cp-card ' + GRADE_CLS[t.g] + (got ? ' has-pin' : ' is-lock') + (t.id === 's101' ? ' is-final' : '') + '" data-title="' + t.id + '" tabindex="0" role="button" aria-label="' + esc(title) + '">' +
+      '<span class="cp-card-no">#' + noTxt + '</span><span class="cp-card-hole" aria-hidden="true"></span>' +
       '<span class="cp-card-pin"><img src="./assets/pins/' + pin + '.webp" alt="" width="56" height="56" loading="lazy" decoding="async"></span>' +
       '<b class="cp-card-t"' + (mask ? '' : ' data-tr="' + esc(t.title) + '"') + '>' + esc(title) + '</b>' +
       '<span class="cp-card-m">' + meta + '</span></article>';
   }
 
   function listTitles() {
-    return TITLES.filter(function (t) {
-      var got = !!me.owned[t.id];
+    return ALL.filter(function (t) {
+      var got = gotOf(t);
+      /* 완주 칭호는 완주(또는 주인장 모드) 전에는 목록에 넣지 않습니다 */
+      if (t.id === 's101' && !got) return false;
       if (filter === 'own' && !got) return false;
       if (filter === 'lock' && got) return false;
       if (filter === 'normal' || filter === 'rare' || filter === 'secret') { if (t.g !== filter) return false; }
@@ -295,7 +382,13 @@
     var wrap = $('#gpPaneTitle');
     if (!wrap) return;
     var badge = $('#gpTitleN');
-    if (badge) badge.textContent = ownedCount() + '/' + TITLES.length;
+    if (badge) badge.textContent = ownedCount() + '/' + ALL.length;
+    var ownBtn = $('#dktOwnerBtn'), ownSt = $('#dktOwnerState');
+    if (ownSt) {
+      ownSt.textContent = isOwner() ? T('dkt.ownerOn') : T('dkt.ownerOff');
+      ownSt.className = 'cp-owner-state' + (isOwner() ? ' is-on' : '');
+    }
+    if (ownBtn) ownBtn.classList.toggle('is-on', isOwner());
     var meBox = $('#dktMe');
     if (meBox) {
       var eq = BY_ID[me.equipped];
@@ -312,19 +405,21 @@
       meBox.innerHTML =
         '<div class="cp-who">' +
           '<span class="cp-av" aria-hidden="true">' + esc((me.nick || '?').slice(0, 1)) + '</span>' +
-          '<span class="cp-who-t"><b id="dktNick">' + esc(me.nick) + ' <em class="cp-hash">#' + esc(me.tag) + '</em></b>' +
+          '<span class="cp-who-t"><b id="dktNick">' + esc(me.nick) + ' <em class="cp-hash">#' + esc(me.tag) + '</em>' +
+            '<button class="cp-edit" type="button" id="dktNickBtn2" aria-label="' + esc(T('dkt.nickEdit')) + '">✏️</button></b>' +
             '<span>' + esc(T('dkt.whoSub')) + '</span></span>' +
-          '<button class="cp-rate" type="button" id="dktNickBtn" aria-label="' + esc(T('dkt.nickEdit')) + '"><b>' + Math.round(own / TITLES.length * 100) + '%</b> ' + esc(T('dkt.collect')) + '</button>' +
+          '<button class="cp-rate" type="button" id="dktNickBtn" aria-label="' + esc(T('dkt.nickEdit')) + '"><b>' + Math.round(own / ALL.length * 100) + '%</b> ' + esc(T('dkt.collect')) + '</button>' +
         '</div>' +
+        (isOwner() ? '<div class="cp-owner-row">👑 ' + esc(T('dkt.ownerOn')) + ' · <span>' + esc(T('dkt.ownerAll')) + '</span></div>' : '') +
         '<div class="cp-eq"><div class="cp-eq-h"><b>' + esc(T('dkt.eqTitle')) + '</b><em>' + esc(T('dkt.eqOn')) + '</em></div>' +
           '<div class="cp-hero-wrap">' + eqPlate(eq) + '</div>' +
           (eq ? '<p class="cp-cond" data-tr="' + esc(eq.cond) + '">' + esc(trGet(eq.cond) || eq.cond) + '</p>' : '') +
         '</div>' +
         '<div class="cp-slots"><span class="cp-slots-h"><b>' + esc(T('dkt.slots')) + '</b><span>' + esc(T('dkt.slotsSub')) + '</span></span>' + slots + '</div>' +
-        '<div class="cp-sum"><span class="cp-sum-t"><b>' + esc(T('dkt.collectTitle')) + '</b><span><b>' + own + '</b> / ' + TITLES.length + '</span></span>' +
+        '<div class="cp-sum"><span class="cp-sum-t"><b>' + esc(T('dkt.collectTitle')) + '</b><span><b>' + own + '</b> / ' + ALL.length + '</span></span>' +
           '<span class="cp-bar" aria-hidden="true">' +
             '<i class="is-n" style="flex:' + ownedBy('normal') + '"></i><i class="is-r" style="flex:' + ownedBy('rare') + '"></i>' +
-            '<i class="is-s" style="flex:' + ownedBy('secret') + '"></i><i class="is-e" style="flex:' + (TITLES.length - own) + '"></i></span>' +
+            '<i class="is-s" style="flex:' + ownedBy('secret') + '"></i><i class="is-e" style="flex:' + (ALL.length - own) + '"></i></span>' + +
           '<span class="cp-chips">' + gradeChips + '</span></div>';
     }
 
@@ -332,16 +427,16 @@
     if (dex) {
       var list = listTitles();
       var chips = [
-        ['all', T('dkt.fAll') + ' ' + TITLES.length],
+        ['all', T('dkt.fAll') + ' ' + ALL.length],
         ['normal', T('dkt.grade.normal') + ' ' + countBy('normal')],
         ['rare', T('dkt.grade.rare') + ' ' + countBy('rare')],
         ['secret', T('dkt.grade.secret') + ' ' + countBy('secret')],
         ['own', T('dkt.fOwn') + ' ' + ownedCount()],
-        ['lock', T('dkt.fLock') + ' ' + (TITLES.length - ownedCount())]
+        ['lock', T('dkt.fLock') + ' ' + (ALL.length - ownedCount())]
       ].map(function (c) {
         return '<button class="cp-chip' + (filter === c[0] ? ' is-on' : '') + '" type="button" data-dkt-filter="' + c[0] + '">' + esc(c[1]) + '</button>';
       }).join('');
-      var head = '<div class="cp-head"><h3>' + esc(T('dkt.dexTitle')) + '</h3><span class="cp-n">' + list.length + ' / ' + TITLES.length + '</span></div>' +
+      var head = '<div class="cp-head"><h3>' + esc(T('dkt.dexTitle')) + '</h3><span class="cp-n">' + list.length + ' / ' + ALL.length + '</span></div>' +
         '<p class="cp-sub">' + esc(T('dkt.dexSub')) + '</p>' +
         '<div class="cp-tabs" role="tablist">' + chips + '</div>' +
         '<div class="cp-search"><input id="dktSearch" type="search" value="' + esc(query) + '" placeholder="' + esc(T('dkt.search')) + '" aria-label="' + esc(T('dkt.search')) + '"></div>';
@@ -351,6 +446,8 @@
       /* 보이는 카드의 이름·조건만 번역 요청 (최대 24개) */
       list.slice(0, shown).slice(0, 24).forEach(function (t) { if (!me.owned[t.id] || true) { trAsk(t.title); trAsk(t.cond); } });
     }
+    /* 장착 칭호의 표시 문구를 다른 화면(랭킹·응원)이 쓸 수 있게 저장 */
+    try { saveBadge(); } catch (e) {}
     bind();
   }
 
@@ -358,7 +455,7 @@
   function openDetail(id) {
     var t = BY_ID[id];
     if (!t) return;
-    var got = !!me.owned[t.id];
+    var got = gotOf(t);
     var mask = !got && t.g === 'secret';
     var sheet = $('#dktSheet');
     if (!sheet) return;
@@ -402,12 +499,60 @@
   }
   function saveNick() {
     var inp = $('#dktNickInput');
+    var err = $('#dktNickErr');
     var v = (inp ? inp.value : '').replace(/\s+/g, ' ').trim().slice(0, 10);
+    /* v3.63 — 운영자 사칭 닉네임은 주인장 모드에서만 저장됩니다 */
+    if (v && nickReserved(v)) {
+      if (err) {
+        err.hidden = false;
+        err.textContent = T('dkt.ownerOnly');
+      }
+      if (inp) { try { inp.focus(); } catch (e) {} }
+      return;
+    }
+    if (err) err.hidden = true;
     if (v) me.nick = v;
     set(K_ME, me);
     closeNick();
     render();
     toast(T('dkt.nickSaved'), null);
+  }
+
+  /* ---------------- 주인장(운영자) 로그인 ---------------- */
+  function bindOwner() {
+    var btn = $('#dktOwnerBtn');
+    var box = $('#dktOwnerBox');
+    var go = $('#dktOwnerGo');
+    var pin = $('#dktOwnerPin');
+    var msg = $('#dktOwnerMsg');
+    if (btn && box) {
+      btn.onclick = function () {
+        box.hidden = !box.hidden;
+        if (!box.hidden && pin) setTimeout(function () { try { pin.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      };
+    }
+    if (go) {
+      go.onclick = function () {
+        if (!pin) return;
+        go.disabled = true;
+        if (msg) { msg.hidden = false; msg.textContent = T('dkt.ownerWait'); }
+        ownerLogin(pin.value).then(function (r) {
+          go.disabled = false;
+          if (r && r.ok) {
+            if (msg) { msg.hidden = false; msg.textContent = T('dkt.ownerDone'); }
+            pin.value = '';
+            if (box) box.hidden = true;
+            render();
+            /* 주간 한정 12주 미리보기도 곧바로 다시 받습니다 */
+            try { document.dispatchEvent(new CustomEvent('dk-owner-changed')); } catch (e) {}
+          } else if (msg) {
+            msg.hidden = false;
+            msg.textContent = (r && r.error === 'pin') ? T('dkt.ownerFail') : T('dkt.ownerFail');
+          }
+        });
+      };
+      if (pin) pin.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+    }
   }
 
   /* ---------------- 토스트 ---------------- */
@@ -448,6 +593,9 @@
     });
     var nb = $('#dktNickBtn', panel);
     if (nb) nb.onclick = openNick;
+    /* v3.63 ✏️ — 닉네임 옆 아이콘을 눌러도 바로 바꿀 수 있게 */
+    var nb2 = $('#dktNickBtn2', panel);
+    if (nb2) nb2.onclick = openNick;
     var sh = $('#dktSheet');
     if (sh) {
       $$('[data-dkt-equip]', sh).forEach(function (b) {
@@ -609,8 +757,11 @@
   function init() {
     markVisit();
     evaluate();
+    bindOwner();
+    /* v3.63 — 주인장 토큰이 아직 살아 있는지 확인(만료되면 일반 모드로) */
+    ownerCheck().then(function () { if (isVisible()) render(); });
     if (global.I18N && global.I18N.onChange) {
-      global.I18N.onChange(function () { trCache = get(K_TR + lang(), {}); if (isVisible()) render(); });
+      global.I18N.onChange(function () { trCache = get(K_TR + lang(), {}); try { saveBadge(); } catch (e) {} if (isVisible()) render(); });
     }
     /* iframe 게임 결과 */
     global.addEventListener('message', function (e) {
@@ -633,6 +784,14 @@
     markPlayer: markPlayer,
     goodsResult: goodsResult,
     ticketResult: ticketResult,
+    isOwner: isOwner,
+    ownerLogin: ownerLogin,
+    ownerCheck: ownerCheck,
+    ownerHeaders: ownerHeaders,
+    nickReserved: nickReserved,
+    dexDone: dexDone,
+    saveBadge: saveBadge,
+    badge: function () { return get(K_BADGE, null); },
     me: function () { return me; },
     counters: function () { return ct; },
     open: openDetail,

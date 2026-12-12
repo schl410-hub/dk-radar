@@ -18,6 +18,8 @@ const { adminOk, corsHeaders } = require('./_lib/adminauth');
 const tk = require('./_lib/ticketing');
 const dex = require('./_lib/dex');
 const weekly = require('./_lib/weekly');   /* v3.62.0 주간 한정 히든 칭호 */
+const goods = require('./_lib/goods');     /* v3.63 🛍️ 굿즈 오픈런 랭킹 */
+const owner = require('./_lib/owner');     /* v3.63 운영자(주인장) 닉네임 토큰 */
 
 /* 완주 보고는 기기 토큰(없으면 IP)으로만 사람을 셉니다 — 원문은 저장하지 않습니다. */
 function clientIp(req) {
@@ -52,15 +54,29 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return json(res, 204, {}, cors);
 
   if (req.method === 'GET') {
-    /* v3.62.0 — 주간 한정 히든 칭호 상태(공개 · 실시간 no-store).
-     *  · 오픈 전·마감 뒤 미보유 주차는 이름을 내려보내지 않습니다. */
-    if (q.weekly === '1' || q.weekly === 'true') {
+    const admin = adminOk(req);
+    const own = owner.ownerOk(req);
+    /* v3.63 — 앱이 이 기기가 '주인장 모드'인지 확인 (PIN 해시 또는 서명 토큰) */
+    if (q.owner === '1' || q.owner === 'true') {
+      return json(res, 200, { ok: true, owner: own }, cors);
+    }
+    /* v3.63 — 🛍️ 굿즈 오픈런 서버 랭킹 (?goods=1 / ?goods=admin) */
+    if (q.goods === '1' || q.goods === 'true' || q.goods === 'admin') {
+      if (q.goods === 'admin' && !admin) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
       let out;
-      try { out = await weekly.status(String(q.device || header(req, 'x-device') || '')); }
+      try { out = await goods.summary(admin || q.goods === 'admin'); }
       catch (e) { return json(res, 503, { ok: false, error: 'store_error' }, cors); }
       return json(res, 200, out, cors);
     }
-    const admin = adminOk(req);
+    /* v3.62.0 — 주간 한정 히든 칭호 상태(공개 · 실시간 no-store).
+     *  · 오픈 전·마감 뒤 미보유 주차는 이름을 내려보내지 않습니다.
+     *  v3.63 — 주인장 모드(수아 님 기기)면 12주 전체를 미리보기로 내려 줍니다. */
+    if (q.weekly === '1' || q.weekly === 'true') {
+      let out;
+      try { out = await weekly.status(String(q.device || header(req, 'x-device') || ''), null, { owner: own }); }
+      catch (e) { return json(res, 503, { ok: false, error: 'store_error' }, cors); }
+      return json(res, 200, out, cors);
+    }
     /* 관리자 경로는 PIN 없이 200 으로 흘러가지 않게 (공개 요약으로 새지 않도록) */
     if (q.admin && !admin) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
     if (admin && (q.admin === 'weekly' || q.weekly === 'admin')) {
@@ -90,6 +106,28 @@ module.exports = async function handler(req, res) {
   }
 
   const action = String(body.action || '').trim();
+
+  /* v3.63 — 주인장(운영자) 모드: 관리자 PIN 을 한 번 확인하고 서명 토큰을 받습니다.
+   *  · PIN 원문은 받지 않습니다 — 클라이언트가 SHA-256 해시로 보냅니다(X-Admin-Pin). */
+  if (action === 'owner') {
+    if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+    const t = owner.issue(body.days);
+    return json(res, 200, { ok: true, token: t.token, exp: t.exp, days: t.days }, cors);
+  }
+
+  /* v3.63 — 🛍️ 굿즈 오픈런 한 판 기록 */
+  if (action === 'goods') {
+    if (!(await goods.rateOk(req))) return json(res, 429, { ok: false, error: 'too_many_requests' }, cors);
+    const out = await goods.record(body, req, { owner: owner.ownerOk(req) });
+    return json(res, out.ok ? 200 : 503, out, cors);
+  }
+
+  /* 관리자 — 굿즈 기록 초기화 */
+  if (action === 'resetGoods') {
+    if (!adminOk(req)) return json(res, 401, { ok: false, error: 'admin_pin_required' }, cors);
+    const out = await goods.resetAll();
+    return json(res, out.ok ? 200 : 503, out, cors);
+  }
 
   /* v3.62.0 — 주간 한정 히든 칭호 구매(정각 선착순 50명). Redis INCR 로 정확히 50명만. */
   if (action === 'weekly') {
@@ -145,7 +183,7 @@ module.exports = async function handler(req, res) {
   /* 게임 — 닉네임만 미리 검사(기록 없음) */
   if (action === 'checkNick') {
     if (!(await tk.rateOk(req))) return json(res, 429, { ok: false, error: 'too_many_requests' }, cors);
-    const out = tk.checkNickname(body.nickname || body.nick);
+    const out = tk.checkNickname(body.nickname || body.nick, { owner: owner.ownerOk(req) });
     return json(res, 200, {
       ok: !out.error,
       nick: out.nick || '',
@@ -161,7 +199,7 @@ module.exports = async function handler(req, res) {
   if (!(await tk.rateOk(req))) {
     return json(res, 429, { ok: false, error: 'too_many_requests' }, cors);
   }
-  const out = await tk.record(body, req);
+  const out = await tk.record(body, req, { owner: owner.ownerOk(req) });
   if (!out.ok) return json(res, 503, out, cors);
   return json(res, 200, out, cors);
 };

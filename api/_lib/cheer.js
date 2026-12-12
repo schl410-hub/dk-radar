@@ -609,7 +609,9 @@ function clean(value) {
  *     '도란'·'dk' 처럼 이름만 단독으로 쓰는 사칭만 막습니다. */
 const RESERVED_ANY = [
   '운영자', '관리자', '운영진', '운영팀', '공식', '딮기시그널',
-  'admin', 'administrator', 'operator', 'official', 'moderator', 'dksignal', 'dpluskia'
+  /* v3.63 — 수아 님(2026-12-12) '주인장' 사칭 방지. 운영자(수아 님 기기)만 통과합니다. */
+  '주인장', '딮그널', '어드민',
+  'admin', 'administrator', 'operator', 'official', 'moderator', 'dksignal', 'dpluskia', 'owner'
 ];
 const RESERVED_EXACT = [
   '도란', '카나비', '쇼메이커', '스매쉬', '딜라이트', '딮기', '디플러스', '디플러스기아',
@@ -788,19 +790,23 @@ const LINK_PATTERNS = [
 /* 닉네임: 선택 · 최대 10자 · 비우면 익명('') · 예약어/공백·이모지만 차단 */
 /* v3.56.2 — maxLen 을 주면 그 길이까지 허용합니다(티켓팅 게임 랭킹 닉네임 12자).
  *  기존 호출(checkNick(raw))은 그대로 NICK_MAX(10) 로 동작해 FAN CHEER 규칙은 바뀌지 않습니다. */
-function checkNick(raw, maxLen) {
+function checkNick(raw, maxLen, opts) {
   const s = clean(raw).replace(/\s+/g, ' ').trim();
   if (!s) return { ok: true, nick: '' };
   const cap = Number(maxLen) > 0 ? Math.floor(Number(maxLen)) : NICK_MAX;
   if (len(s) > cap) return { ok: false, error: 'nick_length' };
   const visible = s.replace(/[\p{Extended_Pictographic}\p{Emoji_Component}\p{P}\p{S}\s]/gu, '');
   if (!visible) return { ok: false, error: 'nick_blank' };
+  const owner = !!(opts && opts.owner);
   const key = nickKey(s);
-  for (let i = 0; i < RESERVED_ANY.length; i++) {
-    if (key.indexOf(RESERVED_ANY[i]) > -1) return { ok: false, error: 'nick_reserved' };
-  }
-  for (let i = 0; i < RESERVED_EXACT.length; i++) {
-    if (key === RESERVED_EXACT[i]) return { ok: false, error: 'nick_reserved' };
+  /* v3.63 — 운영자(수아 님)는 예약어를 쓸 수 있습니다. 금칙어 검사는 그대로 합니다. */
+  if (!owner) {
+    for (let i = 0; i < RESERVED_ANY.length; i++) {
+      if (key.indexOf(RESERVED_ANY[i]) > -1) return { ok: false, error: 'nick_reserved' };
+    }
+    for (let i = 0; i < RESERVED_EXACT.length; i++) {
+      if (key === RESERVED_EXACT[i]) return { ok: false, error: 'nick_reserved' };
+    }
   }
   if (hasBannedWord(s)) return { ok: false, error: 'nick_word' };
   return { ok: true, nick: s };
@@ -840,6 +846,16 @@ function checkReason(reason, detail) {
 
 /* ---------- 글 ---------- */
 
+/* v3.63 — 칭호 도감 프로필의 #태그 · 장착 칭호 이름 (랭킹과 같은 규칙) */
+function cleanTag(raw) {
+  const v = String(raw == null ? '' : raw).replace(/[^0-9]/g, '').slice(0, 4);
+  return /^\d{3,4}$/.test(v) ? v : '';
+}
+function cleanTitle(raw) {
+  return String(raw == null ? '' : raw)
+    .replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+}
+
 function publicItem(rec) {
   const kind = normKind(rec.kind);
   return {
@@ -860,7 +876,10 @@ function publicItem(rec) {
      *  rec.q 는 v3.35.0 부터 저장돼 있어, 이미 있는 Q4 글도 Redis 쓰기 없이 그대로 소급됩니다. */
     q: rec.q ? { date: String(rec.q.date || ''), no: Number(rec.q.no) || 0, chip: Number(rec.q.chip) || 0 } : null,
     /* v3.57.0 🚗 딮붕이1 — 7종 완주 칭호 배지(없는 옛 글은 null) */
-    badge: BADGES.indexOf(rec.badge) > -1 ? rec.badge : null
+    badge: BADGES.indexOf(rec.badge) > -1 ? rec.badge : null,
+    /* v3.63 🏅 칭호 도감 프로필 — #태그·장착 칭호 이름(없으면 빈 값) */
+    tag: cleanTag(rec.tag),
+    title: cleanTitle(rec.title)
   };
 }
 
@@ -870,7 +889,7 @@ async function create(input) {
 
   const kind = normKind(input.kind);
 
-  const nick = checkNick(input.nick);
+  const nick = checkNick(input.nick, NICK_MAX, { owner: !!input.owner });
   if (!nick.ok) return { ok: false, error: nick.error, status: 400 };
   /* v3.50.1 — 3칸(가수 · 곡명 · 추천 이유)으로 왔으면 그 세 값으로 원문을 다시 맞춥니다. */
   let rawText = String(input.text == null ? '' : input.text);
@@ -975,6 +994,12 @@ async function create(input) {
   };
   /* v3.57.0 🚗 딮붕이1 — 앱이 보낸 칭호 배지(허용 목록에 있는 값만 저장) */
   if (BADGES.indexOf(input.badge) > -1) rec.badge = input.badge;
+  /* v3.63 🏅 칭호 도감 프로필 — 닉네임 옆에 붙는 #태그·장착 칭호 이름 */
+  if (nick.nick) {
+    const tg = cleanTag(input.tag), tt = cleanTitle(input.title);
+    if (tg) rec.tag = tg;
+    if (tt) rec.title = tt;
+  }
   if (nv === NOTICE_VERSION) {
     rec.bookConsent = true;
     rec.bookType = bookType || 'general';

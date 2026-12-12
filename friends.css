@@ -278,3 +278,8 @@ html:not([data-dex="zero"]) .dkf-sub-hid { display: none !important; }
 }
 html[data-base="white"] .ci-who .ann.dkb1 { color: var(--accent-on); }
 .dkf-gm-av .dkf-gm-paw { font-size: 20px; line-height: 1; opacity: .75; }
+
+/* v3.63 — 친구들 도감의 🚗 딮붕이1 줄: 토글 대신 칭호 도감으로 가는 링크 */
+.dkf-opt.is-link { cursor: pointer; }
+.dkf-opt.is-link:active { opacity: .8; }
+.dkf-opt-go { flex: none; font-size: 18px; font-weight: 800; color: var(--muted); line-height: 1; }

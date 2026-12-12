@@ -157,6 +157,34 @@
     "쇼메이커": ["ShowMaker", "ショーメイカー", "ShowMaker", "ShowMaker", "ShowMaker", "ShowMaker", "ShowMaker", "ShowMaker", "ShowMaker"],
     "스매쉬": ["Smash", "スマッシュ", "Smash", "Smash", "Smash", "Smash", "Smash", "Smash", "Smash"],
     "딜라이트": ["Delight", "ディライト", "Delight", "Delight", "Delight", "Delight", "Delight", "Delight", "Delight"],
+    /* ================= v4.5 다중 목표 · 단일 상품 · 서버 랭킹 ================= */
+    "＋ 목표에 담기": ["＋ Add goal", "＋ 目標を追加", "＋ 添加目标", "＋ 新增目標", "＋ Thêm mục tiêu", "＋ Añadir objetivo", "＋ Adicionar alvo", "＋ เพิ่มเป้าหมาย", "＋ Tambah target"],
+    "목표에서 뺐어요": ["Goal removed", "目標を外しました", "已移除目标", "已移除目標", "Đã bỏ mục tiêu", "Objetivo quitado", "Alvo removido", "เอาเป้าหมายออกแล้ว", "Target dihapus"],
+    "목표는 3개까지 담을 수 있어요": ["You can add up to 3 goals", "目標は3つまで追加できます", "最多可添加3个目标", "最多可新增3個目標", "Tối đa 3 mục tiêu", "Hasta 3 objetivos", "Até 3 alvos", "เพิ่มได้สูงสุด 3 เป้าหมาย", "Maksimal 3 target"],
+    "목표는 최소 1개는 필요해요": ["Keep at least 1 goal", "目標は最低1つ必要です", "至少需要1个目标", "至少需要1個目標", "Cần ít nhất 1 mục tiêu", "Necesitas 1 objetivo", "Precisa de 1 alvo", "ต้องมีอย่างน้อย 1 เป้าหมาย", "Minimal 1 target"],
+    "목표에 담았어요": ["Goal added", "目標に追加しました", "已加入目标", "已加入目標", "Đã thêm mục tiêu", "Objetivo añadido", "Alvo adicionado", "เพิ่มเป้าหมายแล้ว", "Target ditambahkan"],
+    "단일 상품": ["Single item", "単品商品", "单品", "單品", "Một loại", "Artículo único", "Item único", "สินค้าเดี่ยว", "Item tunggal"],
+    "단일 상품 · 1개": ["Single item · 1", "単品 · 1点", "单品 · 1件", "單品 · 1件", "Một loại · 1", "Artículo único · 1", "Item único · 1", "สินค้าเดี่ยว · 1", "Item tunggal · 1"],
+    "옵션 없이 바로 주문하는 단일 상품이에요": ["Single item — order without options", "オプションなしの単品商品です", "这是无需选项的单品", "這是無需選項的單品", "Sản phẩm đơn — không có tùy chọn", "Artículo único sin opciones", "Item único sem opções", "สินค้าเดี่ยว ไม่มีตัวเลือก", "Item tunggal tanpa opsi"],
+    "단일 상품이에요 · 수량만 골라 주세요": ["Single item · just pick a quantity", "単品商品です · 数量だけ選んでください", "单品商品 · 只需选择数量", "單品商品 · 只需選數量", "Sản phẩm đơn · chỉ chọn số lượng", "Artículo único · elige cantidad", "Item único · escolha a quantidade", "สินค้าเดี่ยว · เลือกแค่จำนวน", "Item tunggal · pilih jumlah"],
+    "옵션 없이 바로 주문해요 · 수량은 [구매하기]에서 골라요": ["Orders directly, no options · pick quantity in [Buy]", "オプションなしで注文 · 数量は[購入]で", "无需选项直接下单 · 数量在[购买]里选", "無需選項直接下單 · 數量在[購買]裡選", "Đặt ngay, không tùy chọn · chọn số lượng ở [Mua]", "Compra directa sin opciones · cantidad en [Comprar]", "Compra direta sem opções · quantidade em [Comprar]", "สั่งได้เลย ไม่มีตัวเลือก · เลือกจำนวนที่ [ซื้อ]", "Langsung pesan tanpa opsi · jumlah di [Beli]"],
+    "총 300개 한정 · 단일 상품": ["300 limited · single item", "300個限定 · 単品", "限量300件 · 单品", "限量300件 · 單品", "300 suất · một loại", "300 limitadas · artículo único", "300 limitadas · item único", "จำกัด 300 · สินค้าเดี่ยว", "300 terbatas · item tunggal"],
+    "수량 선택": ["Choose quantity", "数量を選択", "选择数量", "選擇數量", "Chọn số lượng", "Elegir cantidad", "Escolher quantidade", "เลือกจำนวน", "Pilih jumlah"],
+    "수량": ["Qty", "数量", "数量", "數量", "SL", "Cant.", "Qtd.", "จำนวน", "Jml"],
+    "선택한 옵션": ["Selected option", "選択したオプション", "已选选项", "已選選項", "Tùy chọn đã chọn", "Opción elegida", "Opção escolhida", "ตัวเลือกที่เลือก", "Opsi dipilih"],
+    "딮붕이 왕부채 (딮채)": ["Ddipbongi Giant Fan", "ディプブンイ 大うちわ", "迪普邦伊 大团扇", "迪普邦伊 大團扇", "Quạt lớn Ddipbongi", "Abanico Ddipbongi", "Leque Ddipbongi", "พัดใหญ่ Ddipbongi", "Kipas Ddipbongi"],
+    "🏆 굿즈 오픈런 랭킹": ["🏆 Goods drop ranking", "🏆 グッズダッシュランキング", "🏆 周边抢购排行", "🏆 周邊搶購排行", "🏆 Bảng xếp hạng săn hàng", "🏆 Ranking de lanzamiento", "🏆 Ranking de lançamento", "🏆 อันดับการซื้อ", "🏆 Peringkat peluncuran"],
+    "이번 주": ["This week", "今週", "本周", "本週", "Tuần này", "Esta semana", "Esta semana", "สัปดาห์นี้", "Minggu ini"],
+    "아직 이 모드 기록이 없어요": ["No records in this mode yet", "このモードの記録はまだありません", "这个模式还没有记录", "這個模式還沒有紀錄", "Chưa có kỷ lục ở chế độ này", "Aún no hay récords en este modo", "Ainda sem recordes neste modo", "ยังไม่มีสถิติในโหมดนี้", "Belum ada rekor di mode ini"],
+    "아직 이 모드 기록이 없어요 · 첫 기록을 남겨 보세요": ["No records in this mode yet · set the first one", "このモードの記録はまだ · 最初の記録を作ろう", "这个模式还没有记录 · 来创造第一个吧", "這個模式還沒有紀錄 · 來創造第一個吧", "Chưa có kỷ lục · hãy lập kỷ lục đầu tiên", "Sin récords aún · consigue el primero", "Sem recordes · faça o primeiro", "ยังไม่มีสถิติ · มาสร้างคนแรกกัน", "Belum ada rekor · jadilah yang pertama"],
+    "랭킹을 불러오는 중…": ["Loading ranking…", "ランキングを読み込み中…", "正在加载排行…", "正在載入排行…", "Đang tải bảng xếp hạng…", "Cargando ranking…", "Carregando ranking…", "กำลังโหลดอันดับ…", "Memuat peringkat…"],
+    "목표 달성!": ["Goal secured!", "目標達成！", "达成目标！", "達成目標！", "Đạt mục tiêu!", "¡Objetivo logrado!", "Objetivo alcançado!", "ถึงเป้าหมาย!", "Target tercapai!"],
+    "차선 구매 성공": ["Bought a fallback", "次善の購入成功", "备选购买成功", "備選購買成功", "Mua phương án dự phòng", "Compra alternativa", "Compra alternativa", "ซื้อตัวเลือกสำรอง", "Beli alternatif"],
+    "목표와 달랐지만 재고 확보에 성공했어요": ["Not your goal, but you got stock", "目標とは違いますが確保できました", "和目标不同，但成功买到", "和目標不同，但成功買到", "Khác mục tiêu nhưng đã mua được", "No era el objetivo, pero lo lograste", "Não era o alvo, mas conseguiu", "ไม่ตรงเป้า แต่ซื้อได้", "Bukan target, tapi dapat"],
+    "목표 상품이 아닌 차선으로 잡았어요": ["You got a different item instead", "目標商品ではなく次善で確保", "没买到目标商品，选了备选", "沒買到目標商品，選了備選", "Mua món khác thay thế", "Compraste otro artículo", "Comprou outro item", "ได้สินค้าอื่นแทน", "Dapat item lain"],
+    "목표 상품이 아닌 옷·굿즈를 담았어요": ["You added clothes/goods that weren't the goal", "目標以外の服・グッズを購入", "买了目标以外的服饰/周边", "買了目標以外的服飾/周邊", "Mua áo/đồ khác mục tiêu", "Compraste ropa/merch fuera del objetivo", "Comprou roupa/merch fora do alvo", "ซื้อเสื้อผ้า/สินค้าที่ไม่ใช่เป้า", "Beli baju/merch di luar target"],
+    "목표와 다른 조합이에요": ["Not the combo you planned", "目標と違う組み合わせです", "和目标组合不同", "和目標組合不同", "Khác combo mục tiêu", "No es el combo planeado", "Não é o combo planejado", "ไม่ใช่ชุดที่ตั้งไว้", "Bukan kombinasi target"],
+    "오픈 전에 정한 조합 그대로 잡았어요": ["Exactly the combo you set before the drop", "開店前に決めた組み合わせを確保", "正是开售前定好的组合", "正是開賣前定好的組合", "Đúng combo đã đặt trước giờ mở", "Exacto el combo que elegiste", "Exatamente o combo escolhido", "ตรงตามชุดที่ตั้งไว้", "Persis kombinasi yang dipilih"],
   };
   var P = [
     [
@@ -244,6 +272,44 @@
       parts = parts.map(function (x) { var y = MAP[x]; if (y) any = true; return y || x; });
       if (any) return '🎯 ' + parts.join(' · ');
     }
+    /* ===== v4.5 다중 목표 · 랭킹 숫자 문구 ===== */
+    if ((m = /^목표 (\d+)개 모두 담았어요!$/.exec(t))) {
+      return ({ en:'All {n} goals secured!', ja:'目標{n}個すべて確保！', zh:'{n}个目标全部拿到！', tw:'{n}個目標全部拿到！', vi:'Đủ {n} mục tiêu!', es:'¡{n} objetivos logrados!', pt:'{n} alvos garantidos!', th:'ได้ครบ {n} เป้าหมาย!', id:'{n} target semua dapat!' }[lang] || 'All {n} goals').replace('{n}', m[1]);
+    }
+    if ((m = /^목표 (\d+)개 중 (\d+)개 달성$/.exec(t))) {
+      return ({ en:'{b} of {a} goals', ja:'目標{a}個中{b}個達成', zh:'{a}个目标中拿到{b}个', tw:'{a}個目標中拿到{b}個', vi:'{b}/{a} mục tiêu', es:'{b} de {a} objetivos', pt:'{b} de {a} alvos', th:'ได้ {b} จาก {a} เป้าหมาย', id:'{b} dari {a} target' }[lang] || '{b}/{a}').replace('{a}', m[1]).replace('{b}', m[2]);
+    }
+    if ((m = /^총 ([\d,]+)판 · 성공 ([\d,]+)판$/.exec(t))) {
+      return ({ en:'{a} plays · {b} wins', ja:'{a}プレイ · {b}成功', zh:'{a}局 · 成功{b}次', tw:'{a}局 · 成功{b}次', vi:'{a} ván · {b} thắng', es:'{a} partidas · {b} éxitos', pt:'{a} jogos · {b} vitórias', th:'{a} รอบ · สำเร็จ {b}', id:'{a} main · {b} menang' }[lang] || '{a} · {b}').replace('{a}', m[1]).replace('{b}', m[2]);
+    }
+    if ((m = /^(.+) ([\d,]+)판 · 성공률 ([\d.]+)%$/.exec(t)) && MAP[m[1]]) {
+      return ({ en:'{m} {a} · {r}% win', ja:'{m} {a}回 · 成功率{r}%', zh:'{m} {a}局 · 成功率{r}%', tw:'{m} {a}局 · 成功率{r}%', vi:'{m} {a} ván · thắng {r}%', es:'{m} {a} · {r}% éxito', pt:'{m} {a} · {r}% sucesso', th:'{m} {a} รอบ · สำเร็จ {r}%', id:'{m} {a} · {r}% sukses' }[lang] || '{m} {a} · {r}%').replace('{m}', MAP[m[1]]).replace('{a}', m[2]).replace('{r}', m[3]);
+    }
+    if ((m = /^이번 주 (.+)$/.exec(t))) {
+      return ({ en:'Week {a}', ja:'今週 {a}', zh:'本周 {a}', tw:'本週 {a}', vi:'Tuần {a}', es:'Semana {a}', pt:'Semana {a}', th:'สัปดาห์ {a}', id:'Minggu {a}' }[lang] || 'Week {a}').replace('{a}', m[1]);
+    }
+    if ((m = /^🎲 랜덤 목표 · (.+)$/.exec(t))) {
+      var rnd = tr(m[1], 1) || m[1];
+      return ({ en:'🎲 Random goal · ', ja:'🎲 ランダム目標 · ', zh:'🎲 随机目标 · ', tw:'🎲 隨機目標 · ', vi:'🎲 Mục tiêu ngẫu nhiên · ', es:'🎲 Objetivo aleatorio · ', pt:'🎲 Alvo aleatório · ', th:'🎲 สุ่มเป้าหมาย · ', id:'🎲 Target acak · ' }[lang] || '🎲 ') + rnd;
+    }
+    if ((m = /^목표에 담았어요 · (.+)$/.exec(t))) {
+      var addMsg = tr(m[1], 1) || m[1];
+      return (MAP['목표에 담았어요'] || 'Goal added') + ' · ' + addMsg;
+    }
+    if ((m = /^(.+) 모드로 바꿨어요$/.exec(t)) && MAP[m[1]]) {
+      return ({ en:'Switched to {m} mode', ja:'{m}モードに切り替えました', zh:'已切换到{m}模式', tw:'已切換到{m}模式', vi:'Đã chuyển chế độ {m}', es:'Cambiado a modo {m}', pt:'Mudou para modo {m}', th:'เปลี่ยนเป็นโหมด {m}', id:'Beralih ke mode {m}' }[lang] || '{m}').replace('{m}', MAP[m[1]]);
+    }
+    /* 'A + B' 여러 목표 */
+    if (t.indexOf(' + ') > -1 && !(depth > 0)) {
+      var plus = t.split(' + ').map(function (x) { return tr(x, 1) || x; });
+      return plus.join(' + ');
+    }
+    /* '상품 · 마킹 · 사이즈' 조각 번역 */
+    if (t.indexOf(' · ') > -1 && !(depth > 0)) {
+      var seg = t.split(' · '), segAny = false;
+      seg = seg.map(function (x) { var y = MAP[x]; if (y) { segAny = true; return y; } return x; });
+      if (segAny) return seg.join(' · ');
+    }
     /* '{난이도} 모드' */
     if ((m = /^(.+) 모드$/.exec(t)) && MAP[m[1]]) {
       return MAP[m[1]] + ({en:' mode',ja:'モード',zh:'模式',tw:'模式',vi:'',es:'',pt:'',th:'',id:''}[lang] || '');
@@ -276,8 +342,9 @@
     if ((m = /^총 (\d[\d,]*)개 한정 · 사이즈별 재고$/.exec(t))) return P[2][2][ix].replace('{a}', m[1]);
     if ((m = /^1인 (\d[\d,]*)개$/.exec(t))) return P[3][2][ix].replace('{a}', m[1]);
     if ((m = /^외 (\d[\d,]*)건$/.exec(t))) return ({en:'+{n} more',ja:'他{n}件',zh:'另{n}件',tw:'另{n}件',vi:'{n} mục khác',es:'+{n} más',pt:'+{n}',th:'อีก {n}',id:'{n} lainnya'}[lang] || '+{n}').replace('{n}', m[1]);
+    if ((m = /^최대 (\d[\d,]*)개$/.exec(t))) return ({en:'Max {n}',ja:'最大{n}点',zh:'最多{n}件',tw:'最多{n}件',vi:'Tối đa {n}',es:'Máx {n}',pt:'Máx {n}',th:'สูงสุด {n}',id:'Maks {n}'}[lang] || 'Max {n}').replace('{n}', m[1]);
     if ((m = /^(\d[\d,]*)개$/.exec(t))) return ({en:'{n} items',ja:'{n}点',zh:'{n}件',tw:'{n}件',vi:'{n} món',es:'{n} u.',pt:'{n} un.',th:'{n} ชิ้น',id:'{n} item'}[lang] || '{n}').replace('{n}', m[1]);
-    if ((m = /^(\d[\d,]*)원$/.exec(t))) return '₩' + m[1];
+    if ((m = /^(\d[\d,]*)원$/.exec(t))) return ({en:'KRW {n}',ja:'{n}ウォン',zh:'{n}韩元',tw:'{n}韓元',vi:'{n} KRW',es:'{n} KRW',pt:'{n} KRW',th:'{n} วอน',id:'{n} KRW'}[lang] || '{n} KRW').replace('{n}', m[1]);
     if ((m = /^(\d[\d,]*(?:\.\d+)?)초$/.exec(t))) return m[1] + 's';
     return null;
   }

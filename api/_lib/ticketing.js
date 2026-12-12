@@ -42,11 +42,15 @@ const MODES = ['easy', 'normal', 'final'];
 const MODE_LABEL = { easy: '쉬움', normal: '보통', final: '어려움' };
 const MODE_ALIAS = {
   easy: 'easy', normal: 'normal', final: 'final',
-  chaos: 'normal', hell: 'final', hard: 'final', basic: 'easy'
+  chaos: 'normal', hell: 'final', hard: 'final', basic: 'easy',
+  /* v3.63 — 🛍️ 굿즈 오픈런은 화면에서 practice(연습)·real(실전)·hell(지옥)로 부릅니다 */
+  practice: 'easy', real: 'normal'
 };
 const FAIL_REASONS = ['soldout', 'cancel', 'hold'];
 const LANG_CODES = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
 const NICK_MAX = 12;
+const TAG_RE = /^\d{3,4}$/;
+const TITLE_MAX = 24;
 const ANON = '익명 팬';
 
 const K_ALL = 'dk:tk:all';
@@ -132,12 +136,29 @@ function rateOf(ok, plays) {
   return Math.round((ok / plays) * 1000) / 10;   /* 소수 한 자리 % */
 }
 
-/* 닉네임 — FAN CHEER 검사(금칙어·예약어·빈 이름)를 12자 기준으로. 걸리면 '' (익명). */
-function checkNickname(raw) {
-  const out = cheer.checkNick(raw, NICK_MAX);
+/* 닉네임 — FAN CHEER 검사(금칙어·예약어·빈 이름)를 12자 기준으로. 걸리면 '' (익명).
+ *  v3.63 — opts.owner(수아 님 기기)면 예약어(주인장·운영자·admin…)를 허용합니다. */
+function checkNickname(raw, opts) {
+  const out = cheer.checkNick(raw, NICK_MAX, opts);
   if (!out.ok) return { nick: '', error: out.error };
   const nick = String(out.nick || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
   return { nick: nick, error: '' };
+}
+
+/* v3.63 — 🏅 도감·칭호 프로필의 #태그와 장착 칭호 이름.
+ *  랭킹 한 줄이 `닉네임 #태그 · 🌰 풀스택 도토리` 처럼 보이도록 함께 저장합니다.
+ *  · 태그는 숫자 3~4자리만, 칭호 이름은 24자까지(제어문자 제거). */
+function cleanTag(raw) {
+  const v = String(raw == null ? '' : raw).replace(/[^0-9]/g, '').slice(0, 4);
+  return TAG_RE.test(v) ? v : '';
+}
+function cleanTitle(raw) {
+  const v = String(raw == null ? '' : raw)
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, TITLE_MAX);
+  return v;
 }
 
 /* 차단·중복 비교용 키 — 대소문자·공백만 무시합니다(닉네임 표시는 원문 그대로). */
@@ -171,10 +192,13 @@ function parseMember(member) {
     };
   }
   const parts = raw.split('\u0001');
-  /* v3.57.0 — 4번째 칸은 🚗 딮붕이1 칭호 배지(없는 옛 기록은 ''). */
+  /* v3.57.0 — 4번째 칸은 🚗 딮붕이1 칭호 배지(없는 옛 기록은 '').
+   *  v3.63 — 5번째 칸 #태그 · 6번째 칸 장착 칭호 이름(옛 기록은 비어 있음). */
   return {
     nick: parts[0] || ANON, anon: false, at: parts[1] || '', id: parts[2] || '',
-    badge: cheer.BADGES.indexOf(parts[3]) > -1 ? parts[3] : ''
+    badge: cheer.BADGES.indexOf(parts[3]) > -1 ? parts[3] : '',
+    tag: cleanTag(parts[4]),
+    title: cleanTitle(parts[5])
   };
 }
 
@@ -209,7 +233,7 @@ function counterFields(mode, success) {
 }
 
 /* 한 판 기록 — { ok, mode, success, ms, nick, nickError } */
-async function record(body, req) {
+async function record(body, req, opts) {
   const b = body || {};
   const mode = normMode(b.mode);
   const success = b.success === true || String(b.success) === 'true';
@@ -217,9 +241,12 @@ async function record(body, req) {
   const failReason = normFail(b.failReason, success);
   const lang = normLang(b.lang);
 
-  const checked = checkNickname(b.nickname);
+  const checked = checkNickname(b.nickname, opts);
   let nick = checked.nick;
   let nickError = checked.error;
+  /* v3.63 — 🏅 칭호 프로필의 #태그·장착 칭호 이름 */
+  const tag = nick ? cleanTag(b.tag) : '';
+  const title = nick ? cleanTitle(b.title) : '';
   /* v3.57.0 🚗 딮붕이1 — 앱이 7종 완주를 확인해 보낸 칭호 배지(허용 목록만) */
   const badge = cheer.BADGES.indexOf(b.badge) > -1 ? b.badge : '';
   if (nick) {
@@ -281,7 +308,8 @@ async function record(body, req) {
         if (!keep) {
           if (drop) { try { await store.zrem(lbKey(mode), drop); } catch (e) {} }
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-          await store.zadd(lbKey(mode), ms, nick + '\u0001' + now + '\u0001' + id + (badge ? '\u0001' + badge : ''));
+          await store.zadd(lbKey(mode), ms, nick + '\u0001' + now + '\u0001' + id + '\u0001' +
+            (badge || '') + '\u0001' + (tag || '') + '\u0001' + (title || ''));
         }
       }
       if (store.backend() === 'redis') {
@@ -297,6 +325,8 @@ async function record(body, req) {
     arr.unshift({
       nick: nick || ANON,
       badge: badge || null,
+      tag: tag || '',
+      title: title || '',
       nickError: nickError || null,
       mode: mode,
       success: success,
@@ -345,10 +375,10 @@ async function board(mode, blocked, week) {
     if (seen[key]) return;
     if (blocked && blocked[blockKey]) return;
     seen[key] = 1;
-    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '' });
+    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '' });
   });
   return out.slice(0, LEADER_MAX).map(function (r, i) {
-    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '' };
+    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '', tag: r.tag || '', title: r.title || '' };
   });
 }
 
@@ -492,5 +522,6 @@ async function resetAll() {
 module.exports = {
   TTL, RECENT_MAX, LEADER_MAX, LEADER_KEEP, NICK_MAX, ANON, MODES, MODE_LABEL, FAIL_REASONS, LANG_CODES,
   kstDate, kstWeek, lbKey, normMode, normLang, normFail, normMs, checkNickname, nickKey, parseMember,
+  cleanTag, cleanTitle, TAG_RE, TITLE_MAX,
   rateOk, record, summary, board, totals, blockNick, unblockNick, resetAll
 };

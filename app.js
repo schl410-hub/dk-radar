@@ -8366,10 +8366,10 @@
    * · 순서: 진입 팝업(서포트 → 투표)이 떠 있으면 그게 닫힌 뒤에 이어서 뜹니다.
    * · 네 줄을 누르면 팝업을 닫고 그 화면(홈 편집 · 알림 설정 · 번역 바 · 게임 탭)으로 갑니다. */
   var UP_KEY = 'dk.signal.update.seen';
-  var UP_VER = '3.62.0';
+  var UP_VER = '3.63.0';
   /* v3.62.1 — 수아 님 지시(12-12): 굿즈 오픈런·주간 한정을 완성해 다시 열 때 함께 띄우려고
    * 지금은 업데이트 안내 팝업을 내려 둡니다. 다시 켤 때 이 값만 true 로. */
-  var UP_POP_ON = false;
+  var UP_POP_ON = true;
   function updatePopSeen() { return UP_POP_ON !== true || store.get(UP_KEY, '') === UP_VER; }
   function openUpdatePop() {
     var modal = $('#upPop');
@@ -11262,7 +11262,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.62.0';
+  var FC_APP_VERSION = '3.63.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -11453,9 +11453,12 @@
       });
   }
   function fcPost(body) {
+    var h = { 'Content-Type': 'application/json', 'X-App-Version': FC_APP_VERSION };
+    /* v3.63 — 주인장 모드면 '딮그널 주인장' 같은 예약어 닉네임도 쓸 수 있게 토큰을 함께 보냅니다 */
+    try { if (window.DKT && DKT.ownerHeaders) h = DKT.ownerHeaders(h); } catch (e) {}
     return fcFetch('', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-App-Version': FC_APP_VERSION },
+      headers: h,
       body: JSON.stringify(Object.assign({ device: fcDevice() }, body))
     });
   }
@@ -11644,11 +11647,13 @@
     var av = nick ? '<span class="cb" aria-hidden="true">' + esc(Array.from(nick)[0] || '?') + '</span>'
       : '<span class="cb anon" aria-hidden="true">' + FC_ANON + '</span>';
     var who = nick
-      ? '<b>' + esc(nick) + '</b>'
+      ? '<b>' + esc(nick) + '</b>' + (it.tag ? ' <em class="fc-hash">#' + esc(it.tag) + '</em>' : '')
       : '<b class="anon-nm">' + esc(T('fc.anon')) + '</b>';
     var ann = '';
+    /* v3.63 🏅 칭호 도감에서 장착한 칭호 — 닉네임 옆에 그대로 */
+    if (it.title) ann += '<span class="ann cpw" aria-hidden="true">' + esc(it.title) + '</span>';
     /* v3.57.0 🚗 딮붕이1 — 7종 완주 팬이 남긴 글 (서버가 badge 를 함께 내려 줍니다) */
-    if (it.badge === DKF_TITLE_BADGE) ann += '<span class="ann dkb1" aria-hidden="true">🚗 ' + esc(T('dkf.titleName')) + '</span>';
+    if (it.badge === DKF_TITLE_BADGE && !it.title) ann += '<span class="ann dkb1" aria-hidden="true">🚗 ' + esc(T('dkf.titleName')) + '</span>';
     if (it.bookType === 'birthday') ann += '<span class="ann bday">' + esc(T('fc.bookBirthday')) + '</span>';
     else if (it.bookType === 'debut') ann += '<span class="ann debut">' + esc(T('fc.bookDebut')) + '</span>';
     /* v3.41.0 🎵 앰버 배지 — 언어·생일 배지와 flex-wrap 한 줄에서 겹치지 않게 */
@@ -12035,6 +12040,14 @@
     var wrap = $('#fcNickWrap');
     var tx = $('#fcNickLineTx');
     var go = $('#fcNickLineGo');
+    /* v3.63 — 🏅 칭호 도감 프로필의 닉네임을 응원 기본 닉네임으로 한 번만 채웁니다 */
+    if (!FC.nickPrefilled) {
+      FC.nickPrefilled = true;
+      try {
+        var me = window.DKT ? DKT.me() : null;
+        if (!FC.draft.nick && me && me.nick) FC.draft.nick = String(me.nick).slice(0, FC_NICK_MAX);
+      } catch (e) {}
+    }
     var nick = String(FC.draft.nick || '').trim();
     var open = FC.nickOpen || !!nick;
     if (tx) tx.textContent = nick ? nick : T('fc.nickAnon');
@@ -12339,7 +12352,10 @@
       qNo: fcQNo(),
       idem: FC.idem,
       /* v3.57.0 🚗 딮붕이1 — 7종 완주 + 칭호 켜짐이면 닉네임 옆 배지도 함께 보냅니다 */
-      badge: dkfTitleOn() ? DKF_TITLE_BADGE : ''
+      badge: dkfTitleOn() ? DKF_TITLE_BADGE : '',
+      /* v3.63 🏅 칭호 도감 프로필 — #태그·장착 칭호 이름도 함께 */
+      tag: (function () { try { return window.DKT ? String(DKT.me().tag || '') : ''; } catch (e) { return ''; } })(),
+      title: (function () { try { var b = window.DKT ? DKT.badge() : null; return b && b.text ? b.text : ''; } catch (e) { return ''; } })()
     };
     /* 3칸 값을 그대로 보냅니다 — 서버가 이 값으로 저장하고 text 는 같은 한 줄로 맞춥니다. */
     if (songIn) { payload.artist = songIn.artist; payload.title = songIn.title; payload.reason = songIn.reason; }
@@ -17292,8 +17308,12 @@
     return n;
   }
   function dkfFull() { return dkfCount() === DKF_FRIENDS.length; }
-  /* 응원 글·티켓팅 랭킹에 붙일 🚗 딮붕이1 — 7종 완주 + 칭호 켜짐 */
-  function dkfTitleOn() { return dkfFull() && DKF.title; }
+  /* 응원 글·티켓팅 랭킹에 붙일 🚗 딮붕이1 — 7종 완주 + 그 칭호를 장착 */
+  function dkfTitleOn() {
+    if (!dkfFull()) return false;
+    try { if (window.DKT) return !!(DKT.me() && DKT.me().equipped === 's101'); } catch (e) {}
+    return false;
+  }
 
   /* ---------- v3.57.2 서버 집계 — 7종 완주를 딱 한 번만 알립니다 ----------
    *  수아 님(12-09): "7종 완주할 때마다 서버에 카운트가 올라가서 관리자 페이지에서 몇 명인지 보이게"
@@ -17406,7 +17426,7 @@
     if (frame && !frame.getAttribute('src')) {
       var base = document.documentElement.getAttribute('data-base');
       frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
-        '&lang=' + encodeURIComponent(lang()) + '&v=3621';
+        '&lang=' + encodeURIComponent(lang()) + '&v=3630';
     }
     view.hidden = false;
     document.body.classList.add('is-sheet');
@@ -17966,6 +17986,12 @@
     });
     var gmIn = $('.dkf-gm-in');
     if (gmIn) gmIn.addEventListener('click', function () { gpSetView('friends'); });
+    /* v3.63 — 친구들 도감의 🚗 딮붕이1 줄을 누르면 칭호 도감으로 (토글 스위치는 칭호로 옮겼습니다) */
+    var titleGo = $('#dkfTitleGo');
+    if (titleGo) {
+      titleGo.addEventListener('click', function () { gpSetView('title'); });
+      titleGo.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); gpSetView('title'); } });
+    }
     var dexBtn = $('#dkfDexBtn');
     if (dexBtn) dexBtn.addEventListener('click', dkfGoDex);
     var swS = $('#dkfSwSpawn');
