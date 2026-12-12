@@ -25,7 +25,7 @@
   --red:#FF6E74;
   --red-soft:rgba(255,110,116,.13);
   --mint-soft:rgba(136,219,225,.13);
-  --tile:#FFFFFF;
+  --tile:rgba(255,255,255,.055);          /* v3.62.1 — 누끼 상품 이미지가 흰 네모 안에 갇히지 않게 다크 틴트 */
   --font:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Helvetica Neue","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
 }
@@ -132,7 +132,7 @@ img{display:block;max-width:100%}
 .card:active{transform:scale(.985)}
 .card.soldout{opacity:.62}
 .tile{position:relative;background:var(--tile);aspect-ratio:1/1;overflow:hidden}
-.tile img{position:absolute;inset:7%;width:86%;height:86%;object-fit:contain}
+.tile img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.28))}
 .tag{
   position:absolute;top:7px;left:7px;font-size:9.5px;font-weight:800;letter-spacing:.06em;
   padding:3px 6px;border-radius:5px;background:rgba(9,15,17,.88);color:var(--mint);backdrop-filter:blur(4px);
@@ -536,13 +536,21 @@ img{display:block;max-width:100%}
   border:1px solid rgba(136,219,225,.35);background:rgba(136,219,225,.08);color:var(--mint2);
   font-size:10.5px;font-weight:800;letter-spacing:-.01em}
 .gc-rand:active{transform:translateY(1px)}
+.gc-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.gc-toggle{flex:0 0 auto;height:27px;padding:0 9px;border-radius:8px;
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  font-size:10.5px;font-weight:800;letter-spacing:-.01em}
+.gc-toggle:active{transform:translateY(1px)}
+.goalcard.is-fold .gc-body{display:none}
+.goalcard.is-fold .gc-head{margin-bottom:2px}
+.goalcard.is-fold .gc-sum{margin-top:8px;padding-top:0;border-top:0}
 .gc-row{display:flex;align-items:center;gap:7px;margin-top:9px}
 .gc-lab{flex:0 0 26px;font-size:9px;font-weight:800;letter-spacing:.05em;color:var(--dim)}
 .gc-prods{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:0}
 .gp{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 6px;border-radius:9px;
   border:1px solid var(--line);background:var(--panel);font-size:9px;font-weight:700;color:var(--muted);line-height:1.2;letter-spacing:-.03em}
-.gp .gt{position:relative;display:block;width:30px;height:30px;border-radius:6px;background:var(--tile);overflow:hidden}
-.gp .gt img{width:100%;height:100%;object-fit:contain;transform:scale(1.42)}
+.gp .gt{position:relative;display:block;width:34px;height:34px;border-radius:6px;background:transparent;overflow:visible}
+.gp .gt img{width:100%;height:100%;object-fit:contain;padding:2px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
 .gp[aria-pressed="true"]{border-color:var(--mint);background:rgba(136,219,225,.12);color:var(--mint2)}
 .gc-marks{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:0}
 .gm{height:29px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.02em}
@@ -696,11 +704,17 @@ html[data-embed="1"] body{padding-bottom:0}
   <div class="goalcard" id="goalCard">
     <div class="gc-head">
       <div><b>🎯 목표 조합</b><small>오픈런 전에 오늘 잡을 조합을 정해두세요</small></div>
-      <button class="gc-rand" id="goalRandom">🎲 랜덤 목표</button>
+      <div class="gc-acts">
+        <button class="gc-rand" id="goalRandom">🎲 랜덤 목표</button>
+        <button class="gc-toggle" id="goalToggle" type="button" aria-expanded="true" aria-controls="goalBody">접기 ▴</button>
+      </div>
     </div>
-    <div class="gc-row"><span class="gc-lab">상품</span><div class="gc-prods" id="goalProds"></div></div>
-    <div class="gc-row"><span class="gc-lab">마킹</span><div class="gc-marks" id="goalMarks"></div></div>
-    <div class="gc-row"><span class="gc-lab">사이즈</span><div class="gc-sizes" id="goalSizes"></div></div>
+    <div class="gc-body" id="goalBody">
+      <div class="gc-row"><span class="gc-lab">상품</span><div class="gc-prods" id="goalProds"></div></div>
+      <div class="gc-row"><span class="gc-lab">마킹</span><div class="gc-marks" id="goalMarks"></div></div>
+      <div class="gc-row"><span class="gc-lab">옵션</span><div class="gc-sizes" id="goalSizes"></div></div>
+    </div>
+    <!-- 접힌 상태에서도 남는 한 줄 요약 -->
     <div class="gc-sum" id="goalSum"></div>
   </div>
 
@@ -879,6 +893,8 @@ html[data-embed="1"] body{padding-bottom:0}
 </div>
 
 <script src="../i18n.js"></script>
+<!-- v3.62.1 — 굿즈 화면 안쪽 문구 10개국어(한국어 원문을 키로 화면 텍스트를 바꿉니다) -->
+<script src="../v362/i18n-goods.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1322,6 +1338,30 @@ function resetRun(quiet){
 }
 
 /* ---------------- v4 · goal / 정각 새로고침 UI ---------------- */
+/* v3.62.1 — 목표 조합 접기/펼치기 (기본은 접힘: 카운트다운 박스가 한 화면에 보이도록) */
+const GOAL_FOLD_KEY = "dk-goods-goal-fold";
+function goalFolded(){
+  if(typeof st.goalFold !== "boolean"){
+    try{ st.goalFold = localStorage.getItem(GOAL_FOLD_KEY) !== "0"; }catch(e){ st.goalFold = true; }
+  }
+  return st.goalFold;
+}
+function paintGoalFold(){
+  const card = $("#goalCard"), tg = $("#goalToggle");
+  if(!card) return;
+  const folded = goalFolded();
+  card.classList.toggle("is-fold", folded);
+  if(tg){
+    tg.textContent = folded ? "변경 ▾" : "접기 ▴";
+    tg.setAttribute("aria-expanded", folded ? "false" : "true");
+  }
+}
+function setGoalFold(v, save){
+  st.goalFold = !!v;
+  if(save !== false){ try{ localStorage.setItem(GOAL_FOLD_KEY, v ? "1" : "0"); }catch(e){} }
+  paintGoalFold();
+}
+
 function paintGoal(){
   const g = st.goal; if(!g) return;
   const prods = $("#goalProds"), marks = $("#goalMarks"), sizes = $("#goalSizes"), sum = $("#goalSum");
@@ -1335,9 +1375,15 @@ function paintGoal(){
   if(markRow) markRow.hidden = !(gp && gp.mark);
   marks.innerHTML = (gp && gp.mark) ? PLAYERS.map(m=>`<button class="gm" data-gm="${m.k}" aria-pressed="${g.mark===m.k}">${m.l}</button>`).join("") : "";
   const sizeRow = sizes ? sizes.closest(".gc-row") : null;
-  if(sizeRow && sizeRow.querySelector(".gc-lab")) sizeRow.querySelector(".gc-lab").textContent = (gp && gp.kind === "sizes") ? "사이즈" : "옵션";
+  /* v3.62.1 — 비의류(부채·무드등·인형)는 옵션 행만, 의류는 사이즈 행 */
+  if(sizeRow){
+    const lab = sizeRow.querySelector(".gc-lab");
+    if(lab) lab.textContent = (gp && gp.kind === "sizes") ? "사이즈" : "옵션";
+    sizeRow.hidden = !(gp && gp.opts && gp.opts.length);
+  }
   sizes.innerHTML = (gp ? gp.opts : []).map(o=>`<button class="gs" data-gs="${o.k}" aria-pressed="${g.size===o.k}">${o.l}</button>`).join("");
   if(sum) sum.innerHTML = `<span>내 목표</span>🎯 ${goalText(g)}`;
+  paintGoalFold();
   st.mKey = "";
   paintMission();
 }
@@ -2817,6 +2863,8 @@ $("#heroActions").addEventListener("click", e=>{
 });
 $("#goalCard").addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
+  /* 접기/펼치기는 오픈런 중에도 언제나 됩니다(보기만 바뀌니까) */
+  if(b.id==="goalToggle"){ setGoalFold(!goalFolded()); return; }
   if(st.phase!=="ready"){ toast("오픈런 중에는 목표를 바꿀 수 없어요", true); return; }
   if(b.id==="goalRandom"){ randomGoal(); return; }
   if(b.dataset.gp){ setGoalProd(b.dataset.gp); return; }
@@ -2829,6 +2877,9 @@ $("#modes").addEventListener("click", e=>{
   const b = e.target.closest("[data-mode]"); if(!b) return;
   setMode(b.dataset.mode);
 });
+
+/* v3.62.1 — 첫 화면부터 접힌 상태로(요약 한 줄) */
+try{ paintGoalFold(); }catch(e){}
 
 /* ---------------- toast / sheet / flash ---------------- */
 let toastT = null;

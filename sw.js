@@ -21,6 +21,7 @@ const ASSETS = [
   './v362/fanart.css',
   './v362/i18n-extra.js',
   './v362/i18n-extra2.js',
+  './v362/i18n-goods.js',
   './assets/pins/pin-doran.webp',
   './assets/pins/pin-kanavi.webp',
   './assets/pins/pin-showmaker.webp',

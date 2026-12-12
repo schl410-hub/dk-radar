@@ -8367,7 +8367,10 @@
    * · 네 줄을 누르면 팝업을 닫고 그 화면(홈 편집 · 알림 설정 · 번역 바 · 게임 탭)으로 갑니다. */
   var UP_KEY = 'dk.signal.update.seen';
   var UP_VER = '3.62.0';
-  function updatePopSeen() { return store.get(UP_KEY, '') === UP_VER; }
+  /* v3.62.1 — 수아 님 지시(12-12): 굿즈 오픈런·주간 한정을 완성해 다시 열 때 함께 띄우려고
+   * 지금은 업데이트 안내 팝업을 내려 둡니다. 다시 켤 때 이 값만 true 로. */
+  var UP_POP_ON = false;
+  function updatePopSeen() { return UP_POP_ON !== true || store.get(UP_KEY, '') === UP_VER; }
   function openUpdatePop() {
     var modal = $('#upPop');
     if (!modal || updatePopSeen() || !modal.hidden) return false;
@@ -17403,7 +17406,7 @@
     if (frame && !frame.getAttribute('src')) {
       var base = document.documentElement.getAttribute('data-base');
       frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
-        '&lang=' + encodeURIComponent(lang()) + '&v=3620';
+        '&lang=' + encodeURIComponent(lang()) + '&v=3621';
     }
     view.hidden = false;
     document.body.classList.add('is-sheet');

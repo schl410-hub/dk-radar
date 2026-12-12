@@ -9,6 +9,11 @@
 (function (global) {
   'use strict';
 
+  /* v3.62.1 — 수아 님 지시(12-12): 월요일 20:00 정식 오픈 전까지 화면에 그리지 않습니다.
+   *  다시 켤 때는 WEEK_VISIBLE 을 true 로 바꾸고 index.html 의 #wkMount hidden 만 빼면 됩니다. */
+  var WEEK_VISIBLE = false;
+  if (!WEEK_VISIBLE) { try { var _m = document.getElementById('wkMount'); if (_m) _m.hidden = true; } catch (e) {} return; }
+
   var K = 'dk.signal.weekly.v1';
   var state = { loading: false, data: null, err: '', busy: false, tick: null };
 
