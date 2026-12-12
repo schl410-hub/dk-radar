@@ -61,6 +61,8 @@ module.exports = async function handler(req, res) {
       return json(res, 200, out, cors);
     }
     const admin = adminOk(req);
+    /* 관리자 경로는 PIN 없이 200 으로 흘러가지 않게 (공개 요약으로 새지 않도록) */
+    if (q.admin && !admin) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
     if (admin && (q.admin === 'weekly' || q.weekly === 'admin')) {
       const out = await weekly.admin();
       return json(res, 200, out, cors);
