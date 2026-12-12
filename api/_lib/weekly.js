@@ -15,6 +15,13 @@ const store = require('./store');
 
 const LIMIT = 50;
 const SEASON = 1;
+/* 주차별 전용 핀 (2026-12-12 수아 님 확정) — W02~W06은 선수 5인 핀을 그대로 씁니다.
+ *  오픈 전·마감 뒤 미보유 주차에는 pin 경로도 내려보내지 않습니다(이미지 경로로 스포일 가능). */
+const PLAYER_PIN = { W02: 'pin-doran', W03: 'pin-kanavi', W04: 'pin-showmaker', W05: 'pin-smash', W06: 'pin-delight' };
+const WEEK_PIN = {
+  W01: 'wk/w01-ticket', W07: 'wk/w07-rabbit', W08: 'wk/w08-mood',
+  W09: 'wk/w09-watch', W10: 'wk/w10-flame', W11: 'wk/w11-goldticket', W12: 'wk/w12-roster'
+};
 const WEEKS = [
   { id: 'W01', emoji: '🎫', title: '1호 시크릿 티켓', desc: '딮기 시그널 첫 번째 한정판의 주인, 단 50자리' },
   { id: 'W02', emoji: '🌰', title: '시크릿 도토리' },
@@ -100,6 +107,7 @@ async function status(device, nowMs) {
       /* 오픈 전·마감 뒤(미보유)에는 이름 자체를 내려보내지 않습니다 */
       title: reveal ? w.title : '',
       emoji: reveal ? w.emoji : '',
+      pin: reveal ? (WEEK_PIN[w.id] || PLAYER_PIN[w.id] || 'pin-secret') : '',
       desc: reveal ? (w.desc || '') : '',
       mine: owner ? mineSeq : 0
     };

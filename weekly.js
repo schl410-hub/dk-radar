@@ -110,7 +110,11 @@
     toastTimer = setTimeout(function () { el.classList.remove('is-on'); setTimeout(function () { el.hidden = true; }, 350); }, 3600);
   }
 
+  /* 주차 전용 핀(서버가 공개된 주차에만 내려 줍니다) → 없으면 이모지 코인 */
   function coin(cur, d) {
+    if (cur.pin) {
+      return '<img src="./assets/pins/' + esc(cur.pin) + '.webp" alt="" width="56" height="56" loading="lazy" decoding="async">';
+    }
     if (cur.emoji) return '<span class="wk-emo" aria-hidden="true">' + esc(cur.emoji) + '</span>';
     return '<img src="./assets/pins/pin-secret.webp" alt="" width="56" height="56" loading="lazy" decoding="async">';
   }
