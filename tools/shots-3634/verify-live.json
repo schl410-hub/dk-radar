@@ -1,0 +1,202 @@
+{
+ "entry": {
+  "lang": "ko",
+  "first_popups": [
+   "supPop"
+  ],
+  "after_reload": [],
+  "errors": []
+ },
+ "langs": {
+  "ko": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": true,
+   "titles": [
+    "도토리단 입단",
+    "풀스택 도토리",
+    "피끓카단 입단"
+   ],
+   "names": "도란 · 카나비 · 쇼메이커 · 스매쉬 · 딜라이트",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "en": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "Dorotidan joined",
+    "Full-Stack Dotori",
+    "Pikkeulkkadan joined"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "ja": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "ドトリ団 入団",
+    "フルスタックどんぐり",
+    "ピッカルカダン 入団"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "zh": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "加入橡子团",
+    "满栈橡果",
+    "加入Pikkeulkkadan"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "tw": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "加入橡實團",
+    "滿棧橡果",
+    "加入Pikkeulkkadan"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "vi": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "Gia nhập Dorotidan",
+    "Dotori toàn năng",
+    "Gia nhập Pikkeulkkadan"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "es": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "Unirse a Dorotidan",
+    "Dotori full-stack",
+    "Unirse a Pikkeulkkadan"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "pt": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "Entrar no Dorotidan",
+    "Dotori full-stack",
+    "Entrar no Pikkeulkkadan"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "th": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "เข้าร่วมโดโตริแดน",
+    "โดโตริเต็มสแต็ก",
+    "เข้าร่วมพิกกึลคาดัน"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  },
+  "id": {
+   "badge": "0/101",
+   "nan": false,
+   "grade_sum_ok": false,
+   "titles": [
+    "Gabung Dorotidan",
+    "Dotori full-stack",
+    "Gabung Pikkeulkkadan"
+   ],
+   "names": "Doran · Kanavi · ShowMaker · Smash · Delight",
+   "hero": {
+    "card": 207,
+    "hero": 138
+   },
+   "korean_left": [],
+   "placeholders": [],
+   "overflow": [],
+   "errors": []
+  }
+ }
+}

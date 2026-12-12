@@ -606,7 +606,7 @@ html[data-cp="ribbon"] .cp-card-pin .cp-cr { width: 44px; height: 44px; }
   text-align: center;
   letter-spacing: -.01em;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;   /* v3.63.4 — es·pt처럼 긴 조건도 2줄에서 잘리지 않게 */
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: keep-all;

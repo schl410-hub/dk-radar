@@ -10791,7 +10791,7 @@
     var maxG = 1;
     years.forEach(function (v) { var g = rcYearGamesOf(v); if (g > maxG) maxG = g; });
     var ny = (years[years.length - 1] && years[years.length - 1].y ? years[years.length - 1].y : 2026) + 1;
-    var ntm = cp.teamNow || 'Dplus Kia';
+    var ntm = cp.teamNow || 'Dplus KIA';
     var spinesA = '', spinesB = '';
     years.forEach(function (v) {
       if (v.y <= RC_SHELF_SPLIT) spinesA += rcSpineHTML(v, cp, maxG);
