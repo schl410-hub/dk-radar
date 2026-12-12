@@ -29797,6 +29797,15 @@
 
   global.I18N = {
     LANGS: LANGS,
+    /* v3.62.0 — 새 기능 문구를 밖에서 합치는 통로 (v362/i18n-extra.js) */
+    add: function (extra) {
+      if (!extra || typeof extra !== 'object') return;
+      Object.keys(extra).forEach(function (code) {
+        if (!DICT[code]) DICT[code] = {};
+        var src = extra[code] || {};
+        Object.keys(src).forEach(function (k) { DICT[code][k] = src[k]; });
+      });
+    },
     get lang() { return lang; },
     t: t,
     /* 검증용: 한 언어에 들어 있는 문구 키 목록 (10개국어 키가 모두 같은지 확인) */

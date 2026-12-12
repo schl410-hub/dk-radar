@@ -17,6 +17,7 @@ const { json, readBody, header } = require('./_lib/http');
 const { adminOk, corsHeaders } = require('./_lib/adminauth');
 const tk = require('./_lib/ticketing');
 const dex = require('./_lib/dex');
+const weekly = require('./_lib/weekly');   /* v3.62.0 주간 한정 히든 칭호 */
 
 /* 완주 보고는 기기 토큰(없으면 IP)으로만 사람을 셉니다 — 원문은 저장하지 않습니다. */
 function clientIp(req) {
@@ -43,11 +44,27 @@ function parseBody(raw) {
 
 module.exports = async function handler(req, res) {
   const cors = corsHeaders(req);
+  const q = {};
+  try {
+    new URL(req.url || '', 'https://dk-signal.vercel.app').searchParams.forEach(function (v, k) { q[k] = v; });
+  } catch (e) {}
 
   if (req.method === 'OPTIONS') return json(res, 204, {}, cors);
 
   if (req.method === 'GET') {
+    /* v3.62.0 — 주간 한정 히든 칭호 상태(공개 · 실시간 no-store).
+     *  · 오픈 전·마감 뒤 미보유 주차는 이름을 내려보내지 않습니다. */
+    if (q.weekly === '1' || q.weekly === 'true') {
+      let out;
+      try { out = await weekly.status(String(q.device || header(req, 'x-device') || '')); }
+      catch (e) { return json(res, 503, { ok: false, error: 'store_error' }, cors); }
+      return json(res, 200, out, cors);
+    }
     const admin = adminOk(req);
+    if (admin && (q.admin === 'weekly' || q.weekly === 'admin')) {
+      const out = await weekly.admin();
+      return json(res, 200, out, cors);
+    }
     let out;
     try {
       out = await tk.summary(admin);
@@ -71,6 +88,16 @@ module.exports = async function handler(req, res) {
   }
 
   const action = String(body.action || '').trim();
+
+  /* v3.62.0 — 주간 한정 히든 칭호 구매(정각 선착순 50명). Redis INCR 로 정확히 50명만. */
+  if (action === 'weekly') {
+    if (!(await tk.rateOk(req))) return json(res, 429, { ok: false, error: 'too_many_requests' }, cors);
+    const out = await weekly.claim({
+      week: body.week,
+      device: body.device || body.deviceId || header(req, 'x-device')
+    });
+    return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+  }
 
   /* v3.57.2 — 🐾 도감 7종 완주 보고 (앱이 7/7 을 처음 채운 순간 · 칭호를 바꾼 순간 1회)
    *  · 기기당 1명만 세고, 같은 기기가 다시 보내면 칭호 상태만 갱신합니다.

@@ -71,6 +71,7 @@ const cheer = require('./_lib/cheer');
 const songinfo = require('./_lib/songinfo');
 const store = require('./_lib/store');
 const adminlog = require('./_lib/adminlog');
+const fanart = require('./_lib/fanart');   /* v3.62.0 🎨 팬아트 · 손그림 */
 
 /* sendBeacon · fetch 모두 받도록 문자열 본문도 읽습니다. */
 function parseBody(raw) {
@@ -389,10 +390,50 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    /* ---------- v3.62.0 🎨 팬아트 · 손그림 ---------- */
+    if (action === 'fanart') {
+      const out = await fanart.submit(body, deviceHash(req, body));
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'fanartHeart') {
+      const out = await fanart.heart(String(body.id || ''), deviceHash(req, body));
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'fanartReport') {
+      const out = await fanart.report(String(body.id || ''), deviceHash(req, body), String(body.reason || ''));
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'fanartDel') {
+      const out = await fanart.remove(String(body.id || ''), String(body.token || ''), deviceHash(req, body));
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'faApprove' || action === 'faReject' || action === 'faHide' || action === 'faShow' || action === 'faDelete') {
+      if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      const out = await fanart.adminSet(action, String(body.id || ''));
+      if (out.ok) {
+        try {
+          await adminlog.add({
+            kind: 'cheer', title: '팬아트 ' + (action === 'faApprove' ? '승인' : action === 'faDelete' ? '삭제' : action === 'faShow' ? '다시 공개' : '숨김'),
+            detail: 'id ' + String(body.id || ''), tags: ['팬아트']
+          });
+        } catch (e) {}
+      }
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     return json(res, 400, { ok: false, error: 'action' }, cors);
   }
 
   /* ---------- GET ---------- */
+  /* v3.62.0 🎨 팬아트 — 승인된 그림만(썸네일) · 큰 그림은 ?fa=img&id= 로 한 장씩 */
+  if (q.fa === 'list' || q.fa === '1') {
+    const out = await fanart.list(q.offset, q.limit);
+    return json(res, out.ok ? 200 : 503, out, cors);
+  }
+  if (q.fa === 'img' && q.id) {
+    const out = await fanart.image(String(q.id || ''));
+    return json(res, out.ok ? 200 : (out.status || 404), out, cors);
+  }
   if (q.tr === '1' || q.tr === 'true') {
     const out = await cheer.translate(String(q.text || ''), String(q.to || 'ko'), String(q.from || ''));
     return json(res, out.ok ? 200 : 502, out, cors);
@@ -410,6 +451,11 @@ module.exports = async function handler(req, res) {
 
   if (q.admin) {
     if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+    /* v3.62.0 🎨 팬아트 검토함 — 승인 대기/공개/숨김 */
+    if (q.admin === 'fanart') {
+      const out = await fanart.adminList(String(q.status || 'pending'));
+      return json(res, 200, out, cors);
+    }
     if (q.admin === 'reports') {
       const out = await cheer.reportList(String(q.status || 'all'));
       return json(res, 200, out, cors);

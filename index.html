@@ -22,6 +22,9 @@
 <link rel="stylesheet" href="./home.css">
 <link rel="stylesheet" href="./game.css">
 <link rel="stylesheet" href="./friends.css">
+<link rel="stylesheet" href="./v362/titles.css">
+<link rel="stylesheet" href="./v362/weekly.css">
+<link rel="stylesheet" href="./v362/fanart.css">
 <script>
 /* 저장된 테마(베이스·포인트)·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
 (function () {
@@ -984,6 +987,11 @@
 
       <!-- ③ 메시지북 — 다섯 개의 빛, 하나의 도착지 (v3.54.0 · 코너는 한 번에 하나만 펼침) -->
       <div class="fc-pane" id="fcPaneBook" hidden>
+        <!-- v3.62.0 📖 다섯 코너 | 🎨 팬아트 · 손그림 — 기존 코너 화면은 그대로 두고 스위치로만 나눕니다 -->
+        <div class="bk-switch" id="bkSwitch" role="tablist" data-i18n-attr="aria-label:bk.tabsAria" aria-label="메시지북 화면 선택">
+          <button class="is-on" type="button" role="tab" aria-selected="true" data-bk-tab="corner"><span aria-hidden="true">📖</span><span data-i18n="dkt.faTabCorner">다섯 코너</span></button>
+          <button type="button" role="tab" aria-selected="false" data-bk-tab="fa"><span aria-hidden="true">🎨</span><span data-i18n="dkt.faTab">팬아트 · 손그림</span><span class="bk-sw-n" id="faCount">0</span></button>
+        </div>
         <!-- 코너 5칸 — 01·02·03·04 는 지금 참여(누르면 그 코너만 펼침), 05 는 준비 중 -->
         <div class="bk-grid">
           <button class="bk-corner is-open is-sel" type="button" data-bk-go="story" aria-expanded="true">
@@ -1124,8 +1132,90 @@
           <p class="bk-fi-foot"><span aria-hidden="true">ⓘ</span> <span data-i18n="bk.mapFoot">팬이 직접 등록한 정보예요 · 가기 전에 영업 여부를 한 번 더 확인해 주세요</span></p>
         </section>
 
+        <!-- ============ 🎨 v3.62.0 팬아트 · 손그림 별도 코너 ============ -->
+        <div id="faPane" hidden>
+          <section class="card fa-head">
+            <div class="fa-titlerow"><b data-i18n="dkt.faTitle">🎨 팬아트 · 손그림</b><span class="fa-new">NEW</span><span class="fa-cnt" id="faHeadCount">0</span></div>
+            <p class="fa-sub" data-i18n="dkt.faSub">직접 그린 그림·손글씨·그림 파일을 올려 주세요. 관리자 승인 뒤 이 코너에 공개돼요.</p>
+            <button class="fa-cta" type="button" data-fa-up="1">✏️ <span data-i18n="dkt.faCta">직접 그리기 · 팬아트 올리기</span></button>
+            <p class="fa-dm"><span aria-hidden="true">🎨</span> <span data-i18n="dkt.dmShort">축전 그림·칭호 뱃지 그려주실 분 →</span> <a href="https://x.com/schl0203" target="_blank" rel="noopener noreferrer">X @schl0203 DM</a></p>
+          </section>
+          <div class="fa-filters" id="faFilters" role="group" data-i18n-attr="aria-label:dkt.faFilter">
+            <button class="fa-f is-on" type="button" data-fa-filter="all" style="--pc:#88DBE1"><i aria-hidden="true"></i>5인</button>
+            <button class="fa-f" type="button" data-fa-filter="doran" style="--pc:#F6C544"><i aria-hidden="true"></i>도란</button>
+            <button class="fa-f" type="button" data-fa-filter="kanavi" style="--pc:#58ABF7"><i aria-hidden="true"></i>카나비</button>
+            <button class="fa-f" type="button" data-fa-filter="showmaker" style="--pc:#88DBE1"><i aria-hidden="true"></i>쇼메이커</button>
+            <button class="fa-f" type="button" data-fa-filter="smash" style="--pc:#B18CFF"><i aria-hidden="true"></i>스매쉬</button>
+            <button class="fa-f" type="button" data-fa-filter="delight" style="--pc:#FF8FBA"><i aria-hidden="true"></i>딜라이트</button>
+          </div>
+          <div class="fa-grid" id="faGrid"></div>
+          <button class="fa-morebtn" id="faMore" type="button" hidden data-i18n="dkt.faMoreBtn">팬아트 더 보기</button>
+          <p class="fa-foot"><span aria-hidden="true">ⓘ</span> <span data-i18n="dkt.faFoot">올린 그림은 관리자 승인 후 공개돼요 · 내 그림은 카드에서 내릴 수 있고, 남의 그림은 신고할 수 있어요</span></p>
+        </div>
+
         <footer class="foot"><p data-i18n="bk.foot">메시지북에는 공개된 응원이 담겨요 · 내 글은 응원·질문 탭의 내 카드에서 빼거나 삭제할 수 있어요</p></footer>
       </div>
+
+      <!-- 🎨 팬아트 올리기 시트 (모바일 바텀시트 · PC 가운데 2열) -->
+      <div class="fa-up" id="faUp" hidden>
+        <div class="fa-up-bd" data-fa-close="1"></div>
+        <div class="fa-sheet" role="dialog" aria-modal="true" aria-labelledby="faUpTitle">
+          <span class="fa-grab" aria-hidden="true"></span>
+          <div class="fa-up-top"><b id="faUpTitle">🎨 <span data-i18n="dkt.faUpTitle">팬아트 올리기</span></b><span class="fa-up-sub" data-i18n="dkt.faUpSub">승인 뒤 공개</span></div>
+          <div class="fa-sheet-cols">
+            <div class="fa-col-l">
+              <div class="fa-seg" role="tablist">
+                <button class="is-on" type="button" role="tab" data-fa-mode="draw">✏️ <span data-i18n="dkt.faDraw">손그림 그리기</span></button>
+                <button type="button" role="tab" data-fa-mode="file">🖼️ <span data-i18n="dkt.faFile">그림 파일 올리기</span></button>
+              </div>
+              <div class="fa-padwrap" id="faPadWrap">
+                <canvas id="faCanvas" width="900" height="900" aria-label="손그림 판"></canvas>
+                <div class="fa-palette">
+                  <button class="fa-color" type="button" data-fa-color="#F6C544" style="background:#F6C544" aria-label="노랑"></button>
+                  <button class="fa-color" type="button" data-fa-color="#58ABF7" style="background:#58ABF7" aria-label="파랑"></button>
+                  <button class="fa-color is-on" type="button" data-fa-color="#88DBE1" style="background:#88DBE1" aria-label="민트"></button>
+                  <button class="fa-color" type="button" data-fa-color="#B18CFF" style="background:#B18CFF" aria-label="보라"></button>
+                  <button class="fa-color" type="button" data-fa-color="#FF8FBA" style="background:#FF8FBA" aria-label="핑크"></button>
+                  <button class="fa-color" type="button" data-fa-color="#20262B" style="background:#20262B" aria-label="검정"></button>
+                  <button class="fa-tool" type="button" data-fa-color="eraser">🩹 <span data-i18n="dkt.faEraser">지우개</span></button>
+                  <button class="fa-tool" type="button" id="faUndo">↶ <span data-i18n="dkt.faUndo">되돌리기</span></button>
+                  <button class="fa-tool" type="button" id="faClear">✕</button>
+                  <span class="fa-sizes">
+                    <button class="fa-size" type="button" data-fa-w="3">·</button>
+                    <button class="fa-size is-on" type="button" data-fa-w="6">●</button>
+                    <button class="fa-size" type="button" data-fa-w="12">⬤</button>
+                  </span>
+                </div>
+              </div>
+              <div class="fa-filewrap" id="faFileWrap" hidden>
+                <label class="fa-drop" id="faDrop" for="faFile"><b data-i18n="dkt.faDropT">그림 파일을 여기로 끌여다 놓거나 눌러서 고르기</b><span>JPG · PNG · WEBP · GIF(정지) · 10MB 이하</span><input id="faFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+                <div class="fa-prev" id="faFilePrev"><span data-i18n="dkt.faNoFile">아직 고른 그림이 없어요</span></div>
+              </div>
+              <div class="fa-prev" id="faPrev" hidden></div>
+            </div>
+            <div class="fa-col-r">
+              <div class="fa-fld"><b data-i18n="dkt.faNick">닉네임 (선택 · 10자)</b><input id="faNick" type="text" maxlength="10" autocomplete="off" placeholder="익명"></div>
+              <div class="fa-fld"><b data-i18n="dkt.faPlayer">최애 선수</b>
+                <div class="fa-pchips">
+                  <button class="fa-pchip is-on" type="button" data-fa-player="all" style="--pc:#88DBE1">5인</button>
+                  <button class="fa-pchip" type="button" data-fa-player="doran" style="--pc:#F6C544">도란</button>
+                  <button class="fa-pchip" type="button" data-fa-player="kanavi" style="--pc:#58ABF7">카나비</button>
+                  <button class="fa-pchip" type="button" data-fa-player="showmaker" style="--pc:#88DBE1">쇼메이커</button>
+                  <button class="fa-pchip" type="button" data-fa-player="smash" style="--pc:#B18CFF">스매쉬</button>
+                  <button class="fa-pchip" type="button" data-fa-player="delight" style="--pc:#FF8FBA">딜라이트</button>
+                </div>
+              </div>
+              <div class="fa-fld"><b data-i18n="dkt.faCommentL">한 줄 코멘트 (선택 · 40자)</b><input id="faComment" type="text" maxlength="40" autocomplete="off"></div>
+              <p class="fa-zip"><span aria-hidden="true">📦</span> <span data-i18n="dkt.faZip">긴 변 900px · 자동 압축 · 원본은 저장되지 않아요</span></p>
+              <label class="fa-agree"><input id="faAgree" type="checkbox"><span data-i18n="dkt.faAgree">직접 그린 그림이에요 · 남의 그림이나 사진을 그대로 올리지 않았고, 공개에 동의해요</span></label>
+              <button class="fa-submit" id="faSubmit" type="button" data-i18n="dkt.faSubmit">제출하기 (승인 후 공개)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 큰 그림 보기 -->
+      <div class="fa-view" id="faView" hidden></div>
     </section>
 
     <!-- ================= 🎮 게임 (v3.56.0 · v3.57.0 2단 스위치 · v3.57.5 ❓ 히든) =================
@@ -1142,12 +1232,11 @@
         <p class="panel-sub" data-i18n="game.sub">딮기 시그널에서 바로 즐기는 팬 미니게임이에요. 설치 없이 20초면 끝나요.</p>
       </div>
       <div class="view-switch gm-switch" id="gpSwitch" role="tablist" data-i18n-attr="aria-label:game.viewsAria" aria-label="게임 화면 선택">
-        <button class="vs-btn is-on" type="button" role="tab" aria-selected="true" data-gp-view="ticket">
-          <span class="vs-ico" aria-hidden="true">🎟️</span><span data-i18n="game.viewTicket">티켓팅 연습</span>
+        <button class="vs-btn is-on" type="button" role="tab" aria-selected="true" data-gp-view="ticket" aria-controls="gpPaneTicket">
+          <span class="vs-ico" aria-hidden="true">🎮</span><span data-i18n="game.viewGames">미니게임</span><span class="vs-count vs-count-n">2</span>
         </button>
-        <button class="vs-btn" type="button" role="tab" aria-selected="false" data-gp-view="friends">
-          <span class="vs-ico vs-ico-dex" aria-hidden="true">🐾</span><span class="vs-lbl-dex" data-i18n="dkf.viewFriends">친구들 도감</span>
-          <span class="vs-ico vs-ico-hid" aria-hidden="true">❓</span><span class="vs-lbl-hid" data-i18n="dkf.hidden">히든</span><span class="vs-count" id="gpDexN">0/7</span>
+        <button class="vs-btn" type="button" role="tab" aria-selected="false" data-gp-view="title" aria-controls="gpPaneTitle">
+          <span class="vs-ico" aria-hidden="true">🏅</span><span data-i18n="dkt.viewTitle">도감 · 칭호</span><span class="vs-count" id="gpTitleN">0/100</span>
         </button>
       </div>
 
@@ -1175,6 +1264,34 @@
             </div>
           </article>
 
+          <!-- v3.62.0 ② 🛍️ DK 굿즈 오픈런 연습 — 두 번째 미니게임 (모바일은 아래로 이어지고 PC는 좌우 2열) -->
+          <article class="gm-card gm-main gm-goods" data-gm-card="2">
+            <div class="gm-thumb gd-hero">
+              <span class="gd-beam" aria-hidden="true"></span>
+              <span class="gd-row">
+                <span class="gd-tile"><img src="./assets/goods/jacket.webp" alt="" loading="lazy" decoding="async"></span>
+                <span class="gd-tile is-hot"><img src="./assets/goods/worlds.webp" alt="" loading="lazy" decoding="async"></span>
+                <span class="gd-tile"><img src="./assets/goods/shirt.webp" alt="" loading="lazy" decoding="async"></span>
+              </span>
+              <span class="gm-top">
+                <span class="gm-live"><i aria-hidden="true"></i><b data-i18n="game.now">바로 플레이</b></span>
+                <span class="gm-diff" data-i18n="dkt.gdDiff">🎚️ 3단계 난이도</span>
+              </span>
+              <span class="gm-seatcap" data-i18n="dkt.gdCap">선착순 300개 · 실시간으로 줄고 있어요</span>
+            </div>
+            <div class="gm-body">
+              <h3><span aria-hidden="true">🛍️</span><span data-i18n="dkt.gdTitle">DK 굿즈 오픈런 연습</span><em class="gm-new">NEW</em></h3>
+              <p data-i18n="dkt.gdSub">정각 새로고침·취소분 잡기까지 그대로. 목표 조합을 정해 한정 굿즈를 잡아 보세요.</p>
+              <div class="gm-meta">
+                <span data-i18n="dkt.gdChip1">⏱️ 정각 오픈런</span>
+                <span data-i18n="dkt.gdChip2">🔄 당겨서 새로고침</span>
+                <span data-i18n="dkt.gdChip3">🧸 인형·무드등·유니폼</span>
+              </div>
+              <button class="gm-play" type="button" data-goods-open="1"><span data-i18n="game.play">지금 플레이</span> <span aria-hidden="true">›</span></button>
+              <div class="gm-sub"><span aria-hidden="true">🛍️</span><span data-i18n="dkt.gdNote">성공하면 난이도 배지 · 반응 속도가 남아요</span></div>
+            </div>
+          </article>
+
           <!-- v3.57.0 🐾 친구들 — 티켓팅 옆에 작은 안내 카드로 한 번 더 이어 줍니다 (0/7 은 ❓ 히든) -->
           <button class="gm-card dkf-gm-in" type="button" data-gp-view="friends">
             <span class="dkf-gm-av" id="gpDexAv" aria-hidden="true"></span>
@@ -1186,7 +1303,50 @@
             <span class="dkf-gm-go" aria-hidden="true">›</span>
           </button>
 
-          <p class="gm-foot" data-i18n="game.foot">실제 롤파크 예매와는 무관한 연습용 게임이에요 · 기록은 이 기기에만 남아요</p>
+          <p class="gm-foot" data-i18n="dkt.gdFoot">실제 롤파크 예매 · DK 쇼핑몰과는 무관한 연습용 게임이에요 · 기록은 이 기기에만 남아요</p>
+        </div>
+      </div>
+
+      <!-- ============ 🏅 v3.62.0 도감 · 칭호 — 내 명판 · 100종 도감 · 주간 한정 · 친구들 도감 ============ -->
+      <div id="gpPaneTitle" hidden>
+        <div class="view-switch gm-switch gm-switch--sub" id="gpSubSwitch" role="tablist" data-i18n-attr="aria-label:dkt.subAria" aria-label="도감 화면 선택">
+          <button class="vs-btn is-on" type="button" role="tab" aria-selected="true" data-gp-sub="title">
+            <span class="vs-ico" aria-hidden="true">🏅</span><span data-i18n="dkt.subTitle">칭호 도감</span>
+          </button>
+          <button class="vs-btn" type="button" role="tab" aria-selected="false" data-gp-sub="friends">
+            <span class="vs-ico vs-ico-dex" aria-hidden="true">🐾</span><span class="vs-lbl-dex" data-i18n="dkf.viewFriends">친구들 도감</span>
+            <span class="vs-ico vs-ico-hid" aria-hidden="true">❓</span><span class="vs-lbl-hid" data-i18n="dkf.hidden">히든</span><span class="vs-count" id="gpDexN">0/7</span>
+          </button>
+        </div>
+        <div id="gpTitleMain">
+          <div id="wkMount"></div>
+          <article class="cp-me card" id="dktMe"></article>
+          <section class="cp-sec card" id="dktDex"></section>
+          <p class="cp-foot">
+            <span data-i18n="dkt.foot">칭호는 이 기기에 저장돼요 · 조건을 채우면 자동으로 열리고, 대표 칭호 1개 + 함께 전시 3칸까지 고를 수 있어요</span><br>
+            <a class="cp-dm" href="https://x.com/schl0203" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🎨</span> <span data-i18n="dkt.dm">축전 그림·칭호 뱃지 그려주실 분 → X @schl0203 DM</span></a>
+          </p>
+        </div>
+        <div class="cp-toast" id="dktToast" role="status" aria-live="polite" hidden></div>
+      </div>
+
+      <!-- 칭호 상세 · 닉네임 시트 (v3.62.0) -->
+      <div class="cp-sheet" id="dktSheet" hidden>
+        <div class="cp-sheet-bd" data-dkt-close="1"></div>
+        <div class="cp-sheet-card" role="dialog" aria-modal="true">
+          <button class="cp-sheet-x" type="button" data-dkt-close="1" aria-label="닫기">✕</button>
+          <div id="dktSheetBody"></div>
+        </div>
+      </div>
+      <div class="cp-sheet" id="dktNickSheet" hidden>
+        <div class="cp-sheet-bd" data-dkt-close="1"></div>
+        <div class="cp-nick-card" role="dialog" aria-modal="true" aria-labelledby="dktNickTitle">
+          <button class="cp-sheet-x" type="button" data-dkt-close="1" aria-label="닫기">✕</button>
+          <h4 id="dktNickTitle" data-i18n="dkt.nickEdit">닉네임 바꾸기</h4>
+          <p data-i18n="dkt.nickSub">이 기기에서만 쓰는 이름이에요 · 10자까지</p>
+          <input id="dktNickInput" type="text" maxlength="10" autocomplete="off" placeholder="도토리">
+          <div class="cp-nick-tag"><span data-i18n="dkt.nickTag">태그</span><b id="dktNickTagV">#4821</b><span data-i18n="dkt.nickTagSub">는 자동으로 붙어요</span></div>
+          <button class="cp-btn is-p" id="dktNickSave" type="button" data-i18n="dkt.save">저장</button>
         </div>
       </div>
 
@@ -1699,34 +1859,38 @@
   </div>
 </div>
 
-<!-- v3.58.0 ✨ 업데이트 안내 팝업 — 버전당 1회, 다른 진입 팝업(서포트·투표)이 닫힌 뒤에 이어서 뜹니다 -->
+<!-- v3.62.0 ✨ 업데이트 안내 팝업 — 버전당 1회, 다른 진입 팝업(서포트·투표)이 닫힌 뒤에 이어서 뜹니다 -->
 <div class="lg-modal vote-pop up-pop" id="upPop" hidden>
   <div class="lg-veil" id="upPopVeil"></div>
   <div class="lg-sheet vp-sheet up-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="upPopTitle" aria-describedby="upPopSub">
     <div class="lg-head">
       <div class="vp-head-txt">
         <span class="vp-kicker" data-i18n="up.kicker">UPDATE · 새 버전</span>
-        <b class="lg-title" id="upPopTitle"><span data-i18n="up.title">✨ v3.58.0 업데이트 안내</span></b>
+        <b class="lg-title" id="upPopTitle"><span data-i18n="up.title">✨ v3.62.0 업데이트 안내</span></b>
       </div>
       <button class="lg-close" id="upPopClose" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
     </div>
-    <p class="vp-sub" id="upPopSub"><span data-i18n="up.sub">새로 달라진 기능</span> <span class="vp-count">4</span></p>
+    <p class="vp-sub" id="upPopSub"><span data-i18n="up.sub">새로 달라진 기능</span> <span class="vp-count">5</span></p>
     <ul class="up-list">
-      <li><button class="up-row" type="button" data-up-go="home">
-        <span class="up-ic" aria-hidden="true">⚙️</span>
-        <span class="up-tx"><b data-i18n="up.i1t">홈 편집</b><span data-i18n="up.i1s">보고 싶은 박스만 골라서 홈을 깔끔하게 정리해요</span></span>
+      <li><button class="up-row" type="button" data-up-go="goods">
+        <span class="up-ic" aria-hidden="true">🛍️</span>
+        <span class="up-tx"><b data-i18n="up.i1t">DK 굿즈 오픈런 연습</b><span data-i18n="up.i1s">정각 새로고침·취소분 잡기까지, 두 번째 미니게임</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="spoiler">
-        <span class="up-ic" aria-hidden="true">🙈</span>
-        <span class="up-tx"><b data-i18n="up.i2t">스포일러 방지</b><span data-i18n="up.i2s">경기·솔랭 결과 알림만 골라서 끌 수 있어요</span></span>
+      <li><button class="up-row" type="button" data-up-go="title">
+        <span class="up-ic" aria-hidden="true">🏅</span>
+        <span class="up-tx"><b data-i18n="up.i2t">칭호 도감 100종</b><span data-i18n="up.i2s">에나멜 핀 명판·수집 게이지·닉네임 #태그</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="translate">
-        <span class="up-ic" aria-hidden="true">🌐</span>
-        <span class="up-tx"><b data-i18n="up.i3t">자동 번역 ON/OFF</b><span data-i18n="up.i3s">원문만 보고 싶은 언어는 번역에서 뺄 수 있어요</span></span>
+      <li><button class="up-row" type="button" data-up-go="weekly">
+        <span class="up-ic" aria-hidden="true">🗓️</span>
+        <span class="up-tx"><b data-i18n="up.i3t">매주 월요일 20시 · 선착순 50명</b><span data-i18n="up.i3s">이번 주만 열리는 히든 칭호, 50명에게만</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="game">
-        <span class="up-ic" aria-hidden="true">🎟️</span>
-        <span class="up-tx"><b data-i18n="up.i4t">티켓팅 개편</b><span data-i18n="up.i4s">난이도 상향 + 매주 월요일 주간 랭킹 초기화!</span></span>
+      <li><button class="up-row" type="button" data-up-go="fanart">
+        <span class="up-ic" aria-hidden="true">🎨</span>
+        <span class="up-tx"><b data-i18n="up.i4t">메시지북 팬아트 · 손그림</b><span data-i18n="up.i4s">직접 그리거나 그림 파일로 올리면 승인 뒤 공개</span></span>
+        <span class="up-go" aria-hidden="true">›</span></button></li>
+      <li><button class="up-row" type="button" data-up-go="playlist">
+        <span class="up-ic" aria-hidden="true">🎧</span>
+        <span class="up-tx"><b data-i18n="up.i5t">플레이리스트 한 줄 코멘트 번역</b><span data-i18n="up.i5s">노래 추천에 남긴 한 줄도 10개국어로</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
     </ul>
     <p class="up-note"><span aria-hidden="true">•</span> <span data-i18n="up.note1">이 안내는 버전이 바뀔 때 1번만 떠요</span><br><span aria-hidden="true">•</span> <span data-i18n="up.note2">투표·공지 팝업이 떠 있으면 닫은 뒤에 이어서 떠요</span></p>
@@ -2046,7 +2210,20 @@
   <iframe class="tk-frame" id="tkFrame" title="롤파크 티켓팅 연습" allow="fullscreen" loading="lazy"></iframe>
 </div>
 
-<!-- ================= 🐾 v3.57.0 랜덤 출몰 · 톡! 잡기 · 수집 도감 ================= -->
+<!-- 🛍️ DK 굿즈 오픈런 연습 실행 서브화면 (v3.62.0)
+     미니게임 본체는 games/goods.html — 티켓팅과 같은 방식(별도 문서 iframe)입니다. -->
+<div class="tk-view" id="gdView" role="dialog" aria-modal="true" aria-labelledby="gdTitle" hidden>
+  <div class="tk-shell">
+    <button class="tk-back" type="button" id="gdBack" data-i18n-attr="aria-label:game.close">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="tab.game">게임</span>
+    </button>
+    <span class="tk-title" id="gdTitle"><span data-i18n="dkt.gdTitle">DK 굿즈 오픈런 연습</span><em aria-hidden="true">SIM</em></span>
+  </div>
+  <iframe class="tk-frame" id="gdFrame" title="DK 굿즈 오픈런 연습" allow="fullscreen" loading="lazy"></iframe>
+</div>
+
+<!-- ================= 🐾 v3.57.0 랜덤 출몰 · 톡! 잡기 · 수집 도감 ================= --> -->
 <!-- 화면 아래쪽을 아장아장 지나가는 7종이 뿅 나타나는 자리(비어 있다가 app.js 가 채웁니다) -->
 <div class="dkf-layer" id="dkfLayer" aria-hidden="true"></div>
 
@@ -2092,8 +2269,15 @@
 <div class="lang-pop" id="langPop" role="listbox" data-i18n-attr="aria-label:lang.menuAria" aria-label="언어 선택" hidden></div>
 
 <script src="./i18n.js"></script>
+<script src="./v362/i18n-extra.js"></script>
+<script src="./v362/i18n-extra2.js"></script>
 <script src="./data.js"></script>
 <script src="./career.js"></script>
+<script src="./titles-data.js"></script>
+<script src="./titles-rules.js"></script>
+<script src="./titles.js"></script>
+<script src="./weekly.js"></script>
+<script src="./fanart.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

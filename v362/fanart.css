@@ -1,0 +1,158 @@
+/* 🎨 메시지북 팬아트 · 손그림 (v3.62.0)
+   · 다른 화면 클래스를 건드리지 않도록 .fa-* / #fcPaneBook.is-fa 안에서만 씁니다. */
+
+/* ---------- 다섯 코너 | 팬아트 2단 스위치 ---------- */
+.bk-switch { display: flex; gap: 6px; margin: 2px 16px 12px; padding: 4px; border-radius: 999px;
+  background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--line); }
+html[data-base="white"] .bk-switch { background: rgba(23,41,50,.05); }
+.bk-switch button { flex: 1 1 0; min-width: 0; font: inherit; font-size: calc(11.4px * var(--fs)); font-weight: 900;
+  letter-spacing: -.02em; color: var(--muted); background: transparent; border: 0; border-radius: 999px;
+  padding: 9px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.bk-switch button.is-on { color: #08323A; background: linear-gradient(180deg, #E4FDFF, #9FEBF1);
+  box-shadow: 0 2px 0 #63C4D0, 0 6px 12px -8px rgba(136,219,225,.9); }
+.bk-switch .bk-sw-n { font-size: calc(9.2px * var(--fs)); font-weight: 900; padding: 1px 6px; border-radius: 999px;
+  background: rgba(136,219,225,.18); color: inherit; }
+
+#fcPaneBook.is-fa > :not(.bk-switch):not(#faPane) { display: none !important; }
+#faPane { padding-bottom: 6px; }
+
+/* ---------- 헤더 카드 ---------- */
+.fa-head { margin: 0 16px; padding: 12px 13px; border-radius: 22px; }
+.fa-titlerow { display: flex; align-items: center; gap: 7px; }
+.fa-titlerow b { font-size: calc(14px * var(--fs)); font-weight: 900; letter-spacing: -.03em; color: var(--ink); }
+.fa-new { font-size: calc(8.4px * var(--fs)); font-weight: 900; color: #7A4A00; background: linear-gradient(180deg,#FFF3C6,#FFDF8E);
+  border-radius: 999px; padding: 2px 6px; }
+.fa-cnt { margin-left: auto; font-size: calc(9.4px * var(--fs)); font-weight: 900; color: var(--accent);
+  background: var(--accent-soft); border-radius: 999px; padding: 3px 8px; }
+.fa-sub { margin: 6px 0 9px; font-size: calc(10.2px * var(--fs)); line-height: 1.55; color: var(--muted); }
+.fa-cta { width: 100%; font: inherit; font-size: calc(12px * var(--fs)); font-weight: 900; color: #04222A;
+  border: 0; border-radius: 14px; padding: 11px; background: linear-gradient(180deg, #E9FFFF, #8FE3EA);
+  box-shadow: 0 2px 0 #5FC2CE, 0 10px 18px -12px rgba(136,219,225,.9); }
+.fa-dm { margin: 9px 0 0; font-size: calc(9.6px * var(--fs)); line-height: 1.5; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: 12px; padding: 8px 9px; }
+.fa-dm a { color: var(--accent); font-weight: 900; text-decoration: none; }
+
+/* ---------- 필터 ---------- */
+.fa-filters { margin: 11px 16px 0; display: flex; gap: 5px; overflow-x: auto; padding-bottom: 3px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.fa-filters::-webkit-scrollbar { display: none; }
+.fa-f { flex: none; font: inherit; font-size: calc(9.4px * var(--fs)); font-weight: 900; color: var(--muted);
+  background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px;
+  display: inline-flex; align-items: center; gap: 4px; }
+.fa-f i { width: 6px; height: 6px; border-radius: 50%; background: var(--pc, #88DBE1); display: inline-block; }
+.fa-f.is-on { color: #08323A; background: linear-gradient(180deg,#E4FDFF,#9FEBF1); border-color: transparent; }
+
+/* ---------- 갤러리 ---------- */
+.fa-grid { margin: 11px 16px 0; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.fa-card { position: relative; display: flex; flex-direction: column; gap: 5px; border-radius: 18px; overflow: hidden;
+  background: var(--card); box-shadow: var(--card-shadow); border: 1px solid var(--card-border); padding: 5px 5px 7px; }
+.fa-thumb { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; border: 0; padding: 0; border-radius: 13px;
+  overflow: hidden; background: #FFFDF6; }
+.fa-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fa-tag { position: absolute; left: 5px; bottom: 5px; font-size: calc(8.2px * var(--fs)); font-weight: 900; color: #10262E;
+  background: var(--pc); border-radius: 999px; padding: 2.5px 7px; box-shadow: 0 2px 5px rgba(0,0,0,.3); }
+.fa-kind { position: absolute; right: 5px; top: 5px; font-size: calc(8px * var(--fs)); font-weight: 900; color: #EAF6F3;
+  background: rgba(8,18,22,.55); border-radius: 999px; padding: 2px 6px; }
+.fa-meta { display: flex; align-items: center; gap: 4px; padding: 0 3px; }
+.fa-nick { flex: 1 1 auto; min-width: 0; font-size: calc(9.4px * var(--fs)); font-weight: 800; color: var(--ink-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-heart, .fa-more { font: inherit; font-size: calc(9px * var(--fs)); font-weight: 900; color: var(--muted);
+  background: transparent; border: 0; padding: 3px 4px; border-radius: 8px; }
+.fa-heart.is-on { color: #FF6E9C; }
+.fa-more { color: var(--muted-2); }
+.fa-mine { font-size: calc(8.2px * var(--fs)); color: var(--accent); padding: 0 4px; }
+.fa-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  padding: 22px 14px; border-radius: 18px; border: 1px dashed var(--line); color: var(--muted); }
+.fa-empty b { font-size: calc(12.4px * var(--fs)); color: var(--ink-2); }
+.fa-empty span { font-size: calc(10px * var(--fs)); }
+.fa-cta2, .fa-retry { font: inherit; font-size: calc(11px * var(--fs)); font-weight: 900; color: #04222A; border: 0;
+  border-radius: 12px; padding: 9px 14px; background: linear-gradient(180deg,#E9FFFF,#8FE3EA); }
+.fa-morebtn { margin: 10px 16px 0; width: calc(100% - 32px); font: inherit; font-size: calc(11px * var(--fs)); font-weight: 900;
+  color: var(--ink-2); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 13px; padding: 10px; }
+.fa-foot { margin: 10px 16px 0; font-size: calc(9.2px * var(--fs)); line-height: 1.55; color: var(--muted-2); }
+
+/* ---------- 큰 그림 ---------- */
+.fa-view { position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; padding: 16px; }
+.fa-view-bd { position: absolute; inset: 0; background: rgba(3,8,10,.76); backdrop-filter: blur(6px); }
+.fa-view-card { position: relative; width: min(420px, 100%); max-height: 88vh; overflow: auto; border-radius: 20px;
+  background: var(--panel, #0F1416); border: 1px solid var(--line); padding: 10px; }
+.fa-view-x { position: absolute; right: 8px; top: 8px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 0;
+  background: rgba(8,18,22,.6); color: #EAF6F3; font-size: 14px; }
+.fa-view-img { border-radius: 14px; overflow: hidden; background: #FFFDF6; min-height: 160px; display: grid; place-items: center; }
+.fa-view-img img { width: 100%; height: auto; display: block; }
+.fa-loading { font-size: 11px; color: var(--muted); padding: 24px; }
+.fa-view-meta { display: flex; flex-direction: column; gap: 2px; padding: 9px 4px 4px; }
+.fa-view-meta b { font-size: calc(12px * var(--fs)); color: var(--ink); }
+.fa-view-meta span { font-size: calc(10px * var(--fs)); color: var(--muted); }
+.fa-view-btns { display: flex; gap: 6px; padding: 6px 2px 2px; }
+.fa-btn { flex: 1 1 0; font: inherit; font-size: calc(10.4px * var(--fs)); font-weight: 900; color: var(--muted);
+  background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 11px; padding: 9px; }
+
+/* ---------- 올리기 시트 ---------- */
+.fa-up { position: fixed; inset: 0; z-index: 97; display: flex; align-items: flex-end; justify-content: center; }
+.fa-up-bd { position: absolute; inset: 0; background: rgba(3,8,10,.7); backdrop-filter: blur(5px); }
+.fa-sheet { position: relative; width: min(520px, 100%); max-height: 92vh; overflow: auto; border-radius: 22px 22px 0 0;
+  background: var(--panel, #0F1416); border: 1px solid var(--line); padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
+.fa-grab { display: block; width: 38px; height: 4px; border-radius: 999px; background: var(--line); margin: 0 auto 9px; }
+.fa-up-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.fa-up-top b { font-size: calc(13px * var(--fs)); font-weight: 900; color: var(--ink); }
+.fa-up-sub { margin-left: auto; font-size: calc(9px * var(--fs)); color: var(--muted-2); }
+.fa-seg { display: flex; gap: 5px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.05); margin-bottom: 10px; }
+.fa-seg button { flex: 1 1 0; font: inherit; font-size: calc(10.6px * var(--fs)); font-weight: 900; color: var(--muted);
+  background: transparent; border: 0; border-radius: 999px; padding: 8px 6px; }
+.fa-seg button.is-on { color: #08323A; background: linear-gradient(180deg,#E4FDFF,#9FEBF1); }
+.fa-padwrap { display: flex; flex-direction: column; gap: 7px; }
+#faCanvas { width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; background: #FFFDF6; touch-action: none;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.16); display: block; }
+.fa-palette { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fa-color { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5);
+  box-shadow: 0 1px 3px rgba(0,0,0,.35); padding: 0; }
+.fa-color.is-on { border-color: #fff; box-shadow: 0 0 0 2px #88DBE1, 0 2px 5px rgba(0,0,0,.4); }
+.fa-tool { font: inherit; font-size: calc(9.4px * var(--fs)); font-weight: 900; color: var(--muted);
+  background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 9px; padding: 5px 8px; }
+.fa-tool.is-on { color: #08323A; background: #9FEBF1; border-color: transparent; }
+.fa-sizes { display: flex; gap: 5px; margin-left: auto; }
+.fa-size { font: inherit; font-size: calc(9px * var(--fs)); font-weight: 900; color: var(--muted);
+  background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 9px; padding: 5px 7px; }
+.fa-size.is-on { color: #08323A; background: #9FEBF1; border-color: transparent; }
+.fa-filewrap { display: flex; flex-direction: column; gap: 8px; }
+.fa-drop { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 20px 12px; border-radius: 16px;
+  border: 1.5px dashed var(--line); background: rgba(255,255,255,.03); text-align: center; }
+.fa-drop.is-over { border-color: var(--accent); background: var(--accent-soft); }
+.fa-drop b { font-size: calc(11px * var(--fs)); color: var(--ink-2); }
+.fa-drop span { font-size: calc(9px * var(--fs)); color: var(--muted-2); }
+.fa-drop input { display: none; }
+.fa-prev { border-radius: 12px; overflow: hidden; min-height: 40px; display: grid; place-items: center; background: rgba(255,255,255,.03); }
+.fa-prev img { width: 100%; max-height: 180px; object-fit: contain; display: block; }
+.fa-prev span { font-size: 9.5px; color: var(--muted-2); padding: 10px; }
+.fa-fld { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.fa-fld > b { font-size: calc(9.6px * var(--fs)); font-weight: 900; color: var(--ink-2); }
+.fa-fld input, .fa-fld textarea { width: 100%; font: inherit; font-size: calc(11.6px * var(--fs)); color: var(--ink);
+  background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 11px; padding: 9px 10px; }
+.fa-pchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.fa-pchip { font: inherit; font-size: calc(9.4px * var(--fs)); font-weight: 900; color: var(--muted);
+  background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 999px; padding: 5px 9px; }
+.fa-pchip.is-on { color: #08323A; background: var(--pc, #9FEBF1); border-color: transparent; }
+.fa-zip { font-size: calc(9px * var(--fs)); color: var(--muted-2); }
+.fa-agree { display: flex; gap: 7px; align-items: flex-start; margin-top: 10px; font-size: calc(9.4px * var(--fs));
+  line-height: 1.5; color: var(--muted); }
+.fa-agree input { margin-top: 2px; }
+.fa-submit { width: 100%; margin-top: 10px; font: inherit; font-size: calc(12.4px * var(--fs)); font-weight: 900;
+  color: #04222A; border: 0; border-radius: 13px; padding: 12px; background: linear-gradient(180deg,#E9FFFF,#8FE3EA); }
+.fa-submit:disabled { opacity: .55; }
+
+/* ---------- PC ---------- */
+@media (min-width: 1024px) {
+  .fa-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .fa-cols { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 14px; margin: 0 16px; }
+  .fa-side { position: sticky; top: 14px; align-self: start; }
+  .fa-side .fa-head { margin: 0; }
+  .fa-side .fa-up-inline { display: flex; }
+  .fa-up { align-items: center; }
+  .fa-sheet { border-radius: 22px; width: min(760px, 92vw); }
+  .fa-sheet .fa-sheet-cols { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
+}
+@media (min-width: 1024px) and (max-width: 1179px) {
+  .fa-cols { grid-template-columns: minmax(0,1fr); }
+  .fa-side { position: static; }
+}

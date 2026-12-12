@@ -1010,6 +1010,7 @@
     myPick = key;
     store.set(MYPICK_KEY, key);
     state.player = key;
+    try { if (window.DKT) DKT.markPlayer(key); } catch (e) {}
     chbFollowMypick();   /* v3.42.0 — 최애를 바꾸면 홈 응원 카드도 새 최애로 돌아갑니다 */
     renderAll();
     toast(T('pick.toastNew', { name: pName(p), obj: lang() === 'ko' ? objParticle(p.nameKo) : '' }));
@@ -8365,7 +8366,7 @@
    * · 순서: 진입 팝업(서포트 → 투표)이 떠 있으면 그게 닫힌 뒤에 이어서 뜹니다.
    * · 네 줄을 누르면 팝업을 닫고 그 화면(홈 편집 · 알림 설정 · 번역 바 · 게임 탭)으로 갑니다. */
   var UP_KEY = 'dk.signal.update.seen';
-  var UP_VER = '3.58.0';
+  var UP_VER = '3.62.0';
   function updatePopSeen() { return store.get(UP_KEY, '') === UP_VER; }
   function openUpdatePop() {
     var modal = $('#upPop');
@@ -8415,8 +8416,27 @@
       } else if (what === 'translate') {
         switchTab('cheer');
         fcOpenTrBar();
-      } else if (what === 'game') {
+      } else if (what === 'game' || what === 'goods') {
         switchTab('game');
+        gpSetView('ticket');
+        if (what === 'goods') setTimeout(function () { gdOpen(); }, 420);
+      } else if (what === 'title') {
+        switchTab('game');
+        gpSetView('title');
+      } else if (what === 'weekly') {
+        switchTab('game');
+        gpSetView('title');
+        setTimeout(function () {
+          var w = document.getElementById('wkMount');
+          if (w) { try { w.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { w.scrollIntoView(); } }
+        }, 460);
+      } else if (what === 'fanart') {
+        switchTab('cheer');
+        fcSetView('book');
+        setTimeout(function () { try { if (window.DKFA) window.DKFA.open(); } catch (e) {} }, 420);
+      } else if (what === 'playlist') {
+        switchTab('cheer');
+        fcSetView('playlist');
       }
     }, 260);
   }
@@ -11239,7 +11259,7 @@
   var FC_REPORT_KEY = 'dk.signal.cheer.report';
   var FC_MINE_KEY = 'dk.signal.cheer.mine';
   /* v3.35.0 — 서버가 X-App-Version 으로 메시지북 안내 버전(noticeVersion)을 정합니다. */
-  var FC_APP_VERSION = '3.61.2';
+  var FC_APP_VERSION = '3.62.0';
   var FC_PAGE = 20;
   var FC_TEXT_MAX = 300;
   var FC_SONG_MAX = 60;               /* 옛 한 줄 노래 추천 상한(옛 앱 호환 — 파싱용) */
@@ -12344,6 +12364,17 @@
         return;
       }
       if (d.editToken) fcRememberMine(d.item.id, d.editToken);
+      /* v3.62.0 — 칭호 카운터 (응원·노래 추천·5인 올응원) */
+      try {
+        if (window.DKT) {
+          DKT.track('cheer.posts', 1);
+          if (FC.kind === 'song') DKT.track('song.posts', 1);
+          DKT.track('cheer.p.' + FC.player, 1);
+          var every5 = ['doran', 'kanavi', 'showmaker', 'smash', 'delight'].every(function (k) { return Number(DKT.counters()['cheer.p.' + k] || 0) > 0; });
+          if (every5) DKT.setOnce('cheer.all5');
+          if (FC.chip === 4) DKT.track('survey.done', 1);
+        }
+      } catch (e) {}
       fcWroteSet((d.question && d.question.date) || FC.q.date, FC.player);
       FC.draft.text = '';
       FC.hint = '';
@@ -12893,6 +12924,40 @@
       '</div>' +
       (a && a.state === 'none' ? '<p class="pl-nopv">' + esc(T('pl.noPreview')) + '</p>' : '');
   }
+  /* ---------- v3.62.0 플레이리스트 한 줄 코멘트 자동번역 ----------
+   * 지금까지 pl-rs 는 원문 그대로 나갔습니다(수아 님 12-12 제보).
+   * 응원·질문 카드가 쓰는 자동번역(/api/cheer?tr=1 · 언어별 캐시 · 원문 함께 보기)을
+   * 그대로 빌려와, 앱 언어와 글이 다른 언어일 때만 한 번씩 옮깁니다. */
+  PL.tr = PL.tr || {};
+  function plTrNeeded(it) {
+    try { return !!(TR.on && it && fcTrNeeded(it) && !fcTrSkipped(it)); } catch (e) { return false; }
+  }
+  function plTrFetch(it) {
+    var to = lang();
+    var hit = PL.tr[it.id];
+    if (hit && hit.to === to) return;
+    if (hit && hit.state === 'loading') return;
+    if (!plTrNeeded(it)) return;
+    PL.tr[it.id] = { state: 'loading', to: to, text: '' };
+    var src = fcTrSource(it);
+    fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(src))
+      .then(function (d) {
+        if (lang() !== to) return;
+        PL.tr[it.id] = { state: d && d.ok ? 'ok' : 'fail', to: to, text: d && d.ok ? String(d.text || '') : '' };
+        plRenderAll();
+      })
+      .catch(function () { PL.tr[it.id] = { state: 'fail', to: to, text: '' }; });
+  }
+  function plReasonHTML(it, reason) {
+    if (!reason) return '';
+    var t = PL.tr[it.id];
+    if (t && t.to === lang() && t.state === 'ok' && t.text && t.text !== reason) {
+      return '<em class="pl-rs" data-pl-rs-tr="' + esc(t.text) + '">' + esc(t.text) + '</em>' +
+        '<em class="pl-rs-orig">' + esc(reason) + '</em>';
+    }
+    return '<em class="pl-rs">' + esc(reason) + '</em>';
+  }
+
   function plRowHTML(it, i) {
     var g = plSongOf(it) || { artist: '', title: '', reason: '' };
     var on = i === PL.cur;
@@ -12900,6 +12965,7 @@
     /* v3.50.1 — 추천 이유는 가수·닉네임 줄과 따로, 온전히 보이는 줄로(2~3줄까지). */
     var reason = String(g.reason || '').trim();
     var fresh = !!(PL.newId && it.id === PL.newId);
+    if (reason && i < 10) plTrFetch(it);
     return '<li class="pl-row' + (on ? ' is-on' : '') + (fresh ? ' is-new' : '') + '" data-pl-row="' + i + '">' +
       '<button class="pl-hit" type="button" data-pl-play="' + i + '" aria-label="' + esc(T('pl.playAria', { title: g.title || '', name: plNick(it) })) + '">' +
         '<span class="pl-th">' + (plArtGet(it) && plArtGet(it).art
@@ -12907,7 +12973,7 @@
           : '<span aria-hidden="true">♪</span>') + '<i class="pl-eq" aria-hidden="true">' + PL_ICON_PAUSE + '</i></span>' +
         '<span class="pl-tx"><b>' + esc(g.title || it.text || '') + '</b>' +
           (meta ? '<span>' + esc(meta) + '</span>' : '') +
-          (reason ? '<em class="pl-rs">' + esc(reason) + '</em>' : '') +
+          plReasonHTML(it, reason) +
         '</span>' +
       '</button>' +
       '<span class="pl-x">' +
@@ -14400,6 +14466,17 @@
         if (t) t.value = '';
         BK.stories.unshift(d.item);
         BK.storyTotal = Number(d.storyTotal) || BK.storyTotal + 1;
+        /* v3.62.0 — 칭호 카운터 (메시지북 5권 · 장문 편지) */
+        try {
+          if (window.DKT) {
+            var bkLen = String((d.item && d.item.text) || '').length;
+            DKT.track('book.posts', 1);
+            DKT.track('book.p.' + FC.player, 1);
+            if (bkLen >= 100) DKT.setOnce('book.long');
+            var all5 = ['doran', 'kanavi', 'showmaker', 'smash', 'delight'].every(function (k) { return Number(DKT.counters()['book.p.' + k] || 0) > 0; });
+            if (all5) DKT.setOnce('book.all5');
+          }
+        } catch (e) {}
         bkRenderStories();
         bkCount();
         bkNote(T('bk.storyDone'));
@@ -16524,6 +16601,9 @@
     /* v3.56.0 — 🎟️ 롤파크 티켓팅 연습: 홈 배너·게임 카드 어디서 눌러도 바로 열립니다. */
     if (e.target.closest('[data-game-open]')) { openTicketGame(); return; }
     if (e.target.closest('#tkBack')) { closeTicketGame(); return; }
+    /* v3.62.0 — 🛍️ DK 굿즈 오픈런 연습 */
+    if (e.target.closest('[data-goods-open]')) { gdOpen(); return; }
+    if (e.target.closest('#gdBack')) { gdClose(); return; }
     var tab = e.target.closest('[data-tab]');
     if (tab) {
       var tabName = tab.getAttribute('data-tab');
@@ -16595,6 +16675,8 @@
     /* v3.56.0 — 게임 서브화면이 열려 있으면 그것부터 닫습니다. */
     var tkv = $('#tkView');
     if (tkv && !tkv.hidden) { closeTicketGame(); return; }
+    var gdv = $('#gdView');
+    if (gdv && !gdv.hidden) { gdClose(); return; }
     closePlayer();
   });
 
@@ -17274,9 +17356,10 @@
   }
   function dkfLocked() { return dkfCount() === 0; }
   function gpSetView(view, opts) {
-    var v = view === 'friends' ? 'friends' : 'ticket';
-    /* v3.57.5 — 0/7 이어도 들어갈 수 있습니다. 안에는 스포일러 없는 '❓ 히든' 안내와
-     * 7개의 ❓ 잠금 슬롯만 있고, 한 마리라도 잡으면 🐾 친구들 도감으로 바뀝니다. */
+    /* v3.62.0 — 위 스위치: 🎮 미니게임 2(ticket) | 🏅 도감·칭호(title).
+     *   title 안의 아래 스위치: 🏅 칭호(title) | 🐾 친구들(friends). */
+    var v = (view === 'friends' || view === 'title') ? 'title' : 'ticket';
+    var sub = view === 'friends' ? 'friends' : 'title';
     DKF.view = v;
     $$('#gpSwitch [data-gp-view]').forEach(function (b) {
       var on = b.getAttribute('data-gp-view') === v;
@@ -17284,10 +17367,23 @@
       b.setAttribute('aria-selected', String(on));
     });
     var ticket = $('#gpPaneTicket');
+    var titlePane = $('#gpPaneTitle');
     var friends = $('#gpPaneFriends');
+    var main = $('#gpTitleMain');
     if (ticket) ticket.hidden = v !== 'ticket';
-    if (friends) friends.hidden = v !== 'friends';
-    if (v === 'friends') dkfRenderDex();
+    if (titlePane) titlePane.hidden = v !== 'title';
+    if (friends) friends.hidden = !(v === 'title' && sub === 'friends');
+    if (main) main.hidden = !(v === 'title' && sub === 'title');
+    $$('#gpSubSwitch [data-gp-sub]').forEach(function (b) {
+      var on = b.getAttribute('data-gp-sub') === sub;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    if (v === 'title') {
+      try { if (window.DKT) window.DKT.render(); } catch (e) {}
+      if (sub === 'title') { try { if (window.DKW) window.DKW.open(); } catch (e) {} }
+      else dkfRenderDex();
+    }
     if (!(opts && opts.keepScroll)) {
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     }
@@ -17297,6 +17393,29 @@
     dkfCloseCatch(true);
     switchTab('game');
     gpSetView('friends');
+  }
+
+  /* v3.62.0 — 미니게임 2: 🛍️ DK 굿즈 오픈런 연습 (games/goods.html · 티켓팅과 같은 iframe 서브화면) */
+  function gdOpen() {
+    var view = $('#gdView');
+    if (!view) return;
+    var frame = $('#gdFrame');
+    if (frame && !frame.getAttribute('src')) {
+      var base = document.documentElement.getAttribute('data-base');
+      frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
+        '&lang=' + encodeURIComponent(lang()) + '&v=3620';
+    }
+    view.hidden = false;
+    document.body.classList.add('is-sheet');
+    var back = $('#gdBack');
+    if (back) { try { back.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function gdClose() {
+    var view = $('#gdView');
+    if (!view || view.hidden) return;
+    view.hidden = true;
+    document.body.classList.remove('is-sheet');
+    try { if (window.DKT) window.DKT.evaluate(); } catch (e) {}
   }
 
   /* ---------- 그리기 ---------- */
@@ -17838,6 +17957,10 @@
     $$('#gpSwitch [data-gp-view]').forEach(function (b) {
       b.addEventListener('click', function () { gpSetView(b.getAttribute('data-gp-view')); });
     });
+    /* v3.62.0 — 도감·칭호 안의 아래 스위치 (🏅 칭호 도감 | 🐾 친구들 도감) */
+    $$('#gpSubSwitch [data-gp-sub]').forEach(function (b) {
+      b.addEventListener('click', function () { gpSetView(b.getAttribute('data-gp-sub')); });
+    });
     var gmIn = $('.dkf-gm-in');
     if (gmIn) gmIn.addEventListener('click', function () { gpSetView('friends'); });
     var dexBtn = $('#dkfDexBtn');
@@ -18018,6 +18141,10 @@
   }
 
   window.addEventListener('popstate', function () { if (TK.open) closeTicketGame(true); });
+  window.addEventListener('popstate', function () {
+    var v = $('#gdView');
+    if (v && !v.hidden) { v.hidden = true; document.body.classList.remove('is-sheet'); }
+  });
 
   /* 게임 문서(iframe)가 Esc 를 눌렀을 때 — 게임 안 모달이 없으면 게임 화면을 닫습니다. */
   window.addEventListener('message', function (ev) {
