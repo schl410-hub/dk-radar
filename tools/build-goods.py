@@ -54,8 +54,6 @@ s = s.replace(old_P, new_P, 1)
 
 rep('function goalProdLabel(p){ return p.id==="worlds" ? "월즈 에디션" : p.id==="jacket" ? "유니폼 자켓" : "유니폼 셔츠"; }',
     'function goalProdLabel(p){ return p.id==="worlds" ? "월즈 자켓" : p.id==="jacket" ? "26 시즌 자켓" : "26 시즌 유니폼"; }')
-rep('const GOAL_PRODS = ["worlds","jacket","shirt"];', 'const GOAL_PRODS = ["jacket","shirt","worlds"];')
-rep('return {pid:"worlds", mark:"showmaker", size:"L"};', 'return {pid:"jacket", mark:"showmaker", size:"L"};')
 rep('''function shortName(p){
   return p.id==="worlds" ? "Worlds 유니폼" : p.id==="jacket" ? "유니폼 자켓"
     : p.id==="shirt" ? "유니폼 셔츠" : p.id==="fan" ? "딮채" : "무드등";
@@ -72,6 +70,113 @@ rep('home:{ name:"신수아", tel:"010-****-9719", text:"경기 화성시 동탄
 rep('work:{ name:"신수아", tel:"010-****-9719", text:"서울 금천구 가산동 · 회사 주소", tag:"회사" }',
     'work:{ name:"딮붕이", tel:"010-0000-0000", text:"연습용 회사 배송지 · 실제 주소가 아니에요", tag:"회사" }')
 s = s.replace('"나 (신수아)"', '"나"')
+
+# ---------------------------------------------------------------- 2-b) 목표 조합 5종 + 가격(부채 8,000 · 무드등 28,000)
+rep('''  { id:"mood", brand:"DK GOODS", name:"딮붕이 무드등", short:"딮붕이 무드등", price:32000,''',
+    '''  { id:"mood", brand:"DK GOODS", name:"딮붕이 무드등", short:"딮붕이 무드등", price:28000,''')
+rep('''  { id:"rabbit", brand:"DK GOODS", name:"딮끼 인형", short:"딮끼 인형", price:28000,''',
+    '''  { id:"fan", brand:"DK GOODS", name:"딮붕이 왕부채 (딮채)", short:"딮붕이 왕부채", price:8000,
+    img:"../assets/goods/fan.webp", tag:"인기", mark:false, kind:"options", limit:3, hot:false,
+    opts:[{k:"A",l:"A형",s:150,r:2.2},{k:"B",l:"B형",s:150,r:1.4}] },
+  { id:"rabbit", brand:"DK GOODS", name:"딮끼 인형", short:"딮끼 인형", price:28000,''')
+
+rep('const GOAL_PRODS = ["worlds","jacket","shirt"];   // 마킹·사이즈가 있는 유니폼 3종',
+    '/* v4.5 — 목표 조합은 6종 전부(유니폼 3종 + 부채·무드등·인형). 유니폼만 마킹을 고릅니다. */\nconst GOAL_PRODS = ["jacket","shirt","worlds","fan","mood","rabbit"];')
+
+rep('''function loadGoal(){
+  try{
+    const g = JSON.parse(localStorage.getItem(GOAL_KEY)||"null");
+    if(g && GOAL_PRODS.includes(g.pid) && PLAYERS.some(m=>m.k===g.mark) && SIZE_LIST.includes(g.size)){
+      const p = P.find(x=>x.id===g.pid);
+      if(p && p.opts.some(o=>o.k===g.size)) return {pid:g.pid, mark:g.mark, size:g.size};
+    }
+  }catch(e){}
+  return {pid:"worlds", mark:"showmaker", size:"L"};
+}''','''function optLabelOf(p, k){
+  if(!p) return k || "";
+  const o = p.opts.find(x=>x.k===k);
+  return o ? o.l : (k || "");
+}
+function loadGoal(){
+  try{
+    const g = JSON.parse(localStorage.getItem(GOAL_KEY)||"null");
+    if(g && GOAL_PRODS.includes(g.pid)){
+      const p = P.find(x=>x.id===g.pid);
+      const opt = (p && p.opts.some(o=>o.k===g.size)) ? g.size : (p ? p.opts[0].k : "");
+      const mark = (p && p.mark && PLAYERS.some(m=>m.k===g.mark)) ? g.mark : "none";
+      if(p && opt) return {pid:g.pid, mark:mark, size:opt};
+    }
+  }catch(e){}
+  return {pid:"jacket", mark:"showmaker", size:"L"};
+}''')
+
+rep('function goalProdLabel(p){ return p.id==="worlds" ? "월즈 자켓" : p.id==="jacket" ? "26 시즌 자켓" : "26 시즌 유니폼"; }',
+    'function goalProdLabel(p){ return p ? p.short : ""; }')
+
+rep('''function goalText(g){
+  if(!g) return "";
+  const p = P.find(x=>x.id===g.pid); if(!p) return "";
+  return goalProdLabel(p) + " · " + playerLabel(g.mark) + " · " + g.size;
+}''','''function goalText(g){
+  if(!g) return "";
+  const p = P.find(x=>x.id===g.pid); if(!p) return "";
+  return goalProdLabel(p) + (p.mark && g.mark !== "none" ? " · " + playerLabel(g.mark) : "") + " · " + optLabelOf(p, g.size);
+}''')
+
+rep('''function randomGoal(){
+  const pid = GOAL_PRODS[Math.floor(Math.random()*GOAL_PRODS.length)];
+  const mark = PLAYERS[Math.floor(Math.random()*PLAYERS.length)].k;
+  const pool = Math.random()<0.72 ? ["S","M","L","XL"] : SIZE_LIST;
+  const size = pool[Math.floor(Math.random()*pool.length)];
+  st.goal = {pid, mark, size};
+  saveGoal(); paintGoal();
+  toast(`🎲 랜덤 목표 · ${goalText(st.goal)}`);
+}''','''function randomGoal(){
+  /* 6종이 골고루 나오도록 균등 추첨, 옵션도 그 상품의 옵션에서 */
+  const pid = GOAL_PRODS[Math.floor(Math.random()*GOAL_PRODS.length)];
+  const p = P.find(x=>x.id===pid);
+  const mark = (p && p.mark) ? PLAYERS[Math.floor(Math.random()*PLAYERS.length)].k : "none";
+  const opts = (p ? p.opts : []).slice();
+  const size = opts.length ? opts[Math.floor(Math.random()*opts.length)].k : "L";
+  st.goal = {pid, mark, size};
+  saveGoal(); paintGoal();
+  toast(`🎲 랜덤 목표 · ${goalText(st.goal)}`);
+}
+function setGoalProd(pid){
+  const p = P.find(x=>x.id===pid); if(!p) return;
+  st.goal = { pid: pid, mark: p.mark ? (st.goal.mark !== "none" ? st.goal.mark : "showmaker") : "none", size: p.opts[0].k };
+  st.goalChanges = (st.goalChanges || 0) + 1;
+  saveGoal(); paintGoal();
+}
+function setGoalOpt(k){
+  const p = P.find(x=>x.id===st.goal.pid); if(!p) return;
+  if(!p.opts.some(o=>o.k===k)) return;
+  st.goal.size = k;
+  st.goalChanges = (st.goalChanges || 0) + 1;
+  saveGoal(); paintGoal();
+}''')
+
+rep('''  marks.innerHTML = PLAYERS.map(m=>`<button class="gm" data-gm="${m.k}" aria-pressed="${g.mark===m.k}">${m.l}</button>`).join("");
+  sizes.innerHTML = SIZE_LIST.map(s=>`<button class="gs" data-gs="${s}" aria-pressed="${g.size===s}">${s}</button>`).join("");''',
+'''  const gp = byId(g.pid);
+  const markRow = marks ? marks.closest(".gc-row") : null;
+  if(markRow) markRow.hidden = !(gp && gp.mark);
+  marks.innerHTML = (gp && gp.mark) ? PLAYERS.map(m=>`<button class="gm" data-gm="${m.k}" aria-pressed="${g.mark===m.k}">${m.l}</button>`).join("") : "";
+  const sizeRow = sizes ? sizes.closest(".gc-row") : null;
+  if(sizeRow && sizeRow.querySelector(".gc-lab")) sizeRow.querySelector(".gc-lab").textContent = (gp && gp.kind === "sizes") ? "사이즈" : "옵션";
+  sizes.innerHTML = (gp ? gp.opts : []).map(o=>`<button class="gs" data-gs="${o.k}" aria-pressed="${g.size===o.k}">${o.l}</button>`).join("");''')
+
+rep('''  if(b.dataset.gp) st.goal.pid = b.dataset.gp;
+  else if(b.dataset.gm) st.goal.mark = b.dataset.gm;
+  else if(b.dataset.gs) st.goal.size = b.dataset.gs;
+  else return;
+  saveGoal(); paintGoal();''','''  if(b.dataset.gp){ setGoalProd(b.dataset.gp); return; }
+  if(b.dataset.gm){ st.goal.mark = b.dataset.gm; }
+  else if(b.dataset.gs){ setGoalOpt(b.dataset.gs); return; }
+  else return;
+  saveGoal(); paintGoal();''')
+
+rep('<span id="gridCount">5개</span>', '<span id="gridCount">6개</span>')
 
 # ---------------------------------------------------------------- 3) 난이도 곡선 + 실전 40~50%
 rep('real:{ label:"실전", tag:"분산 오픈 · 결제 지연 · 성공률 35~50%", pen:0.6,\n    load:[400,1500], pay:[800,1800], hide:true, lag:1200, drain:0.55, surge:0.7,\n    squeeze:"real", restock:[12000,22000], grace:[2000,3000], restockMax:3, units:[1,2], soldClick:true, cancel:0 },',

@@ -37,6 +37,7 @@ const ASSETS = [
   './assets/pins/wk/w11-goldticket.webp',
   './assets/pins/wk/w12-roster.webp',
   './assets/goods/mood.webp',
+  './assets/goods/fan.webp',
   './assets/goods/rabbit.webp',
   './assets/goods/jacket.webp',
   './assets/goods/shirt.webp',
