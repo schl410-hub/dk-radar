@@ -475,6 +475,8 @@
         : '<p class="cp-dt-note">' + esc(T('dkt.lockNote')) + '</p>');
     sheet.hidden = false;
     document.body.classList.add('is-sheet');
+    /* v3.63 — 상세 시트의 [대표로 장착]·[전시 칸] 버튼은 그릴 때마다 다시 묶어야 눌립니다 */
+    bind();
   }
   function closeDetail() {
     var sheet = $('#dktSheet');

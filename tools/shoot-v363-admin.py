@@ -24,14 +24,17 @@ SEED = [
 
 def main():
     import urllib.request
-    for row in SEED:
-        req = urllib.request.Request(API + '/api/ticketing', data=json.dumps(row).encode(),
-                                     headers={'Content-Type': 'application/json'}, method='POST')
-        try:
-            urllib.request.urlopen(req, timeout=8).read()
-        except Exception as e:
-            print('seed fail', e)
-        time.sleep(0.05)
+    if os.environ.get('DK_SEED', '1') == '1':
+        for row in SEED:
+            req = urllib.request.Request(API + '/api/ticketing', data=json.dumps(row).encode(),
+                                         headers={'Content-Type': 'application/json'}, method='POST')
+            try:
+                urllib.request.urlopen(req, timeout=8).read()
+            except Exception as e:
+                print('seed fail', e)
+            time.sleep(0.05)
+    else:
+        print('(seed skipped)')
     rep = {}
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--no-sandbox'])
