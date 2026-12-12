@@ -789,3 +789,7 @@ html[data-base="white"] .cp-search input { background: rgba(23,41,50,.05); }
   .cp-sec.card, .cp-me.card, .wk-arch, .wk-hero { max-width: 980px; margin-left: auto; margin-right: auto; }
   #wkMount { max-width: 980px; margin: 0 auto; }
 }
+@media (min-width: 1024px) {
+  .wk-plate { max-width: 540px; }
+  .wk-plate .cp { max-width: 540px; }
+}
