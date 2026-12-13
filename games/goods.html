@@ -3703,7 +3703,7 @@ function w3tkHTML(cur, lim, label){
       '<div class="w3tk-sub">S' + w3pad2(Number(W3.data.season)||2) + " · " + esc2(cur.id) +
         '<span class="d">·</span>' + esc2(GT("dkt.wk3.sealedNote")) + '<span class="d">·</span>' + esc2(GT("dkt.wk3.freeWon")) + "</div>" +
     "</div>" +
-    '<div class="w3tk-stub"><span class="k">' + esc2(cur.id) + '</span><span class="n">' + lim + "<em>석</em></span>" +
+    '<div class="w3tk-stub"><span class="k">' + esc2(cur.id) + '</span><span class="n">' + lim + "<em>" + esc2(GT("dkt.wk3.seatUnit")) + "</em></span>" +
       '<span class="v">OPEN<br>RUN</span></div></div>';
 }
 function w3previewHTML(cur, lim){

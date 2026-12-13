@@ -40,6 +40,7 @@ T = {
  "dkt.wk3.popBody": ["20:00 정각, 굿즈 오픈런에서 만나요!","See you at the goods drop at 20:00 sharp!","20:00ちょうど、グッズ開店ダッシュで会いましょう！","20:00整，周边抢购见！","20:00整，周邊搶購見！","Đúng 20:00, hẹn gặp ở đợt săn hàng!","¡Nos vemos en el lanzamiento a las 20:00 en punto!","Encontro vocês no lançamento às 20:00 em ponto!","เจอกันที่งานเปิดขาย 20:00 ตรง!","Sampai jumpa di peluncuran pukul 20:00 tepat!"],
  "dkt.wk3.popGo": ["굿즈 오픈런으로 이동","Go to the goods drop","グッズ開店ダッシュへ","前往周边抢购","前往周邊搶購","Đi đến đợt săn hàng","Ir al lanzamiento","Ir ao lançamento","ไปที่งานเปิดขาย","Ke peluncuran"],
  "dkt.wk3.popNote": ["이 안내는 오픈 30분 전에 한 번만 떠요","This notice shows once, 30 minutes before the drop","この案内はオープン30分前に1回だけ出ます","此提示仅在开放前30分钟显示一次","此提示僅在開放前30分鐘顯示一次","Thông báo này chỉ hiện một lần, 30 phút trước giờ mở","Este aviso aparece una vez, 30 min antes","Este aviso aparece uma vez, 30 min antes","แจ้งเตือนนี้จะขึ้นครั้งเดียว 30 นาทีก่อนเปิด","Pemberitahuan ini muncul sekali, 30 menit sebelumnya"],
+ "dkt.wk3.seatUnit": ["석","seats","席","席","席","suất","plazas","vagas","ที่นั่ง","kursi"],
  # ---------- 대기열 ----------
  "dkt.wk3.q.title": ["접속 대기열","Entry queue","接続待機列","接入排队","接入排隊","Hàng chờ truy cập","Cola de acceso","Fila de acesso","คิวเข้าใช้งาน","Antrean masuk"],
  "dkt.wk3.q.now": ["현재 {n}번째 입장 중","Now entering: No. {n}","現在{n}番目の入場","当前第 {n} 位入场","當前第 {n} 位入場","Đang vào lượt thứ {n}","Entrando el número {n}","Entrando o número {n}","กำลังเข้าคิวที่ {n}","Sedang masuk nomor {n}"],
