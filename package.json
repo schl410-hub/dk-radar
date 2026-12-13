@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.65.2",
+  "version": "3.65.3",
   "private": true,
-  "description": "🌐 딮기 시그널 v3.65.2 — 🏠 인게임 중 카드 홈 맨 꼭대기 이동(솔랭 중일 때 위에서 먼저) · 평소엔 그대로 숨김",
+  "description": "🌐 딮기 시그널 v3.65.3 — 🧾 Upstash 대역폭 최적화(푸시 구독 재전송 방지 · 크론 구독목록 지연 로딩 · CDN 캐시) · 솔랭 감시는 그대로",
   "engines": {
     "node": ">=20"
   },

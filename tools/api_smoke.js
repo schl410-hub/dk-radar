@@ -26,9 +26,13 @@ function check(name, ok, detail) {
 /* ---------------- 가짜 Redis (Upstash REST) ---------------- */
 const kv = new Map();
 const zsets = new Map();
+/* v3.65.3 — 이번 검증에서 어떤 Redis 명령이 나갔는지 순서대로 쌓습니다
+ * (구독 재전송 생략 · 크론 지연 로딩처럼 '명령이 줄었는지'를 확인하는 테스트용). */
+const kvLog = [];
 function kvCmd(args) {
   const op = String(args[0] || '').toUpperCase();
   const key = args[1];
+  kvLog.push(op + ' ' + String(key == null ? '' : key));
   if (op === 'GET') {
     const hit = kv.get(key);
     if (!hit) return null;
@@ -2678,32 +2682,112 @@ async function main() {
     check('v3.61.2 POST 응답 no-store', /no-store/.test(postCfg.headers['cache-control'] || ''), postCfg.headers['cache-control']);
 
     const offc = await call(require('../api/official'), { url: '/api/official?lang=ko' });
-    check('v3.61.2 /api/official 공개 GET → no-store', /no-store/.test(offc.headers['cache-control'] || ''),
+    check('v3.65.3 /api/official 공개 GET → CDN s-maxage=60', /s-maxage=60/.test(offc.headers['cache-control'] || '') &&
+      /max-age=0/.test(offc.headers['cache-control'] || ''),
       offc.headers['cache-control']);
+    const offcR = await call(require('../api/official'), { url: '/api/official?lang=ko&refresh=1' });
+    check('v3.65.3 /api/official?refresh=1 은 no-store', /no-store/.test(offcR.headers['cache-control'] || ''),
+      offcR.headers['cache-control']);
     const lv = await call(require('../api/live'), { url: '/api/live?lang=ko' });
-    check('v3.61.2 /api/live 공개 GET → no-store', /no-store/.test(lv.headers['cache-control'] || ''),
+    check('v3.65.3 /api/live 공개 GET → CDN s-maxage=30', /s-maxage=30/.test(lv.headers['cache-control'] || ''),
       lv.headers['cache-control']);
     const sl = await call(require('../api/solo'), { url: '/api/solo' });
-    check('v3.61.2 /api/solo 공개 GET → no-store', /no-store/.test(sl.headers['cache-control'] || ''),
+    check('v3.61.2 /api/solo 공개 GET → no-store (솔랭은 CDN 캐시 안 함)', /no-store/.test(sl.headers['cache-control'] || ''),
       sl.headers['cache-control']);
     const nt = await call(require('../api/notices'), { url: '/api/notices?lang=ko' });
-    check('v3.61.2 /api/notices 공개 GET → no-store', /no-store/.test(nt.headers['cache-control'] || ''),
+    check('v3.65.3 /api/notices 공개 GET → CDN s-maxage=60', /s-maxage=60/.test(nt.headers['cache-control'] || ''),
       nt.headers['cache-control']);
     const yt = await call(require('../api/dk-youtube'), { url: '/api/dk-youtube' });
-    check('v3.61.2 /api/dk-youtube 공개 GET → no-store', /no-store/.test(yt.headers['cache-control'] || ''),
+    check('v3.65.3 /api/dk-youtube 공개 GET → CDN s-maxage=120', /s-maxage=120/.test(yt.headers['cache-control'] || ''),
       yt.headers['cache-control']);
     const apiSrcs = fs.readdirSync(path.join(root, 'api')).filter(function (f) { return /\.js$/.test(f); })
       .map(function (f) { return fs.readFileSync(path.join(root, 'api', f), 'utf8'); }).join('\n');
     check('v3.61.2 api/*.js 에 cachePublic·PUBLIC_CACHE·app=1 분기 없음',
       !/cachePublic|publicCache\(|PUBLIC_CACHE|app=1/.test(apiSrcs), null);
+    check('v3.65.3 솔랭 API(api/solo.js)에는 CDN 캐시 헤더 없음',
+      !/s-maxage/.test(fs.readFileSync(path.join(root, 'api/solo.js'), 'utf8')), null);
 
-    check('v3.61.2 앱 공개 폴링 cache:no-store 복구',
-      /function apiGet\(path\)[\s\S]{0,300}fetch\(path, \{ cache: 'no-store', headers: \{ Accept: 'application\/json' \} \}\)/.test(appSrc) &&
+    check('v3.65.3 앱 폴링은 4종만 CDN 허용(나머지 no-store)',
+      /function apiGet\(path, cacheMode\)[\s\S]{0,200}cache: cacheMode \|\| 'no-store'/.test(appSrc) &&
+      /apiGet\('\.\/api\/solo'\)/.test(appSrc) &&
+      /apiGet\('\.\/api\/official\?lang=' \+ reqLang, 'default'\)/.test(appSrc) &&
+      /apiGet\('\.\/api\/live\?lang=' \+ reqLang, 'default'\)/.test(appSrc) &&
+      /apiGet\('\.\/api\/dk-youtube', 'default'\)/.test(appSrc) &&
+      /apiGet\('\.\/api\/notices\?lang=' \+ reqLang, 'default'\)/.test(appSrc) &&
       /apiGet\('\.\/api\/config'\)/.test(appSrc) && !/\?app=1/.test(appSrc), null);
     const swSrc3 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     check('v3.61.2 sw config 원래대로 + no-store · 캐시 v1xx',
       /SW_CFG_URL = '\.\/api\/config';/.test(swSrc3) && /fetch\(SW_CFG_URL, \{ cache: 'no-store' \}\)/.test(swSrc3) &&
       /const CACHE = 'dk-signal-v1\d\d';/.test(swSrc3) && !/\?app=1/.test(swSrc3), null);
+  }
+
+  /* --- v3.65.3 🧾 Upstash 대역폭 최적화 — 구독 재전송 방지 · 크론 구독목록 지연 로딩 · CDN 캐시 --- */
+  {
+    const subscribe = require('../api/subscribe');
+    const { runCheck } = require('../api/check');
+    const epOpt = 'https://push.example.com/opt-' + crypto.randomBytes(6).toString('hex');
+    const baseBody = {
+      subscription: { endpoint: epOpt, keys: { p256dh: 'BKoptP256Key', auth: 'optAuthKey' } },
+      prefs: { solo: ['doran'], official: true, live: true, notice: true, spoilerBlock: false },
+      lang: 'ko',
+      ua: 'Mozilla/5.0 (Linux; Android 14) Chrome/120'
+    };
+    const first = await call(subscribe, { method: 'POST', url: '/api/subscribe', body: baseBody });
+    check('v3.65.3 첫 POST 는 그대로 저장(created)', first.json && first.json.created === true && !first.json.unchanged, first.status);
+    const metaRaw = (kv.get('dk:subs:meta') || {}).value;
+    check('v3.65.3 저장할 때 구독 요약(dk:subs:meta)도 남김', !!metaRaw, metaRaw);
+    const metaRow = JSON.parse(metaRaw || '{}');
+    const subsRows = JSON.parse((kv.get('dk:subs') || {}).value || '[]');
+    check('v3.65.3 요약 숫자가 목록과 일치', metaRow.total === subsRows.length &&
+      metaRow.official === subsRows.filter(function (s) { return s.prefs.official !== false; }).length &&
+      metaRow.live === subsRows.filter(function (s) { return s.prefs.live !== false; }).length,
+      JSON.stringify(metaRow) + ' / ' + subsRows.length);
+
+    kvLog.length = 0;
+    const again = await call(subscribe, { method: 'POST', url: '/api/subscribe', body: baseBody });
+    check('v3.65.3 같은 내용 재전송 → unchanged 응답', again.json && again.json.ok === true && again.json.unchanged === true,
+      again.json && JSON.stringify({ ok: again.json.ok, unchanged: again.json.unchanged }));
+    check('v3.65.3 같은 내용 재전송 → dk:subs 쓰기 생략', kvLog.indexOf('SET dk:subs') === -1,
+      kvLog.filter(function (l) { return /dk:subs/.test(l); }).join(','));
+
+    kvLog.length = 0;
+    const changed = await call(subscribe, {
+      method: 'POST', url: '/api/subscribe',
+      body: Object.assign({}, baseBody, { prefs: { solo: ['doran', 'kanavi'], official: true, live: false, notice: true, spoilerBlock: false } })
+    });
+    check('v3.65.3 설정이 바뀌면 지금처럼 저장', changed.json && changed.json.ok === true && !changed.json.unchanged &&
+      JSON.stringify(changed.json.prefs.solo) === '["doran","kanavi"]', changed.json && JSON.stringify(changed.json.prefs));
+    check('v3.65.3 설정이 바뀌면 dk:subs 를 다시 씀', kvLog.indexOf('SET dk:subs') > -1,
+      kvLog.filter(function (l) { return /dk:subs/.test(l); }).join(','));
+
+    kvLog.length = 0;
+    const delMiss = await call(subscribe, { method: 'DELETE', url: '/api/subscribe', body: { endpoint: 'https://push.example.com/none-' + Date.now() } });
+    check('v3.65.3 목록에 없는 기기 DELETE → 쓰기 생략', delMiss.json && delMiss.json.removed === false &&
+      kvLog.indexOf('SET dk:subs') === -1, delMiss.json && JSON.stringify(delMiss.json));
+
+    /* 1분 크론: 보낼 알림이 없는 회차에는 구독자 목록(약 0.5MB)을 읽지 않고 요약만 읽습니다. */
+    kvLog.length = 0;
+    const noneRun = await runCheck({ only: 'none' });
+    check('v3.65.3 알림 없는 크론 → dk:subs 읽지 않음(지연 로딩)', kvLog.indexOf('GET dk:subs') === -1,
+      kvLog.filter(function (l) { return /dk:subs/.test(l); }).join(','));
+    check('v3.65.3 알림 없는 크론 → 요약(dk:subs:meta)만 읽음', kvLog.indexOf('GET dk:subs:meta') > -1,
+      kvLog.filter(function (l) { return /dk:subs:meta/.test(l); }).join(','));
+    check('v3.65.3 크론 targets 는 요약 숫자 그대로', !!noneRun && !!noneRun.targets &&
+      noneRun.targets.total === JSON.parse((kv.get('dk:subs:meta') || {}).value || '{}').total,
+      noneRun && JSON.stringify(noneRun.targets));
+
+    /* 솔랭 감시는 건드리지 않았습니다 — 체크 함수는 여전히 구독자 목록을 받습니다. */
+    const checkSrc = fs.readFileSync(path.join(root, 'api/check.js'), 'utf8');
+    check('v3.65.3 솔랭 검사는 그대로(계정 계획·Riot 호출 상수 유지)', /async function checkSolo\(state, subs, dry, accountPlan\)/.test(checkSrc) &&
+      /accountsLib\.plan\(state\)/.test(checkSrc) && /riot\.matchIds\(/.test(checkSrc) &&
+      /riot\.matchDetail\(/.test(checkSrc), null);
+    check('v3.65.3 /api/solo 에는 CDN 캐시 헤더 없음', !/s-maxage/.test(fs.readFileSync(path.join(root, 'api/solo.js'), 'utf8')), null);
+
+    const appPush = appSrc.slice(appSrc.indexOf('function syncPush'), appSrc.indexOf('function syncPush') + 5000);
+    check('v3.65.3 앱: 구독 지문(endpoint·keys·prefs·lang)이 같으면 POST 생략',
+      /function pushFingerprint\(data\)/.test(appSrc) && /LIVE\.push\.sentFp === fp/.test(appPush) &&
+      /LIVE\.push\.sentFp = fp/.test(appPush), null);
+    check('v3.65.3 앱: 알림 끈 기기의 DELETE 도 1회만', /LIVE\.push\.sentFp === 'del:'/.test(appPush), null);
   }
   /* --- v3.61.0 ① 📖 메시지북 참여 동선 · ② 📚 시즌 책장 · ③ 🏠 홈 슬림화 · ④ 🔔 SW 구독 복구 --- */
   {

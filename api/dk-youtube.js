@@ -22,13 +22,22 @@ const CACHE_KEY = 'dk:cache:dkyoutube';
 const SHOWTUBE_KEY = 'dk:cache:showtube';
 const CACHE_TTL = 600; /* 초 · 10분 */
 
+/* v3.65.3 — CDN 캐시 허용(서버 캐시가 이미 10분이라 2분 CDN 은 티가 나지 않습니다).
+ *  ?refresh=1 · ?probe=1 은 지금처럼 no-store. */
+const CDN_CACHE = { 'Cache-Control': 'public, max-age=0, s-maxage=120, stale-while-revalidate=300' };
+
 function fresh(entry) {
   return !!(entry && entry.fetchedAt && (Date.now() - Date.parse(entry.fetchedAt) < CACHE_TTL * 1000));
 }
 
 /* 응답 직전 한 번 더 — 옛 캐시·스냅샷이 차단 채널 영상을 들고 있어도 내보내지 않습니다. */
-function send(res, body) {
-  return json(res, 200, blocklist.filterFeed(body));
+function send(res, body, cache) {
+  return json(res, 200, blocklist.filterFeed(body), cache === false ? undefined : CDN_CACHE);
+}
+
+/* ?refresh=1 이면 지금처럼 no-store (CDN 을 건너뛰고 새로 받습니다). */
+function sendFeed(res, body, refresh) {
+  return send(res, body, refresh ? false : true);
 }
 
 module.exports = async function handler(req, res) {
@@ -66,7 +75,7 @@ module.exports = async function handler(req, res) {
     try {
       const cached = await store.getJSON(CACHE_KEY);
       if (fresh(cached)) {
-        return send(res, Object.assign({}, cached, { servedFrom: 'cache', players: show.players }));
+        return sendFeed(res, Object.assign({}, cached, { servedFrom: 'cache', players: show.players }), refresh);
       }
     } catch (e) { /* 캐시를 못 읽어도 계속 진행 */ }
   }
@@ -74,7 +83,7 @@ module.exports = async function handler(req, res) {
   try {
     const live = await lib.fetchDkYoutube();
     try { await store.setJSON(CACHE_KEY, blocklist.filterFeed(live), CACHE_TTL); } catch (e) { /* 저장 실패는 무시 */ }
-    return send(res, Object.assign({}, live, { servedFrom: 'live', players: show.players }));
+    return sendFeed(res, Object.assign({}, live, { servedFrom: 'live', players: show.players }), refresh);
   } catch (e) {
     const fallback = {
       ok: true,
@@ -91,8 +100,8 @@ module.exports = async function handler(req, res) {
       return send(res, Object.assign({}, fallback, {
         ok: false,
         error: 'official_youtube_unavailable'
-      }));
+      }), false);
     }
-    return send(res, fallback);
+    return sendFeed(res, fallback, refresh);
   }
 };

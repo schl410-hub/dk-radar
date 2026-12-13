@@ -11,6 +11,7 @@
 const { json, fail, readBody } = require('./_lib/http');
 const store = require('./_lib/store');
 const push = require('./_lib/push');
+const subsmeta = require('./_lib/subsmeta');
 const { PLAYERS } = require('./_lib/players');
 
 const SUBS_KEY = 'dk:subs';
@@ -127,6 +128,28 @@ async function loadSubs() {
   return Array.isArray(subs) ? subs : [];
 }
 
+/* v3.65.3 — 구독자 목록을 쓸 때 작은 요약(dk:subs:meta)도 함께 남깁니다.
+ *  1분 크론이 대상 숫자(구독자 수·켜 둔 알림 수)를 목록 전체(약 0.5MB) 없이 알 수 있게. */
+async function saveSubs(subs) {
+  await store.setJSON(SUBS_KEY, subs);
+  try { await store.setJSON(subsmeta.META_KEY, subsmeta.of(subs)); } catch (e) { /* 요약 실패는 저장 결과를 바꾸지 않습니다 */ }
+}
+
+/* 이 기기의 저장된 행과 들어온 내용이 같은지 — 같으면 목록 전체(약 0.5MB)를 다시 쓰지 않습니다.
+ *  · 앱은 이제 설정이 바뀔 때만 POST 하지만, 새로 연 기기·예전 앱은 같은 값을 다시 올릴 수 있습니다.
+ *  · keys·prefs·lang·ua 가 모두 같을 때만 '변화 없음'으로 봅니다. */
+function sameRow(existing, sub, prefs, lang, ua) {
+  if (!existing || !existing.keys || !sub || !sub.keys) return false;
+  if (String(existing.keys.p256dh || '') !== String(sub.keys.p256dh || '')) return false;
+  if (String(existing.keys.auth || '') !== String(sub.keys.auth || '')) return false;
+  if (String(existing.lang || '') !== String(lang || '')) return false;
+  if (String(existing.ua || '') !== String(ua || '')) return false;
+  try {
+    if (JSON.stringify(existing.prefs || {}) !== JSON.stringify(prefs || {})) return false;
+  } catch (e) { return false; }
+  return true;
+}
+
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return json(res, 204, {});
 
@@ -172,8 +195,10 @@ module.exports = async function handler(req, res) {
   if (req.method === 'DELETE') {
     const before = subs.length;
     subs = subs.filter(function (s) { return s.endpoint !== endpoint; });
-    try { await store.setJSON(SUBS_KEY, subs); } catch (e) { return json(res, 503, { ok: false, error: 'store_error' }); }
-    return json(res, 200, { ok: true, removed: before !== subs.length, total: subs.length });
+    /* 이미 목록에 없는 기기면 쓸 것도 없습니다(예전 앱이 90초마다 DELETE 하던 경로). */
+    if (before === subs.length) return json(res, 200, { ok: true, removed: false, total: subs.length });
+    try { await saveSubs(subs); } catch (e) { return json(res, 503, { ok: false, error: 'store_error' }); }
+    return json(res, 200, { ok: true, removed: true, total: subs.length });
   }
 
   const sub = push.normSubscription(body.subscription || body);
@@ -189,7 +214,7 @@ module.exports = async function handler(req, res) {
   if (await push.isGone(id)) {
     const kept = subs.filter(function (s) { return s.id !== id; });
     if (kept.length !== subs.length) {
-      try { await store.setJSON(SUBS_KEY, kept); } catch (e) { /* 지우기 실패해도 응답은 그대로 */ }
+      try { await saveSubs(kept); } catch (e) { /* 지우기 실패해도 응답은 그대로 */ }
     }
     return json(res, 200, {
       ok: true, renew: true, expired: true, id: id, created: false, prefs: prefs,
@@ -216,6 +241,21 @@ module.exports = async function handler(req, res) {
     if (!lang && inherit.lang) lang = inherit.lang;
   }
 
+  /* v3.65.3 — 들어온 구독이 저장된 행과 똑같으면 목록 전체를 다시 쓰지 않습니다.
+   *  (예전에는 앱이 90초마다 같은 값을 올려도 매번 GET dk:subs + SET dk:subs = 약 1MB 가 나갔습니다.)
+   *  앱 응답 모양은 그대로라 알림 동작·설정 화면에는 차이가 없습니다. */
+  if (existing) {
+    const alsoUa = String(body.ua || existing.ua || '').slice(0, 180);
+    const alsoLang = lang || existing.lang || '';
+    if (sameRow(existing, sub, prefs, alsoLang, alsoUa)) {
+      return json(res, 200, {
+        ok: true, id: id, created: false, unchanged: true, prefs: existing.prefs,
+        lang: existing.lang || '', total: subs.length, durable: store.durable(),
+        pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+      });
+    }
+  }
+
   if (existing) {
     existing.prefs = prefs;
     existing.updatedAt = now;
@@ -237,6 +277,6 @@ module.exports = async function handler(req, res) {
     if (gone) subs = subs.filter(function (s) { return s.id !== inherit.id; });
   }
 
-  try { await store.setJSON(SUBS_KEY, subs); } catch (e) { return json(res, 503, { ok: false, error: 'store_error' }); }
+  try { await saveSubs(subs); } catch (e) { return json(res, 503, { ok: false, error: 'store_error' }); }
   return json(res, 200, { ok: true, id: id, created: !existing, prefs: prefs, lang: lang || (existing && existing.lang) || '', total: subs.length, durable: store.durable(), pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) });
 };

@@ -52,6 +52,7 @@ const notiftext = require('./_lib/notiftext');
 const weekly = require('./_lib/weekly');   /* v3.64.0 주간 한정 히든 — 월 19:30 오픈 30분 전 알림 */
 const titletr = require('./_lib/titletr');
 const spoiler = require('./_lib/spoiler');
+const subsmeta = require('./_lib/subsmeta');   /* v3.65.3 구독자 수 요약(작은 키) — 목록 전체 읽기 제거 */
 
 const STATE_KEY = 'dk:state';
 const NOTICE_KEY = 'dk:state.notices';
@@ -101,6 +102,16 @@ async function loadSubs() {
     const subs = await store.getJSON(SUBS_KEY);
     return Array.isArray(subs) ? subs : [];
   } catch (e) { return []; }
+}
+
+/* v3.65.3 — 구독자 목록 지연 로딩.
+ *  예전에는 1분 크론이 맨 앞에서 무조건 dk:subs(구독자 810명 ≈ 0.5MB)를 읽어
+ *  하루 700MB 가까이 대역폭을 썼습니다. 이제 '실제로 알림을 보낼 때'(broadcast)만 읽습니다.
+ *  · 배열을 그대로 넘기는 예전 호출(도구·검증 스크립트)도 그대로 받습니다.
+ *  · 함수(getSubs)로 넘기면 그때 처음 읽고, 한 회차 안에서는 한 번만 읽습니다. */
+function subsList(value) {
+  if (typeof value === 'function') return Promise.resolve().then(value);
+  return Promise.resolve(Array.isArray(value) ? value : []);
 }
 
 /* 선수별 '방송·공지' 알림 (v3.20.0)
@@ -172,7 +183,9 @@ function payloadFor(payload, lang) {
  *  필터는 매 발송 직전에 저장된 구독 설정으로 다시 확인하므로, 설정을 바꾼 뒤 예약된 알림도 안전합니다. */
 async function broadcast(subs, matchPref, payload, dry, opts) {
   const isResult = !!(opts && opts.result);
-  const all = subs.filter(function (s) { return s && s.prefs && matchPref(s.prefs); });
+  /* v3.65.3 — 여기서 처음 구독자 목록을 읽습니다(알림을 보낼 때만). */
+  const list = await subsList(subs);
+  const all = list.filter(function (s) { return s && s.prefs && matchPref(s.prefs); });
   const targets = isResult ? all.filter(function (s) { return !spoiler.resultBlocked(s.prefs); }) : all;
   const spoilerSkipped = isResult ? all.length - targets.length : 0;
   const sent = [];
@@ -652,7 +665,7 @@ async function checkLive(state, subs, dry) {
       } else {
         const platform = (cur.platform || prev.platform) === 'soop' ? 'SOOP' : 'CHZZK';
         /* v3.55.0 — SOOP 방송 제목(한국어 원문)을 구독자 언어로. 실패하면 비어 있고, 그때는 원문 그대로 나갑니다. */
-        const liveTr = dry ? {} : await titletr.translateTitle(cur.title || '', langsFor(subs));
+        const liveTr = dry ? {} : await titletr.translateTitle(cur.title || '', langsFor(await subsList(subs)));
         const liveVars = { player: player, isAlt: false, platform: platform, streamTitle: cur.title || '', titleTr: liveTr };
         const payload = function (lang) {
           const tx = notiftext.liveStart(lang, liveVars);
@@ -753,7 +766,7 @@ async function checkNotices(subs, dry, force) {
       }
       const noticeTitle = latest.titleName;
       /* v3.55.0 — 방송국 공지 제목도 구독자 언어로 옮겨 보냅니다(실패하면 원문). */
-      const noticeTr = dry ? {} : await titletr.translateTitle(noticeTitle, langsFor(subs));
+      const noticeTr = dry ? {} : await titletr.translateTitle(noticeTitle, langsFor(await subsList(subs)));
       const payload = function (lang) {
         const tx = notiftext.notice(lang, { player: player, isAlt: false, noticeTitle: noticeTitle, titleTr: noticeTr });
         return {
@@ -902,7 +915,8 @@ async function runScheduled(subs, dry) {
     const rows = await schedule.list(now);
     const due = rows.filter(function (r) { return Date.parse(r.at) <= now; });
     out.status = due.length ? 'preview' : 'none';
-    out.pushes = due.map(function (r) { return { id: r.id, at: r.at, title: r.title, targets: subs.length, sent: 0, dryRun: true, preview: { title: r.title, body: r.body } }; });
+    const list = due.length ? await subsList(subs) : [];
+    out.pushes = due.map(function (r) { return { id: r.id, at: r.at, title: r.title, targets: list.length, sent: 0, dryRun: true, preview: { title: r.title, body: r.body } }; });
     return out;
   }
   const due = await schedule.claimDue(now);
@@ -938,14 +952,24 @@ async function runCheck(opts) {
   try { state = await store.getJSON(STATE_KEY); } catch (e) { state = null; }
   state = state || { version: 3, official: {}, solo: {}, live: {}, ingame: {} };
 
-  const subs = await loadSubs();
-  const targets = {
-    total: subs.length,
-    official: subs.filter(function (s) { return s.prefs && s.prefs.official !== false; }).length,
-    solo: subs.reduce(function (n, s) { return n + ((s.prefs && Array.isArray(s.prefs.solo)) ? s.prefs.solo.length : 0); }, 0),
-    live: subs.filter(function (s) { return s.prefs && s.prefs.live !== false; }).length,
-    notice: subs.filter(function (s) { return !s.prefs || s.prefs.notice !== false; }).length
-  };
+  /* v3.65.3 — 구독자 목록(dk:subs, 약 0.5MB)은 '실제로 알림을 보낼 때'만 읽습니다(지연 로딩).
+   *  · targets(관리자 화면·일별 통계 숫자)는 구독 저장 시 남긴 작은 요약(dk:subs:meta)을 씁니다.
+   *  · 요약이 없으면 배포 직후 첫 회차에만 목록을 한 번 읽어 만들고, 그 뒤로는 읽지 않습니다. */
+  let subsMemo = null;
+  let subsLoading = null;
+  function getSubs() {
+    if (subsMemo) return Promise.resolve(subsMemo);
+    if (!subsLoading) subsLoading = loadSubs().then(function (list) { subsMemo = list; return list; });
+    return subsLoading;
+  }
+  let subsMeta = null;
+  try { subsMeta = await store.getJSON(subsmeta.META_KEY); } catch (e) { subsMeta = null; }
+  let targets = subsmeta.targets(subsMeta);
+  if (!targets) {
+    subsMeta = subsmeta.of(await getSubs());
+    targets = subsmeta.targets(subsMeta);
+    try { await store.setJSON(subsmeta.META_KEY, subsMeta); } catch (e) { /* 실패해도 다음 회차에 다시 */ }
+  }
 
   /* 오늘 구독자 증감·최근 7일 기록 */
   let daily = null;
@@ -966,7 +990,7 @@ async function runCheck(opts) {
         kind: 'test'
       };
     };
-    const t = await broadcast(subs, function () { return true; }, payload, dry);
+    const t = await broadcast(getSubs, function () { return true; }, payload, dry);
     testResult = Object.assign({ event: 'test' }, t);
   }
 
@@ -978,40 +1002,40 @@ async function runCheck(opts) {
   } else {
     state.official = state.official || {};
     state.official.attemptedAt = new Date().toISOString();
-    official = await checkOfficial(state, subs, dry).catch(function (e) {
+    official = await checkOfficial(state, getSubs, dry).catch(function (e) {
       return { status: 'error', error: String(e && e.message ? e.message : e) };
     });
   }
   /* v3.27.0 — 이번 회차에 확인할 계정 계획(라운드로빈 커서 포함). 솔랭·인게임이 같은 계획을 씁니다.
    * 솔랭·인게임을 둘 다 건너뛰는 회차(?only=official 등)에는 커서를 움직이지 않습니다. */
   const accountPlan = (want('solo') || want('ingame')) ? accountsLib.plan(state) : null;
-  const solo = !want('solo') ? { status: 'skipped' } : await checkSolo(state, subs, dry, accountPlan).catch(function (e) {
+  const solo = !want('solo') ? { status: 'skipped' } : await checkSolo(state, getSubs, dry, accountPlan).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e) };
   });
-  const live = !want('live') ? { status: 'skipped', players: [], pushes: [] } : await checkLive(state, subs, dry).catch(function (e) {
+  const live = !want('live') ? { status: 'skipped', players: [], pushes: [] } : await checkLive(state, getSubs, dry).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
-  const ingame = !want('ingame') ? { status: 'skipped', players: [], pushes: [] } : await checkIngame(state, subs, dry, accountPlan).catch(function (e) {
+  const ingame = !want('ingame') ? { status: 'skipped', players: [], pushes: [] } : await checkIngame(state, getSubs, dry, accountPlan).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
-  const notices = !want('notices') ? { status: 'skipped', players: [], pushes: [] } : await checkNotices(subs, dry, force).catch(function (e) {
+  const notices = !want('notices') ? { status: 'skipped', players: [], pushes: [] } : await checkNotices(getSubs, dry, force).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
 
   /* 예약 발송 — 관리자 화면에서 잡아 둔 알림 중 시간이 된 것 (dry 면 발송하지 않고 그대로 둡니다) */
-  const scheduled = await runScheduled(subs, dry).catch(function (e) {
+  const scheduled = await runScheduled(getSubs, dry).catch(function (e) {
     return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
   });
 
   /* v3.57.2 — 🗳️ SLL 멸망전 투표 마감 알림(12/09 23:00 · 23:30 · 각 1회)
    *  · ?only=… 로 일부 점검만 도는 크론 설정이어도 이 알림은 빠지지 않게 `only` 와 상관없이 돌립니다
    *    (12/09 하루만 해당하고, 같은 분에 두 번 보내지 않도록 Redis 키로 막습니다). */
-  const sll = await checkSllCountdown(subs, dry, opts && opts.nowMs).catch(function (e) {
+  const sll = await checkSllCountdown(getSubs, dry, opts && opts.nowMs).catch(function (e) {
     return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
   });
 
   /* v3.64.0 — 🔒 주간 한정 히든 오픈 30분 전 알림(월 19:30 · 주 1회) */
-  const weeklyPush = await checkWeeklyPush(subs, dry, opts && opts.nowMs).catch(function (e) {
+  const weeklyPush = await checkWeeklyPush(getSubs, dry, opts && opts.nowMs).catch(function (e) {
     return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
   });
 
@@ -1028,13 +1052,26 @@ async function runCheck(opts) {
   );
   let pruned = 0;
   if (goneIds.length && store.durable()) {
-    const left = subs.filter(function (s) { return goneIds.indexOf(s.id) === -1; });
-    pruned = subs.length - left.length;
-    try { await store.setJSON(SUBS_KEY, left); } catch (e) {}
-    /* 관리자 v2: 만료 정리 이력(시각·지운 수·정리 뒤 활성 수)을 남깁니다. */
+    const list = await getSubs();
+    const left = list.filter(function (s) { return goneIds.indexOf(s.id) === -1; });
+    pruned = list.length - left.length;
     if (pruned > 0) {
+      subsMemo = left;
+      try {
+        await store.setJSON(SUBS_KEY, left);
+        await store.setJSON(subsmeta.META_KEY, subsmeta.of(left));
+      } catch (e) { /* 저장 실패는 다음 회차에 다시 */ }
+      targets = subsmeta.targets(subsmeta.of(left));
+      /* 관리자 v2: 만료 정리 이력(시각·지운 수·정리 뒤 활성 수)을 남깁니다. */
       try { await subslog.note({ at: new Date().toISOString(), pruned: pruned, active: left.length, kind: 'check' }); } catch (e) {}
     }
+  }
+
+  /* 이번 회차에 목록을 실제로 읽었으면(발송·정리) 정확한 숫자로 요약을 다시 남깁니다. */
+  if (subsMemo) {
+    const fresh = subsmeta.of(subsMemo);
+    targets = subsmeta.targets(fresh);
+    try { await store.setJSON(subsmeta.META_KEY, fresh); } catch (e) {}
   }
 
   const summary = {

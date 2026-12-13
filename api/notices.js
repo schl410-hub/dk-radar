@@ -19,6 +19,10 @@ const titletr = require('./_lib/titletr');
 const NOTICE_KEY = 'dk:state.notices';
 const CACHE_MS = 10 * 60 * 1000;
 
+/* v3.65.3 — CDN 캐시 허용(서버 캐시가 사실상 10분이라 60초 CDN 은 화면 차이가 없습니다).
+ *  ?refresh=1 은 지금처럼 no-store. */
+const CDN_CACHE = { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=120' };
+
 function withSoop() {
   return PLAYERS.filter(function (p) { return p.stations && p.stations.soop; });
 }
@@ -129,5 +133,5 @@ module.exports = async function handler(req, res) {
     fetchedAt: state && state.checkedAt ? state.checkedAt : null,
     notices: list,
     errors: errors
-  });
+  }, refresh ? undefined : CDN_CACHE);
 };

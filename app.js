@@ -15734,7 +15734,7 @@
     soloSource: 'snapshot',
     offline: false,
     lastSync: 0,
-    push: { supported: false, sub: null, state: 'idle' }
+    push: { supported: false, sub: null, state: 'idle', sentFp: '' }
   };
   var LIVE_INTERVAL = 90000;
   LIVE.push.supported = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
@@ -15750,9 +15750,12 @@
     return /^https?:$/.test(location.protocol);
   }
 
-  function apiGet(path) {
+  /* v3.65.3 — cacheMode: 공식 일정·라이브·유튜브·공지는 서버가 CDN 캐시 헤더를 주므로 'default'
+   *  (브라우저는 max-age=0 이라 직접 캐시하지 않고 CDN 이 30~120초 공유).
+   *  그 외(설정·솔랭 등)는 지금처럼 'no-store' 로 항상 새로 받습니다. */
+  function apiGet(path, cacheMode) {
     if (LIVE.offline || !canUseApi()) return Promise.resolve(null);
-    return fetch(path, { cache: 'no-store', headers: { Accept: 'application/json' } })
+    return fetch(path, { cache: cacheMode || 'no-store', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
@@ -16130,11 +16133,11 @@
     var reqLang = lang();
     return Promise.all([
       LIVE.config ? Promise.resolve(LIVE.config) : apiGet('./api/config'),
-      apiGet('./api/official?lang=' + reqLang),
+      apiGet('./api/official?lang=' + reqLang, 'default'),
       apiGet('./api/solo'),
-      apiGet('./api/live?lang=' + reqLang),
-      apiGet('./api/dk-youtube'),
-      apiGet('./api/notices?lang=' + reqLang)
+      apiGet('./api/live?lang=' + reqLang, 'default'),
+      apiGet('./api/dk-youtube', 'default'),
+      apiGet('./api/notices?lang=' + reqLang, 'default')
     ]).then(function (res) {
       var cfg = res[0], off = res[1], solo = res[2], live = res[3], dkYt = res[4], notes = res[5];
       var still = reqLang === lang();
@@ -16172,7 +16175,7 @@
     var liveNow = LIVE.live && LIVE.live.liveCount > 0;
     livePollTimer = setTimeout(function () {
       if (document.hidden) { scheduleLivePoll(); return; }
-      apiGet('./api/live?lang=' + lang()).then(function (d) {
+      apiGet('./api/live?lang=' + lang(), 'default').then(function (d) {
         if (d && d.ok) {
           var was = LIVE.live && LIVE.live.liveCount;
           LIVE.live = d;
@@ -16231,6 +16234,25 @@
     }).then(function (r) { return r.ok; }).catch(function () { return false; });
   }
 
+  /* v3.65.3 — 같은 구독 정보를 90초마다 다시 올리지 않기 위한 지문(endpoint·keys·prefs·lang).
+   *  예전엔 90초 풀링마다 POST /api/subscribe 가 나가 서버가 구독자 목록(약 0.5MB)을
+   *  매번 읽고 통째로 다시 썼습니다(Upstash 대역폭의 대부분).
+   *  이제 이번 방문에서 이미 올린 내용과 같으면 POST 를 건너뜁니다 —
+   *  앱을 열 때 1회, 알림 설정·언어를 바꿀 때 1회만 실제로 보냅니다.
+   *  (만료(410) 구독 교체 확인도 앱을 열 때 1회는 지금과 같습니다.) */
+  function pushFingerprint(data) {
+    var p = prefsPayload();
+    var d = data || {};
+    var keys = d.keys ? [String(d.keys.p256dh || ''), String(d.keys.auth || '')] : [];
+    return JSON.stringify({
+      endpoint: String(d.endpoint || ''),
+      keys: keys,
+      solo: p.solo || [], show: p.show || [],
+      official: !!p.official, live: !!p.live, notice: !!p.notice, spoiler: !!p.spoilerBlock,
+      lang: lang()
+    });
+  }
+
   /* 브라우저에 남은 만료 구독을 버리고 새 구독을 받습니다.
    * pushManager.subscribe() 는 기존 구독이 있으면 InvalidStateError 를 내므로 먼저 unsubscribe 합니다. */
   function renewPushSubscription(reg, old) {
@@ -16253,14 +16275,25 @@
     function save(reg, sub, allowRenew) {
       LIVE.push.sub = sub;
       if (!sub) { applyLiveStatus(); return false; }
+      var info = (sub && typeof sub.toJSON === 'function') ? sub.toJSON() : sub;
       if (!any) {
-        return removeSubscription(sub).then(function () {
+        /* 알림을 모두 끈 기기: 서버 목록에서 지우는 것도 이번 방문에 1회만 합니다. */
+        if (LIVE.push.sentFp === 'del:' + String(info.endpoint || '')) {
+          LIVE.push.state = 'unsubscribed';
+          applyLiveStatus();
+          return Promise.resolve(true);
+        }
+        return removeSubscription(sub).then(function (done) {
+          if (done) LIVE.push.sentFp = 'del:' + String(info.endpoint || '');
           LIVE.push.state = 'unsubscribed';
           applyLiveStatus();
           return true;
         });
       }
       LIVE.push.state = 'subscribed';
+      /* v3.65.3 — 이번 방문에서 이미 올린 내용과 같으면 서버에 다시 보내지 않습니다. */
+      var fp = pushFingerprint(info);
+      if (LIVE.push.sentFp === fp) { applyLiveStatus(); return Promise.resolve(true); }
       return postSubscription().then(function (res) {
         /* 만료(410) 구독은 브라우저에 그대로 남아 있어 getSubscription() 이 계속 돌려줍니다.
          * 서버가 renew:true 로 알려 주면 한 번만 새 구독으로 바꿔 다시 저장합니다(무한 반복 방지). */
@@ -16273,7 +16306,8 @@
             return false;
           });
         }
-        if (!res.ok) LIVE.push.state = 'error';
+        if (res.ok) LIVE.push.sentFp = fp;
+        else LIVE.push.state = 'error';
         applyLiveStatus();
         return res.ok;
       });
