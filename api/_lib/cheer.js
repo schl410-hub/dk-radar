@@ -80,6 +80,15 @@ const SONG_DUP_WINDOW = 24 * 3600 * 1000;
 const KINDS = ['cheer', 'song'];
 /* v3.57.0 칭호 배지 — 7종 완주 팬이 쓰는 글에만 붙습니다(앱이 수집 상태를 확인해 보냅니다). */
 const BADGES = ['dkb1'];
+/* v3.64.2 🏅 칭호 배지 — 글에 칭호 ID 를 함께 남겨, 보는 사람의 UI 언어로 이름을 다시 그립니다.
+ *  t001~t100(도감) · s101(완주 칭호 = t101 로도 옵니다) · W01~W12(주간 한정) */
+const TITLE_ID_RE = /^(?:t\d{3}|s101|W\d{2})$/;
+function cleanTitleId(raw) {
+  let v = String(raw == null ? '' : raw).trim();
+  /* 옛/새 이름표 혼용 — 앱이 t101 로 보내도 s101 하나로 저장합니다. */
+  if (v === 't101') v = 's101';
+  return TITLE_ID_RE.test(v) ? v : '';
+}
 const DETAIL_MAX = 100;
 const PAGE = 20;
 const PAGE_MAX = 30;
@@ -882,7 +891,9 @@ function publicItem(rec) {
     badge: BADGES.indexOf(rec.badge) > -1 ? rec.badge : null,
     /* v3.63 🏅 칭호 도감 프로필 — #태그·장착 칭호 이름(없으면 빈 값) */
     tag: cleanTag(rec.tag),
-    title: cleanTitle(rec.title)
+    title: cleanTitle(rec.title),
+    /* v3.64.2 — 칭호 ID(v3.64.2 이후 글). 앱이 이 ID 로 보는 사람 언어의 이름을 다시 그립니다. */
+    titleId: cleanTitleId(rec.titleId) || null
   };
 }
 
@@ -997,11 +1008,17 @@ async function create(input) {
   };
   /* v3.57.0 🚗 딮붕이1 — 앱이 보낸 칭호 배지(허용 목록에 있는 값만 저장) */
   if (BADGES.indexOf(input.badge) > -1) rec.badge = input.badge;
-  /* v3.63 🏅 칭호 도감 프로필 — 닉네임 옆에 붙는 #태그·장착 칭호 이름 */
+  /* v3.63 🏅 칭호 도감 프로필 — 닉네임 옆에 붙는 #태그·장착 칭호 이름
+   *  v3.64.2 — ① 칭호 ID(titleId)를 함께 저장하고 ② 배지 문구는 titleBadge 칸으로 받습니다.
+   *    (노래 추천은 곡명이 title 칸을 쓰므로, 예전처럼 title 하나에 둘을 겹쳐 담지 않습니다) */
   if (nick.nick) {
-    const tg = cleanTag(input.tag), tt = cleanTitle(input.title);
+    const tg = cleanTag(input.tag);
+    const badgeIn = input.titleBadge != null ? input.titleBadge : (kind === 'song' ? '' : input.title);
+    const tt = cleanTitle(badgeIn);
+    const tid = cleanTitleId(input.titleId);
     if (tg) rec.tag = tg;
     if (tt) rec.title = tt;
+    if (tid) rec.titleId = tid;
   }
   if (nv === NOTICE_VERSION) {
     rec.bookConsent = true;
@@ -1997,8 +2014,9 @@ function lowSongText(t) {
 /* ---------- 번역 ---------- */
 
 function trHash(text, to) {
-  /* v3.60.0 — 번역 규칙이 바뀌면 캐시도 새로 (예전 오역이 그대로 남지 않게 접두어를 붙입니다) */
-  return crypto.createHash('sha256').update('v360|' + String(to) + '|' + String(text)).digest('hex').slice(0, 24);
+  /* v3.64.2 — 번역 규칙이 바뀌면 캐시도 새로 (예전 오역이 그대로 남지 않게 접두어를 붙입니다)
+   *  이번 판: 쇼메이커 별명 'Sumika' 오역 교정 */
+  return crypto.createHash('sha256').update('v3642|' + String(to) + '|' + String(text)).digest('hex').slice(0, 24);
 }
 
 /* ---------- v3.60.0 번역 용어집 · 후처리 ----------------------------------
@@ -2015,6 +2033,9 @@ const GLOSSARY = [
   [/딮기\s*시그널/g, 'DK SIGNAL'],
   [/딮기/g, 'DK'],
   [/디플러스\s*기아/g, 'Dplus KIA'],
+  /* v3.64.2 — 쇼메이커의 팬 별명 'Sumika'(베트남어권 표기)가 기계번역에서 '스미카'라는
+   *  다른 사람 이름처럼 한글 음차되던 문제. 번역기에 넣기 전에 선수 이름으로 바꿔 둡니다. */
+  [/Sumika/gi, 'ShowMaker'],
   [/도란/g, 'Doran'], [/카나비/g, 'Kanavi'], [/쇼메이커/g, 'ShowMaker'],
   [/스매쉬/g, 'Smash'], [/스매시/g, 'Smash'], [/딜라이트/g, 'Delight']
 ];
@@ -2046,6 +2067,9 @@ function postFix(out, to, src) {
   let t = String(out || '');
   /* 딮기 → DPG 같은 축약 오역(베트남어) */
   t = t.replace(/\bDPG\b/g, 'DK');
+  /* v3.64.2 — 'Sumika' 를 번역기가 다른 이름(스미카·Sumika 등)으로 남겼을 때 선수 이름으로 되돌립니다.
+   *  한국어는 쇼메이커, 그 밖의 언어는 ShowMaker(선수 로마자 이름)로 통일합니다. */
+  t = t.replace(/스미카/g, '쇼메이커').replace(/\bSumika\b/gi, to === 'ko' ? '쇼메이커' : 'ShowMaker');
   /* 5인 이름이 나온 글에서만 성별 표현을 바로잡습니다(다른 사람을 가리키는 글은 건드리지 않음) */
   if (PLAYER_WORDS.test(src) && FEMININE[to]) {
     FEMININE[to].forEach(function (pair) { t = t.replace(pair[0], pair[1]); });
@@ -2093,7 +2117,9 @@ async function fetchText(url, ms) {
  *  · TR_FIX 는 배포본에 함께 들어가는 고정 교정입니다(예: 중국어 팬덤 말투).
  *    관리자 덮어쓰기(Redis)가 있으면 그 값이 우선입니다. */
 const TR_FIX = [
-  { src: '呆呆的很安静', to: 'ko', out: '순둥순둥하고 조용해요' }
+  { src: '呆呆的很安静', to: 'ko', out: '순둥순둥하고 조용해요' },
+  /* v3.64.2 — 쇼메이커 별명 'Sumika' 응원(베트남어)의 한국어 번역을 고정합니다. */
+  { src: 'Sumika cố lên nhé', to: 'ko', out: '쇼메이커, 최선을 다해' }
 ];
 function trFixOf(src, to) {
   const s = String(src == null ? '' : src).trim();

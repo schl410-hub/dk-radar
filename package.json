@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.64.1",
+  "version": "3.65.0",
   "private": true,
-  "description": "🌐 딮기 시그널 v3.64.1 — 📸 주간 한정 영수증 인증샷(1080×1350 Canvas PNG 저장·X 공유 시트)",
+  "description": "🌐 딮기 시그널 v3.65.0 — 📺 솔랭 리플레이(유튜브 녹화 봇 연동) · 🏅 칭호 배지 101종 10개국어 역매핑 · 📖 메시지북 참여 바 슬림 · 🗣 Sumika 오역 교정",
   "engines": {
     "node": ">=20"
   },

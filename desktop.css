@@ -398,6 +398,7 @@
   .si-l1 { font-size: calc(12.8px * var(--fs)); gap: 5px; }
   .si-role { font-size: calc(10.3px * var(--fs)); }
   .si-open-tag { font-size: calc(10px * var(--fs)); padding: 1.5px 5px; }
+  .si-replay-tag { font-size: calc(10px * var(--fs)); padding: 1.5px 5px; }
   .si-l2 { font-size: calc(10.6px * var(--fs)); }
   .si-kda-v { font-size: calc(12.2px * var(--fs)); }
   .si-chev { width: 19px; height: 19px; }

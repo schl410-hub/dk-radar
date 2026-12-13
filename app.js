@@ -4406,6 +4406,46 @@
     return '<span class="mu-row">' + out.slice(0, 2).join('') + '</span>';
   }
 
+  /* difficulty: v3.65.0 — 📺 솔랭 리플레이(유튜브 일부공개)
+   *  서버 색인(/api/solo 응답의 replays)에 실제로 있는 판에만 칩을 그립니다.
+   *  없으면 '' → 영상이 없는 판에는 아무 버튼도 뜨지 않습니다(가짜 금지).
+   *  접힌 카드의 줄은 <button> 안이라 <a> 를 넣을 수 없어 span + 클릭 위임으로 엽니다. */
+  function replayOf(matchId) {
+    var box = (LIVE.solo && LIVE.solo.replays) || {};
+    return (matchId && box[matchId]) || null;
+  }
+
+  function replayURL(matchId) {
+    var r = replayOf(matchId);
+    if (!r) return '';
+    return r.url || ('https://www.youtube.com/watch?v=' + r.videoId);
+  }
+
+  function replayTagHTML(matchId) {
+    if (!replayOf(matchId)) return '';
+    return '<span class="si-replay-tag" role="link" tabindex="0" data-replay="' + esc(matchId) + '"' +
+      ' title="' + esc(T('solo.replayAria')) + '" aria-label="' + esc(T('solo.replayAria')) + '">📺 ' + esc(T('solo.replayTag')) + '</span>';
+  }
+
+  function siReplayHTML(matchId) {
+    if (!replayOf(matchId)) return '';
+    return '<a class="si-replay-btn" href="' + esc(replayURL(matchId)) + '" target="_blank" rel="noopener">' +
+      '📺 ' + esc(T('solo.replayBtn')) + '</a>';
+  }
+
+  /* 유튜브는 새 창/앱으로 엽니다. PWA(설치형)에서도 열리도록 <a> 를 눌러 줍니다. */
+  function openReplay(matchId) {
+    var url = replayURL(matchId);
+    if (!url) return;
+    var a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
   /* 인게임 시트(모달) */
   var lgOpenKey = null;
   function lgTeamHTML(team, ally) {
@@ -9366,7 +9406,7 @@
       var go = m.matchId ? ' class="is-go" data-si-open="' + esc(m.matchId) + '" data-si-player="' + esc(p.key) + '"' : '';
       return '<tr' + go + '>' +
         '<td class="c-when">' + matchDate(m.d) + ' ' + m.t + (m.srv ? '<span class="srv">' + m.srv + '</span>' : '') + '</td>' +
-        '<td class="c-champ">' + champText(m.champ) + matchTagsHTML(m.matchId) + '</td>' +
+        '<td class="c-champ">' + champText(m.champ) + matchTagsHTML(m.matchId) + replayTagHTML(m.matchId) + '</td>' +
         '<td class="c-role">' + roleText(m.role) + '</td>' +
         '<td class="c-res"><span class="badge ' + (m.win ? 'win' : 'lose') + '">' + T(m.win ? 'result.win' : 'result.lose') + '</span></td>' +
         '<td class="c-kda">' + m.kda + (m.perfect ? '<span class="perfect" title="' + T('solo.perfect') + '">P</span>' : '') + '</td>' +
@@ -9673,6 +9713,7 @@
         '<span class="si-top-k"><b>' + (blue.kills || 0) + '</b><i>:</i><b>' + (red.kills || 0) + '</b><em>KILLS</em></span>' +
         '<span class="si-top-info">' + esc(info) + '</span>' +
       '</div>' +
+      siReplayHTML(m.matchId) +
       '<div class="si-bans">' +
         '<span class="si-ban-side">' + siBansHTML(blue.bans) + '</span>' +
         '<span class="si-ban-mid">BAN ' + (blue.bans || []).length + ' : ' + (red.bans || []).length + '</span>' +
@@ -9704,7 +9745,7 @@
         '<span class="si-champ-sm"><img src="' + esc(champImg(champKey(m.champ))) + '" alt="" loading="lazy"></span>' +
         '<span class="si-info">' +
           '<span class="si-l1"><b>' + esc(champText(m.champ)) + '</b>' +
-            (m.role ? '<span class="si-role">' + esc(roleText(m.role)) + '</span>' : '') + matchTagsHTML(m.matchId) +
+            (m.role ? '<span class="si-role">' + esc(roleText(m.role)) + '</span>' : '') + matchTagsHTML(m.matchId) + replayTagHTML(m.matchId) +
             (open ? '<span class="si-open-tag">' + esc(T('solo.siOpenTag')) + '</span>' : '') + '</span>' +
           '<span class="si-l2">' + esc(matchDate(m.d)) + ' ' + esc(m.t || '') + (m.dur ? ' · ' + esc(m.dur) : '') + matchAgoHTML(m) + '</span>' +
           (m.acct && m.acct.riotId ? '<span class="si-l3">' + acctTagHTML(m.acct, 'is-row') + '</span>' : '') +
@@ -11769,6 +11810,16 @@
     fcRenderTabCounts();
   }
 
+  /* v3.64.2 — 응원 글의 칭호 배지: titles.js 의 역매핑으로 지금 언어에 맞춰 다시 그립니다.
+   *  (titles.js 가 없거나 표에 없는 문구면 저장된 문자열 그대로) */
+  function fcTitleBadge(it) {
+    if (!it || (!it.title && !it.titleId)) return '';
+    try {
+      if (window.DKT && DKT.titleBadge) return String(DKT.titleBadge(it) || '');
+    } catch (e) {}
+    return String(it.title || '');
+  }
+
   function fcItemHTML(it) {
     var nick = it.nick ? it.nick : '';
     var av = nick ? '<span class="cb" aria-hidden="true">' + esc(Array.from(nick)[0] || '?') + '</span>'
@@ -11777,10 +11828,13 @@
       ? '<b>' + esc(nick) + '</b>' + (it.tag ? ' <em class="fc-hash">#' + esc(it.tag) + '</em>' : '')
       : '<b class="anon-nm">' + esc(T('fc.anon')) + '</b>';
     var ann = '';
-    /* v3.63 🏅 칭호 도감에서 장착한 칭호 — 닉네임 옆에 그대로 */
-    if (it.title) ann += '<span class="ann cpw" aria-hidden="true">' + esc(it.title) + '</span>';
+    /* v3.63 🏅 칭호 도감에서 장착한 칭호 — 닉네임 옆에 그대로
+     *  v3.64.2 — 글에 저장된 칭호(이름 문자열 또는 ID)를 '지금 보는 언어'로 다시 그립니다.
+     *    (예전 글의 Ddimbungi 1 · ドトリ団 入団 같은 타 언어 표기도 지금 언어로) */
+    var tBadge = fcTitleBadge(it);
+    if (tBadge) ann += '<span class="ann cpw" aria-hidden="true">' + esc(tBadge) + '</span>';
     /* v3.57.0 🚗 딮붕이1 — 7종 완주 팬이 남긴 글 (서버가 badge 를 함께 내려 줍니다) */
-    if (it.badge === DKF_TITLE_BADGE && !it.title) ann += '<span class="ann dkb1" aria-hidden="true">🚗 ' + esc(T('dkf.titleName')) + '</span>';
+    if (it.badge === DKF_TITLE_BADGE && !tBadge) ann += '<span class="ann dkb1" aria-hidden="true">🚗 ' + esc(T('dkf.titleName')) + '</span>';
     if (it.bookType === 'birthday') ann += '<span class="ann bday">' + esc(T('fc.bookBirthday')) + '</span>';
     else if (it.bookType === 'debut') ann += '<span class="ann debut">' + esc(T('fc.bookDebut')) + '</span>';
     /* v3.41.0 🎵 앰버 배지 — 언어·생일 배지와 flex-wrap 한 줄에서 겹치지 않게 */
@@ -12480,9 +12534,12 @@
       idem: FC.idem,
       /* v3.57.0 🚗 딮붕이1 — 7종 완주 + 칭호 켜짐이면 닉네임 옆 배지도 함께 보냅니다 */
       badge: dkfTitleOn() ? DKF_TITLE_BADGE : '',
-      /* v3.63 🏅 칭호 도감 프로필 — #태그·장착 칭호 이름도 함께 */
+      /* v3.63 🏅 칭호 도감 프로필 — #태그·장착 칭호 이름도 함께
+       *  v3.64.2 — 칭호는 ID 도 함께 저장합니다(보는 사람 언어로 다시 그리기 위해).
+       *    배지 문구는 titleBadge 칸으로 — 노래 추천의 title(곡명)과 섮이지 않게. */
       tag: (function () { try { return window.DKT ? String(DKT.me().tag || '') : ''; } catch (e) { return ''; } })(),
-      title: (function () { try { var b = window.DKT ? DKT.badge() : null; return b && b.text ? b.text : ''; } catch (e) { return ''; } })()
+      titleBadge: (function () { try { var b = window.DKT ? DKT.badge() : null; return b && b.text ? String(b.text) : ''; } catch (e) { return ''; } })(),
+      titleId: (function () { try { var b = window.DKT ? DKT.badge() : null; return b && b.id ? String(b.id) : ''; } catch (e) { return ''; } })()
     };
     /* 3칸 값을 그대로 보냅니다 — 서버가 이 값으로 저장하고 text 는 같은 한 줄로 맞춥니다. */
     if (songIn) { payload.artist = songIn.artist; payload.title = songIn.title; payload.reason = songIn.reason; }
@@ -16666,6 +16723,14 @@
       store.set(SOLO_ACCT_KEY, state.acct);
       renderSoloInline();
       renderAcctRow(current());
+      return;
+    }
+    /* 📺 솔랭 리플레이(v3.65.0) — 접힌 카드의 칩은 <button> 안이라 위임으로 엽니다. */
+    var replayChip = e.target.closest('[data-replay]');
+    if (replayChip) {
+      e.preventDefault();
+      e.stopPropagation();
+      openReplay(replayChip.getAttribute('data-replay'));
       return;
     }
     /* 솔로랭크 인라인 상세: 판 펼치기/접기 · 더 보기 · 다시 시도 · 홈에서 그 판 열기 */

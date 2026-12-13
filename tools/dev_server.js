@@ -521,6 +521,11 @@ if (process.env.DK_SEED === '1') {
             artist: String(it.song.artist || ''), title: String(it.song.title || ''), reason: String(it.song.reason || '')
           } : null,
           np: it.np ? String(it.np) : null,
+          /* v3.64.2 검수용 — 칭호 배지(이름 문자열 · ID) · #태그 */
+          tag: it.tag ? String(it.tag) : undefined,
+          title: it.title ? String(it.title) : undefined,
+          titleId: it.titleId ? String(it.titleId) : undefined,
+          badge: it.badge ? String(it.badge) : undefined,
           bookConsent: !!it.consent, bookType: it.consent ? (it.bookType || 'general') : null,
           consentAt: it.consent ? new Date(ts).toISOString() : null,
           dev: 'seed-' + player + '-' + (it.dev || i),

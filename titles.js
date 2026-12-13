@@ -41,6 +41,40 @@
   ALL.forEach(function (t) { BY_ID[t.id] = t; });
   WEEKLY.forEach(function (t) { BY_ID[t.id] = t; });
 
+  /* ---------------- v3.64.2 칭호 이름 역매핑 (101종 × 10개국어 + 주간 12주) --------------
+   *  응원 글에는 칭호 이름이 '쓴 사람의 언어' 문자열로 저장돼 있습니다
+   *  (딮붕이1 · Ddimbungi 1 · ドトリ団 入団 …). 보는 사람의 UI 언어가 다르면
+   *  그 글만 다른 언어로 튀어 보이므로, 이름 표를 거꾸로 훑어 ID 를 찾아
+   *  지금 언어의 이름으로 다시 그립니다(이제 저장하는 글은 titleId 도 함께 남습니다).
+   *  비교는 공백·이모지·대소문자를 지운 뒤 합니다('딮붕이 1' == '딮붕이1'). */
+  function normName(s) {
+    var t = String(s == null ? '' : s).toLowerCase();
+    var out = '';
+    for (var i = 0; i < t.length; i++) {
+      var ch = t.charAt(i);
+      if (/[0-9a-z\u00c0-\u024f\u0e00-\u0e7f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7a3]/.test(ch)) out += ch;
+    }
+    return out;
+  }
+  var REV = {};
+  function revAdd(name, id) {
+    var k = normName(name);
+    if (k && !REV[k]) REV[k] = id;
+  }
+  ALL.forEach(function (t) { revAdd(t.title, t.id); });
+  var TI = global.DKT_TI18N || {}, WI = global.DKT_WI18N || {};
+  Object.keys(TI).forEach(function (id) {
+    var row = TI[id] || {};
+    (row.t || []).forEach(function (n) { revAdd(n, id); });
+  });
+  Object.keys(WI).forEach(function (id) {
+    (WI[id] || []).forEach(function (n) { revAdd(n, id); });
+  });
+  /* 예전 표기·로마자 차이 — 모두 같은 칭호로 */
+  [['딮붕이 1', 's101'], ['Ddimbungi 1', 's101'], ['Ddimbungi1', 's101'], ['DKBungi1', 's101'],
+   ['ディムブンイ 1', 's101'], ['t101', 's101'], ['s101', 's101']]
+    .forEach(function (p) { revAdd(p[0], p[1]); });
+
   var PLAYER_NAME = { doran: '도란', kanavi: '카나비', showmaker: '쇼메이커', smash: '스매쉬', delight: '딜라이트', duo: '듀오', all5: '5인' };
   /* 화면에 쓰는 선수 이름은 앱의 10개국어 이름(data.js PLAYERS)을 그대로 씁니다 */
   function pname(k) {
@@ -382,6 +416,27 @@
     return (v && v !== key) ? v : fallback;
   }
   function titleName(t) { return i18nText((t.wk ? 'dkt.wt.' : 'dkt.tt.') + t.id, trGet(t.title) || t.title); }
+  /* v3.64.2 — 글에 저장된 칭호(이름 문자열 또는 ID)를 '지금 보는 언어'의 배지 문구로.
+   *  · titleId 가 있으면 그 칭호의 이모지 + 지금 언어 이름
+   *  · 이름만 있으면 역매핑(101종×10개국어)으로 ID 를 찾아 같은 방식으로
+   *  · 표에 없는 문구(사용자 지정 등)는 저장된 그대로 돌려줍니다. */
+  function titleById(id) {
+    var k = String(id == null ? '' : id).trim();
+    if (k === 't101') k = 's101';
+    return BY_ID[k] || null;
+  }
+  function titleBadge(rec) {
+    if (!rec || typeof rec !== 'object') return '';
+    var raw = String(rec.title || '');
+    var t = titleById(rec.titleId) || titleById(raw);
+    if (!t) {
+      var hit = REV[normName(raw)];
+      if (hit) t = BY_ID[hit];
+    }
+    if (!t) return raw;
+    var name = String(titleName(t) || t.title || '');
+    return (t.emoji ? t.emoji + ' ' : '') + name;
+  }
   function titleCond(t) {
     if (t.wk) return i18nText('dkt.wkCond', '주간 한정 오픈런 성공 · 선착순 50');
     return i18nText('dkt.tc.' + t.id, trGet(t.cond) || t.cond);
@@ -978,6 +1033,9 @@
     dexDone: dexDone,
     saveBadge: saveBadge,
     badge: function () { return get(K_BADGE, null); },
+    /* v3.64.2 — 응원 글의 칭호 배지를 보는 사람 언어로 ({ titleId, title } → '🚗 딮붕이1' / '🚗 DKBungi1') */
+    titleBadge: titleBadge,
+    titleById: titleById,
     me: function () { return me; },
     counters: function () { return ct; },
     open: openDetail,

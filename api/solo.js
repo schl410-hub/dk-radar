@@ -6,7 +6,9 @@
  *  - matchups  : 최근 경기에서 잡힌 DK 5인끼리(듀오·내전) / 타 팀 프로 선수(with·vs)
  *  - 서버리스 함수를 늘리지 않으려고 /api/solo 응답에 함께 실어 보냅니다(Vercel Hobby 함수 12개 한도).
  */
-const { json, fail, kst } = require('./_lib/http');
+const { json, fail, kst, readBody } = require('./_lib/http');
+const { adminOk, corsHeaders } = require('./_lib/adminauth');
+const replay = require('./_lib/replay');
 const store = require('./_lib/store');
 const riot = require('./_lib/riot');
 const snapshot = require('./_lib/snapshot');
@@ -222,7 +224,8 @@ function snapshotResponse(reason) {
     serverTime: new Date().toISOString(),
     players: players,
     liveGames: [],
-    matchups: {}
+    matchups: {},
+    replays: {}
   };
 }
 
@@ -264,13 +267,47 @@ function enrich(players, collected, proIndex, dkByPuuid) {
   return { liveGames: liveGames, matchups: analysis.byMatch };
 }
 
+/* ---------- v3.65.0 · 📺 솔랭 리플레이(유튜브) 색인 ----------
+ *  수아 님 PC 의 녹화 봇이 올린 영상만 여기에 남습니다. 화면은 이 색인에 있는 판에만
+ *  '📺 리플레이' 칩을 그립니다(영상 없는 판은 아무것도 안 뜸). 규칙은 api/_lib/replay.js 머리말.
+ *   GET  ?replays=1  → 전체 색인(봇이 '이미 올린 판'을 걸러낼 때 · 수백 건이어도 수십 KB)
+ *   POST {action:'replay', matchId, videoId, player, champion, title}  → 관리자 PIN 필요
+ *  Vercel Hobby 함수 12개 한도 때문에 새 함수를 만들지 않고 /api/solo 에 얹었습니다. */
+async function replaysIndex(res) {
+  try {
+    const all = await replay.all();
+    return json(res, 200, {
+      ok: true, source: 'index', count: Object.keys(all).length,
+      replays: all, fetchedAt: new Date().toISOString()
+    });
+  } catch (e) {
+    return json(res, 200, { ok: false, source: 'index', count: 0, replays: {}, error: '리플레이 색인을 읽지 못했어요.' });
+  }
+}
+
+async function replayPost(req, res) {
+  const cors = corsHeaders(req);
+  const body = (await readBody(req)) || {};
+  if (!adminOk(req)) return json(res, 401, { ok: false, error: 'admin_pin_required' }, cors);
+  if (String(body.action || 'replay') !== 'replay') {
+    return json(res, 400, { ok: false, error: '알 수 없는 action 이에요' }, cors);
+  }
+  const out = await replay.register(body).catch(function (e) {
+    return { ok: false, error: String(e && e.message ? e.message : e) };
+  });
+  if (!out.ok) return json(res, 400, out, cors);
+  return json(res, 200, Object.assign({ registeredAt: new Date().toISOString() }, out), cors);
+}
+
 module.exports = async function handler(req, res) {
-  if (req.method === 'OPTIONS') return json(res, 204, {});
+  if (req.method === 'OPTIONS') return json(res, 204, {}, corsHeaders(req));
+  if (req.method === 'POST') return replayPost(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'GET 만 지원해요');
 
   const url = new URL(req.url || '/api/solo', 'https://dk-signal.vercel.app');
   const detailId = (url.searchParams.get('detail') || '').trim();
   const playerKey = (url.searchParams.get('player') || '').trim();
+  if (url.searchParams.get('replays') === '1') return replaysIndex(res);
 
   if (!riot.hasKey()) {
     if (detailId || playerKey) {
@@ -409,6 +446,13 @@ module.exports = async function handler(req, res) {
     p.matchIds = p.matches.map(function (m) { return m.matchId; });
   });
 
+  /* v3.65.0 — 이 응답에 담긴 판들의 '📺 리플레이' 색인을 HMGET 1회로 함께 실어 보냅니다.
+   *  (화면이 별도 요청 없이 바로 칩을 그릴 수 있게 · 없는 판은 키 자체가 없음) */
+  const allIds = [];
+  players.forEach(function (p) { (p.matchIds || []).forEach(function (id) { allIds.push(id); }); });
+  let replays = {};
+  try { replays = await replay.mapFor(allIds); } catch (e) { replays = {}; }
+
   const result = {
     ok: status !== 'error',
     source: 'riot',
@@ -419,6 +463,7 @@ module.exports = async function handler(req, res) {
     players: players,
     liveGames: extra.liveGames,
     matchups: extra.matchups,
+    replays: replays,
     proIndex: { resolved: proIndex.resolved, total: proIndex.total }
   };
 

@@ -15,7 +15,7 @@
   var T = {
     /* ===== 🚗 완주 칭호 ===== */
     s101: {
-      t: ['Ddimbungi 1', 'ディムブンイ1', 'Ddimbungi 1', 'Ddimbungi 1', 'Ddimbungi 1', 'Ddimbungi 1', 'Ddimbungi 1', 'Ddimbungi 1', 'Ddimbungi 1'],
+      t: ['DKBungi1', 'DKBungi1', 'DKBungi1', 'DKBungi1', 'DKBungi1', 'DKBungi1', 'DKBungi1', 'DKBungi1', 'DKBungi1'],
       c: ['Complete all 7 Critter Friends', '🐾 なかま図鑑7種コンプ', '集齐🐾伙伴图鉴7种', '集滿🐾夥伴圖鑑7種',
           'Hoàn thành 7 bạn thú trong 🐾 bộ sưu tập', 'Completa las 7 criaturas de 🐾 Amigos',
           'Complete as 7 criaturas do 🐾 Álbum', 'สะสม 🐾 เพื่อนสัตว์ครบ 7 ชนิด', 'Selesaikan 7 teman di 🐾 Album Teman']
@@ -906,4 +906,9 @@
     LANGS.forEach(function (l, i) { dict[l]['dkt.wt.' + id] = W[id][i]; });
   });
   global.I18N.add(dict);
+  /* v3.64.2 — 응원 글에 다른 언어로 저장된 칭호 이름을 되돌리기 위해(역매핑),
+   *  원본 표를 titles.js 에도 넘깁니다. 언어 순서는 LANGS 그대로(en·ja·zh·tw·vi·es·pt·th·id). */
+  global.DKT_TI18N = T;
+  global.DKT_WI18N = W;
+  global.DKT_TI18N_LANGS = LANGS;
 })(window);
