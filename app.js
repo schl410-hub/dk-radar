@@ -14023,7 +14023,7 @@
     var mine = Number(poll.mine) || 0;
     var total = Number(poll.total) || 0;
 
-    /* ① 상단 참여 배너 — 실제 이번 주 참여 인원 */
+    /* ① 상단 참여 배너 — v3.65.1 에 바를 걷어냈습니다(요소가 없으면 그냥 건너뜀) */
     var sub = $('#mkJoinSub');
     if (sub) sub.textContent = total > 0 ? T('mk.joinSub', { n: fcNum(total) }) : T('mk.joinSubNone');
 

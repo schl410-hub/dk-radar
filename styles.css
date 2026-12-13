@@ -8014,38 +8014,9 @@ html[data-base="white"] .psw.is-active { color: var(--pc-on); }
 
 /* =====================================================================
  * v3.61.0 — 📖 메시지북 참여 동선 · 🏠 홈 한 줄 통합 안내
+ * v3.65.1 — 응원·질문 첫머리의 참여 바(.mk-join)·다섯 코너 칩(.mk-quick)은
+ *           위 히어로 배너·3탭과 중복되어 걷어냈습니다(스타일도 삭제).
  * ===================================================================== */
-
-/* ---------- ① 응원·질문 첫머리: 메시지북 참여 바 (v3.64.2 — 한 줄 슬림: 높이 54→약 30px) ---------- */
-.mk-join { margin: 0 0 7px; position: relative; z-index: 45; }  /* v3.63.4 — 플로팅 마스코트가 참여 버튼을 가리지 않게 */
-.mk-join-in { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 8px 4px 6px; border-radius: 10px; text-align: left;
-  border: 1px solid var(--accent-line); background: linear-gradient(140deg, var(--accent-soft), transparent 82%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
-.mk-join-in:active { transform: translateY(1px); }
-.mk-bk { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; font-size: calc(10px * var(--fs));
-  background: var(--accent-soft); border: 1px solid var(--accent-line); }
-.mk-t { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: calc(10.4px * var(--fs)); font-weight: 900; color: var(--ink);
-  letter-spacing: -.02em; white-space: nowrap; }
-.mk-new { flex: none; padding: 0 3px; border-radius: 3px; font-size: calc(6px * var(--fs)); font-weight: 900; font-style: normal; line-height: calc(9px * var(--fs));
-  letter-spacing: .06em; color: var(--accent-on); background: var(--accent-fill); }
-.mk-s { flex: 1 1 auto; min-width: 0; margin-left: 1px; font-size: calc(8.4px * var(--fs)); font-weight: 700; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }  /* 긴 번역문은 말줌임 — 높이는 그대로 */
-.mk-go { flex: none; display: inline-flex; align-items: center; gap: 1px; padding: 3px 7px; border-radius: 50px;
-  font-size: calc(8.6px * var(--fs)); font-weight: 900; color: var(--accent-on); background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2)); }
-.mk-go i { font-style: normal; opacity: .8; }
-
-/* ---------- ② 다섯 코너 빠른 진입 칩 ---------- */
-.mk-quick { margin: 0 0 10px; padding: 0 13px; }  /* v3.63.4 — 코너 칩이 화면 가장자리에 붙어 잘려 보이던 것 */
-.mk-qlead { display: flex; align-items: baseline; gap: 5px; margin: 0 0 6px; font-size: calc(8.6px * var(--fs)); font-weight: 700; color: var(--muted-2); }
-.mk-qlead b { font-size: calc(8.6px * var(--fs)); font-weight: 900; color: var(--accent); }
-.mk-qrow { display: flex; flex-wrap: wrap; gap: 5px; }
-.mk-q { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 9px; border-radius: 50px;
-  max-width: 100%; overflow-wrap: anywhere;   /* v3.63.4 — 태국어 긴 코너 이름이 화면 밖으로 나가던 문제 */
-  border: 1px solid var(--line); background: var(--chip-bg); font-size: calc(9.2px * var(--fs)); font-weight: 800; color: var(--ink-2); }
-.mk-q em { font-style: normal; font-size: calc(7.4px * var(--fs)); font-weight: 900; color: var(--accent); }
-.mk-q:active { background: var(--accent-soft); }
-.mk-q.is-soon { opacity: .55; }
-.mk-q.is-soon i { font-style: normal; margin-left: 2px; font-size: calc(6.6px * var(--fs)); font-weight: 800; color: var(--muted-2); }
 
 /* ---------- ③ ⚡ 1초 응원 아래 이번 주 팬 앙케이트 ---------- */
 .fc-poll { margin: 0; }

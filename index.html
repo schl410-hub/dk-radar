@@ -721,26 +721,9 @@
 
       <div class="fc-pane" id="fcPaneCheer">
 
-        <!-- v3.61.0 📖 메시지북 참여 동선 — 응원·질문 첫머리의 참여 배너 + 다섯 코너 빠른 진입
-             · 참여 인원은 /api/cheer?book=1&lite=poll 의 이번 주 앙케이트 표 수(실제 값)
-             · 누르면 메시지북 탭의 그 코너가 열립니다(app.js mkOpenCorner) -->
-        <section class="mk-join" id="mkJoin" aria-labelledby="mkJoinTitle">
-          <button class="mk-join-in" type="button" data-mk-corner="story">
-            <span class="mk-bk" aria-hidden="true">📖</span>
-            <b class="mk-t" id="mkJoinTitle"><span data-i18n="mk.slimTitle">메시지북 · VOL.1</span><em class="mk-new" aria-hidden="true">NEW</em></b>
-            <span class="mk-s" id="mkJoinSub" data-i18n="mk.joinSubNone">다섯 코너 · 첫 참여를 기다려요</span>
-            <span class="mk-go"><span data-i18n="mk.joinGo">참여하기</span><i aria-hidden="true">›</i></span>
-          </button>
-        </section>        <section class="mk-quick" id="mkQuick" aria-labelledby="mkQuickLead">
-          <p class="mk-qlead" id="mkQuickLead"><span data-i18n="mk.lead">메시지북 다섯 코너</span> <b data-i18n="mk.leadGo">바로 열기</b></p>
-          <div class="mk-qrow">
-            <button class="mk-q" type="button" data-mk-corner="story"><em aria-hidden="true">01</em><span data-i18n="bk.storyTitle">입덕 계기</span></button>
-            <button class="mk-q" type="button" data-mk-corner="poll"><em aria-hidden="true">02</em><span data-i18n="bk.pollTitle">이번 주 팬 앙케이트</span></button>
-            <button class="mk-q" type="button" data-mk-corner="first"><em aria-hidden="true">03</em><span data-i18n="bk.fiTitle">첫인상 vs 현인상</span></button>
-            <button class="mk-q" type="button" data-mk-corner="map"><em aria-hidden="true">04</em><span data-i18n="bk.foodTitle">맛집 지도</span></button>
-            <button class="mk-q is-soon" type="button" data-mk-corner="tmi" disabled><em aria-hidden="true">05</em><span data-i18n="bk.tmiTitle">TMI 역질문</span><i data-i18n="bk.soon">준비 중</i></button>
-          </div>
-        </section>
+        <!-- v3.65.1 — 응원·질문 첫머리의 메시지북 참여 바·다섯 코너 칩은 위에 이미 있는
+             MESSAGE BOOK 히어로 배너·5인 선택·3탭과 겹쳐 화면을 깨뜨려 걷어냈습니다.
+             (코너 이동은 메시지북 탭의 탭 버튼·코너 카드가 그대로 맡습니다) -->
 
         <div id="recCheer">
         <section class="card fc-card" aria-labelledby="fcTitle">

@@ -2713,8 +2713,8 @@ async function main() {
     const swSrc2 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     const subSrc2 = fs.readFileSync(path.join(root, 'api/subscribe.js'), 'utf8');
     const cheerSrc2 = fs.readFileSync(path.join(root, 'api/cheer.js'), 'utf8');
-    check('v3.61.0 메시지북 참여 배너·다섯 코너 칩·앙케이트 카드·다음 코너 CTA',
-      /id="mkJoin"/.test(idxSrc2) && /id="mkQuick"/.test(idxSrc2) && /id="fcPoll"/.test(idxSrc2) &&
+    check('v3.61.0 메시지북 앙케이트 카드·다음 코너 CTA (v3.65.1 — 첫머리 참여 바·코너 칩은 삭제)',
+      !/id="mkJoin"/.test(idxSrc2) && !/id="mkQuick"/.test(idxSrc2) && /id="fcPoll"/.test(idxSrc2) &&
       /id="fpNext"/.test(idxSrc2) && /data-mk-corner="first"/.test(idxSrc2) &&
       (idxSrc2.indexOf('id="fcPoll"') > idxSrc2.indexOf('id="fcRx"')) &&
       /mkRenderFlow/.test(appSrc) && /mkOpenCorner/.test(appSrc) &&

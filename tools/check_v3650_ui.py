@@ -95,14 +95,15 @@ def main():
                 page.evaluate("() => { const t=document.querySelector('[data-tab=\"cheer\"]'); if(t) t.click(); }")
                 page.wait_for_timeout(700)
                 page.evaluate(CLOSE_JS)
-                page.evaluate("() => { const el = document.querySelector('#mkJoin'); if (el && el.scrollIntoView) el.scrollIntoView({block:'start'}); }")
-                page.wait_for_timeout(900)
+                page.wait_for_timeout(600)
 
                 info = page.evaluate("""() => {
+                  /* v3.65.1 — 참여 바(#mkJoin)·코너 칩(#mkQuick)은 삭제. 없음을 함께 확인합니다. */
                   const bar = document.querySelector('#mkJoin .mk-join-in');
                   const chip = document.querySelector('.mk-q[data-mk-corner="poll"]');
                   const r = bar ? bar.getBoundingClientRect() : null;
                   return {
+                    barGone: !document.getElementById('mkJoin') && !document.getElementById('mkQuick'),
                     barH: r ? Math.round(r.height) : null,
                     barText: bar ? bar.innerText.replace(/\\n/g, ' | ') : '',
                     chip02: chip ? chip.innerText.replace(/\\n/g, ' ') : '',
