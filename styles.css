@@ -7538,13 +7538,71 @@ html[data-base="white"] .nr.nr-spoiler { background: linear-gradient(140deg, rgb
 }
 #pillsSolo .pill { scroll-snap-align: none; }
 
-/* ===== v3.58.0 · ✨ 업데이트 안내 팝업 (다크/화이트 테마) ==================
-   시안: downloads/dk-signal/mockup-update-popup.png
-   킥커 · 제목 · "새로 달라진 기능 4" · 4줄 바로가기( ›) · 안내 2줄 · 확인했어요
+/* ===== v3.66.1 · ✨ 업데이트 안내 팝업 (다크/화이트 테마) ==================
+   시안: downloads/dk-signal/v366-mockup/mockup-update-popup.png (390×844 확정안)
+   배지(WHAT'S NEW · 버전) + ✕ · 제목 · "새로 달라진 기능 3가지"
+   · 3줄 바로가기( ›) · 안내 2줄 · [오늘 하루 보지 않기 | 확인]
+   주간 팝업(#wkPop)도 .up-sheet/.up-note/.up-ok 를 같이 쓰므로, 새 모양은 .up-pop 안에서만 바꿉니다.
    ======================================================================== */
 .up-sheet { max-height: min(86dvh, 640px); overflow-y: auto; }
-.up-pop .vp-sub { margin: 0 0 10px; }
+.up-pop .up-sheet {
+  width: min(calc(100% - 24px), 436px);
+  margin: 0 12px calc(12px + env(safe-area-inset-bottom));
+  padding: 16px 15px 14px; border-radius: 26px;
+  background: linear-gradient(180deg, #131B1E 0%, #0F1416 30%, #0C1113 100%);
+  border: 1px solid color-mix(in srgb, var(--pt) 22%, transparent);
+  box-shadow:
+    0 26px 60px -20px rgba(0, 0, 0, .95), 0 22px 60px -34px color-mix(in srgb, var(--pt) 55%, transparent),
+    0 1px 0 rgba(255, 255, 255, .06) inset;
+}
+.up-pop .up-sheet::before {
+  content: ""; position: absolute; left: -22%; top: -104px; width: 144%; height: 172px; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pt) 14%, transparent), color-mix(in srgb, var(--pt) 3.5%, transparent) 60%, transparent 80%);
+}
+.up-pop .up-sheet::after {
+  content: ""; position: absolute; left: 16%; right: 16%; top: 0; height: 1.4px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pt) 85%, transparent), transparent);
+}
+html[data-base="white"] .up-pop .up-sheet {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FFFD 34%, #EFFCF9 100%);
+  border-color: rgba(14, 140, 155, .18);
+  box-shadow: 0 20px 46px -20px rgba(8, 46, 40, .38), 0 1px 0 rgba(255, 255, 255, .9) inset;
+}
+html[data-base="white"] .up-pop .up-sheet::after { opacity: .55; }
+
+/* 상단 배지 · 닫기 */
+.up-top { position: relative; display: flex; align-items: center; gap: 8px; }
+.up-badge {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px;
+  font-size: calc(10.4px * var(--fs)); font-weight: 900; letter-spacing: .02em; color: var(--accent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 20%, transparent), color-mix(in srgb, var(--pt) 7%, transparent));
+  border: 1px solid color-mix(in srgb, var(--pt) 38%, transparent); white-space: nowrap;
+}
+.up-badge i { font-style: normal; font-size: calc(10.6px * var(--fs)); line-height: 1; }
+.up-badge .up-ver { letter-spacing: -.01em; }
+.up-x {
+  margin-left: auto; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  font-family: inherit; font-size: calc(11.5px * var(--fs)); font-weight: 800; line-height: 1;
+  color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line);
+}
+
+/* 제목 · 부제 */
+.up-pop .up-title {
+  position: relative; margin: 11px 0 0;
+  font-size: calc(19.4px * var(--fs)); font-weight: 900; letter-spacing: -.035em; line-height: 1.28;
+  color: var(--ink);
+}
+.up-pop .up-sub {
+  position: relative; margin: 5px 0 0;
+  font-size: calc(11.2px * var(--fs)); font-weight: 700; letter-spacing: -.01em; color: var(--muted);
+}
+.up-pop .up-sub b { font-weight: 900; color: var(--accent); }
+
+/* 세 줄 바로가기 */
+.up-pop .up-list { margin: 13px 0 0; gap: 7px; }
 .up-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.up-pop .up-row { gap: 10px; padding: 9px; border-radius: 15px; }
 .up-row {
   width: 100%; display: flex; align-items: center; gap: 9px; cursor: pointer; text-align: left;
   padding: 10px 10px 10px 9px; border-radius: 13px; font-family: inherit;
@@ -7552,33 +7610,59 @@ html[data-base="white"] .nr.nr-spoiler { background: linear-gradient(140deg, rgb
   border: 1px solid color-mix(in srgb, var(--pt) 23%, transparent);
   transition: border-color .15s ease, background .15s ease;
 }
+.up-pop .up-row { border-color: color-mix(in srgb, var(--pt) 17%, transparent); }
 html[data-base="white"] .up-row { background: linear-gradient(150deg, #fff, rgba(240, 253, 250, .9)); border-color: rgba(14, 140, 155, .22); }
 .up-row:active { transform: scale(.99); }
+.up-pop .up-ic { width: 34px; height: 34px; border-radius: 11px; font-size: calc(16px * var(--fs)); }
 .up-ic {
   flex: none; width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
   font-size: calc(15px * var(--fs)); line-height: 1;
   background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 20%, transparent), color-mix(in srgb, var(--pt) 4%, transparent));
   border: 1px solid color-mix(in srgb, var(--pt) 26%, transparent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset;
 }
 .up-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.up-pop .up-tx b { font-size: calc(12.6px * var(--fs)); letter-spacing: -.025em; line-height: 1.32; }
 .up-tx b { font-size: calc(12.2px * var(--fs)); font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.up-pop .up-tx span { font-size: calc(10px * var(--fs)); line-height: 1.45; }
 .up-tx span { font-size: calc(9.8px * var(--fs)); font-weight: 600; color: var(--muted); line-height: 1.4; word-break: keep-all; }
+.up-pop .up-go { width: 20px; height: 20px; font-size: calc(11px * var(--fs)); }
 .up-go {
   flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-size: calc(12px * var(--fs)); font-weight: 900; color: var(--accent);
   background: color-mix(in srgb, var(--pt) 10%, transparent); border: 1px solid color-mix(in srgb, var(--pt) 26%, transparent);
 }
+
+/* 안내 2줄 — 주간 팝업(.up-note)은 기존 모양 그대로 */
 .up-note {
   margin: 0 0 11px; font-size: calc(9.4px * var(--fs)); font-weight: 600; color: var(--muted-2); line-height: 1.65;
   word-break: keep-all;
 }
 .up-note span[aria-hidden] { color: var(--accent); font-weight: 900; }
+.up-pop .up-note {
+  position: relative; margin: 11px 1px 0;
+  font-size: calc(9.6px * var(--fs)); font-weight: 700; line-height: 1.55; letter-spacing: -.005em;
+}
+.up-pop .up-note em { font-style: normal; font-weight: 900; color: var(--accent); }
+
+/* 버튼 2개 — [오늘 하루 보지 않기 | 확인] */
+.up-pop .up-actions { display: flex; gap: 7px; margin-top: 12px; }
+.up-pop .up-hide {
+  flex: 0 0 42%; height: 46px; border-radius: 14px; cursor: pointer; font-family: inherit;
+  font-size: calc(11.4px * var(--fs)); font-weight: 800; letter-spacing: -.02em; color: var(--ink-2);
+  background: var(--chip-bg); border: 1px solid var(--line);
+}
 .up-ok {
   width: 100%; height: 46px; border-radius: 14px; cursor: pointer; font-family: inherit;
   font-size: calc(13.4px * var(--fs)); font-weight: 900; letter-spacing: -.01em;
   color: var(--accent-on); border: 0;
   background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
   box-shadow: 0 12px 24px -14px var(--accent), 0 1px 0 rgba(255, 255, 255, .35) inset;
+}
+.up-pop .up-ok {
+  flex: 1 1 auto; width: auto;
+  font-size: calc(13.6px * var(--fs));
+  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--pt) 70%, transparent), 0 1px 0 rgba(255, 255, 255, .5) inset;
 }
 
 /* 스포일러를 켠 직후 시트 안 선택형 안내 — 토스트가 시트에 가려지지 않게 안쪽에도 둡니다 */

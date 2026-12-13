@@ -4485,6 +4485,17 @@
     return m + ':' + (r < 10 ? '0' : '') + r;
   }
 
+  /* v3.66.1 — 카드 썸네일: 유튜브 자동 캡처(i.ytimg.com) 대신 라이엇 공식 챔피언 스플래시(16:9).
+   * 스플래시는 버전 없는 /cdn 경로만 열리고(igChampSplash), 챔피언 이름은 champKey 로 정규화합니다.
+   * 챔피언 정보가 없는 판이나 스플래시가 안 뜨면(onerror) 예전 유튜브 캡처로 조용히 돌아갑니다. */
+  function rpThumbFallback(img) {
+    var yt = img && img.getAttribute('data-yt');
+    if (!yt) return;
+    img.removeAttribute('data-yt');
+    img.removeAttribute('onerror');
+    img.src = yt;
+  }
+  try { window.rpThumbFallback = rpThumbFallback; } catch (e) {}
   function rpCardHTML(x) {
     var who = x.player ? playerNameByKey(x.player) : '';
     var champ = x.champion ? champText(x.champion) : '';
@@ -4493,9 +4504,14 @@
     if (x.uploadedAt) meta.push(dkDate(x.uploadedAt));
     if (x.durationSec) meta.push(rpDur(x.durationSec));
     var pc = x.player && RP_P_COLOR[x.player] ? ' style="--pc:' + RP_P_COLOR[x.player] + '"' : '';
+    var ytThumb = 'https://i.ytimg.com/vi/' + x.videoId + '/hqdefault.jpg';
+    var splash = x.champion ? igChampSplash(x.champion) : '';
+    var thumb = splash
+      ? '<img loading="lazy" src="' + esc(splash) + '" alt="" data-yt="' + esc(ytThumb) + '" onerror="rpThumbFallback(this)">'
+      : '<img loading="lazy" src="' + esc(ytThumb) + '" alt="">';
     return '<button class="rp-item" type="button" data-rp="' + esc(x.videoId) + '"' + pc +
         ' aria-label="' + esc(title + ' · YouTube') + '">' +
-      '<span class="rp-thumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(x.videoId) + '/hqdefault.jpg" alt="">' +
+      '<span class="rp-thumb">' + thumb +
         '<i class="rp-play" aria-hidden="true">▶</i>' +
         (x.durationSec ? '<em class="rp-dur">' + esc(rpDur(x.durationSec)) + '</em>' : '') +
       '</span>' +
@@ -8561,15 +8577,27 @@
     }, delay || 400);
   }
   /* ---------- v3.58.0 ✨ 업데이트 안내 팝업 (버전당 1회) ----------
-   * · 저장 키: dk.signal.update.seen = '3.58.0' — 같은 버전에서는 다시 뜨지 않습니다.
+   * · 저장 키: dk.signal.update.seen = '3.66.1' — 같은 버전에서는 다시 뜨지 않습니다.
+   * · '오늘 하루 보지 않기': dk.signal.update.hideUntil 에 24시간 뒤 시각(ms)을 저장합니다.
    * · 순서: 진입 팝업(서포트 → 투표)이 떠 있으면 그게 닫힌 뒤에 이어서 뜹니다.
-   * · 네 줄을 누르면 팝업을 닫고 그 화면(홈 편집 · 알림 설정 · 번역 바 · 게임 탭)으로 갑니다. */
+   * · 세 줄을 누르면 팝업을 닫고 그 화면(영상 › 리플레이 · 게임 · 팬 응원)으로 갑니다. */
   var UP_KEY = 'dk.signal.update.seen';
-  var UP_VER = '3.63.2';
+  var UP_HIDE_KEY = 'dk.signal.update.hideUntil';
+  var UP_VER = '3.66.1';
   /* v3.62.1 — 수아 님 지시(12-12): 굿즈 오픈런·주간 한정을 완성해 다시 열 때 함께 띄우려고
    * 지금은 업데이트 안내 팝업을 내려 둡니다. 다시 켤 때 이 값만 true 로. */
   var UP_POP_ON = true;
-  function updatePopSeen() { return UP_POP_ON !== true || store.get(UP_KEY, '') === UP_VER; }
+  /* '오늘 하루 보지 않기' 24시간 스누즈가 아직 안 끝났는지 */
+  function updatePopSnoozed() {
+    var until = Number(store.get(UP_HIDE_KEY, 0));
+    return isFinite(until) && until > Date.now();
+  }
+  function updatePopSeen() { return UP_POP_ON !== true || store.get(UP_KEY, '') === UP_VER || updatePopSnoozed(); }
+  /* 배지의 버전은 코드에 적힌 UP_VER 하나로 — index.html 의 정적 값과 어긋나지 않게 열 때마다 맞춥니다. */
+  function renderUpdateVer() {
+    var el = $('#upPopVer');
+    if (el) el.textContent = 'v' + UP_VER;
+  }
   function openUpdatePop() {
     var modal = $('#upPop');
     if (!modal || updatePopSeen() || !modal.hidden) return false;
@@ -8577,6 +8605,7 @@
     if (vote && !vote.hidden) return false;
     var sup = $('#supPop');
     if (sup && !sup.hidden) return false;
+    renderUpdateVer();
     modal.hidden = false;
     document.body.classList.add('is-sheet');
     var sheet = modal.querySelector('.lg-sheet');
@@ -8590,6 +8619,16 @@
     store.set(UP_KEY, UP_VER);
     markEntryClosed();
     document.body.classList.remove('is-sheet');
+  }
+  /* '오늘 하루 보지 않기' — 이 버전 확인으로는 저장하지 않고 24시간만 조용히 있습니다(내일 다시 안내). */
+  function snoozeUpdatePop() {
+    var modal = $('#upPop');
+    try { store.set(UP_HIDE_KEY, String(Date.now() + 24 * 3600 * 1000)); } catch (e) {}
+    if (modal && !modal.hidden) {
+      modal.hidden = true;
+      markEntryClosed();
+      document.body.classList.remove('is-sheet');
+    }
   }
   /* 앞 순서 팝업이 열려 있으면 잠시 뒤 다시 시도합니다(최대 3회). */
   function queueUpdatePop(delay, tries) {
@@ -8611,7 +8650,15 @@
   function updateGo(what) {
     closeUpdatePop();
     setTimeout(function () {
-      if (what === 'home') {
+      if (what === 'replay') {
+        /* v3.66.1 — 📺 영상 › 리플레이: 5인 솔로랭크 리플레이를 모아 둔 칸으로 */
+        switchTab('video');
+        setVideoView('replay');
+      } else if (what === 'cheer') {
+        /* v3.66.1 — 🌍 팬 응원: 칭호가 내 언어로 번역돼 보이는 곳 */
+        switchTab('cheer');
+        fcSetView('cheer');
+      } else if (what === 'home') {
         switchTab('feed');
         openHomeCustom();
       } else if (what === 'spoiler') {
@@ -16752,7 +16799,8 @@
     if (e.target.closest('#votePopClose') || e.target.closest('#votePopDone') || e.target.closest('#votePopVeil')) {
       closeVotePop(); return;
     }
-    /* v3.58.0 ✨ 업데이트 안내 팝업 — 닫기·확인했어요·바로가기 */
+    /* v3.58.0 ✨ 업데이트 안내 팝업 — 닫기·확인·바로가기 */
+    if (e.target.closest('#upPopHide')) { snoozeUpdatePop(); return; }
     if (e.target.closest('#upPopClose') || e.target.closest('#upPopOk') || e.target.closest('#upPopVeil')) {
       closeUpdatePop(); return;
     }

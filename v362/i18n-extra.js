@@ -70,12 +70,6 @@
       'dkt.gdNote': '성공하면 난이도 배지 · 반응 속도가 남아요', 'dkt.gdCap': '선착순 300개 · 실시간으로 줄고 있어요',
       'dkt.gdDiff': '🎚️ 3단계 난이도',
       'dkt.gdFoot': '실제 롤파크 예매 · DK 쇼핑몰과는 무관한 연습용 게임이에요 · 기록은 이 기기에만 남아요',
-      'up.title': '✨ v3.62.0 업데이트 안내', 'up.sub': '새로 달라진 기능',
-      'up.i1t': 'DK 굿즈 오픈런 연습', 'up.i1s': '정각 새로고침·취소분 잡기까지, 두 번째 미니게임',
-      'up.i2t': '칭호 도감 100종', 'up.i2s': '에나멜 핀 명판·수집 게이지·닉네임 #태그',
-      'up.i3t': '매주 월요일 20시 · 선착순 50명', 'up.i3s': '이번 주만 열리는 히든 칭호, 50명에게만',
-      'up.i4t': '메시지북 팬아트 · 손그림', 'up.i4s': '직접 그리거나 그림 파일로 올리면 승인 뒤 공개',
-      'up.i5t': '플레이리스트 한 줄 코멘트 번역', 'up.i5s': '노래 추천에 남긴 한 줄도 10개국어로'
     },
     en: {
       'dkt.viewTitle': 'Dex · Titles', 'dkt.subTitle': 'Title Dex', 'dkt.subAria': 'Choose dex view',
@@ -142,12 +136,6 @@
       'dkt.gdNote': 'Win and you keep a difficulty badge · reaction time', 'dkt.gdCap': '300 limited · dropping in real time',
       'dkt.gdDiff': '🎚️ 3 difficulties',
       'dkt.gdFoot': 'A practice game, unrelated to real LoL Park booking or the DK shop · records stay on this device',
-      'up.title': '✨ v3.62.0 update', 'up.sub': 'What is new',
-      'up.i1t': 'DK goods open-run practice', 'up.i1s': 'The second mini game: on-the-dot refresh and cancelled stock',
-      'up.i2t': '100-title dex', 'up.i2s': 'Enamel pin plates, collection gauge, nickname #tag',
-      'up.i3t': 'Mondays 20:00 · first 50', 'up.i3s': 'A hidden title that opens only this week, for 50 people',
-      'up.i4t': 'Messagebook fan art', 'up.i4s': 'Draw or upload an image; it goes public after review',
-      'up.i5t': 'Playlist comment translation', 'up.i5s': 'The one-line note on a song now speaks 10 languages'
     },
     ja: {
       'dkt.viewTitle': '図鑑・称号', 'dkt.subTitle': '称号図鑑', 'dkt.subAria': '図鑑画面の選択',
@@ -214,12 +202,6 @@
       'dkt.gdNote': '成功すると難易度バッジ・反応速度が残ります', 'dkt.gdCap': '先着300個 · リアルタイムで減少中',
       'dkt.gdDiff': '🎚️ 3段階の難易度',
       'dkt.gdFoot': '実際のLoL Park予約・DKショップとは無関係の練習用ゲームです · 記録はこの端末だけに残ります',
-      'up.title': '✨ v3.62.0 アップデート', 'up.sub': '新しくなった機能',
-      'up.i1t': 'DKグッズ オープンラン練習', 'up.i1s': '定刻リロード・キャンセル分まで、2つ目のミニゲーム',
-      'up.i2t': '称号図鑑100種', 'up.i2s': 'エナメルピン名板・収集ゲージ・ニックネーム#タグ',
-      'up.i3t': '毎週月曜20時 · 先着50人', 'up.i3s': '今週だけ開くヒドゥン称号、50人だけ',
-      'up.i4t': 'メッセージブック ファンアート', 'up.i4s': '描くか画像で投稿、承認後に公開',
-      'up.i5t': 'プレイリストのひとこと翻訳', 'up.i5s': '曲のおすすめに残した一行も10言語で'
     },
     zh: {
       'dkt.viewTitle': '图鉴 · 称号', 'dkt.subTitle': '称号图鉴', 'dkt.subAria': '选择图鉴画面',
@@ -286,12 +268,6 @@
       'dkt.gdNote': '成功会留下难度徽章 · 反应速度', 'dkt.gdCap': '限量300个 · 实时减少中',
       'dkt.gdDiff': '🎚️ 三档难度',
       'dkt.gdFoot': '与真实 LoL Park 购票、DK 商店无关的练习游戏 · 记录只保存在本机',
-      'up.title': '✨ v3.62.0 更新说明', 'up.sub': '新功能',
-      'up.i1t': 'DK 周边开售练习', 'up.i1s': '整点刷新、抢取消单，第二个小游戏',
-      'up.i2t': '称号图鉴100种', 'up.i2s': '珐琅徽章铭牌·收集进度·昵称#标签',
-      'up.i3t': '每周一20点 · 限量50人', 'up.i3s': '只在本周开放的隐藏称号，仅50人',
-      'up.i4t': '留言册同人图', 'up.i4s': '手绘或上传图片，审核后公开',
-      'up.i5t': '歌单一句评论翻译', 'up.i5s': '歌曲推荐里的一句话也有10种语言'
     },
     tw: {
       'dkt.viewTitle': '圖鑑 · 稱號', 'dkt.subTitle': '稱號圖鑑', 'dkt.subAria': '選擇圖鑑畫面',
@@ -358,12 +334,6 @@
       'dkt.gdNote': '成功會留下難度徽章 · 反應速度', 'dkt.gdCap': '限量300個 · 即時減少中',
       'dkt.gdDiff': '🎚️ 三種難度',
       'dkt.gdFoot': '與真實 LoL Park 購票、DK 商店無關的練習遊戲 · 記錄只保存在本機',
-      'up.title': '✨ v3.62.0 更新說明', 'up.sub': '新功能',
-      'up.i1t': 'DK 周邊開賣練習', 'up.i1s': '整點重新整理、搶取消單，第二個小遊戲',
-      'up.i2t': '稱號圖鑑100種', 'up.i2s': '琺瑯徽章銘牌·收集進度·暱稱#標籤',
-      'up.i3t': '每週一20點 · 限量50人', 'up.i3s': '只在本週開放的隱藏稱號，僅50人',
-      'up.i4t': '留言冊同人圖', 'up.i4s': '手繪或上傳圖片，審核後公開',
-      'up.i5t': '歌單一句留言翻譯', 'up.i5s': '歌曲推薦裡的一句話也有10種語言'
     },
     vi: {
       'dkt.viewTitle': 'Bộ sưu tập · Danh hiệu', 'dkt.subTitle': 'Bộ sưu tập danh hiệu', 'dkt.subAria': 'Chọn màn bộ sưu tập',
@@ -430,12 +400,6 @@
       'dkt.gdNote': 'Thành công sẽ lưu huy hiệu độ khó · phản xạ', 'dkt.gdCap': '300 suất · đang giảm liên tục',
       'dkt.gdDiff': '🎚️ 3 mức độ',
       'dkt.gdFoot': 'Game luyện tập, không liên quan đặt vé LoL Park hay shop DK thật · kỷ lục chỉ lưu trên máy',
-      'up.title': '✨ Cập nhật v3.62.0', 'up.sub': 'Có gì mới',
-      'up.i1t': 'Luyện mua goods DK', 'up.i1s': 'Làm mới đúng giây và săn hàng hủy, mini game thứ hai',
-      'up.i2t': 'Bộ sưu tập 100 danh hiệu', 'up.i2s': 'Bảng huy hiệu men · thanh sưu tập · biệt danh #thẻ',
-      'up.i3t': 'Thứ Hai 20:00 · 50 người', 'up.i3s': 'Danh hiệu ẩn chỉ mở tuần này, dành cho 50 người',
-      'up.i4t': 'Fan art sổ lưu bút', 'up.i4s': 'Tự vẽ hoặc tải ảnh, công khai sau khi duyệt',
-      'up.i5t': 'Dịch bình luận playlist', 'up.i5s': 'Một dòng trong gợi ý nhạc cũng có 10 ngôn ngữ'
     }
   });
 })(window);

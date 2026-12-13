@@ -68,12 +68,6 @@
       'dkt.gdNote': 'Si lo logras queda tu insignia de dificultad · reflejos', 'dkt.gdCap': '300 limitados · bajan en vivo',
       'dkt.gdDiff': '🎚️ 3 dificultades',
       'dkt.gdFoot': 'Juego de práctica, sin relación con la reserva real de LoL Park ni la tienda DK · los récords quedan en este dispositivo',
-      'up.title': '✨ Novedades v3.62.0', 'up.sub': 'Qué hay de nuevo',
-      'up.i1t': 'Práctica de apertura DK', 'up.i1s': 'El segundo minijuego: actualizar al segundo y cazar cancelaciones',
-      'up.i2t': 'Dex de 100 títulos', 'up.i2s': 'Placas de esmalte, barra de colección, apodo #etiqueta',
-      'up.i3t': 'Lunes 20:00 · solo 50', 'up.i3s': 'Un título oculto que abre solo esta semana, para 50 personas',
-      'up.i4t': 'Fan art del libro de mensajes', 'up.i4s': 'Dibuja o sube una imagen; se publica tras la revisión',
-      'up.i5t': 'Traducción de comentarios de la lista', 'up.i5s': 'La nota de una canción también en 10 idiomas'
     },
     pt: {
       'dkt.viewTitle': 'Dex · Títulos', 'dkt.subTitle': 'Dex de títulos', 'dkt.subAria': 'Escolher tela do dex',
@@ -140,12 +134,6 @@
       'dkt.gdNote': 'Se conseguir, fica seu selo de dificuldade · reflexo', 'dkt.gdCap': '300 limitados · caindo ao vivo',
       'dkt.gdDiff': '🎚️ 3 dificuldades',
       'dkt.gdFoot': 'Jogo de treino, sem relação com a reserva real do LoL Park ou a loja DK · os recordes ficam neste aparelho',
-      'up.title': '✨ Novidades v3.62.0', 'up.sub': 'O que mudou',
-      'up.i1t': 'Treino de abertura DK', 'up.i1s': 'O segundo minijogo: atualizar no segundo e caçar cancelados',
-      'up.i2t': 'Dex de 100 títulos', 'up.i2s': 'Placas de esmalte, barra de coleção, apelido #tag',
-      'up.i3t': 'Segunda 20:00 · só 50', 'up.i3s': 'Um título oculto que abre só esta semana, para 50 pessoas',
-      'up.i4t': 'Fan art do livro de mensagens', 'up.i4s': 'Desenhe ou envie uma imagem; vai ao ar após revisão',
-      'up.i5t': 'Tradução do comentário da playlist', 'up.i5s': 'A nota de uma música também em 10 idiomas'
     },
     th: {
       'dkt.viewTitle': 'สารบัญ · ฉายา', 'dkt.subTitle': 'สารบัญฉายา', 'dkt.subAria': 'เลือกหน้าสารบัญ',
@@ -212,12 +200,6 @@
       'dkt.gdNote': 'สำเร็จจะได้ป้ายระดับความยาก · ความเร็วตอบสนอง', 'dkt.gdCap': '300 ชิ้น · ลดลงสด ๆ',
       'dkt.gdDiff': '🎚️ 3 ระดับ',
       'dkt.gdFoot': 'เกมฝึกซ้อม ไม่เกี่ยวกับการจอง LoL Park หรือร้าน DK จริง · สถิติเก็บในเครื่องนี้',
-      'up.title': '✨ อัปเดต v3.62.0', 'up.sub': 'มีอะไรใหม่',
-      'up.i1t': 'ฝึกแย่งของ DK', 'up.i1s': 'มินิเกมที่สอง · รีเฟรชตรงวินาทีและคว้าของหลุดจอง',
-      'up.i2t': 'สารบัญฉายา 100 แบบ', 'up.i2s': 'ป้ายอีนาเมล · แถบสะสม · ชื่อเล่น #แท็ก',
-      'up.i3t': 'จันทร์ 20:00 · 50 คน', 'up.i3s': 'ฉายาซ่อนที่เปิดเฉพาะสัปดาห์นี้ 50 คนเท่านั้น',
-      'up.i4t': 'แฟนอาร์ตสมุดข้อความ', 'up.i4s': 'วาดเองหรืออัปโหลดภาพ เผยแพร่หลังตรวจ',
-      'up.i5t': 'แปลคอมเมนต์เพลย์ลิสต์', 'up.i5s': 'หนึ่งบรรทัดในเพลงแนะนำก็มี 10 ภาษา'
     },
     id: {
       'dkt.viewTitle': 'Dex · Gelar', 'dkt.subTitle': 'Dex gelar', 'dkt.subAria': 'Pilih tampilan dex',
@@ -284,12 +266,6 @@
       'dkt.gdNote': 'Berhasil dapat lencana tingkat · kecepatan reaksi', 'dkt.gdCap': '300 terbatas · berkurang langsung',
       'dkt.gdDiff': '🎚️ 3 tingkat',
       'dkt.gdFoot': 'Game latihan, tidak terkait pemesanan LoL Park atau toko DK sungguhan · rekor hanya di perangkat ini',
-      'up.title': '✨ Pembaruan v3.62.0', 'up.sub': 'Yang baru',
-      'up.i1t': 'Latihan serbu barang DK', 'up.i1s': 'Mini game kedua: refresh tepat detik dan stok batal',
-      'up.i2t': 'Dex 100 gelar', 'up.i2s': 'Plakat pin enamel · bilah koleksi · nama #tag',
-      'up.i3t': 'Senin 20:00 · hanya 50', 'up.i3s': 'Gelar rahasia yang hanya buka minggu ini, untuk 50 orang',
-      'up.i4t': 'Fan art buku pesan', 'up.i4s': 'Gambar sendiri atau unggah gambar, tayang setelah ditinjau',
-      'up.i5t': 'Terjemahan komentar playlist', 'up.i5s': 'Satu baris di rekomendasi lagu juga 10 bahasa'
     }
   });
 })(window);

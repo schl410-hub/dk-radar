@@ -1897,42 +1897,37 @@
   </div>
 </div>
 
-<!-- v3.62.0 ✨ 업데이트 안내 팝업 — 버전당 1회, 다른 진입 팝업(서포트·투표)이 닫힌 뒤에 이어서 뜹니다 -->
+<!-- v3.66.1 ✨ 업데이트 안내 팝업 — 버전당 1회, 다른 진입 팝업(서포트·투표)이 닫힌 뒤에 이어서 뜹니다
+     시안: downloads/dk-signal/v366-mockup/mockup-update-popup.png
+     · 상단 배지(버전은 app.js 가 UP_VER 로 채웁니다) · 제목 · 세 줄 바로가기 · 안내 2줄 · '오늘 하루 보지 않기' + '확인' -->
 <div class="lg-modal vote-pop up-pop" id="upPop" hidden>
   <div class="lg-veil" id="upPopVeil"></div>
   <div class="lg-sheet vp-sheet up-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="upPopTitle" aria-describedby="upPopSub">
-    <div class="lg-head">
-      <div class="vp-head-txt">
-        <span class="vp-kicker" data-i18n="up.kicker">UPDATE · 새 버전</span>
-        <b class="lg-title" id="upPopTitle"><span data-i18n="up.title">✨ v3.63.2 업데이트 안내</span></b>
-      </div>
-      <button class="lg-close" id="upPopClose" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
+    <div class="up-top">
+      <span class="up-badge"><i aria-hidden="true">✨</i><span>WHAT'S NEW · </span><span class="up-ver" id="upPopVer">v3.66.1</span></span>
+      <button class="up-x" id="upPopClose" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
     </div>
-    <p class="vp-sub" id="upPopSub"><span data-i18n="up.sub">새로 달라진 기능</span> <span class="vp-count">5</span></p>
+    <h2 class="up-title" id="upPopTitle" data-i18n="up.title">딮기 시그널 업데이트 안내</h2>
+    <p class="up-sub" id="upPopSub" data-i18n-html="up.sub">새로 달라진 기능 <b>3</b>가지</p>
     <ul class="up-list">
-      <li><button class="up-row" type="button" data-up-go="goods">
+      <li><button class="up-row" type="button" data-up-go="replay">
+        <span class="up-ic" aria-hidden="true">📺</span>
+        <span class="up-tx"><b data-i18n="up.i1t">5인 솔랭 리플레이 인앱 재생</b><span data-i18n="up.i1s">전적·기록과 영상 › 리플레이 탭에서 바로 풀영상 시청</span></span>
+        <span class="up-go" aria-hidden="true">›</span></button></li>
+      <li><button class="up-row" type="button" data-up-go="game">
         <span class="up-ic" aria-hidden="true">🛍️</span>
-        <span class="up-tx"><b data-i18n="up.i1t">굿즈 오픈런 — 목표 3개까지</b><span data-i18n="up.i1s">목표를 여러 개 담아 한 번에 잡고, 단일 상품은 옵션 없이 바로 주문해요</span></span>
+        <span class="up-tx"><b data-i18n="up.i2t">굿즈 · 🎟️ 티켓팅 랭킹 분리</b><span data-i18n="up.i2s">게임 화면은 더 넓게, 굿즈 랭킹엔 성공한 상품·옵션 표시</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="title">
-        <span class="up-ic" aria-hidden="true">🏅</span>
-        <span class="up-tx"><b data-i18n="up.i2t">칭호가 닉네임에 붙어요</b><span data-i18n="up.i2s">칭호 도감의 닉네임 #태그 + 대표 칭호가 랭킹·응원에 그대로</span></span>
-        <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="title">
-        <span class="up-ic" aria-hidden="true">🚗</span>
-        <span class="up-tx"><b data-i18n="up.i3t">🚗 딮붕이1 완주 칭호</b><span data-i18n="up.i3s">친구들 도감 7종을 다 모으면 칭호 도감에서 열리고 닉네임 옆에 붙어요</span></span>
-        <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="weekly">
-        <span class="up-ic" aria-hidden="true">🗓️</span>
-        <span class="up-tx"><b data-i18n="up.i4t">🗓️ 주간 한정 히든 — 12/14(월) 20:00</b><span data-i18n="up.i4s">매주 월요일 20시, 선착순 50명에게만 열리는 칭호</span></span>
-        <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="title">
-        <span class="up-ic" aria-hidden="true">🔑</span>
-        <span class="up-tx"><b data-i18n="up.i5t">🔑 주인장 모드</b><span data-i18n="up.i5s">관리자 PIN을 한 번 넣으면 전용 닉네임과 칭호 100종을 다 볼 수 있어요</span></span>
+      <li><button class="up-row" type="button" data-up-go="cheer">
+        <span class="up-ic" aria-hidden="true">🌍</span>
+        <span class="up-tx"><b data-i18n="up.i3t">칭호 10개국어 자동 변환</b><span data-i18n="up.i3s">팬 응원과 랭킹 칭호가 내 언어로 자동 번역</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
     </ul>
-    <p class="up-note"><span aria-hidden="true">•</span> <span data-i18n="up.note1">이 안내는 버전이 바뀔 때 1번만 떠요</span><br><span aria-hidden="true">•</span> <span data-i18n="up.note2">투표·공지 팝업이 떠 있으면 닫은 뒤에 이어서 떠요</span></p>
-    <button class="up-ok" id="upPopOk" type="button" data-i18n="up.ok">확인했어요</button>
+    <p class="up-note"><em aria-hidden="true">•</em> <span data-i18n="up.note1">이 안내는 버전이 바뀔 때 1번만 떠요</span><br><em aria-hidden="true">•</em> <span data-i18n="up.note2">투표·공지 팝업이 떠 있으면 닫은 뒤에 이어서 떠요</span></p>
+    <div class="up-actions">
+      <button class="up-hide" id="upPopHide" type="button" data-i18n="up.hide">오늘 하루 보지 않기</button>
+      <button class="up-ok" id="upPopOk" type="button" data-i18n="up.ok">확인</button>
+    </div>
   </div>
 </div>
 
