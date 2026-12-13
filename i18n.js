@@ -30116,6 +30116,26 @@
     Object.keys(V3634[code]).forEach(function (k) { DICT[code][k] = V3634[code][k]; });
   });
 
+  /* ================= v3.67.1 — 팬 응원 4칸 · 칸 머리 '선수 선택' 줄 =================
+   * 표지 배너를 메시지북 칸으로 옮기면서 응원·질문·플레이리스트 칸 머리에 얇은 선수 선택 줄이 생겼습니다.
+   * 라벨은 기존 bk.selLabel('선수 선택')을 쓰고, 플레이리스트 칸만 읽는 말풍선(aria)을 따로 둡니다. */
+  var V3671 = {
+    ko: { 'pl.pickAria': '추천할 선수 선택', 'bk.tabsAria': '메시지북 화면 선택' },
+    en: { 'pl.pickAria': 'Choose a player to recommend to', 'bk.tabsAria': 'Choose message book screen' },
+    ja: { 'pl.pickAria': 'おすすめする選手を選択', 'bk.tabsAria': 'メッセージブックの画面を選択' },
+    zh: { 'pl.pickAria': '选择要推荐歌曲的选手', 'bk.tabsAria': '选择留言册页面' },
+    tw: { 'pl.pickAria': '選擇要推薦歌曲的選手', 'bk.tabsAria': '選擇留言冊頁面' },
+    vi: { 'pl.pickAria': 'Chọn tuyển thủ để gợi ý bài hát', 'bk.tabsAria': 'Chọn màn hình sổ lời nhắn' },
+    es: { 'pl.pickAria': 'Elegir jugador al que recomendar', 'bk.tabsAria': 'Elegir pantalla del libro de mensajes' },
+    pt: { 'pl.pickAria': 'Escolher jogador para recomendar', 'bk.tabsAria': 'Escolher tela do livro de mensagens' },
+    th: { 'pl.pickAria': 'เลือกนักกีฬาที่จะแนะนำเพลงให้', 'bk.tabsAria': 'เลือกหน้าจอสมุดข้อความ' },
+    id: { 'pl.pickAria': 'Pilih pemain untuk direkomendasikan lagu', 'bk.tabsAria': 'Pilih layar buku pesan' }
+  };
+  Object.keys(V3671).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V3671[code]).forEach(function (k) { DICT[code][k] = V3671[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

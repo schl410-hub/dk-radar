@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.0",
+  "version": "3.67.1",
   "private": true,
-  "description": "🚀 딮기 시그널 v3.67.0 — 📋 팬 자유게시판(글·댓글·♥·신고·10개국어 번역) + 🏆 내 게임 기록 배지 첨부",
+  "description": "🚀 딮기 시그널 v3.67.1 — 📋 자유게시판 1번 서브탭·기본 화면 · MESSAGE BOOK 표지 배너를 📖 메시지북 칸으로 이동",
   "engines": {
     "node": ">=20"
   },

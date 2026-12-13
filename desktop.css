@@ -515,6 +515,8 @@
   /* ---------- v3.46.0 팬 응원 단독 탭 · 3칸 서브 목록 (PC) ---------- */
   /* 알약 바는 콘텐츠 폭에 맞춰 가운데 — 좌우 2단 카드와 중심선이 어긋나지 않게 */
   .fc-pills { max-width: 760px; margin-left: auto; margin-right: auto; }
+  /* v3.67.1 — 칸 머리의 얇은 선수 선택 줄도 알약 바와 같은 폭으로 가운데 */
+  .fc-pickbar { max-width: 760px; margin-left: auto; margin-right: auto; }
   .fc-pillhint { max-width: 760px; margin-left: auto; margin-right: auto; text-align: center; }
   .fc-who { display: flex; align-items: center; gap: 18px; }
   .fc-who .pick-head { flex: 0 0 232px; }

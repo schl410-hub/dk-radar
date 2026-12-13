@@ -700,38 +700,18 @@
 
       <!-- v3.54.0 — 세 탭(응원·질문 | 플레이리스트 | 메시지북) 모두 위쪽 5인 테마 배너로 통일.
            옛 '누구에게 남길까요?' 박스(.fc-who)는 없애고, 이 배너가 선수 선택까지 맡습니다.
-           탭을 옮겨도 배너는 그대로 있고 부제만 그 탭에 맞게 바뀝니다(응원 · 추천할 곡 · 전할 이야기). -->
-      <section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle">
-        <div class="bk-hero">
-          <span class="bk-veil" aria-hidden="true"></span>
-          <span class="bk-fade" aria-hidden="true"></span>
-          <div class="bk-top">
-            <span class="bk-vol"><span class="bk-vol-brand">DK SIGNAL · </span>MESSAGE BOOK · VOL.1</span>
-            <span class="bk-theme" id="bkTheme"><i aria-hidden="true">🌌</i><b id="bkThemeName"></b></span>
-          </div>
-          <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 개의 빛, 하나의 도착지</h3>
-          <p class="bk-sub" id="bkCoverSub"></p>
-          <p class="bk-line" id="bkLine"></p>
-          <div class="bk-selrow">
-            <span class="bk-sl" data-i18n="bk.selLabel">선수 선택</span>
-            <span class="bk-ar" aria-hidden="true">›</span>
-            <span class="bk-sr" id="bkSelCount"></span>
-            <button class="bk-view" id="bkView" type="button" data-i18n-attr="aria-label:bk.viewCoverAria" aria-label="선택한 선수의 표지 보기">
-              <span aria-hidden="true">📖</span><span data-i18n="bk.viewCover">표지 보기</span>
-            </button>
-          </div>
-        </div>
-        <div class="bk-chips" id="bkChips" role="group" data-i18n-attr="aria-label:bk.coverAria" aria-label="메시지북 선수 선택"></div>
-      </section>
+           v3.67.1 — 수아 님 지시: 아래 📖 메시지북 탭과 겹친다는 지적에 따라 이 표지 배너는
+           📖 메시지북 칸 안으로만 옮겼습니다(다른 칸은 칸 머리의 얇은 '선수 선택' 줄이 맡습니다). -->
 
       <!-- 4칸 알약 바 (v3.67.0 📋 자유게시판 추가) — 이모지 + 글자만(칸당 ~85px · 390px 에서 잘림 0)
-           v3.67.0 — 칸이 4개가 되며 숫자 배지는 빼고, 개수는 각 칸 안 머리말이 보여 줍니다(확정 시안 4칸 판과 같음). -->
+           v3.67.0 — 칸이 4개가 되며 숫자 배지는 빼고, 개수는 각 칸 안 머리말이 보여 줍니다(확정 시안 4칸 판과 같음).
+           v3.67.1 — 수아 님 지시: 📋 자유게시판을 맨 앞 1번 칸으로 옮기고 기본 칸으로 (응원·질문 | 플레이리스트 | 메시지북 순서는 그대로). -->
       <div class="fc-pills is-4" id="fcTabs" role="tablist" data-i18n-attr="aria-label:fc.tabsAria" aria-label="팬 응원 코너">
-        <button class="fp is-on" type="button" role="tab" aria-selected="true" data-fc-view="cheer">
-          <span class="fp-em" aria-hidden="true">💬</span><span class="fp-t" data-i18n="fc.tabCheer">응원·질문</span>
-        </button>
-        <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="board">
+        <button class="fp is-on" type="button" role="tab" aria-selected="true" data-fc-view="board">
           <span class="fp-em" aria-hidden="true">📋</span><span class="fp-t" data-i18n="bd.tab">자유게시판</span>
+        </button>
+        <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="cheer">
+          <span class="fp-em" aria-hidden="true">💬</span><span class="fp-t" data-i18n="fc.tabCheer">응원·질문</span>
         </button>
         <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="playlist">
           <span class="fp-em" aria-hidden="true">🎧</span><span class="fp-t" data-i18n="fc.tabPlaylist">플레이리스트</span>
@@ -742,6 +722,13 @@
       </div>
 
       <div class="fc-pane" id="fcPaneCheer">
+
+        <!-- v3.67.1 — 표지 배너를 메시지북 칸으로 옮긴 뒤, 응원·질문에서도 선수를 고를 수 있게
+             칸 머리에 얇은 '선수 선택' 줄을 둡니다(배너의 5인 칩 선반과 같은 부품·같은 동작). -->
+        <div class="fc-pickbar" id="fcPickCheer">
+          <span class="fpb-l"><span aria-hidden="true">🙋</span> <span data-i18n="bk.selLabel">선수 선택</span></span>
+          <div class="bk-chips fc-pickChips" id="fcPickChipsCheer" role="group" data-i18n-attr="aria-label:fc.pickAria" aria-label="응원할 선수 선택"></div>
+        </div>
 
         <!-- v3.65.1 — 응원·질문 첫머리의 메시지북 참여 바·다섯 코너 칩은 위에 이미 있는
              MESSAGE BOOK 히어로 배너·5인 선택·3탭과 겹쳐 화면을 깨뜨려 걷어냈습니다.
@@ -948,6 +935,11 @@
 
       <!-- ② 플레이리스트 — 팬들이 🎵 노래 추천으로 올린 곡 (v3.46.0 · Apple iTunes 30초 미리듣기) -->
       <div class="fc-pane" id="fcPanePlaylist" hidden>
+        <!-- v3.67.1 — 표지 배너가 메시지북 칸으로 가서, 플레이리스트도 얇은 '선수 선택' 줄로 고릅니다 -->
+        <div class="fc-pickbar" id="fcPickPl">
+          <span class="fpb-l"><span aria-hidden="true">🙋</span> <span data-i18n="bk.selLabel">선수 선택</span></span>
+          <div class="bk-chips fc-pickChips" id="fcPickChipsPl" role="group" data-i18n-attr="aria-label:pl.pickAria" aria-label="추천할 선수 선택"></div>
+        </div>
         <section class="card pl-card" aria-labelledby="plTitle">
           <div class="card-head pl-head">
             <div class="card-title" id="plTitle"><span data-i18n="pl.title">팬 추천 플레이리스트</span> <em class="fc-badge">PLAYLIST</em>
@@ -1014,6 +1006,30 @@
 
       <!-- ③ 메시지북 — 다섯 개의 빛, 하나의 도착지 (v3.54.0 · 코너는 한 번에 하나만 펼침) -->
       <div class="fc-pane" id="fcPaneBook" hidden>
+        <!-- v3.67.1 — 'MESSAGE BOOK · VOL.1' 5인 테마 표지 배너(다섯 개의 빛, 하나의 도착지 · 선수 선택 · 표지 보기).
+             팬 응원 위쪽에 늘 떠 있던 것을 수아 님 지시로 메시지북 칸 안으로만 옮겼습니다. -->
+        <section class="card bk-cover" id="bkCover" aria-labelledby="bkTitle">
+          <div class="bk-hero">
+            <span class="bk-veil" aria-hidden="true"></span>
+            <span class="bk-fade" aria-hidden="true"></span>
+            <div class="bk-top">
+              <span class="bk-vol"><span class="bk-vol-brand">DK SIGNAL · </span>MESSAGE BOOK · VOL.1</span>
+              <span class="bk-theme" id="bkTheme"><i aria-hidden="true">🌌</i><b id="bkThemeName"></b></span>
+            </div>
+            <h3 class="bk-title" id="bkTitle" data-i18n="bk.coverTitle">다섯 개의 빛, 하나의 도착지</h3>
+            <p class="bk-sub" id="bkCoverSub"></p>
+            <p class="bk-line" id="bkLine"></p>
+            <div class="bk-selrow">
+              <span class="bk-sl" data-i18n="bk.selLabel">선수 선택</span>
+              <span class="bk-ar" aria-hidden="true">›</span>
+              <span class="bk-sr" id="bkSelCount"></span>
+              <button class="bk-view" id="bkView" type="button" data-i18n-attr="aria-label:bk.viewCoverAria" aria-label="선택한 선수의 표지 보기">
+                <span aria-hidden="true">📖</span><span data-i18n="bk.viewCover">표지 보기</span>
+              </button>
+            </div>
+          </div>
+          <div class="bk-chips" id="bkChips" role="group" data-i18n-attr="aria-label:bk.coverAria" aria-label="메시지북 선수 선택"></div>
+        </section>
         <!-- v3.62.0 📖 다섯 코너 | 🎨 팬아트 · 손그림 — 기존 코너 화면은 그대로 두고 스위치로만 나눕니다 -->
         <div class="bk-switch" id="bkSwitch" role="tablist" data-i18n-attr="aria-label:bk.tabsAria" aria-label="메시지북 화면 선택">
           <button class="is-on" type="button" role="tab" aria-selected="true" data-bk-tab="corner"><span aria-hidden="true">📖</span><span data-i18n="dkt.faTabCorner">다섯 코너</span></button>

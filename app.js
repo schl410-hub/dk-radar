@@ -11837,13 +11837,15 @@
 
   /* ---------- 화면 전환 (v3.46.0 3칸 + v3.67.0 📋 자유게시판 = 4칸) ---------- */
   var FC_VIEW_KEY = 'dk.signal.cheerView';
-  var FC_VIEWS = ['cheer', 'board', 'playlist', 'book'];
+  /* v3.67.1 — 칸 순서를 화면과 같게: 📋 자유게시판이 1번, 그 뒤 응원·질문 · 플레이리스트 · 메시지북 */
+  var FC_VIEWS = ['board', 'cheer', 'playlist', 'book'];
   var FC_PANES = ['cheer', 'board', 'playlist', 'book'];
   function fcNormView(v) {
     var x = String(v || '');
     /* 기록실 안 '팬 응원'으로 들어오던 예전 상태·딥링크 호환 */
     if (x === 'season' || x === 'records') return 'cheer';
-    return FC_VIEWS.indexOf(x) > -1 ? x : 'cheer';
+    /* v3.67.1 — 값이 없거나 모르는 값이면 기본 칸은 📋 자유게시판 */
+    return FC_VIEWS.indexOf(x) > -1 ? x : 'board';
   }
   function fcSetView(view, opts) {
     FC.view = fcNormView(view);
@@ -11852,10 +11854,10 @@
       if (el) el.hidden = FC.view !== v;
     });
     /* v3.54.0 — 세 탭 모두 서브탭 위의 테마 배너를 그대로 씁니다. 탭을 옮겨도 배너는 숨기지 않고, 부제만 그 탭에 맞게 다시 그립니다.
-     * v3.67.0 — 자유게시판은 선수와 상관없는 공용 게시판이라 5인 테마 배너를 숨깁니다(확정 시안과 같음). */
-    var bkHead = $('#bkCover');
-    if (bkHead) bkHead.hidden = FC.view === 'board';
-    if (FC.view !== 'board') bkRenderCover();
+     * v3.67.0 — 자유게시판은 선수와 상관없는 공용 게시판입니다.
+     * v3.67.1 — 표지 배너(#bkCover)는 📖 메시지북 칸 안으로 옮겼습니다(위쪽 공통 배너가 메시지북 탭과 겹친다는 지적).
+     *  그래서 칸을 옮길 때마다 배너를 다시 그리되 숨기지는 않고, 선수 선택은 세 칸 모두에서 맞춰 줍니다. */
+    bkRenderCover();
     var pillHint = $('.fc-pillhint');
     if (pillHint) pillHint.hidden = FC.view === 'board';
     $$('#fcTabs .fp').forEach(function (b) {
@@ -12576,9 +12578,10 @@
     /* v3.46.0 — 다른 칸(플레이리스트·메시지북)에서는 응원 목록을 다시 그리지 않습니다. */
     if (state.tab !== 'cheer') { fcRenderTabCounts(); return; }
     fcSyncForm();
+    /* v3.67.1 — 표지 배너는 📖 메시지북 칸 안에만 있지만, 언어를 바꾸면(다른 칸에 있어도)
+     *  배너 문구와 세 칸의 선수 선택 줄을 그 언어로 다시 그립니다. */
+    bkRenderCover();
     if (FC.view !== 'cheer') {
-      /* v3.54.0 — 언어를 바꾸면 서브탭 위 테마 배너(큰 제목·탭별 부제·테마 이름·한 줄 문구)도 그 언어로 다시 그립니다. */
-      if (FC.view !== 'board') bkRenderCover();
       if (FC.view === 'book') bkRenderCorners();
       /* v3.67.0 — 자유게시판도 언어를 바꾸면 제목·칩·번역 줄을 그 언어로 다시 그립니다 */
       if (FC.view === 'board') { BD.tr = {}; BD.ctr = {}; bdRender(); }
@@ -14792,23 +14795,26 @@
     }
     var sub = $('#bkCoverSub');
     if (sub) {
-      /* v3.54.0 — 부제는 지금 탭에 맞게: 응원·질문 '{선수}에게 남기는 응원' · 플레이리스트 '{선수}에게 추천할 곡' · 메시지북 '{선수}에게 전할 이야기' */
-      var subKey = FC.view === 'playlist' ? 'bk.subPlaylist' : (FC.view === 'book' ? 'bk.coverSub' : 'bk.subCheer');
-      sub.textContent = T(subKey, { name: fcPlayerName(key) });
+      /* v3.67.1 — 배너가 📖 메시지북 칸에만 있으므로 부제는 늘 메시지북 문구('{선수}에게 전할 이야기') 하나입니다. */
+      sub.textContent = T('bk.coverSub', { name: fcPlayerName(key) });
     }
     var line = $('#bkLine');
     if (line) line.textContent = T(th.line);
     var cnt = $('#bkSelCount');
     if (cnt) cnt.textContent = T('bk.selCount', { i: fcNum(bkPlayerIdx(key) + 1) });
+    var chipsHtml = PLAYERS.map(function (p) {
+      var on = p.key === key;
+      return '<button class="bc' + (on ? ' is-on' : '') + '" type="button" data-p="' + p.key + '" data-bk-player="' + p.key + '" ' +
+        'aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<i aria-hidden="true">' + esc(pAvatar(p)) + '</i><b>' + esc(pName(p)) + '</b></button>';
+    }).join('');
     var chips = $('#bkChips');
-    if (chips) {
-      chips.innerHTML = PLAYERS.map(function (p) {
-        var on = p.key === key;
-        return '<button class="bc' + (on ? ' is-on' : '') + '" type="button" data-p="' + p.key + '" data-bk-player="' + p.key + '" ' +
-          'aria-pressed="' + (on ? 'true' : 'false') + '">' +
-          '<i aria-hidden="true">' + esc(pAvatar(p)) + '</i><b>' + esc(pName(p)) + '</b></button>';
-      }).join('');
-    }
+    if (chips) chips.innerHTML = chipsHtml;
+    /* v3.67.1 — 응원·질문 / 플레이리스트 칸 머리의 얇은 선수 선택 줄도 같은 부품으로 맞춰 그립니다. */
+    ['#fcPickChipsCheer', '#fcPickChipsPl'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.innerHTML = chipsHtml;
+    });
   }
 
   /* ---------- v3.53.0 코너 1개씩 전환 ---------- */
@@ -18070,10 +18076,11 @@
     /* v3.57.1 — 탭을 실제로 옮겼을 때 8% 확률로 친구가 뿅 (게임 탭 제외 · 2분 쿨타임) */
     if (name !== 'game' && name !== prevTab) dkfMaybeSpawn();
     /* keepScroll: 홈 카드에서 경기로그의 인게임 섹션으로 바로 내려갈 때는 맨 위로 올리지 않습니다. */
-    /* v3.46.0 — 팬 응원은 단독 탭. 들어올 때 마지막으로 보던 칸(기기 저장)을 그립니다. */
+    /* v3.46.0 — 팬 응원은 단독 탭. 들어올 때 마지막으로 보던 칸(기기 저장)을 그립니다.
+     * v3.67.1 — 수아 님 지시: 탭을 열면 늘 📋 자유게시판(1번 칸)이 먼저 뜨도록 기본값을 자유게시판으로.
+     *  딥링크(?sub=cheer·playlist·book·board)와 팝업 바로가기는 이 뒤에 fcSetView 로 덮어씁니다. */
     if (name === 'cheer') {
-      var sv = store.get(FC_VIEW_KEY, '');
-      fcSetView(sv || 'cheer');
+      fcSetView('board');
     }
     if (intoRecords) mtSetView('records');
     if (opts && opts.keepScroll) return;
