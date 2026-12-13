@@ -1,7 +1,7 @@
 /* 딮기 시그널 · 🛍️ 굿즈 오픈런 연습 서버 랭킹 (v3.63)
  *
  * games/goods.html 이 한 판이 끝날 때(결제 성공·품절·자동 취소) 결과를 보냅니다.
- *   POST /api/ticketing  { action:'goods', mode, success, durationMs, goals:[pid…], price, lang, nickname, tag, title }
+ *   POST /api/ticketing  { action:'goods', mode, success, durationMs, goals:[pid…], price, lang, nickname, tag, title, titleId }
  *   GET  /api/ticketing?goods=1   → 모드별 최단 기록 TOP 10 · 누적/오늘/모드별 성공률 · 인기 목표 상품 (공개)
  *   GET  /api/ticketing?goods=1 (X-Admin-Pin) → 최근 성공 기록·모드별 최고 기록까지
  *   POST { action:'resetGoods' } (관리자 PIN) — 검증 기록 0으로
@@ -119,6 +119,8 @@ async function record(body, req, opts) {
   let nickError = checked.error;
   const tag = nick ? tk.cleanTag(b.tag) : '';
   const title = nick ? tk.cleanTitle(b.title) : '';
+  /* v3.65.4 — 칭호 ID 도 함께 저장합니다(보는 사람 언어로 랭킹에 다시 그리기 위해) */
+  const titleId = nick ? tk.cleanTitleId(b.titleId) : '';
   const badge = cheer.BADGES.indexOf(b.badge) > -1 ? b.badge : '';
   if (nick) {
     try {
@@ -181,7 +183,7 @@ async function record(body, req, opts) {
           if (drop) { try { await store.zrem(boardKey(mode), drop); } catch (e) {} }
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
           await store.zadd(boardKey(mode), ms, nick + '\u0001' + now + '\u0001' + id + '\u0001' +
-            (badge || '') + '\u0001' + (tag || '') + '\u0001' + (title || ''));
+            (badge || '') + '\u0001' + (tag || '') + '\u0001' + (title || '') + '\u0001' + (titleId || ''));
         }
       }
       if (store.backend() === 'redis') {
@@ -196,7 +198,7 @@ async function record(body, req, opts) {
       const list = (await store.getJSON(K_RECENT)) || [];
       const arr = Array.isArray(list) ? list : [];
       arr.unshift({
-        nick: nick || ANON, tag: tag, title: title, badge: badge || null,
+        nick: nick || ANON, tag: tag, title: title, titleId: titleId, badge: badge || null,
         mode: mode, ms: ms, price: price, goals: goals, lang: lang, at: now
       });
       await store.setJSON(K_RECENT, arr.slice(0, RECENT_MAX), TTL);
@@ -230,10 +232,10 @@ async function board(mode, blocked, week) {
     if (seen[key]) return;
     if (blocked && blocked[tk.nickKey(m.nick)]) return;
     seen[key] = 1;
-    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '' });
+    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '', titleId: m.titleId || '' });
   });
   return out.slice(0, LEADER_MAX).map(function (r, i) {
-    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '', tag: r.tag || '', title: r.title || '' };
+    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '', tag: r.tag || '', title: r.title || '', titleId: r.titleId || '' };
   });
 }
 

@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.65.3",
+  "version": "3.65.4",
   "private": true,
-  "description": "🌐 딮기 시그널 v3.65.3 — 🧾 Upstash 대역폭 최적화(푸시 구독 재전송 방지 · 크론 구독목록 지연 로딩 · CDN 캐시) · 솔랭 감시는 그대로",
+  "description": "🌐 딮기 시그널 v3.65.4 — 🏅 랭킹·응원의 칭호를 10개국어로 자동 변환(칭호 ID 저장 + 옛 기록 역매칭) · 표기 버그 수정",
   "engines": {
     "node": ">=20"
   },

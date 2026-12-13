@@ -17,8 +17,9 @@
  * 저장 (Upstash Redis · api/_lib/store.js)
  *   dk:tk:all          해시 { n, ok, easy:n, easy:ok, normal:n, normal:ok, final:n, final:ok }  (누적)
  *   dk:tk:{KST날짜}    해시 같은 필드 (TTL 30일)
- *   dk:tk:lb:{mode}    정렬 집합 score = 결제까지 ms · member = `닉네임\u0001시각\u0001id[\u0001배지]` (최대 200개 유지)
- *                      (v3.57.0 — 4번째 칸에 🚗 딮붕이1 칭호 배지. 예전 3칸 기록도 그대로 읽습니다)
+ *   dk:tk:lb:{mode}    정렬 집합 score = 결제까지 ms · member = `닉네임\u0001시각\u0001id[\u0001배지][\u0001태그][\u0001칭호이름][\u0001칭호ID]` (최대 200개 유지)
+ *                      (v3.57.0 — 4번째 칸에 🚗 딮붕이1 칭호 배지 · v3.63 — 5번째 #태그·6번째 칭호 이름
+ *                       · v3.65.4 — 7번째 칸에 칭호 ID. 예전 칸 수의 기록도 그대로 읽습니다)
  *                      · 익명(닉네임 없음·기본값)은 `\u0002anon:시각:id` 로 판마다 따로 쌓입니다(조회 때 '익명 팬')
  *   dk:tk:best         해시 { mode: JSON { ms, nick, at } }
  *   dk:tk:recent       JSON 배열 (최근 30건 · TTL 30일)
@@ -160,6 +161,17 @@ function cleanTitle(raw) {
     .slice(0, TITLE_MAX);
   return v;
 }
+/* v3.65.4 — 🏅 칭호 ID. 랭킹 한 줄의 칭호를 '보는 사람의 언어'로 다시 그리려면 ID 가 필요합니다
+ *  (이름만 저장하면 그 사람 기기의 언어 문구가 다른 언어 화면에 그대로 남습니다 —
+ *   2026-12-13 베트남 팬 Yuu #1281 의 '🧘 Hoàn thành một phát' 가 한국어 화면에 보인 문제).
+ *  · t001~t100 도감 · s101 완주 칭호(옛 t101 도 s101 로) · W01~W12 주간 한정
+ *  · 앱이 보낸 값이 이 모양이 아니면 버립니다(FAN CHEER 와 같은 규칙). */
+const TITLE_ID_RE = /^(?:t\d{3}|s101|W\d{2})$/;
+function cleanTitleId(raw) {
+  let v = String(raw == null ? '' : raw).trim();
+  if (v === 't101') v = 's101';
+  return TITLE_ID_RE.test(v) ? v : '';
+}
 
 /* 차단·중복 비교용 키 — 대소문자·공백만 무시합니다(닉네임 표시는 원문 그대로). */
 function nickKey(nick) {
@@ -193,12 +205,14 @@ function parseMember(member) {
   }
   const parts = raw.split('\u0001');
   /* v3.57.0 — 4번째 칸은 🚗 딮붕이1 칭호 배지(없는 옛 기록은 '').
-   *  v3.63 — 5번째 칸 #태그 · 6번째 칸 장착 칭호 이름(옛 기록은 비어 있음). */
+   *  v3.63 — 5번째 칸 #태그 · 6번째 칸 장착 칭호 이름(옛 기록은 비어 있음).
+   *  v3.65.4 — 7번째 칸 장착 칭호 ID. 앱이 이 ID 로 보는 사람 언어의 이름을 다시 그립니다. */
   return {
     nick: parts[0] || ANON, anon: false, at: parts[1] || '', id: parts[2] || '',
     badge: cheer.BADGES.indexOf(parts[3]) > -1 ? parts[3] : '',
     tag: cleanTag(parts[4]),
-    title: cleanTitle(parts[5])
+    title: cleanTitle(parts[5]),
+    titleId: cleanTitleId(parts[6])
   };
 }
 
@@ -247,6 +261,7 @@ async function record(body, req, opts) {
   /* v3.63 — 🏅 칭호 프로필의 #태그·장착 칭호 이름 */
   const tag = nick ? cleanTag(b.tag) : '';
   const title = nick ? cleanTitle(b.title) : '';
+  const titleId = nick ? cleanTitleId(b.titleId) : '';
   /* v3.57.0 🚗 딮붕이1 — 앱이 7종 완주를 확인해 보낸 칭호 배지(허용 목록만) */
   const badge = cheer.BADGES.indexOf(b.badge) > -1 ? b.badge : '';
   if (nick) {
@@ -309,7 +324,7 @@ async function record(body, req, opts) {
           if (drop) { try { await store.zrem(lbKey(mode), drop); } catch (e) {} }
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
           await store.zadd(lbKey(mode), ms, nick + '\u0001' + now + '\u0001' + id + '\u0001' +
-            (badge || '') + '\u0001' + (tag || '') + '\u0001' + (title || ''));
+            (badge || '') + '\u0001' + (tag || '') + '\u0001' + (title || '') + '\u0001' + (titleId || ''));
         }
       }
       if (store.backend() === 'redis') {
@@ -327,6 +342,7 @@ async function record(body, req, opts) {
       badge: badge || null,
       tag: tag || '',
       title: title || '',
+      titleId: titleId || '',
       nickError: nickError || null,
       mode: mode,
       success: success,
@@ -375,10 +391,10 @@ async function board(mode, blocked, week) {
     if (seen[key]) return;
     if (blocked && blocked[blockKey]) return;
     seen[key] = 1;
-    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '' });
+    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '', titleId: m.titleId || '' });
   });
   return out.slice(0, LEADER_MAX).map(function (r, i) {
-    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '', tag: r.tag || '', title: r.title || '' };
+    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '', tag: r.tag || '', title: r.title || '', titleId: r.titleId || '' };
   });
 }
 
@@ -522,6 +538,6 @@ async function resetAll() {
 module.exports = {
   TTL, RECENT_MAX, LEADER_MAX, LEADER_KEEP, NICK_MAX, ANON, MODES, MODE_LABEL, FAIL_REASONS, LANG_CODES,
   kstDate, kstWeek, lbKey, normMode, normLang, normFail, normMs, checkNickname, nickKey, parseMember,
-  cleanTag, cleanTitle, TAG_RE, TITLE_MAX,
+  cleanTag, cleanTitle, cleanTitleId, TAG_RE, TITLE_MAX,
   rateOk, record, summary, board, totals, blockNick, unblockNick, resetAll
 };

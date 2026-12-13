@@ -1304,6 +1304,8 @@ html[data-embed="1"] body{padding-bottom:0}
 <script src="../v362/i18n-extra2.js"></script>
 <script src="../v362/i18n-weekly2.js"></script>
 <script src="../v362/i18n-weekly3.js"></script>
+<!-- v3.65.4 — 랭킹 칭호를 보는 사람 언어로 다시 그리는 표(칭호 101종 + 주간 12주 × 10개국어) -->
+<script src="../v362/titles-l10n.js"></script>
 <script>
 (function(){
 "use strict";
@@ -3066,12 +3068,15 @@ function finishFail(t, p, o, ln, reason){
 
 /* v3.63 — 이 기기의 🏅 칭호 도감 프로필(닉네임 #태그 · 장착 칭호)과 주인장 토큰 */
 function identity(){
-  let nick = "", tag = "", title = "";
+  let nick = "", tag = "", title = "", titleId = "";
   try{
     const me = JSON.parse(localStorage.getItem("dk.signal.titles.v1")||"null")||{};
     nick = String(me.nick||"").trim().slice(0,12);
     tag = String(me.tag||"").replace(/[^0-9]/g,"").slice(0,4);
     const badge = JSON.parse(localStorage.getItem("dk.signal.titles.badge")||"null")||{};
+    /* v3.65.4 — 칭호는 이름(badge.text)이 아니라 ID 로도 함께 보냅니다.
+     *  이름은 이 기기의 언어로 번역된 문구라, 그대로 저장하면 다른 언어 팬의 화면에 그 언어가 남습니다. */
+    if(me.equipped) titleId = (me.equipped === "t101") ? "s101" : String(me.equipped);
     if(me.equipped && badge && badge.id === me.equipped && badge.text) title = String(badge.text).slice(0,24);
   }catch(e){}
   if(!nick){ try{ nick = String(JSON.parse(localStorage.getItem("tk_nick")||'""')||"").trim().slice(0,12); }catch(e){} }
@@ -3080,7 +3085,7 @@ function identity(){
     var ov = localStorage.getItem("dk.signal.owner.token");
     if(ov){ try{ ov = JSON.parse(ov); }catch(e){} ownerToken = String(ov||"").replace(/^"|"$/g,""); }
   }catch(e){}
-  return {nick:nick, tag:tag, title:title, ownerToken:ownerToken};
+  return {nick:nick, tag:tag, title:title, titleId:titleId, ownerToken:ownerToken};
 }
 /* 결과를 서버(/api/ticketing?goods=1)에 남깁니다 — 실패해도 게임 화면에는 영향 없음 */
 function postServer(win, ms, reason){
@@ -3090,7 +3095,7 @@ function postServer(win, ms, reason){
       action:"goods", mode: st.mode, success: !!win, durationMs: Math.round((ms || 0) * 1000),
       goals: (st.goals||[]).map(g=>g.pid), price: orderTotal(),
       lang: (typeof GLANG === "string" && GLANG) ? GLANG : "ko",
-      nickname: id.nick, tag: id.tag, title: id.title, ts: Date.now()
+      nickname: id.nick, tag: id.tag, title: id.title, titleId: id.titleId, ts: Date.now()
     };
     const headers = { "Content-Type":"application/json" };
     if(id.ownerToken) headers["X-Owner-Token"] = id.ownerToken;
@@ -3135,13 +3140,22 @@ function loadRanking(force, cb){
     .then(d=>{ RANK.busy = false; if(!d || !d.ok) return; RANK.data = d; RANK.at = Date.now(); renderRanking(); if(cb) cb(); })
     .catch(()=>{ RANK.busy = false; });
 }
+/* v3.65.4 — 랭킹 한 줄의 칭호를 '지금 보는 언어'로.
+ *  · titleId 가 있으면 그 칭호의 지금 언어 이름(이모지 포함)
+ *  · 옛 기록(이름만 저장)은 101종 × 10개국어 역매칭으로 ID 를 찾아 변환
+ *  · 표에 없는 문구는 저장된 그대로 (닉네임·자유 텍스트는 건드리지 않음) */
+function rankTitle(x){
+  try{ if(window.DKT_L10N) return String(DKT_L10N.label(x, GLANG) || ""); }catch(e){}
+  return String((x && x.title) || "");
+}
 function rankRowHtml(x, i, meNick){
   const isMe = !!(meNick && x.nick === meNick);
+  const tt = rankTitle(x);
   return `<div class="grrow${isMe?" me":""}">`
     + `<span class="n">${x.rank || (i+1)}</span>`
     + `<span class="nm">${esc2(x.nick)}</span>`
     + (x.tag ? `<span class="tg">#${esc2(x.tag)}</span>` : "")
-    + (x.title ? `<span class="tt">${esc2(x.title)}</span>` : "")
+    + (tt ? `<span class="tt">${esc2(tt)}</span>` : "")
     + `<span class="tm">${msToSec(x.ms)}초</span></div>`;
 }
 function renderRanking(){
