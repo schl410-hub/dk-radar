@@ -497,6 +497,34 @@ async function adminRestore(id) {
   return { ok: true, id: rec.id, nick: rec.nick || '', text: String(rec.title || '') };
 }
 
+/* 관리자 — '팬 N명'(글을 남긴 기기 수)과 오늘 새 글 버킷만 비웁니다.
+ *  글·댓글은 그대로 두므로, 검증용 기기가 섞였을 때 되돌리는 용도입니다(글이 없을 때 쓰세요). */
+async function adminResetStats() {
+  let posts = 0;
+  try { posts = Math.max(0, Number((await store.hgetall(K.counts)).all) || 0); } catch (e) { posts = 0; }
+  try { await store.del(K.authors); } catch (e) {}
+  try { await store.del(K.today(C().kstDate())); } catch (e) {}
+  if (posts > 0) {
+    /* 글이 남아 있으면 '팬 N명'이 0으로 보이지 않게 지금 있는 글의 작성 기기를 다시 채웁니다. */
+    try {
+      const rows = await store.zrevrange(K.z, 0, 399);
+      const ids = rows.map(function (r) { return r.member; });
+      if (ids.length) {
+        const raws = await store.hmget(K.h, ids);
+        for (let i = 0; i < ids.length; i++) {
+          if (!raws[i]) continue;
+          let rec = null;
+          try { rec = JSON.parse(raws[i]); } catch (e) { continue; }
+          if (rec && rec.status === 'active' && rec.dev) {
+            try { await store.hset(K.authors, rec.dev, '1'); } catch (e) {}
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  return { ok: true, posts: posts, counts: await counts() };
+}
+
 /* cheer.js resolve() 가 신고 검토함의 board 문서를 처리할 때 부릅니다. */
 async function adminResolve(id, action) {
   if (action === 'restore') return adminRestore(id);
@@ -508,6 +536,6 @@ module.exports = {
   BD_CATS, BD_CAT_LABEL, BD_TITLE_MAX, BD_TEXT_MAX, BD_CMT_MAX, BD_PAGE, BD_PAGE_MAX,
   BD_GAMES, BD_MODES, BD_REPORT_HIDE_AT, BD_CMT_TTL,
   list, detail, create, comment, like, report, authorDelete,
-  adminDelete, adminRestore, adminResolve, counts, readPost, pub, pubComment,
+  adminDelete, adminRestore, adminResolve, adminResetStats, counts, readPost, pub, pubComment,
   checkTitle, checkRecord, normCat, cleanTag, cleanTitleId
 };

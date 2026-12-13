@@ -207,6 +207,21 @@ def main():
         check('허용 밖 게임 기록은 저장하지 않음', st == 200 and (d.get('item') or {}).get('record') is None,
               (d.get('item') or {}).get('record'))
 
+        # 13) 관리자 집계 초기화 — 글이 있으면 작성 기기를 다시 채워 '팬 N명'이 0이 되지 않음
+        st, d = req('/api/cheer', 'POST', {
+            'action': 'boardPost', 'cat': 'talk', 'title': '집계 초기화 확인', 'text': '글은 그대로 남아야 해요',
+            'lang': 'ko', 'device': 'dev-keep'
+        })
+        keep_id = (d.get('item') or {}).get('id')
+        st, d = req('/api/cheer', 'POST', {'action': 'boardAdminReset'})
+        check('PIN 없으면 집계 초기화 거부', st == 401, st)
+        st, d = req('/api/cheer', 'POST', {'action': 'boardAdminReset'}, headers={'X-Admin-Pin': PIN})
+        check('관리자 집계 초기화 뒤 글 수 그대로 · 팬 수 다시 채움',
+              st == 200 and d.get('posts') == d.get('counts', {}).get('all')
+              and d.get('counts', {}).get('all') >= 1 and d.get('counts', {}).get('fans') >= 1,
+              d.get('counts'))
+        req('/api/cheer', 'POST', {'action': 'boardAdminDelete', 'id': keep_id}, headers={'X-Admin-Pin': PIN})
+
         print('\n== board check ==')
         print('%d passed, %d failed' % (passed, len(failed)))
         if failed:

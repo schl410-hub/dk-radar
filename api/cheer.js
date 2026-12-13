@@ -57,6 +57,7 @@
  *    { action:'boardReport', id, reason, detail, device }
  *    { action:'boardDelete', id, token }                        ← 글쓴이 본인 삭제(editToken)
  *    { action:'boardAdminDelete', id }                          ← 관리자(PIN) 삭제
+ *    { action:'boardAdminReset' }                               ← 관리자(PIN) '팬 N명'·오늘 새 글 집계만 초기화
  *  Hobby 함수 12개 한도 때문에 새 파일을 만들지 않고 이 함수에 얹었습니다.
  *
  *  PATCH /api/cheer (팬 · editToken)   { action:'exclude', player, id, token, exclude:true|false }  메시지북 제외/다시 포함
@@ -476,6 +477,11 @@ module.exports = async function handler(req, res) {
     if (action === 'boardDelete') {
       const out = await board.authorDelete(String(body.id || ''), String(body.token || ''));
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'boardAdminReset') {
+      if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      const out = await board.adminResetStats();
+      return json(res, out.ok ? 200 : 400, out, cors);
     }
     if (action === 'boardAdminDelete') {
       if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
