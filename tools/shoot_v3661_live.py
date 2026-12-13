@@ -82,6 +82,12 @@ def main():
             check('시안 3줄 문구', all(w in txt for w in ('5인 솔랭 리플레이 인앱 재생', '굿즈 · 🎟️ 티켓팅 랭킹 분리',
                                                           '칭호 10개국어 자동 변환', '오늘 하루 보지 않기', '확인')))
             pg.screenshot(path=os.path.join(OUT, 'update-popup-live.png'))
+            box = pg.evaluate("() => { const c=document.querySelector('#upPop .up-sheet').getBoundingClientRect();"
+                              " const b=document.getElementById('upPopOk').getBoundingClientRect();"
+                              " return {w:Math.round(c.width), bottom:Math.round(innerHeight-c.bottom), btnW:Math.round(b.width)}; }")
+            report['sheetBox'] = box
+            check('라이브 카드 폭 366 · 아래 12px · 민트 버튼이 넓게',
+                  abs(box['w'] - 366) <= 2 and 8 <= box['bottom'] <= 20 and box['btnW'] > 150, box)
 
             # ---------- 2) 바로가기 → 라이브 리플레이 카드 썸네일 ----------
             pg.click('[data-up-go="replay"]')
@@ -94,11 +100,33 @@ def main():
               return {videoId: b.getAttribute('data-rp'), src: im ? im.getAttribute('src') : '', w: im ? im.naturalWidth : 0};
             })""")
             report['replayThumbs'] = thumbs
-            check('라이브 리플레이 카드가 있다', len(thumbs) > 0, len(thumbs))
-            dd = [t for t in thumbs if 'ddragon.leagueoflegends.com/cdn/img/champion/splash/' in (t['src'] or '')]
-            check('썸네일이 챔피언 스플래시', len(dd) == len(thumbs) and len(dd) > 0, [t['src'] for t in thumbs][:6])
-            check('스플래시가 실제로 로드됨', all(t['w'] > 300 for t in dd), [t['w'] for t in dd][:6])
+            report['liveReplayCount'] = len(thumbs)
+            if not thumbs:
+                # 지금 서버 색인(dk:replays)이 비어 있을 때 — 화면이 바르게 빈 상태를 보여 주는지만 확인합니다.
+                check('라이브 리플레이 색인 0건 → 빈 상태 문구가 뜬다',
+                      pg.evaluate("() => { const e=document.getElementById('rpEmpty'); return !!e && !e.hidden; }"))
+            else:
+                dd = [t for t in thumbs if 'ddragon.leagueoflegends.com/cdn/img/champion/splash/' in (t['src'] or '')]
+                check('라이브 카드 썸네일이 전부 챔피언 스플래시', len(dd) == len(thumbs), [t['src'] for t in thumbs][:6])
+                check('스플래시가 실제로 로드됨', all(t['w'] > 300 for t in dd), [t['w'] for t in dd][:6])
             pg.screenshot(path=os.path.join(OUT, 'replay-thumbs-live.png'))
+        ctx.close()
+
+        # ---------- 2b) 주간 한정 히든(#wkPop)은 예전 모양 그대로인지 ----------
+        ctx, pg = open_fresh('ko')
+        wk = pg.evaluate("""() => {
+          document.querySelectorAll('.lg-modal').forEach(function (m) { m.hidden = true; });
+          const m = document.getElementById('wkPop');
+          m.setAttribute('data-open', String(Date.now() + 30 * 60 * 1000));
+          m.hidden = false; document.body.classList.add('is-sheet');
+          const s = m.querySelector('.up-sheet').getBoundingClientRect();
+          const b = document.getElementById('wkPopGo').getBoundingClientRect();
+          return {sheetW: Math.round(s.width), bottom: Math.round(innerHeight - s.bottom), btnW: Math.round(b.width)};
+        }""")
+        report['wkPopBox'] = wk
+        check('라이브 주간 팝업은 예전 모양(전폭·버튼 100%)', wk['sheetW'] >= 388 and wk['btnW'] > 300, wk)
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=os.path.join(OUT, 'wkpop-live.png'))
         ctx.close()
 
         # ---------- 3) 영어 화면도 한 장 ----------
