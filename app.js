@@ -13273,8 +13273,11 @@
   function bdRenderMeta() {
     var meta = $('#bdMeta');
     if (meta) {
-      meta.innerHTML = esc(T('bd.meta', { fans: fcNum(BD.fans), today: fcNum(BD.today) })) +
-        ' <em>·</em> <b>' + esc(T('bd.autoTr')) + '</b>';
+      /* v3.67.0 — 글이 하나도 없으면 '팬 N명'은 남은 숫자만 보여 어색하니 숨기고 번역 안내만 */
+      var all = Number(BD.counts && BD.counts.all) || 0;
+      meta.innerHTML = (all > 0
+        ? esc(T('bd.meta', { fans: fcNum(BD.fans), today: fcNum(BD.today) })) + ' <em>·</em> '
+        : '') + '<b>' + esc(T('bd.autoTr')) + '</b>';
     }
     var n = $('#bdTabN');
     if (n) n.textContent = fcNum(Number(BD.counts && BD.counts.all) || 0);
