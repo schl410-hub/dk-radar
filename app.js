@@ -1713,6 +1713,8 @@
     var ig = $('#igHomeCard');
     var gd = $('#guideBn');
     [pick, gd, dday, gbn, chb, install, board, ig].concat(list).forEach(function (el) { if (el) el.style.order = ''; });
+    /* v3.65.2 — 인게임 중 카드: 홈 맨 꼭대기(1열 첫 칸 = 그리드 최상단) */
+    if (ig && !ig.hidden) cols[0].appendChild(ig);
     if (pick) cols[0].appendChild(pick);
     /* v3.61.0 — 한 줄 통합 안내는 MY PICK 바로 아래 */
     if (gd) cols[0].appendChild(gd);
@@ -1722,8 +1724,6 @@
     if (gbn) cols[0].appendChild(gbn);
     /* MY PICK 바로 아래 컴팩트 응원 배너 (v3.33.0) */
     if (chb) cols[0].appendChild(chb);
-    /* 인게임 중일 때만: 1열 MY PICK 바로 아래 */
-    if (ig && !ig.hidden) cols[0].appendChild(ig);
     if (install) cols[0].appendChild(install);
     if (board) cols[1].appendChild(board);
     var h = [360 + (dday && !dday.hidden ? 78 : 0) + (gbn && !gbn.hidden ? 64 : 0) + (install && !install.hidden ? 96 : 0) + (ig && !ig.hidden ? 620 : 0), 430, 0];
@@ -1770,8 +1770,10 @@
     });
 
     if (!isWideHome()) {
-      /* 모바일 1열: MY PICK → 오늘 마감 투표 배너 → 응원 배너 → (인게임 중이면 인게임 카드) → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
+      /* 모바일 1열 (v3.65.2): (인게임 중이면 홈 맨 꼭대기 인게임 카드) → MY PICK → 한 줄 통합 안내 → 오늘 마감 투표 → 티켓팅 → 응원(메시지북) 배너 → 5인 라이브&공지 → 설치 배너 → 카드 순서 */
       var pick = $('#pickBanner'), dday = $('#ddayBn'), gbn = $('#gameBn'), chb = $('#cheerBn'), board = $('.hm-block-board'), install = $('#installCard'), igHome = $('#igHomeCard'), gdHome = $('#guideBn');
+      /* v3.65.2 — 인게임 중 카드만 홈 최상단(응원·메시지북 배너·MY PICK 보다 위) · 평소엔 hidden 이라 자리를 차지하지 않습니다 */
+      if (igHome) { igHome.style.order = '0'; cols[0].appendChild(igHome); }
       if (pick) { pick.style.order = '1'; cols[0].appendChild(pick); }
       /* v3.61.0 한 줄 통합 안내 — MY PICK 다음 */
       if (gdHome) { gdHome.style.order = '2'; cols[0].appendChild(gdHome); }
@@ -1779,7 +1781,6 @@
       /* v3.56.0 — 🎟️ 티켓팅 레이스 배너는 MY PICK 바로 아래(오늘 마감 투표 다음) */
       if (gbn) { gbn.style.order = '3'; cols[0].appendChild(gbn); }
       if (chb) { chb.style.order = '4'; cols[0].appendChild(chb); }
-      if (igHome) { igHome.style.order = '5'; cols[0].appendChild(igHome); }
       if (board) { board.style.order = '6'; cols[1].appendChild(board); }
       if (install) { install.style.order = '7'; cols[0].appendChild(install); }
       list.forEach(function (el, i) { el.style.order = String(i + 8); cols[2].appendChild(el); });
