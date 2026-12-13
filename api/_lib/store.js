@@ -16,6 +16,7 @@ const KV_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API
 const memory = new Map();
 const memoryHash = new Map();   /* 해시(HINCRBY · HGETALL · HSET …) — 메모리 백엔드용 */
 const memoryZ = new Map();      /* 정렬 집합(ZADD · ZREVRANGE) — 메모리 백엔드용 */
+const memoryList = new Map();   /* 목록(LPUSH · LTRIM · LRANGE) — 메모리 백엔드용(v3.64.0) */
 
 function backend() {
   return (KV_URL && KV_TOKEN) ? 'redis' : 'memory';
@@ -150,7 +151,42 @@ async function hgetall(key) {
 /* 범용 명령 — 위 도우미로 덮지 않는 Redis 명령(HSET · ZADD · SET NX …)을 한 곳에서 보냅니다.
  * 메모리 백엔드에서는 아래 z* · h* 도우미가 직접 처리합니다. */
 async function cmd(args, timeout) {
-  return redisCmd(args, timeout);
+  if (backend() === 'redis') return redisCmd(args, timeout);
+  /* v3.64.0 — 메모리 백엔드(로컬 검증)에서도 목록 명령을 쓸 수 있게 최소 지원.
+   *  prod 는 위 redis 경로만 탑니다. */
+  const a = (args || []).map(function (x) { return String(x); });
+  const op = (a[0] || '').toUpperCase();
+  const key = a[1];
+  if (op === 'LPUSH' || op === 'RPUSH') {
+    const list = memoryList.get(key) || [];
+    const items = a.slice(2);
+    memoryList.set(key, op === 'LPUSH' ? items.concat(list) : list.concat(items));
+    return memoryList.get(key).length;
+  }
+  if (op === 'LTRIM') {
+    const list = memoryList.get(key) || [];
+    const s = Number(a[2]) || 0;
+    const e = Number(a[3]);
+    const end = e < 0 ? list.length + e : e;
+    memoryList.set(key, list.slice(Math.max(0, s), end + 1));
+    return 'OK';
+  }
+  if (op === 'LRANGE') {
+    const list = memoryList.get(key) || [];
+    const s = Number(a[2]) || 0;
+    const e = Number(a[3]);
+    const from = s < 0 ? Math.max(0, list.length + s) : s;
+    const end = e < 0 ? list.length + e : e;
+    return list.slice(from, end + 1);
+  }
+  if (op === 'DECR') {
+    const n = (Number(memGet(key)) || 0) - 1;
+    memSet(key, n);
+    return n;
+  }
+  if (op === 'EXPIRE') return 1;
+  if (op === 'DEL') { memoryList.delete(key); memory.delete(key); return 1; }
+  throw new Error('memory store: unsupported command ' + op);
 }
 
 /* 해시 단일 필드 읽기(HGET) */

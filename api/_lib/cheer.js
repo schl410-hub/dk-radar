@@ -133,6 +133,9 @@ const KEYS = {
   reports: 'dk:cheer:reports',
   reportOrder: 'dk:cheer:rq',
   tr: function (h) { return 'dk:cheer:tr:' + h; },
+  /* v3.64.0 관리자가 다듬은 번역(덮어쓰기) — 기계번역 캐시보다 먼저 봅니다(오래 보존) */
+  tro: function (h) { return 'dk:cheer:tro:' + h; },
+  troIdx: 'dk:cheer:troc',
   qday: function (date) { return 'dk:cheer:qh:' + date; },
   qsnap: function (date) { return 'dk:cheer:qsnap:' + date; },
   react: function (date) { return 'dk:cheer:rx:' + date; },
@@ -2084,6 +2087,62 @@ async function fetchText(url, ms) {
   }
 }
 
+/* ---------- v3.64.0 사람이 다듬은 번역 ----------
+ *  · 관리자 앱의 [✏️ 번역 다듬기] 가 덮어쓴 번역은 기계번역 24시간 캐시보다 먼저 쓰고,
+ *    400일 동안 보존해 하루가 지나도 다시 기계번역으로 돌아가지 않습니다.
+ *  · TR_FIX 는 배포본에 함께 들어가는 고정 교정입니다(예: 중국어 팬덤 말투).
+ *    관리자 덮어쓰기(Redis)가 있으면 그 값이 우선입니다. */
+const TR_FIX = [
+  { src: '呆呆的很安静', to: 'ko', out: '순둥순둥하고 조용해요' }
+];
+function trFixOf(src, to) {
+  const s = String(src == null ? '' : src).trim();
+  for (let i = 0; i < TR_FIX.length; i++) {
+    if (TR_FIX[i].to === to && TR_FIX[i].src === s) return TR_FIX[i].out;
+  }
+  return '';
+}
+/* 관리자 — 번역 한 건 덮어쓰기(또는 지우기) */
+async function trOverride(input) {
+  const src = String((input && input.text) || '').slice(0, 480);
+  const to = LANGS.indexOf(String((input && input.to) || 'ko')) > -1 ? String((input && input.to) || 'ko') : 'ko';
+  const out = String((input && input.out) || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+  if (!src.trim()) return { ok: false, error: 'text', status: 400 };
+  if (!out) return { ok: false, error: 'out', status: 400 };
+  const h = trHash(src, to);
+  try {
+    await store.setJSON(KEYS.tro(h), { text: out, src: src.slice(0, 120), to: to, at: nowISO() }, 400 * 86400);
+    await store.hset(KEYS.troIdx, h, JSON.stringify({ src: src.slice(0, 80), to: to, out: out, at: nowISO() }));
+    /* 같은 키의 기계번역 캐시가 남아 있으면 지웁니다(관리자 값이 항상 먼저지만 헷갈리지 않게) */
+    try { await store.del(KEYS.tr(h)); } catch (e) {}
+  } catch (e) {
+    return { ok: false, error: 'store_error', status: 503 };
+  }
+  return { ok: true, text: out, to: to, src: src, hash: h };
+}
+async function trOverrideDel(input) {
+  const src = String((input && input.text) || '').slice(0, 480);
+  const to = LANGS.indexOf(String((input && input.to) || 'ko')) > -1 ? String((input && input.to) || 'ko') : 'ko';
+  const h = trHash(src, to);
+  try {
+    await store.del(KEYS.tro(h));
+    await store.hdel(KEYS.troIdx, h);
+  } catch (e) { return { ok: false, error: 'store_error', status: 503 }; }
+  return { ok: true, deleted: true, to: to, hash: h };
+}
+/* 관리자 — 다듬은 번역 목록(최근 60건) */
+async function trOverrideList() {
+  let all = {};
+  try { all = (await store.hgetall(KEYS.troIdx)) || {}; } catch (e) { all = {}; }
+  const items = Object.keys(all).map(function (h) {
+    let v = null;
+    try { v = JSON.parse(all[h]); } catch (e) { v = null; }
+    if (!v) return null;
+    return { hash: h, src: v.src || '', to: v.to || 'ko', out: v.out || '', at: v.at || '' };
+  }).filter(Boolean).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).slice(0, 60);
+  return { ok: true, total: Object.keys(all).length, items: items, fixed: TR_FIX };
+}
+
 async function translate(text, to, from, ms) {
   const src = String(text || '').slice(0, 480);
   const timeout = Number(ms) > 0 ? Number(ms) : 6000;
@@ -2095,6 +2154,13 @@ async function translate(text, to, from, ms) {
   if (source === target) return { ok: true, text: src, same: true, to: target };
 
   const key = KEYS.tr(trHash(src, target));
+  /* v3.64.0 — ① 관리자 다듬기 → ② 배포본 고정 교정 → ③ 24시간 기계번역 캐시 */
+  try {
+    const ov = await store.getJSON(KEYS.tro(trHash(src, target)));
+    if (ov && ov.text) return { ok: true, text: ov.text, cached: true, fixed: true, to: target };
+  } catch (e) { /* 덮어쓰기를 못 읽으면 다음 단계로 */ }
+  const fix = trFixOf(src, target);
+  if (fix) return { ok: true, text: fix, cached: true, fixed: true, to: target };
   try {
     const hit = await store.getJSON(key);
     if (hit && hit.text) return { ok: true, text: hit.text, cached: true, to: target };
@@ -3337,5 +3403,7 @@ module.exports = {
   /* v3.52.0 ④ 팬들이 모으는 맛집 지도 · 본문 실제 언어 판별 */
   MAP_AREAS, MAP_NAME_MAX, MAP_MENU_MAX, MAP_MENU_COUNT, MAP_NOTE_MAX, MAP_SEED,
   mapState, mapRows, mapCounts, mapRead, mapFind, createMap, mapLike, mapItem, mapNameKey, guessLang,
-  mapAdminList, mapAdminHide, mapAdminDelete
+  mapAdminList, mapAdminHide, mapAdminDelete,
+  /* v3.64.0 — 기계번역 다듬기(관리자 덮어쓰기 · 고정 교정) */
+  trOverride, trOverrideDel, trOverrideList, TR_FIX
 };

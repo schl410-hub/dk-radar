@@ -18,6 +18,7 @@ const { adminOk, corsHeaders } = require('./_lib/adminauth');
 const tk = require('./_lib/ticketing');
 const dex = require('./_lib/dex');
 const weekly = require('./_lib/weekly');   /* v3.62.0 주간 한정 히든 칭호 */
+const titlelog = require('./_lib/titlelog'); /* v3.64.0 🏅 칭호 해금 기록(관리자 현황) */
 const goods = require('./_lib/goods');     /* v3.63 🛍️ 굿즈 오픈런 랭킹 */
 const owner = require('./_lib/owner');     /* v3.63 운영자(주인장) 닉네임 토큰 */
 
@@ -83,6 +84,11 @@ module.exports = async function handler(req, res) {
       const out = await weekly.admin();
       return json(res, 200, out, cors);
     }
+    /* v3.64.0 — 관리자 '칭호 해금 현황': 최근 해금 로그 + 칭호별 달성 기기 수 */
+    if (admin && (q.admin === 'titles' || q.titles === 'admin')) {
+      const out = await titlelog.summary();
+      return json(res, out.ok ? 200 : (out.status || 503), out, cors);
+    }
     let out;
     try {
       out = await tk.summary(admin);
@@ -135,6 +141,18 @@ module.exports = async function handler(req, res) {
     const out = await weekly.claim({
       week: body.week,
       device: body.device || body.deviceId || header(req, 'x-device')
+    });
+    return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+  }
+
+  /* v3.64.0 — 🏅 칭호 해금 보고 (앱 → 서버 · 관리자 현황용)
+   *  · 처음 연 칭호 1~3개, 또는 이 기기가 이미 가진 칭호 전체를 한 번(첫 동기화).
+   *  · 기기 원문은 안 받고 해시만 씨서 같은 기기 중복 보고를 접습니다. */
+  if (action === 'titleLog') {
+    if (!(await tk.rateOk(req))) return json(res, 429, { ok: false, error: 'too_many_requests' }, cors);
+    const out = await titlelog.report({
+      device: body.device || body.deviceId || header(req, 'x-device'),
+      nick: body.nick, tag: body.tag, items: body.items, full: body.full
     });
     return json(res, out.ok ? 200 : (out.status || 400), out, cors);
   }

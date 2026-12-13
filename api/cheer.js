@@ -179,6 +179,24 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    if (action === 'trfix' || action === 'trfix_del') {
+      if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      const out = action === 'trfix'
+        ? await cheer.trOverride({ text: body.text, to: body.to, out: body.out })
+        : await cheer.trOverrideDel({ text: body.text, to: body.to });
+      if (out.ok) {
+        try {
+          await adminlog.add({
+            kind: 'cheer',
+            title: (action === 'trfix' ? '번역 다듬기' : '번역 다듬기 취소') + ' · ' + String(out.to || 'ko').toUpperCase(),
+            detail: '"' + String(body.text || '').slice(0, 60) + '" → "' + String(body.out || '').slice(0, 60) + '"',
+            tags: [action === 'trfix' ? '번역' : '취소']
+          });
+        } catch (e) {}
+      }
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     /* v3.49.1 — 가사 팝업의 '번역 함께 보기'. 가사 전문은 저장하지 않고 번역문만 그때그때 돌려줍니다.
      *  · 기기(IP) 1일 30회 · 하루 합계 45,000자까지만 (MyMemory 무료 한도 5만 자 보호)
      *  · 같은 기기·같은 날짜 키는 24시간 TTL 이라 개인정보가 남지 않습니다. */
@@ -460,6 +478,10 @@ module.exports = async function handler(req, res) {
     /* v3.62.0 🎨 팬아트 검토함 — 승인 대기/공개/숨김 */
     if (q.admin === 'fanart') {
       const out = await fanart.adminList(String(q.status || 'pending'));
+      return json(res, 200, out, cors);
+    }
+    if (q.admin === 'trfix') {
+      const out = await cheer.trOverrideList();
       return json(res, 200, out, cors);
     }
     if (q.admin === 'reports') {

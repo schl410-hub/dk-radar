@@ -184,6 +184,42 @@
     set(K_BADGE, { id: t ? t.id : '', text: text.slice(0, 24) });
   }
 
+  /* ---------------- v3.63.5 칭호 해금 기록 ----------------
+   *  칭호를 처음 열면 이 기기 도감(me.owned)에 저장되는 그 순간, 서버에 한 줄을 남깁니다.
+   *  서버 기록은 관리자 앱 '🏅 칭호 해금 현황'에서만 보입니다(닉네임·칭호·시각·기기 해시 앞 10자). */
+  function devId() {
+    var v = '';
+    try { v = localStorage.getItem('dk.signal.device') || ''; } catch (e) {}
+    v = String(v).trim().replace(/^"|"$/g, '');
+    if (v.length >= 8) return v;
+    v = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    try { localStorage.setItem('dk.signal.device', v); } catch (e) {}
+    return v;
+  }
+  var K_SYNC = 'dk.signal.titles.sync';
+  function reportTitles(items, full) {
+    if (!items || !items.length) return;
+    try {
+      fetch('/api/ticketing', {
+        method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'titleLog', device: devId(), nick: me.nick, tag: me.tag, items: items.slice(0, 140), full: !!full })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  /* 이미 가진 칭호는 기기당 한 번만 서버에 올립니다(관리자 현황의 출발점). */
+  function syncTitlesOnce() {
+    if (get(K_SYNC, 0)) return;
+    var items = [];
+    Object.keys(me.owned).forEach(function (id) {
+      if (!BY_ID[id]) return;
+      var o = me.owned[id] || {};
+      items.push({ id: id, at: o.at || nowIso() });
+    });
+    if (!items.length) { set(K_SYNC, 1); return; }
+    reportTitles(items, true);
+    set(K_SYNC, 1);
+  }
   /* ---------------- 카운터 ---------------- */
   var ct = get(K_CT, null);
   if (!ct || typeof ct !== 'object') ct = {};
@@ -259,6 +295,8 @@
     }
     set(K_ME, me);
     got.forEach(function (t) { pendingToast.push(t); });
+    /* v3.63.5 — 새로 연 칭호는 관리자 현황으로 한 줄 보냅니다 */
+    try { reportTitles(got.map(function (t) { return { id: t.id, at: (me.owned[t.id] || {}).at || nowIso() }; }), false); } catch (e) {}
     if (isVisible()) render();
     flushToast();
   }
@@ -828,6 +866,7 @@
   function init() {
     markVisit();
     evaluate();
+    syncTitlesOnce();
     bindOwner();
     /* v3.63 — 주인장 토큰이 아직 살아 있는지 확인(만료되면 일반 모드로) */
     ownerCheck().then(function () { if (isVisible()) render(); });
