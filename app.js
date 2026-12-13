@@ -8577,13 +8577,13 @@
     }, delay || 400);
   }
   /* ---------- v3.58.0 ✨ 업데이트 안내 팝업 (버전당 1회) ----------
-   * · 저장 키: dk.signal.update.seen = '3.66.1' — 같은 버전에서는 다시 뜨지 않습니다.
+   * · 저장 키: dk.signal.update.seen = '3.67.0' — 같은 버전에서는 다시 뜨지 않습니다.
    * · '오늘 하루 보지 않기': dk.signal.update.hideUntil 에 24시간 뒤 시각(ms)을 저장합니다.
    * · 순서: 진입 팝업(서포트 → 투표)이 떠 있으면 그게 닫힌 뒤에 이어서 뜹니다.
    * · 세 줄을 누르면 팝업을 닫고 그 화면(영상 › 리플레이 · 게임 · 팬 응원)으로 갑니다. */
   var UP_KEY = 'dk.signal.update.seen';
   var UP_HIDE_KEY = 'dk.signal.update.hideUntil';
-  var UP_VER = '3.66.1';
+  var UP_VER = '3.67.0';
   /* v3.62.1 — 수아 님 지시(12-12): 굿즈 오픈런·주간 한정을 완성해 다시 열 때 함께 띄우려고
    * 지금은 업데이트 안내 팝업을 내려 둡니다. 다시 켤 때 이 값만 true 로. */
   var UP_POP_ON = true;
@@ -8654,6 +8654,10 @@
         /* v3.66.1 — 📺 영상 › 리플레이: 5인 솔로랭크 리플레이를 모아 둔 칸으로 */
         switchTab('video');
         setVideoView('replay');
+      } else if (what === 'board') {
+        /* v3.67.0 — 📋 팬 응원 › 자유게시판 */
+        switchTab('cheer');
+        fcSetView('board');
       } else if (what === 'cheer') {
         /* v3.66.1 — 🌍 팬 응원: 칭호가 내 언어로 번역돼 보이는 곳 */
         switchTab('cheer');
@@ -11831,10 +11835,10 @@
     return qs + (qs.indexOf('?') > -1 ? '&' : '?') + 'device=' + encodeURIComponent(fcDevice());
   }
 
-  /* ---------- 화면 전환 (v3.46.0 3칸: 응원·질문 | 플레이리스트 | 메시지북) ---------- */
+  /* ---------- 화면 전환 (v3.46.0 3칸 + v3.67.0 📋 자유게시판 = 4칸) ---------- */
   var FC_VIEW_KEY = 'dk.signal.cheerView';
-  var FC_VIEWS = ['cheer', 'playlist', 'book'];
-  var FC_PANES = ['cheer', 'playlist', 'book'];
+  var FC_VIEWS = ['cheer', 'board', 'playlist', 'book'];
+  var FC_PANES = ['cheer', 'board', 'playlist', 'book'];
   function fcNormView(v) {
     var x = String(v || '');
     /* 기록실 안 '팬 응원'으로 들어오던 예전 상태·딥링크 호환 */
@@ -11847,10 +11851,13 @@
       var el = $('#fcPane' + v.charAt(0).toUpperCase() + v.slice(1));
       if (el) el.hidden = FC.view !== v;
     });
-    /* v3.54.0 — 세 탭 모두 서브탭 위의 테마 배너를 그대로 씁니다. 탭을 옮겨도 배너는 숨기지 않고, 부제만 그 탭에 맞게 다시 그립니다. */
+    /* v3.54.0 — 세 탭 모두 서브탭 위의 테마 배너를 그대로 씁니다. 탭을 옮겨도 배너는 숨기지 않고, 부제만 그 탭에 맞게 다시 그립니다.
+     * v3.67.0 — 자유게시판은 선수와 상관없는 공용 게시판이라 5인 테마 배너를 숨깁니다(확정 시안과 같음). */
     var bkHead = $('#bkCover');
-    if (bkHead) bkHead.hidden = false;
-    bkRenderCover();
+    if (bkHead) bkHead.hidden = FC.view === 'board';
+    if (FC.view !== 'board') bkRenderCover();
+    var pillHint = $('.fc-pillhint');
+    if (pillHint) pillHint.hidden = FC.view === 'board';
     $$('#fcTabs .fp').forEach(function (b) {
       var on = b.getAttribute('data-fc-view') === FC.view;
       b.classList.toggle('is-on', on);
@@ -11861,6 +11868,10 @@
     if (FC.view === 'cheer') {
       if (!FC.loaded) fcLoad(true);
       else fcRenderMeta();
+    } else if (FC.view === 'board') {
+      /* v3.67.0 📋 자유게시판 — 처음 열 때 한 번만 받고, 다시 열면 지금 값으로 다시 그림 */
+      if (!BD.loaded) bdLoad(true);
+      else bdRender();
     } else if (FC.view === 'playlist') {
       if (!PL.loaded) plLoad(true);
       else plRenderAll();
@@ -12567,8 +12578,10 @@
     fcSyncForm();
     if (FC.view !== 'cheer') {
       /* v3.54.0 — 언어를 바꾸면 서브탭 위 테마 배너(큰 제목·탭별 부제·테마 이름·한 줄 문구)도 그 언어로 다시 그립니다. */
-      bkRenderCover();
+      if (FC.view !== 'board') bkRenderCover();
       if (FC.view === 'book') bkRenderCorners();
+      /* v3.67.0 — 자유게시판도 언어를 바꾸면 제목·칩·번역 줄을 그 언어로 다시 그립니다 */
+      if (FC.view === 'board') { BD.tr = {}; BD.ctr = {}; bdRender(); }
       fcRenderTabCounts(); return;
     }
     fcRenderPicks();
@@ -12912,12 +12925,26 @@
     if (!btn || btn.disabled) return;
     var rep = FC.report;
     btn.disabled = true;
-    fcPost({ action: 'report', player: rep.player, id: rep.id, reason: rep.reason, detail: rep.detail })
+    /* v3.67.0 — 📋 자유게시판 글 신고는 board 저장소(action:'boardReport')로 보냅니다. */
+    var isBoard = rep.section === 'board';
+    var sending = isBoard
+      ? fcPost({ action: 'boardReport', id: rep.id, reason: rep.reason, detail: rep.detail })
+      : fcPost({ action: 'report', player: rep.player, id: rep.id, reason: rep.reason, detail: rep.detail });
+    sending
       .then(function (d) {
         var msg = $('#fcReportMsg');
         if (d && d.ok) {
           if (!d.duplicate) fcMark(FC_REPORT_KEY, rep.id);
           fcCloseReport();
+          /* v3.67.0 — 자유게시판 글 신고 결과는 게시판 위 상태줄로 */
+          if (isBoard) {
+            if (!d.duplicate) bdMark(BD_REPORT_KEY, rep.id, true);
+            BD.msg = d.duplicate ? 'fc.reportDup' : 'bd.reported';
+            BD.err = '';
+            bdRender();
+            setTimeout(function () { if (BD.msg === 'bd.reported' || BD.msg === 'fc.reportDup') { BD.msg = ''; bdRender(); } }, 4000);
+            return;
+          }
           /* v3.51.3 — 03 첫인상 카드에서 신고했으면 그 카드에 바로 반영(일반 응원 폼 문구는 건드리지 않음) */
           if (rep.section === 'firstimp') {
             bkFiNote(T(d.duplicate ? 'fc.reportDup' : 'fc.reportDone'));
@@ -12951,6 +12978,735 @@
         var msg = $('#fcReportMsg');
         if (msg) { msg.hidden = false; msg.textContent = T('fc.reportFail'); }
       });
+  }
+
+  /* =====================================================================
+   * v3.67.0 📋 팬 자유게시판 — 팬 응원 안 네 번째 칸
+   *
+   *  확정 시안 1번(가벼운 텍스트·댓글형) + 2번 시안의 🏆 내 게임 기록 첨부만 가져왔습니다.
+   *  · 서버: /api/cheer?board=1 (목록·펼치기) · action:'boardPost'|'boardComment'|'boardLike'|'boardReport'|'boardDelete'
+   *  · 선수와 상관없는 공용 게시판이라 5인 테마 배너(#bkCover)는 이 칸에서 숨깁니다.
+   *  · 글·댓글 모두 10개국어 자동 번역(기존 🌐 자동 번역 설정을 그대로 따름).
+   *  · 🏆 기록 첨부: 이 기기에 저장된 티켓팅(tk_best)·굿즈 오픈런(dk-goods-best-v2) 최고 기록에서
+   *    하나를 골라 { game, mode, sec, rank? } 만 서버에 보냅니다(사진·용량 없음).
+   *  · 대역폭: 목록은 최근 글만, 댓글은 글을 펼칠 때 한 번만 받습니다.
+   * ===================================================================== */
+  var BD = {
+    loaded: false,
+    loading: false,
+    items: [],
+    total: 0,
+    today: 0,
+    fans: 0,
+    counts: { all: 0, game: 0, solo: 0, guide: 0, talk: 0 },
+    cat: 'all',
+    open: '',                 /* 펼친 글 id */
+    err: '',
+    msg: '',
+    tr: {},                   /* 글 id → { state:'loading'|'ok'|'fail', text, open } */
+    ctr: {},                  /* 댓글 id → { state, text, open } */
+    cm: {},                   /* 글 id → { state:'loading'|'ok'|'fail', items:[], cc } */
+    draft: { cat: 'talk', title: '', text: '', nick: '', rec: null },
+    nickOpen: false,
+    sheet: false,
+    recBox: false,
+    sending: false,
+    cmtSending: false,
+    ctext: {},                /* 글 id → 댓글 입력 중인 글자 */
+    delAsk: '',
+    cmDelAsk: ''
+  };
+  var BD_MINE_KEY = 'dk.signal.board.mine';
+  var BD_HEART_KEY = 'dk.signal.board.heart';
+  var BD_REPORT_KEY = 'dk.signal.board.report';
+  var BD_DRAFT_KEY = 'dk.signal.board.draft';
+  var BD_PAGE = 10;
+  var BD_TITLE_MAX = 60;
+  var BD_TEXT_MAX = 600;
+  var BD_CMT_MAX = 200;
+  var BD_CATS = ['game', 'solo', 'guide', 'talk'];
+  var BD_AV = ['d1', 'd2', 'd3', 'd4', 'd5'];   /* 5인 고유 컬러를 면으로만 */
+
+  function bdMap(key) {
+    try { return JSON.parse(store.get(key, '{}')) || {}; } catch (e) { return {}; }
+  }
+  function bdMark(key, id, on) {
+    var m = bdMap(key);
+    if (on === false) delete m[id]; else m[id] = 1;
+    store.set(key, JSON.stringify(m));
+  }
+  function bdHearted(id) { return !!bdMap(BD_HEART_KEY)[id]; }
+  function bdReported(id) { return !!bdMap(BD_REPORT_KEY)[id]; }
+  function bdMyToken(id) { return bdMap(BD_MINE_KEY)[id] || ''; }
+  function bdRememberMine(id, token) {
+    if (!id || !token) return;
+    var m = bdMap(BD_MINE_KEY);
+    m[id] = token;
+    store.set(BD_MINE_KEY, JSON.stringify(m));
+  }
+  function bdForgetMine(id) {
+    var m = bdMap(BD_MINE_KEY);
+    delete m[id];
+    store.set(BD_MINE_KEY, JSON.stringify(m));
+  }
+  function bdCatLabel(cat) { return T('bd.cat.' + (BD_CATS.indexOf(cat) > -1 ? cat : 'talk')); }
+  function bdCatOf(it) { return BD_CATS.indexOf(it && it.cat) > -1 ? it.cat : 'talk'; }
+  function bdModeLabel(rec) {
+    if (!rec) return '';
+    var m = String(rec.mode || '');
+    return m ? T('bd.mode.' + m) : '';
+  }
+  function bdLen(s) { return Array.from(String(s || '')).length; }
+  function bdAvClass(seed) {
+    var s = String(seed || '');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+    return BD_AV[h % BD_AV.length];
+  }
+  function bdAvatar(it) {
+    var nick = it && it.nick ? String(it.nick) : '';
+    var cls = 'bd-av ' + (nick ? bdAvClass(nick) : 'anon');
+    var ch = nick ? esc(Array.from(nick)[0] || '?') : '👤';
+    return '<span class="' + cls + '" aria-hidden="true">' + ch + '</span>';
+  }
+  function bdBadge(it) {
+    if (!it) return '';
+    var text = '';
+    try { if (window.DKT && DKT.titleBadge) text = String(DKT.titleBadge({ title: it.badgeText || '', titleId: it.titleId || '' }) || ''); } catch (e) {}
+    if (!text) text = String(it.badgeText || '');
+    return text;
+  }
+  function bdNickHTML(it, cls) {
+    var nick = it && it.nick ? String(it.nick) : '';
+    var badge = bdBadge(it);
+    var out = nick
+      ? '<b class="bd-nick">' + esc(nick) + '</b>' + (it.tag ? '<em class="bd-hash">#' + esc(it.tag) + '</em>' : '')
+      : '<b class="bd-nick anon-nm">' + esc(T('fc.anon')) + '</b>';
+    if (badge) out += '<span class="bd-ann">' + esc(badge) + '</span>';
+    return '<span class="bd-who' + (cls ? ' ' + cls : '') + '">' + out + '</span>';
+  }
+  function bdLangChip(it) {
+    if (!it || !it.lang || it.lang === lang()) return '';
+    return '<span class="bd-lng" aria-hidden="true">' + esc(fcLangLabel(it.lang)) + '</span>';
+  }
+
+  /* ---------- 🏆 이 기기에 저장된 내 게임 기록 ---------- */
+  function bdMyRecords() {
+    var out = [];
+    try {
+      var t = JSON.parse(store.get('tk_best', 'null'));
+      if (t && Number(t.total) > 0) {
+        out.push({
+          game: 'ticketing',
+          mode: String(t.diff || t.mode || ''),
+          sec: Math.round(Number(t.total) * 10) / 10,
+          raw: t
+        });
+      }
+    } catch (e) {}
+    try {
+      var g = JSON.parse(store.get('dk-goods-best-v2', '{}')) || {};
+      ['practice', 'real', 'hell'].forEach(function (m) {
+        var r = g[m] && g[m].best;
+        if (r && Number(r.ms) > 0) {
+          out.push({
+            game: 'goods',
+            mode: m,
+            sec: Math.round(Number(r.ms) / 100) / 10,
+            rank: Number(r.rank) || 0,
+            raw: r
+          });
+        }
+      });
+    } catch (e) {}
+    return out;
+  }
+  function bdRecKey(r) { return r ? (r.game + '|' + r.mode + '|' + r.sec) : ''; }
+  function bdSecText(sec) {
+    var v = Number(sec) || 0;
+    return (Math.round(v * 10) / 10).toFixed(1);
+  }
+
+  function bdRecordHTML(rec) {
+    if (!rec) return '';
+    var game = String(rec.game || '') === 'goods' ? T('bd.recGoods') : T('bd.recTicketing');
+    var em = String(rec.game || '') === 'goods' ? '🛍️' : '🎟️';
+    var mode = bdModeLabel(rec);
+    var rank = Number(rec.rank) > 0
+      ? '<span class="bd-rec-rk">' + esc(T('bd.rankPill', { n: fcNum(rec.rank) })) + '</span>' : '';
+    return '<div class="bd-rec">' +
+      '<div class="bd-rec-top"><span class="bd-rec-k"><i aria-hidden="true">' + em + '</i>' + esc(game) + '</span>' +
+        (mode ? '<span class="bd-rec-d">' + esc(mode) + '</span>' : '') +
+      '</div>' +
+      '<div class="bd-rec-main"><b>' + esc(bdSecText(rec.sec)) + '</b><span class="bd-rec-u">' + esc(T('bd.secUnit')) + '</span>' + rank + '</div>' +
+      '<div class="bd-rec-foot"><span>' + esc(T('bd.recMine')) + '</span><span class="bd-rec-sp"></span><span class="bd-rec-bm">DK SIGNAL</span></div>' +
+    '</div>';
+  }
+
+  /* ---------- 번역 (기존 🌐 자동 번역 설정을 그대로 따름) ---------- */
+  function bdTrNeeded(it) {
+    if (!it) return false;
+    var src = bdTrSource(it);
+    if (!src) return false;
+    var actual = fcLangGuess(src) || it.lang || '';
+    if (!actual) return false;
+    return actual !== lang();
+  }
+  function bdTrSource(it) {
+    var t = String(it && it.title ? it.title : '').trim();
+    var b = String(it && it.text ? it.text : '').trim();
+    return t ? (t + '\n' + b) : b;
+  }
+  function bdCmtTrNeeded(c) {
+    if (!c) return false;
+    var actual = fcLangGuess(c.text) || c.lang || '';
+    return !!actual && actual !== lang();
+  }
+  function bdFetchTr(it) {
+    if (!bdTrNeeded(it)) return Promise.resolve();
+    var id = it.id;
+    var to = lang();
+    BD.tr[id] = { state: 'loading', text: '', open: true, to: to };
+    bdRender();
+    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(bdTrSource(it).slice(0, 480)))
+      .then(function (d) {
+        if (lang() !== to) return;
+        BD.tr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', open: true, to: to };
+        bdRender();
+      })
+      .catch(function () {
+        BD.tr[id] = { state: 'fail', text: '', open: true, to: to };
+        bdRender();
+      });
+  }
+  function bdFetchCmtTr(c) {
+    if (!bdCmtTrNeeded(c)) return Promise.resolve();
+    var id = c.id;
+    var to = lang();
+    BD.ctr[id] = { state: 'loading', text: '' };
+    bdRender();
+    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(c.lang || '') + '&text=' + encodeURIComponent(c.text))
+      .then(function (d) {
+        if (lang() !== to) return;
+        BD.ctr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '' };
+        bdRender();
+      })
+      .catch(function () { BD.ctr[id] = { state: 'fail', text: '' }; bdRender(); });
+  }
+  function bdAutoTr() {
+    if (!TR.on) return;
+    var q = [];
+    for (var i = 0; i < BD.items.length && q.length < 6; i++) {
+      var it = BD.items[i];
+      if (bdTrNeeded(it) && !BD.tr[it.id] && BD.catSkip(it) !== true) q.push(it);
+    }
+    if (!q.length) return;
+    var k = 0;
+    var pump = function () {
+      if (k >= q.length) return;
+      var it = q[k++];
+      if (BD.tr[it.id]) { pump(); return; }
+      bdFetchTr(it).then(pump, pump);
+    };
+    setTimeout(pump, 60);
+  }
+  function bdAutoCmtTr() {
+    if (!TR.on) return;
+    var it = BD.items.filter(function (x) { return x.id === BD.open; })[0];
+    if (!it) return;
+    var cm = BD.cm[it.id];
+    if (!cm || cm.state !== 'ok') return;
+    var q = cm.items.filter(function (c) { return bdCmtTrNeeded(c) && !BD.ctr[c.id]; }).slice(0, 6);
+    if (!q.length) return;
+    var k = 0;
+    var pump = function () {
+      if (k >= q.length) return;
+      var c = q[k++];
+      if (BD.ctr[c.id]) { pump(); return; }
+      bdFetchCmtTr(c).then(pump, pump);
+    };
+    setTimeout(pump, 60);
+  }
+
+  /* 자동 번역에서 빼 둔 언어인지(설정 그대로) */
+  BD.catSkip = function (it) {
+    var src = bdTrSource(it);
+    var actual = fcLangGuess(src) || (it && it.lang) || '';
+    return !!actual && TR.skip.indexOf(actual) > -1;
+  };
+
+  /* ---------- 불러오기 ---------- */
+  function bdLoad(reset) {
+    if (BD.loading) return;
+    if (!canUseApi()) {
+      BD.loaded = true;
+      BD.err = 'bd.errLoad';
+      bdRender();
+      return;
+    }
+    var offset = reset ? 0 : BD.items.length;
+    BD.loading = true;
+    BD.err = '';
+    if (reset) { BD.items = []; BD.cm = {}; BD.tr = {}; BD.ctr = {}; BD.open = ''; }
+    bdRender();
+    fcFetch(fcQuery('?board=1&cat=' + encodeURIComponent(BD.cat) + '&offset=' + offset + '&limit=' + BD_PAGE))
+      .then(function (d) {
+        BD.loading = false;
+        BD.loaded = true;
+        if (!d || !d.ok) { BD.err = 'bd.errLoad'; bdRender(); return; }
+        BD.items = reset ? (d.items || []) : BD.items.concat(d.items || []);
+        BD.total = Number(d.total) || 0;
+        BD.today = Number(d.today) || 0;
+        BD.fans = Number(d.fans) || 0;
+        BD.counts = d.counts || BD.counts;
+        bdRender();
+      })
+      .catch(function () {
+        BD.loading = false;
+        BD.loaded = true;
+        BD.err = 'bd.errLoad';
+        bdRender();
+      });
+  }
+
+  /* ---------- 그리기 ---------- */
+  function bdRenderMeta() {
+    var meta = $('#bdMeta');
+    if (meta) {
+      meta.innerHTML = esc(T('bd.meta', { fans: fcNum(BD.fans), today: fcNum(BD.today) })) +
+        ' <em>·</em> <b>' + esc(T('bd.autoTr')) + '</b>';
+    }
+    var n = $('#bdTabN');
+    if (n) n.textContent = fcNum(Number(BD.counts && BD.counts.all) || 0);
+  }
+
+  function bdRenderChips() {
+    var host = $('#bdChips');
+    if (!host) return;
+    var list = ['all'].concat(BD_CATS);
+    host.innerHTML = list.map(function (c) {
+      var on = BD.cat === c;
+      var n = c === 'all' ? (BD.counts.all || 0) : (BD.counts[c] || 0);
+      return '<button class="bd-chip' + (on ? ' is-on' : '') + '" type="button" role="tab" aria-selected="' + on + '"' +
+        ' data-bd-cat="' + esc(c) + '">' + esc(c === 'all' ? T('bd.cat.all') : bdCatLabel(c)) +
+        '<i class="n">' + esc(fcNum(n)) + '</i></button>';
+    }).join('');
+  }
+
+  function bdCmtHTML(it, c) {
+    var tr = BD.ctr[c.id];
+    var trBox = '';
+    if (tr && tr.state === 'ok' && tr.text) {
+      trBox = '<p class="bd-cmt-tr">' + fcText(tr.text) + '</p>';
+    } else if (tr && tr.state === 'loading') {
+      trBox = '<p class="bd-cmt-tr is-load">' + esc(T('bd.trLoading')) + '</p>';
+    }
+    return '<li class="bd-cmt" data-bd-cmt="' + esc(c.id) + '">' + bdAvatar(c) +
+      '<div class="bd-cmt-b"><div class="bd-cmt-w">' + bdNickHTML(c) + bdLangChip(c) +
+        '<span class="bd-cmt-ago">' + esc(relTime(c.ts)) + '</span></div>' +
+        '<p class="bd-cmt-t">' + fcText(c.text) + '</p>' + trBox +
+      '</div></li>';
+  }
+
+  function bdItemHTML(it) {
+    var isOpen = BD.open === it.id;
+    var tr = BD.tr[it.id];
+    var needTr = bdTrNeeded(it);
+    var skipped = BD.catSkip(it);
+    var trOpen = tr && tr.open !== undefined ? tr.open !== false : (TR.on && !skipped);
+    var cm = BD.cm[it.id];
+    var cc = Number(it.cc) || 0;
+    var hearts = Number(it.hearts) || 0;
+    var on = bdHearted(it.id);
+    var mine = !!bdMyToken(it.id);
+
+    var trBtn = '';
+    if (needTr) {
+      var loading = tr && tr.state === 'loading';
+      trBtn = '<button class="bd-act tr' + (trOpen && tr && tr.state === 'ok' ? ' is-on' : '') + '" type="button"' +
+        (loading ? ' disabled' : '') + ' data-bd-tr="' + esc(it.id) + '">🌐 ' +
+        esc(loading ? T('bd.trLoading') : (trOpen ? T('bd.trHide') : T('bd.trShow'))) + '</button>';
+    }
+    var trBox = '';
+    if (needTr && trOpen && tr && tr.state === 'ok' && tr.text) {
+      trBox = '<div class="bd-trbox"><span class="k">' + esc(T('bd.trLabel', { lang: fcLangLabel(lang()) })) +
+        ' <em>· ' + esc(T('bd.trAuto')) + '</em></span><p>' + fcText(tr.text) + '</p></div>';
+    } else if (needTr && trOpen && tr && tr.state === 'fail') {
+      trBox = '<p class="bd-trfail">' + esc(T('bd.trFail')) + '</p>';
+    }
+
+    var body = isOpen
+      ? '<div class="bd-body">' + fcText(it.text) + '</div>'
+      : '<p class="bd-prev">' + fcText(it.text) + '</p>';
+
+    var cmBlock = '';
+    if (isOpen) {
+      var listHTML = '';
+      var moreHTML = '';
+      if (cm && cm.state === 'ok') {
+        listHTML = (cm.items || []).map(function (c) { return bdCmtHTML(it, c); }).join('');
+        if (!listHTML) listHTML = '<li class="bd-cmt-empty">' + esc(T('bd.cmtEmpty')) + '</li>';
+        if (cm.cc > (cm.items || []).length) {
+          moreHTML = '<li class="bd-cmt-more">' + esc(T('bd.cmtMore', { n: fcNum(cm.cc - (cm.items || []).length) })) + '</li>';
+        }
+      } else if (cm && cm.state === 'fail') {
+        listHTML = '<li class="bd-cmt-empty is-err">' + esc(T('bd.cmtFail')) + '</li>';
+      } else {
+        listHTML = '<li class="bd-cmt-empty">' + esc(T('bd.cmtLoading')) + '</li>';
+      }
+      cmBlock = '<div class="bd-cmts">' +
+        '<div class="bd-cmt-h"><b>💬 ' + esc(T('bd.cmtHead', { n: fcNum(cc) })) + '</b><span>' +
+          esc(T('bd.autoTrShort')) + '</span></div>' +
+        '<ul class="bd-cmt-list">' + listHTML + moreHTML + '</ul>' +
+        '<div class="bd-cmt-in">' +
+          '<input id="bdCmtIn" class="bd-cmt-ipt" type="text" maxlength="' + BD_CMT_MAX + '" autocomplete="off"' +
+            ' data-bd-cmt-in="' + esc(it.id) + '" value="' + esc(BD.ctext[it.id] || '') + '"' +
+            ' data-i18n-attr="placeholder:bd.cmtPh;aria-label:bd.cmtPh"' +
+            ' placeholder="' + esc(T('bd.cmtPh')) + '" aria-label="' + esc(T('bd.cmtPh')) + '">' +
+          '<button class="bd-cmt-go" type="button" data-bd-cmt-send="' + esc(it.id) + '">' + esc(T('bd.cmtSend')) + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    var mineActs = '';
+    if (mine) {
+      var asking = BD.delAsk === it.id;
+      mineActs = '<div class="bd-mine">' +
+        (asking
+          ? '<span class="bd-mine-ask">' + esc(T('bd.delAsk')) +
+            '<button class="bd-act" type="button" data-bd-del-cancel="' + esc(it.id) + '">' + esc(T('fc.mineDelNo')) + '</button>' +
+            '<button class="bd-act del" type="button" data-bd-del="' + esc(it.id) + '">' + esc(T('fc.mineDelYes')) + '</button></span>'
+          : '<button class="bd-act" type="button" data-bd-del-ask="' + esc(it.id) + '">' + esc(T('fc.mineDel')) + '</button>') +
+      '</div>';
+    }
+
+    return '<li class="bd-post' + (isOpen ? ' is-open' : '') + '" data-bd-id="' + esc(it.id) + '">' +
+      '<div class="bd-top">' +
+        '<span class="bd-cat c-' + esc(bdCatOf(it)) + '">' + esc(bdCatLabel(bdCatOf(it))) + '</span>' +
+        '<span class="bd-ago">' + esc(relTime(it.ts)) + '</span>' +
+        '<span class="bd-sp"></span>' +
+        (isOpen ? '<span class="bd-pin"><i aria-hidden="true"></i>' + esc(T('bd.pin')) + '</span>'
+                : (it.record ? '<span class="bd-pin quiet">🏆 ' + esc(T('bd.recBadge')) + '</span>' : '')) +
+      '</div>' +
+      '<h4 class="bd-title" data-bd-open="' + esc(it.id) + '">' + esc(it.title) + '</h4>' +
+      '<div class="bd-open-zone" data-bd-open="' + esc(it.id) + '">' + body + '</div>' +
+      bdRecordHTML(it.record) +
+      trBox +
+      '<div class="bd-auth">' + bdAvatar(it) + bdNickHTML(it) + bdLangChip(it) + '</div>' +
+      '<div class="bd-acts">' +
+        '<button class="bd-act heart' + (on ? ' is-on' : '') + '" type="button" data-bd-heart="' + esc(it.id) + '"' +
+          ' aria-pressed="' + on + '" aria-label="' + esc(T('bd.heartAria', { n: hearts })) + '">♥ ' + esc(fcNum(hearts)) + '</button>' +
+        '<button class="bd-act cmt" type="button" data-bd-open="' + esc(it.id) + '">💬 ' + esc(fcNum(cc)) + '</button>' +
+        trBtn +
+        '<button class="bd-act rep" type="button" data-bd-report="' + esc(it.id) + '">🚩 ' + esc(T('bd.report')) + '</button>' +
+      '</div>' +
+      mineActs +
+      cmBlock +
+    '</li>';
+  }
+
+  function bdRender() {
+    bdRenderMeta();
+    bdRenderChips();
+    var host = $('#bdList');
+    if (host) host.innerHTML = BD.items.map(bdItemHTML).join('');
+    var empty = $('#bdEmpty');
+    if (empty) {
+      empty.hidden = !(BD.loaded && !BD.items.length && !BD.err);
+      empty.textContent = T('bd.empty');
+    }
+    var msg = $('#bdMsg');
+    if (msg) {
+      var show = !!BD.err || !!BD.msg;
+      msg.hidden = !show;
+      msg.textContent = show ? T(BD.err || BD.msg) : '';
+      msg.classList.toggle('is-err', !!BD.err);
+      msg.classList.toggle('is-done', !!BD.msg && !BD.err);
+    }
+    var more = $('#bdMore');
+    if (more) {
+      more.hidden = !(BD.loaded && BD.items.length < BD.total);
+      more.textContent = T('bd.more');
+    }
+    if (!BD.err) bdAutoTr();
+    bdAutoCmtTr();
+    bdSheetSync();
+  }
+
+  /* ---------- 펼치기 (댓글은 이때 한 번만 받습니다) ---------- */
+  function bdToggle(id) {
+    if (BD.open === id) { BD.open = ''; bdRender(); return; }
+    BD.open = id;
+    BD.cm[id] = { state: 'loading', items: [], cc: 0 };
+    bdRender();
+    fcFetch(fcQuery('?board=1&id=' + encodeURIComponent(id)))
+      .then(function (d) {
+        if (!d || !d.ok) { BD.cm[id] = { state: 'fail', items: [], cc: 0 }; bdRender(); return; }
+        BD.cm[id] = { state: 'ok', items: d.comments || [], cc: Number(d.cc) || 0 };
+        var it = BD.items.filter(function (x) { return x.id === id; })[0];
+        if (it && d.post) { it.cc = Number(d.post.cc) || it.cc; it.hearts = Number(d.post.hearts) || it.hearts; }
+        bdRender();
+      })
+      .catch(function () { BD.cm[id] = { state: 'fail', items: [], cc: 0 }; bdRender(); });
+  }
+
+  /* ---------- ♥ · 신고 · 삭제 · 댓글 ---------- */
+  function bdHeart(id, btn) {
+    var it = BD.items.filter(function (x) { return x.id === id; })[0];
+    if (!it || !btn) return;
+    btn.disabled = true;
+    fcPost({ action: 'boardLike', id: id }).then(function (d) {
+      btn.disabled = false;
+      if (!d || !d.ok) return;
+      it.hearts = Number(d.hearts) || 0;
+      bdMark(BD_HEART_KEY, id, !!d.on);
+      btn.innerHTML = '♥ ' + esc(fcNum(it.hearts));
+      btn.classList.toggle('is-on', !!d.on);
+      btn.setAttribute('aria-pressed', String(!!d.on));
+    }).catch(function () { btn.disabled = false; });
+  }
+
+  function bdOpenReport(id) {
+    var it = BD.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    FC.report = {
+      id: id, player: '', section: 'board', nick: it.nick || '',
+      text: String(it.title || '') + ' · ' + String(it.text || ''), reason: '', detail: ''
+    };
+    var target = $('#fcReportTarget');
+    if (target) {
+      target.innerHTML = '<b>' + esc(T('bd.title')) + '</b><span class="qt">' +
+        esc((it.nick ? it.nick + ' · ' : T('fc.anon') + ' · ') + String(it.title || '').slice(0, 46)) + '</span>';
+    }
+    var etc = $('#fcEtc');
+    var etcText = $('#fcEtcText');
+    if (etc) etc.hidden = true;
+    if (etcText) etcText.value = '';
+    var cnt = $('#fcEtcCount');
+    if (cnt) cnt.textContent = '0 / 100';
+    var msg = $('#fcReportMsg');
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    $$('#fcReasons .reason').forEach(function (r) {
+      r.classList.remove('on');
+      r.setAttribute('aria-checked', 'false');
+    });
+    fcReportBtn();
+    var host = $('#fcReport');
+    if (host) { host.classList.add('is-open'); host.setAttribute('aria-hidden', 'false'); }
+    document.body.classList.add('fc-report-open');
+  }
+
+  function bdDelete(id) {
+    var token = bdMyToken(id);
+    BD.delAsk = '';
+    if (!token) { BD.err = 'fc.mineFail'; bdRender(); return; }
+    fcPost({ action: 'boardDelete', id: id, token: token }).then(function (d) {
+      if (!d || !d.ok) { BD.err = 'fc.mineFail'; bdRender(); return; }
+      BD.items = BD.items.filter(function (x) { return x.id !== id; });
+      BD.total = Math.max(0, BD.total - 1);
+      BD.today = Math.max(0, BD.today - 1);
+      if (BD.counts) {
+        BD.counts.all = Math.max(0, (Number(BD.counts.all) || 0) - 1);
+        var dc = BD.items.filter(function (x) { return x.id === id; })[0];
+        if (dc && BD.counts[dc.cat] != null) BD.counts[dc.cat] = Math.max(0, (Number(BD.counts[dc.cat]) || 0) - 1);
+      }
+      BD.open = '';
+      bdForgetMine(id);
+      BD.msg = 'bd.delDone';
+      BD.err = '';
+      bdRender();
+      setTimeout(function () { if (BD.msg === 'bd.delDone') { BD.msg = ''; bdRender(); } }, 3600);
+    }).catch(function () { BD.err = 'fc.mineFail'; bdRender(); });
+  }
+
+  function bdSendComment(id) {
+    if (BD.cmtSending) return;
+    var text = String(BD.ctext[id] || '').trim();
+    if (!text) { BD.err = 'bd.errCmtEmpty'; bdRender(); return; }
+    if (bdLen(text) > BD_CMT_MAX) { BD.err = 'bd.errCmtLength'; bdRender(); return; }
+    BD.cmtSending = true;
+    BD.err = '';
+    fcPost({
+      action: 'boardComment', id: id, text: text, lang: lang(),
+      nick: BD.draft.nick || '', tag: bdMyTag(), titleId: bdMyTitleId(), badgeText: bdMyBadgeText()
+    }).then(function (d) {
+      BD.cmtSending = false;
+      if (!d || !d.ok) {
+        BD.err = d && d.error === 'cooldown' ? 'fc.errCooldown'
+          : d && d.error === 'length' ? 'bd.errCmtLength'
+          : 'bd.errSend';
+        bdRender();
+        return;
+      }
+      BD.ctext[id] = '';
+      var cm = BD.cm[id];
+      if (cm && cm.state === 'ok') {
+        cm.items = (cm.items || []).concat([d.comment]);
+        cm.cc = Number(d.cc) || (cm.items.length);
+      }
+      var it = BD.items.filter(function (x) { return x.id === id; })[0];
+      if (it) it.cc = Number(d.cc) || (Number(it.cc) || 0) + 1;
+      BD.msg = 'bd.cmtDone';
+      bdRender();
+      setTimeout(function () { if (BD.msg === 'bd.cmtDone') { BD.msg = ''; bdRender(); } }, 3000);
+    }).catch(function () { BD.cmtSending = false; BD.err = 'bd.errSend'; bdRender(); });
+  }
+
+  /* ---------- 글쓰기 시트 ---------- */
+  function bdMyTag() { try { return window.DKT ? String(DKT.me().tag || '') : ''; } catch (e) { return ''; } }
+  function bdMyTitleId() {
+    try { var b = window.DKT ? DKT.badge() : null; return b && b.id ? String(b.id) : ''; } catch (e) { return ''; }
+  }
+  function bdMyBadgeText() {
+    try { var b = window.DKT ? DKT.badge() : null; return b && b.text ? String(b.text) : ''; } catch (e) { return ''; }
+  }
+
+  function bdSheetSync() {
+    var cats = $('#bdSheetCats');
+    if (cats) {
+      cats.innerHTML = BD_CATS.map(function (c) {
+        var on = BD.draft.cat === c;
+        return '<button class="bd-scat' + (on ? ' is-on' : '') + '" type="button" role="radio" aria-checked="' + on + '"' +
+          ' data-bd-scat="' + esc(c) + '">' + esc(bdCatLabel(c)) + '</button>';
+      }).join('');
+    }
+    var tIn = $('#bdInTitle');
+    var bIn = $('#bdInText');
+    if (tIn && tIn !== document.activeElement) tIn.value = BD.draft.title;
+    if (bIn && bIn !== document.activeElement) bIn.value = BD.draft.text;
+    var cnt = $('#bdCount');
+    if (cnt) cnt.textContent = bdLen(BD.draft.text) + ' / ' + BD_TEXT_MAX;
+    var at = $('#bdAttach');
+    if (at) at.classList.toggle('is-on', !!BD.draft.rec);
+    var atState = $('#bdAttState');
+    if (atState) {
+      atState.textContent = BD.draft.rec
+        ? T('bd.attached', { game: BD.draft.rec.game === 'goods' ? T('bd.recGoods') : T('bd.recTicketing'), sec: bdSecText(BD.draft.rec.sec) })
+        : T('bd.attachNone');
+    }
+    var recBox = $('#bdRecBox');
+    if (recBox) recBox.hidden = !BD.recBox;
+    var recList = $('#bdRecList');
+    if (recList && BD.recBox) {
+      var mine = bdMyRecords();
+      recList.innerHTML = mine.length
+        ? mine.map(function (r, i) {
+          var on = BD.draft.rec && bdRecKey(BD.draft.rec) === bdRecKey(r);
+          var rank = Number(r.rank) > 0 ? ' · ' + T('bd.rankPill', { n: fcNum(r.rank) }) : '';
+          return '<button class="bd-rrec' + (on ? ' is-on' : '') + '" type="button" data-bd-rec="' + i + '">' +
+            '<i aria-hidden="true">' + (r.game === 'goods' ? '🛍️' : '🎟️') + '</i>' +
+            '<span class="bd-rrec-b"><b>' + esc(r.game === 'goods' ? T('bd.recGoods') : T('bd.recTicketing')) + '</b>' +
+              '<small>' + esc((r.mode ? T('bd.mode.' + r.mode) + ' · ' : '') + bdSecText(r.sec) + T('bd.secUnit') + rank) + '</small></span>' +
+            '<em class="bd-rrec-on">' + esc(on ? T('bd.recOn') : T('bd.recPick')) + '</em>' +
+          '</button>';
+        }).join('')
+        : '<p class="bd-rrec-empty">' + esc(T('bd.recNone')) + '</p>';
+    }
+    var nk = $('#bdNick');
+    if (nk && nk !== document.activeElement) nk.value = BD.draft.nick;
+    var nl = $('#bdNickLine');
+    if (nl) {
+      nl.setAttribute('aria-expanded', String(BD.nickOpen));
+      var tx = $('#bdNickTx');
+      if (tx) tx.textContent = BD.draft.nick ? T('bd.nickOn', { nick: BD.draft.nick }) : T('bd.nickAnon');
+    }
+    var wrap = $('#bdNickWrap');
+    if (wrap) wrap.hidden = !BD.nickOpen;
+    var send = $('#bdSend');
+    if (send) send.disabled = BD.sending || !bdCanSave();
+    var m = $('#bdFormMsg');
+    if (m) { m.hidden = !BD.err; m.textContent = BD.err ? T(BD.err) : ''; }
+  }
+
+  function bdCanSave() {
+    return bdLen(BD.draft.title.trim()) >= 2 && bdLen(BD.draft.text.trim()) >= 1;
+  }
+
+  function bdOpenSheet() {
+    BD.recBox = false;
+    BD.err = '';
+    BD.msg = '';
+    try {
+      var raw = JSON.parse(store.get(BD_DRAFT_KEY, 'null'));
+      if (raw && typeof raw === 'object') {
+        BD.draft.cat = BD_CATS.indexOf(raw.cat) > -1 ? raw.cat : BD.draft.cat;
+        BD.draft.title = String(raw.title || '');
+        BD.draft.text = String(raw.text || '');
+        BD.draft.nick = String(raw.nick || '');
+        BD.draft.rec = raw.rec && raw.rec.game ? raw.rec : null;
+      }
+    } catch (e) {}
+    BD.sheet = true;
+    var host = $('#bdSheet');
+    if (host) { host.classList.add('is-open'); host.setAttribute('aria-hidden', 'false'); }
+    document.body.classList.add('bd-sheet-open');
+    bdSheetSync();
+    setTimeout(function () { var t = $('#bdInTitle'); if (t) { try { t.focus(); } catch (e) {} } }, 90);
+  }
+
+  function bdCloseSheet() {
+    BD.sheet = false;
+    var host = $('#bdSheet');
+    if (host) { host.classList.remove('is-open'); host.setAttribute('aria-hidden', 'true'); }
+    document.body.classList.remove('bd-sheet-open');
+    bdSaveDraft();
+  }
+
+  function bdSaveDraft() {
+    try {
+      store.set(BD_DRAFT_KEY, JSON.stringify({
+        cat: BD.draft.cat, title: BD.draft.title, text: BD.draft.text,
+        nick: BD.draft.nick, rec: BD.draft.rec
+      }));
+    } catch (e) {}
+  }
+
+  function bdSend() {
+    if (BD.sending || !bdCanSave()) return;
+    var title = BD.draft.title.trim();
+    var text = BD.draft.text.trim();
+    if (bdLen(title) > BD_TITLE_MAX) { BD.err = 'bd.errTitleLength'; bdSheetSync(); return; }
+    if (bdLen(text) > BD_TEXT_MAX) { BD.err = 'bd.errTextLength'; bdSheetSync(); return; }
+    BD.sending = true;
+    BD.err = '';
+    bdSheetSync();
+    fcPost({
+      action: 'boardPost',
+      cat: BD.draft.cat,
+      title: title,
+      text: text,
+      nick: BD.draft.nick || '',
+      tag: bdMyTag(),
+      titleId: bdMyTitleId(),
+      badgeText: bdMyBadgeText(),
+      lang: lang(),
+      record: BD.draft.rec ? { game: BD.draft.rec.game, mode: BD.draft.rec.mode, sec: BD.draft.rec.sec, rank: BD.draft.rec.rank || 0 } : null,
+      idem: 'b|' + fcDevice() + '|' + Date.now().toString(36) + '|' + Math.random().toString(36).slice(2, 8)
+    }).then(function (d) {
+      BD.sending = false;
+      if (!d || !d.ok) {
+        BD.err = d && d.error === 'cooldown' ? 'fc.errCooldown'
+          : d && (d.error === 'title_length' || d.error === 'title_short' || d.error === 'empty_title') ? 'bd.errTitle'
+          : d && d.error === 'length' ? 'bd.errTextLength'
+          : d && (d.error === 'link' || d.error === 'word') ? 'bd.errWord'
+          : d && d.error === 'nick_length' ? 'fc.errNickLength'
+          : d && d.error === 'nick_blank' ? 'fc.errNickBlank'
+          : d && d.error && /^nick/.test(d.error) ? 'fc.errNickReserved'
+          : 'bd.errSend';
+        bdSheetSync();
+        return;
+      }
+      bdRememberMine(d.item.id, d.editToken);
+      BD.draft = { cat: BD.draft.cat, title: '', text: '', nick: BD.draft.nick, rec: null };
+      bdSaveDraft();
+      BD.cat = 'all';
+      BD.msg = 'bd.posted';
+      BD.err = '';
+      bdCloseSheet();
+      BD.loaded = false;
+      bdLoad(true);
+      try { if (window.DKT && DKT.count) DKT.count('boardPost'); } catch (e) {}
+    }).catch(function () { BD.sending = false; BD.err = 'bd.errSend'; bdSheetSync(); });
   }
 
   /* =====================================================================
@@ -14975,6 +15731,9 @@
     var n2 = FC.counts && FC.counts.songByPlayer ? Number(FC.counts.songByPlayer[FC.player]) || 0
       : Number(PL.total) || 0;
     if (el2) el2.textContent = fcNum(n2);
+    /* v3.67.0 — 📋 자유게시판 배지 = 이 게시판에 공개된 글 수(선수와 무관한 전체 수) */
+    var el3 = $('#bdTabN');
+    if (el3) el3.textContent = fcNum(Number(BD.counts && BD.counts.all) || 0);
     /* v3.50.0 — 메시지북 탭 배지는 없앴습니다(책에 담길 한마디 섹션 제거 · 응원 칸 숫자와 중복) */
   }
 
@@ -14982,6 +15741,64 @@
   document.addEventListener('click', function (e) {
     var v = e.target.closest('[data-fc-view]');
     if (v) { fcSetView(v.getAttribute('data-fc-view')); return; }
+
+    /* ---------- v3.67.0 📋 자유게시판 ---------- */
+    if (e.target.closest('#bdWrite')) { bdOpenSheet(); return; }
+    if (e.target.closest('#bdMore')) { bdLoad(false); return; }
+    var bdCat = e.target.closest('[data-bd-cat]');
+    if (bdCat) {
+      var c = bdCat.getAttribute('data-bd-cat');
+      if (c && c !== BD.cat) { BD.cat = c; BD.loaded = false; bdLoad(true); }
+      return;
+    }
+    var bdOpen = e.target.closest('[data-bd-open]');
+    if (bdOpen) { bdToggle(bdOpen.getAttribute('data-bd-open')); return; }
+    var bdH = e.target.closest('[data-bd-heart]');
+    if (bdH) { bdHeart(bdH.getAttribute('data-bd-heart'), bdH); return; }
+    var bdTr = e.target.closest('[data-bd-tr]');
+    if (bdTr) {
+      var tid = bdTr.getAttribute('data-bd-tr');
+      var tit = BD.items.filter(function (x) { return x.id === tid; })[0];
+      if (tit) {
+        var cur = BD.tr[tid];
+        if (!cur || cur.state === 'fail') bdFetchTr(tit);
+        else if (cur.state !== 'loading') { cur.open = cur.open === false; bdRender(); }
+      }
+      return;
+    }
+    var bdRep = e.target.closest('[data-bd-report]');
+    if (bdRep) { bdOpenReport(bdRep.getAttribute('data-bd-report')); return; }
+    var bdAskDel = e.target.closest('[data-bd-del-ask]');
+    if (bdAskDel) { BD.delAsk = bdAskDel.getAttribute('data-bd-del-ask'); bdRender(); return; }
+    var bdCancelDel = e.target.closest('[data-bd-del-cancel]');
+    if (bdCancelDel) { BD.delAsk = ''; bdRender(); return; }
+    var bdDoDel = e.target.closest('[data-bd-del]');
+    if (bdDoDel) { bdDelete(bdDoDel.getAttribute('data-bd-del')); return; }
+    var bdCmtSend = e.target.closest('[data-bd-cmt-send]');
+    if (bdCmtSend) { bdSendComment(bdCmtSend.getAttribute('data-bd-cmt-send')); return; }
+    /* 글쓰기 시트 */
+    if (e.target.closest('#bdSheetX') || e.target.closest('#bdSheetBd')) { bdCloseSheet(); return; }
+    var bdSCat = e.target.closest('[data-bd-scat]');
+    if (bdSCat) { BD.draft.cat = bdSCat.getAttribute('data-bd-scat'); bdSheetSync(); return; }
+    if (e.target.closest('#bdAttach')) { BD.recBox = !BD.recBox; bdSheetSync(); return; }
+    var bdRec = e.target.closest('[data-bd-rec]');
+    if (bdRec) {
+      var mine = bdMyRecords();
+      var pick = mine[Number(bdRec.getAttribute('data-bd-rec')) || 0];
+      if (pick) {
+        var same = BD.draft.rec && bdRecKey(BD.draft.rec) === bdRecKey(pick);
+        BD.draft.rec = same ? null : { game: pick.game, mode: pick.mode, sec: pick.sec, rank: pick.rank || 0 };
+      }
+      bdSheetSync();
+      return;
+    }
+    if (e.target.closest('#bdNickLine')) {
+      BD.nickOpen = !BD.nickOpen;
+      bdSheetSync();
+      if (BD.nickOpen) { var bn = $('#bdNick'); if (bn) { try { bn.focus(); } catch (err) {} } }
+      return;
+    }
+    if (e.target.closest('#bdSend')) { bdSend(); return; }
 
     /* ---------- v3.46.0 ② 플레이리스트 ---------- */
     /* v3.49.0 — 유튜브·가사는 앱 안 팝업으로 */
@@ -15303,11 +16120,24 @@
       var cnt = $('#fcEtcCount');
       if (cnt) cnt.textContent = Array.from(e.target.value || '').length + ' / 100';
       fcReportBtn();
+    } else if (e.target.id === 'bdInTitle') {
+      BD.draft.title = e.target.value;
+      bdSheetSync();
+    } else if (e.target.id === 'bdInText') {
+      BD.draft.text = e.target.value;
+      bdSheetSync();
+    } else if (e.target.id === 'bdNick') {
+      BD.draft.nick = e.target.value;
+      bdSheetSync();
+    } else if (e.target.hasAttribute && e.target.hasAttribute('data-bd-cmt-in')) {
+      BD.ctext[e.target.getAttribute('data-bd-cmt-in')] = e.target.value;
     }
   });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && $('#fcReport') && $('#fcReport').classList.contains('is-open')) { fcCloseReport(); return; }
+    /* v3.67.0 📋 자유게시판 글쓰기 시트 닫기 */
+    if (e.key === 'Escape' && BD.sheet) { bdCloseSheet(); return; }
     /* v3.50.1 — 노래 추천 3칸은 Enter 로 바로 보냅니다(가수 → 곡명 → 이유 순서로 넘어가기). */
     if (e.target && (e.target.id === 'plSongArtist' || e.target.id === 'plSongTitle' || e.target.id === 'plReason') && e.key === 'Enter') {
       e.preventDefault();

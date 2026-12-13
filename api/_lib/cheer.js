@@ -1459,7 +1459,7 @@ async function heart(player, id, deviceHash) {
 
 function reportView(doc) {
   const snapSec = String((doc.snapshot && doc.snapshot.section) || '');
-  const sec = snapSec === 'firstimp' || snapSec === 'map' ? snapSec : 'cheer';
+  const sec = snapSec === 'firstimp' || snapSec === 'map' || snapSec === 'board' ? snapSec : 'cheer';
   return {
     id: doc.id,
     player: doc.player,
@@ -1472,13 +1472,17 @@ function reportView(doc) {
     name: (doc.snapshot && doc.snapshot.name) || '',
     area: (doc.snapshot && doc.snapshot.area) || '',
     spot: (doc.snapshot && doc.snapshot.spot) || '',
+    /* v3.67.0 — 📋 자유게시판 글은 제목·분류를 따로 보여 줍니다 */
+    title: (doc.snapshot && doc.snapshot.title) || '',
+    boardCat: (doc.snapshot && doc.snapshot.cat) || '',
+    body: (doc.snapshot && doc.snapshot.body) || '',
     nick: doc.snapshot && doc.snapshot.nick ? doc.snapshot.nick : null,
     text: (doc.snapshot && doc.snapshot.text) || '',
     ts: (doc.snapshot && doc.snapshot.ts) || doc.firstAt || 0,
     lang: (doc.snapshot && doc.snapshot.lang) || 'ko',
     bookType: (doc.snapshot && doc.snapshot.bookType) || null,
     kind: doc.snapshot && doc.snapshot.kind === 'song' ? 'song'
-      : (sec === 'firstimp' ? 'firstimp' : (sec === 'map' ? 'map' : 'cheer')),
+      : (sec === 'firstimp' ? 'firstimp' : (sec === 'map' ? 'map' : (sec === 'board' ? 'board' : 'cheer'))),
     song: (doc.snapshot && doc.snapshot.song) || null,
     count: Number(doc.count) || 0,
     reasons: doc.reasons || [],
@@ -1641,6 +1645,20 @@ async function resolve(id, action) {
   const doc = await readReportDoc(String(id || ''));
   if (!doc) return { ok: false, error: 'not_found', status: 404 };
   if (doc.status === 'deleted') return { ok: false, error: 'already_deleted', status: 409 };
+
+  /* v3.67.0 — 📋 팬 자유게시판 신고는 board 저장소가 직접 처리합니다(코너가 다름). */
+  if (String((doc.snapshot && doc.snapshot.section) || '') === 'board') {
+    const board = require('./board');
+    const out = await board.adminResolve(doc.id, action);
+    if (!out.ok) return out;
+    doc.status = action === 'delete' ? 'deleted' : 'restored';
+    doc.resolvedAt = nowISO();
+    await store.hset(KEYS.reports, doc.id, JSON.stringify(doc));
+    return {
+      ok: true, action: action, id: doc.id, status: doc.status, section: 'board',
+      player: '', nick: out.nick || '', text: out.text || ''
+    };
+  }
 
   const player = doc.player;
   const found = await readAnyRecord(player, doc.id);

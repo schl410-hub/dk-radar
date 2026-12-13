@@ -1,6 +1,8 @@
 /* /api/cheer — 기록실 FAN CHEER (v3.33.0)
  *
  *  GET (팬)
+ *    ?board=1&cat=all|game|solo|guide|talk&offset=0&limit=10&device=…   ← v3.67.0 📋 자유게시판 목록
+ *    ?board=1&id=…&device=…                                          ← v3.67.0 글 하나 + 댓글(펼칠 때 한 번)
  *    ?player=doran&sort=new|hot&kind=all|song&offset=0&limit=20&device=…
  *        q: {date,no,chip} — v3.44.0 💬 오늘의 질문 칸으로 남긴 글(자유 응원은 null)
  *        → { ok, items:[{id,nick,text,ts,hearts,lang,bookType,kind,song,dupSong,q}], total, songTotal, remaining, today,
@@ -47,6 +49,15 @@
  *    { action:'mapheart', id, device }                            ← v3.52.0 맛집 카드 '가볼래요' 토글(기기 1회)
  *    { action:'heart', player, id, device }
  *    { action:'report', player, id, reason, detail, device }     ← 응원·노래 추천·03 첫인상·04 맛집(v3.52.0 · 코너 자동 판별)
+ *  v3.67.0 📋 팬 자유게시판 (선수와 상관없는 공용 게시판 · api/_lib/board.js)
+ *    { action:'boardPost', cat, title, text, nick, tag, titleId, badgeText, lang, record, idem, device }
+ *                                         record = { game:'ticketing'|'goods', mode, sec, rank? } (내 게임 기록 첨부)
+ *    { action:'boardComment', id, text, nick, tag, titleId, badgeText, lang, device }
+ *    { action:'boardLike', id, device }
+ *    { action:'boardReport', id, reason, detail, device }
+ *    { action:'boardDelete', id, token }                        ← 글쓴이 본인 삭제(editToken)
+ *    { action:'boardAdminDelete', id }                          ← 관리자(PIN) 삭제
+ *  Hobby 함수 12개 한도 때문에 새 파일을 만들지 않고 이 함수에 얹었습니다.
  *
  *  PATCH /api/cheer (팬 · editToken)   { action:'exclude', player, id, token, exclude:true|false }  메시지북 제외/다시 포함
  *  DELETE /api/cheer (팬 · editToken)  { action:'author-delete', player, id, token }                 내 글 삭제
@@ -73,6 +84,7 @@ const songinfo = require('./_lib/songinfo');
 const store = require('./_lib/store');
 const adminlog = require('./_lib/adminlog');
 const fanart = require('./_lib/fanart');   /* v3.62.0 🎨 팬아트 · 손그림 */
+const board = require('./_lib/board');     /* v3.67.0 📋 팬 자유게시판 */
 
 /* sendBeacon · fetch 모두 받도록 문자열 본문도 읽습니다. */
 function parseBody(raw) {
@@ -414,6 +426,71 @@ module.exports = async function handler(req, res) {
       return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
 
+    /* ---------- v3.67.0 📋 팬 자유게시판 ---------- */
+    if (action === 'boardPost') {
+      const out = await board.create({
+        cat: body.cat,
+        title: body.title,
+        text: body.text,
+        nick: body.nick,
+        owner: owner.ownerOk(req),
+        tag: body.tag,
+        titleId: body.titleId,
+        badgeText: body.badgeText,
+        lang: body.lang,
+        record: body.record,
+        idem: body.idem,
+        deviceHash: deviceHash(req, body),
+        ipHash: ipHash(req)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'boardComment') {
+      const out = await board.comment({
+        id: body.id,
+        text: body.text,
+        nick: body.nick,
+        owner: owner.ownerOk(req),
+        tag: body.tag,
+        titleId: body.titleId,
+        badgeText: body.badgeText,
+        lang: body.lang,
+        deviceHash: deviceHash(req, body)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'boardLike') {
+      const out = await board.like(String(body.id || ''), deviceHash(req, body));
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'boardReport') {
+      const out = await board.report({
+        id: body.id,
+        reason: body.reason,
+        detail: body.detail,
+        deviceHash: deviceHash(req, body),
+        ipHash: ipHash(req)
+      });
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'boardDelete') {
+      const out = await board.authorDelete(String(body.id || ''), String(body.token || ''));
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+    if (action === 'boardAdminDelete') {
+      if (!adminOk(req)) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
+      const out = await board.adminDelete(String(body.id || ''));
+      if (out.ok) {
+        try {
+          await adminlog.add({
+            kind: 'cheer', title: '자유게시판 글 삭제 · ' + (out.nick || '익명'),
+            detail: '"' + String(out.text || '') + '"', tags: ['삭제']
+          });
+        } catch (e) {}
+      }
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    }
+
     /* ---------- v3.62.0 🎨 팬아트 · 손그림 ---------- */
     if (action === 'fanart') {
       const out = await fanart.submit(body, deviceHash(req, body));
@@ -449,6 +526,21 @@ module.exports = async function handler(req, res) {
   }
 
   /* ---------- GET ---------- */
+  /* v3.67.0 📋 팬 자유게시판 — 목록(최근 글만) · id 가 오면 그 글 하나 + 댓글 */
+  if (q.board === '1' || q.board === 'true') {
+    if (q.id) {
+      const out = await board.detail({ id: String(q.id) });
+      return json(res, out.ok ? 200 : (out.status || 404), out, cors);
+    }
+    const out = await board.list({
+      cat: q.cat,
+      offset: q.offset,
+      limit: q.limit,
+      deviceHash: queryDeviceHash(req, q)
+    });
+    return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+  }
+
   /* v3.62.0 🎨 팬아트 — 승인된 그림만(썸네일) · 큰 그림은 ?fa=img&id= 로 한 장씩 */
   if (q.fa === 'list' || q.fa === '1') {
     const out = await fanart.list(q.offset, q.limit);

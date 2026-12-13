@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="./v362/titles.css">
 <link rel="stylesheet" href="./v362/weekly.css">
 <link rel="stylesheet" href="./v362/fanart.css">
+<link rel="stylesheet" href="./v367/board.css">
 <script>
 /* 저장된 테마(베이스·포인트)·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
 (function () {
@@ -723,19 +724,22 @@
         <div class="bk-chips" id="bkChips" role="group" data-i18n-attr="aria-label:bk.coverAria" aria-label="메시지북 선수 선택"></div>
       </section>
 
-      <!-- 3칸 알약 바 — 이모지 없이 13px nowrap · 작은 숫자 배지 (390px 칸당 ~115px) -->
-      <div class="fc-pills" id="fcTabs" role="tablist" data-i18n-attr="aria-label:fc.tabsAria" aria-label="팬 응원 코너">
+      <!-- 4칸 알약 바 (v3.67.0 📋 자유게시판 추가) — 이모지 + 글자만(칸당 ~85px · 390px 에서 잘림 0)
+           v3.67.0 — 칸이 4개가 되며 숫자 배지는 빼고, 개수는 각 칸 안 머리말이 보여 줍니다(확정 시안 4칸 판과 같음). -->
+      <div class="fc-pills is-4" id="fcTabs" role="tablist" data-i18n-attr="aria-label:fc.tabsAria" aria-label="팬 응원 코너">
         <button class="fp is-on" type="button" role="tab" aria-selected="true" data-fc-view="cheer">
-          <span class="fp-t" data-i18n="fc.tabCheer">응원·질문</span><b class="fp-n" id="fcTabCheerN">0</b>
+          <span class="fp-em" aria-hidden="true">💬</span><span class="fp-t" data-i18n="fc.tabCheer">응원·질문</span>
+        </button>
+        <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="board">
+          <span class="fp-em" aria-hidden="true">📋</span><span class="fp-t" data-i18n="bd.tab">자유게시판</span>
         </button>
         <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="playlist">
-          <span class="fp-t" data-i18n="fc.tabPlaylist">플레이리스트</span><b class="fp-n" id="fcTabPlN">0</b>
+          <span class="fp-em" aria-hidden="true">🎧</span><span class="fp-t" data-i18n="fc.tabPlaylist">플레이리스트</span>
         </button>
         <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="book">
-          <span class="fp-t" data-i18n="fc.tabBook">메시지북</span>
+          <span class="fp-em" aria-hidden="true">📖</span><span class="fp-t" data-i18n="fc.tabBook">메시지북</span>
         </button>
       </div>
-      <p class="fc-pillhint" data-i18n="fc.pillHint">배지 숫자는 이 선수에게 온 공개 글 수예요</p>
 
       <div class="fc-pane" id="fcPaneCheer">
 
@@ -915,6 +919,31 @@
         </section>
         <footer class="foot"><p data-i18n="fc.foot">응원은 모두가 함께 보는 공용 게시판이에요 · 신고가 쌓이면 운영자가 확인 후 처리해요</p></footer>
         </div>
+      </div>
+
+      <!-- ②.5 📋 자유게시판 — 선수와 상관없는 팬 공용 게시판 (v3.67.0 · 확정 시안 1번 텍스트·댓글형 +
+           2번 시안의 🏆 내 게임 기록 배지). 글·댓글 모두 10개국어 자동 번역. -->
+      <div class="fc-pane" id="fcPaneBoard" hidden>
+        <section class="card bd-card" aria-labelledby="bdTitle">
+          <div class="bd-head">
+            <div class="bd-head-t">
+              <h3 class="bd-h" id="bdTitle"><span aria-hidden="true">📋</span> <span data-i18n="bd.title">자유게시판</span> <em class="fc-badge">FREE</em></h3>
+              <p class="bd-meta" id="bdMeta"></p>
+            </div>
+            <button class="bd-write" id="bdWrite" type="button">
+              <span aria-hidden="true">✏️</span><span data-i18n="bd.write">글쓰기</span>
+            </button>
+          </div>
+
+          <div class="bd-chips" id="bdChips" role="tablist" data-i18n-attr="aria-label:bd.chipsAria" aria-label="게시판 분류"></div>
+
+          <ul class="bd-list" id="bdList"></ul>
+          <p class="fc-empty bd-empty" id="bdEmpty" hidden></p>
+          <p class="fc-msg" id="bdMsg" role="status" aria-live="polite" hidden></p>
+          <button class="more-btn" id="bdMore" type="button" hidden></button>
+          <p class="note" data-i18n="bd.note">해외 팬 글은 원문 아래에 번역이 기본으로 펼쳐져요 · 🌐 번역으로 접고 펼칠 수 있어요</p>
+        </section>
+        <footer class="foot"><p data-i18n="bd.foot">자유게시판은 모두가 함께 보는 공용 게시판이에요 · 신고가 쌓이면 운영자가 확인 후 처리해요</p></footer>
       </div>
 
       <!-- ② 플레이리스트 — 팬들이 🎵 노래 추천으로 올린 곡 (v3.46.0 · Apple iTunes 30초 미리듣기) -->
@@ -1904,23 +1933,23 @@
   <div class="lg-veil" id="upPopVeil"></div>
   <div class="lg-sheet vp-sheet up-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="upPopTitle" aria-describedby="upPopSub">
     <div class="up-top">
-      <span class="up-badge"><i aria-hidden="true">✨</i><span>WHAT'S NEW · </span><span class="up-ver" id="upPopVer">v3.66.1</span></span>
+      <span class="up-badge"><i aria-hidden="true">✨</i><span>WHAT'S NEW · </span><span class="up-ver" id="upPopVer">v3.67.0</span></span>
       <button class="up-x" id="upPopClose" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
     </div>
     <h2 class="up-title" id="upPopTitle" data-i18n="up.title">딮기 시그널 업데이트 안내</h2>
     <p class="up-sub" id="upPopSub" data-i18n-html="up.sub">새로 달라진 기능 <b>3</b>가지</p>
     <ul class="up-list">
-      <li><button class="up-row" type="button" data-up-go="replay">
-        <span class="up-ic" aria-hidden="true">📺</span>
-        <span class="up-tx"><b data-i18n="up.i1t">5인 솔랭 리플레이 인앱 재생</b><span data-i18n="up.i1s">전적·기록과 영상 › 리플레이 탭에서 바로 풀영상 시청</span></span>
+      <li><button class="up-row" type="button" data-up-go="board">
+        <span class="up-ic" aria-hidden="true">📋</span>
+        <span class="up-tx"><b data-i18n="up67.i1t">📋 팬 자유게시판 오픈</b><span data-i18n="up67.i1s">팬 응원 › 자유게시판에서 글·댓글로 이야기해요</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="game">
-        <span class="up-ic" aria-hidden="true">🛍️</span>
-        <span class="up-tx"><b data-i18n="up.i2t">굿즈 · 🎟️ 티켓팅 랭킹 분리</b><span data-i18n="up.i2s">게임 화면은 더 넓게, 굿즈 랭킹엔 성공한 상품·옵션 표시</span></span>
+      <li><button class="up-row" type="button" data-up-go="board">
+        <span class="up-ic" aria-hidden="true">🏆</span>
+        <span class="up-tx"><b data-i18n="up67.i2t">🏆 내 게임 기록 첨부</b><span data-i18n="up67.i2s">티켓팅·굿즈 오픈런 최고 기록을 글에 붙여 보세요</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="cheer">
+      <li><button class="up-row" type="button" data-up-go="translate">
         <span class="up-ic" aria-hidden="true">🌍</span>
-        <span class="up-tx"><b data-i18n="up.i3t">칭호 10개국어 자동 변환</b><span data-i18n="up.i3s">팬 응원과 랭킹 칭호가 내 언어로 자동 번역</span></span>
+        <span class="up-tx"><b data-i18n="up67.i3t">🌍 글·댓글 10개국어 자동 번역</b><span data-i18n="up67.i3s">해외 팬 글도 내 언어로 바로 읽어요</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
     </ul>
     <p class="up-note"><em aria-hidden="true">•</em> <span data-i18n="up.note1">이 안내는 버전이 바뀔 때 1번만 떠요</span><br><em aria-hidden="true">•</em> <span data-i18n="up.note2">투표·공지 팝업이 떠 있으면 닫은 뒤에 이어서 떠요</span></p>
@@ -2250,6 +2279,67 @@
   </div>
 </div>
 
+<!-- v3.67.0 📋 자유게시판 글쓰기 바텀시트 — 분류 · 제목 · 본문 · 🏆 기록 첨부 · 닉네임 -->
+<div class="fcs bds" id="bdSheet" aria-hidden="true">
+  <div class="fcs-bd" id="bdSheetBd"></div>
+  <div class="fcs-panel" role="dialog" aria-modal="true" aria-labelledby="bdSheetTitle">
+    <div class="fcs-head">
+      <b id="bdSheetTitle" data-i18n="bd.sheetTitle">글쓰기</b>
+      <button class="fcs-x" type="button" id="bdSheetX" data-i18n-attr="aria-label:fc.sheetClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="fcs-scroll" id="bdSheetScroll">
+      <p class="bd-sheet-sub" data-i18n="bd.sheetSub">선수와 상관없이 팬들이 같이 쓰는 게시판이에요 · 10개국어 자동 번역</p>
+
+      <div class="bd-sfld">
+        <div class="bd-stop"><b data-i18n="bd.sheetCat">분류</b></div>
+        <div class="bd-scats" id="bdSheetCats" role="radiogroup" data-i18n-attr="aria-label:bd.sheetCat"></div>
+      </div>
+
+      <div class="bd-sfld">
+        <div class="bd-stop"><b data-i18n="bd.fieldTitle">제목</b><em class="bd-sopt" data-i18n="bd.required">필수</em></div>
+        <input id="bdInTitle" class="bd-ipt" type="text" maxlength="60" autocomplete="off"
+               data-i18n-attr="placeholder:bd.titlePh;aria-label:bd.fieldTitle" placeholder="제목을 적어 주세요 (60자까지)">
+      </div>
+
+      <div class="bd-sfld">
+        <div class="bd-stop"><b data-i18n="bd.fieldBody">내용</b><em class="cmp-cnt" id="bdCount">0 / 600</em></div>
+        <textarea id="bdInText" class="bd-ipt bd-area" rows="5" maxlength="600"
+                  data-i18n-attr="placeholder:bd.bodyPh;aria-label:bd.fieldBody" placeholder="하고 싶은 이야기를 자유롭게 적어 주세요 (600자까지)"></textarea>
+      </div>
+
+      <!-- 🏆 2번 시안의 기록 배지 첨부 — 이 기기에 저장된 내 최고 기록만 고를 수 있음 -->
+      <button class="bd-att" id="bdAttach" type="button" aria-expanded="false">
+        <i class="bd-att-em" aria-hidden="true">🏆</i>
+        <span class="bd-att-tx"><b data-i18n="bd.attach">기록 첨부</b><small data-i18n="bd.attachSub">티켓팅 · 오픈런</small></span>
+        <em class="bd-att-st" id="bdAttState"></em>
+      </button>
+      <div class="bd-recbox" id="bdRecBox" hidden>
+        <p class="bd-rec-hint" data-i18n="bd.recHint">이 기기에 저장된 내 최고 기록이에요 · 하나만 첨부할 수 있어요</p>
+        <div class="bd-rrecs" id="bdRecList"></div>
+      </div>
+
+      <button class="nick-line" id="bdNickLine" type="button" aria-expanded="false">
+        <svg class="nick-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.6 19.6c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span class="nl-tx" id="bdNickTx">익명으로 올리기</span><span class="nl-sep" aria-hidden="true">·</span><b class="nl-go">닉네임 넣기 ›</b>
+      </button>
+      <div class="nick-wrap" id="bdNickWrap" hidden>
+        <label class="nick-field" for="bdNick">
+          <svg class="nick-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.3" stroke="currentColor" stroke-width="1.7"/><path d="M5.6 19.6c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input id="bdNick" type="text" maxlength="10" autocomplete="off"
+                 data-i18n-attr="placeholder:fc.nickPh;aria-label:fc.nickAria" placeholder="닉네임 (선택 · 최대 10자 · 미입력 시 익명)">
+        </label>
+        <p class="nick-note" data-i18n="fc.nickNote">선수명·운영자·공식 예약어는 닉네임으로 쓸 수 없어요</p>
+      </div>
+
+      <p class="fcs-note" data-i18n="bd.sheetNote">올린 글은 모두에게 공개돼요 · 내 글은 카드의 삭제 버튼으로 지울 수 있어요</p>
+      <p class="fcs-msg" id="bdFormMsg" role="status" aria-live="polite" hidden></p>
+    </div>
+    <div class="fcs-foot">
+      <button class="fcs-send" type="button" id="bdSend" disabled data-i18n="bd.sheetSend">올리기</button>
+    </div>
+  </div>
+</div>
+
 <!-- 🎟️ 롤파크 티켓팅 연습 실행 서브화면 (v3.56.0)
      미니게임 본체는 games/ticketing.html — 별도 문서(iframe)라 앱 CSS/JS 와 섞이지 않습니다.
      처음 열 때 src 를 넣어 내려받고(첫 화면 가볍게), 닫으면 그대로 두어 다시 열 때 바로 뜹니다. -->
@@ -2323,6 +2413,7 @@
 <div class="lang-pop" id="langPop" role="listbox" data-i18n-attr="aria-label:lang.menuAria" aria-label="언어 선택" hidden></div>
 
 <script src="./i18n.js"></script>
+<script src="./v367/i18n-board.js"></script>
 <script src="./v362/i18n-extra.js"></script>
 <script src="./v362/i18n-extra2.js"></script>
 <script src="./v362/i18n-titles.js"></script>
