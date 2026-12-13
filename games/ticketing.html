@@ -676,6 +676,34 @@ html[data-theme="light"] .modal{background:rgba(20,48,55,.36)}
 html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0E2C33}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 
+/* ============ v3.66.0 · [🎟️ 예매하기 | 🏆 랭킹] 서브탭 · 하단 복귀 바 ============ */
+.tktabs{display:flex;gap:5px;margin:0 0 16px;padding:3px;border-radius:14px;
+  background:var(--panel);border:1px solid var(--line)}
+.tktab{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;
+  border-radius:11px;border:1px solid transparent;background:transparent;color:var(--dim);
+  font-family:inherit;font-size:13px;font-weight:800;letter-spacing:-.02em;cursor:pointer}
+.tktab span{white-space:nowrap}
+.tktab.is-on{color:var(--mint2);background:rgba(136,219,225,.12);border-color:var(--mint)}
+html[data-theme="light"] .tktab.is-on{background:rgba(14,140,155,.1)}
+.tkgrp[hidden]{display:none}
+#scr-book.is-rank{padding-bottom:88px}
+.tkbar{position:fixed;left:0;right:0;bottom:0;z-index:40;
+  padding:9px 16px calc(9px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,var(--bg) 32%,rgba(7,12,16,.7) 76%,rgba(7,12,16,0))}
+html[data-theme="light"] .tkbar{background:linear-gradient(to top,var(--bg) 32%,rgba(239,244,246,.78) 76%,rgba(239,244,246,0))}
+.tkbar[hidden]{display:none}
+.tkbar-btn{width:100%;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;
+  border-radius:14px;border:1px solid rgba(136,219,225,.42);background:rgba(136,219,225,.1);
+  color:var(--mint2);font-family:inherit;font-size:13px;font-weight:800;letter-spacing:-.01em;cursor:pointer}
+html[data-theme="light"] .tkbar-btn{background:#E3F7F8}
+.tkbar-btn .tb-play{font-size:11px;opacity:.85}
+.tkbar-btn .tb-time{margin-left:auto;font-size:14px;font-weight:800;letter-spacing:-.02em}
+.tkbar-btn .tb-arrow{font-style:normal;font-size:14px;opacity:.55}
+@media (min-width:860px){
+  .tkbar{padding-left:26px;padding-right:26px}
+  .tkbar-btn{max-width:968px;margin:0 auto}
+}
+
 /* ================= wide ================= */
 @media (min-width:860px){
   html[data-wide] .app{max-width:1020px;padding-left:26px;padding-right:26px}
@@ -714,20 +742,17 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
 
   <!-- ===================== 1. 예매 페이지 (경기 목록 + 서버시간) ===================== -->
   <section class="screen is-on" id="scr-book">
+    <!-- v3.66.0 — [🎟️ 예매하기 | 🏆 랭킹] 서브탭. 예매는 서버시간·오픈 배너·경기 일정만,
+         랭킹은 내 닉네임·내 기록·모드별 TOP 10 만 모아 봅니다. -->
+    <div class="tktabs" id="tkTabs" role="tablist" data-tk-aria="aria-label:tab.aria" aria-label="티켓팅 화면 선택">
+      <button class="tktab is-on" type="button" role="tab" aria-selected="true" data-tkview="book"><span aria-hidden="true">🎟️</span><span data-tk="tab.book">예매하기</span></button>
+      <button class="tktab" type="button" role="tab" aria-selected="false" data-tkview="rank"><span aria-hidden="true">🏆</span><span data-tk="tab.rank">랭킹</span></button>
+    </div>
+
     <div class="bookgrid">
       <div class="col main">
 
-        <!-- 🏷️ 내 닉네임 칩 (v3.64.0) — 앱 통합 닉네임(닉네임 #태그 + 대표 칭호)을 그대로 보여 줍니다.
-             이름은 게임 > 🏅 도감·칭호에서 한 번만 정하고, 여기서는 [변경]으로 그 화면을 엽니다. -->
-        <div class="card nickbar" id="nickBar">
-          <div class="nb-top">
-            <span class="nb-lb">🏷️ <span data-tk="nick.label">내 닉네임</span></span>
-            <span class="nb-now" id="nickNow">익명 팬</span>
-            <button class="nb-edit" type="button" id="nickEdit" data-tk="nick.edit">변경</button>
-          </div>
-          <div class="nb-hint" data-tk="nick.hintApp">앱 통합 닉네임으로 랭킹에 올라가요 · 게임 &gt; 🏅 도감·칭호에서 바꿔요</div>
-        </div>
-
+        <div class="tkgrp" id="bookMain">
         <!-- 서버시간 -->
         <div class="clockcard" id="clockCard">
           <div class="cc-glow"></div><div class="cc-glow g2"></div>
@@ -776,9 +801,22 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
           <div id="schedList"></div>
           <div class="sched-foot" data-tk="sched.foot" data-tk-html="1">정각이 되어도 자동으로 열리지 않아요 · 상단 <b>새로고침(↻)</b>을 눌러야 <b>예매하기</b>가 떠요</div>
         </div>
-      </div>
+        </div>
 
-      <div class="col side">
+        <!-- 🏷️ 랭킹 탭에서만 보입니다 (v3.66.0) -->
+        <div class="tkgrp" id="rankMain" hidden>
+
+        <!-- 🏷️ 내 닉네임 칩 (v3.64.0) — 앱 통합 닉네임(닉네임 #태그 + 대표 칭호)을 그대로 보여 줍니다.
+             이름은 게임 > 🏅 도감·칭호에서 한 번만 정하고, 여기서는 [변경]으로 그 화면을 엽니다. -->
+        <div class="card nickbar" id="nickBar">
+          <div class="nb-top">
+            <span class="nb-lb">🏷️ <span data-tk="nick.label">내 닉네임</span></span>
+            <span class="nb-now" id="nickNow">익명 팬</span>
+            <button class="nb-edit" type="button" id="nickEdit" data-tk="nick.edit">변경</button>
+          </div>
+          <div class="nb-hint" data-tk="nick.hintApp">앱 통합 닉네임으로 랭킹에 올라가요 · 게임 &gt; 🏅 도감·칭호에서 바꿔요</div>
+        </div>
+
         <div class="sec-title"><span data-tk="rec.title">내 기록</span> <span class="tag" data-tk="rec.tag">결제까지 총 시간</span></div>
         <div class="card record blank" id="recCard">
           <div class="rec-num"><b id="bestTime">—</b><span data-tk="unit.sec">초</span></div>
@@ -792,10 +830,12 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
             <div class="rec-pct-sub" data-tk="rec.joinSub">서버 누적 참여</div>
           </div>
         </div>
+        </div>
+      </div>
 
-        <!-- 내 닉네임은 위쪽 칩(v3.56.4)에서 바로 정합니다 — 아래 중복 카드는 없앴습니다. -->
-
+      <div class="col side">
         <!-- 모드별 랭킹 (v3.56.2) — GET /api/ticketing 실제 기록. 모드 칩은 난이도와 별개로 볼 모드만 바꿉니다. -->
+        <div class="tkgrp" id="rankSide" hidden>
         <div class="sec-title"><span data-tk="lb.title">모드별 랭킹</span> <span class="tag" data-tk="lb.weekTag">주간</span><span class="right" data-tk="lb.right">TOP 10</span></div>
         <div class="card lbcard">
           <div class="dchips lbtabs" id="lbChips" role="tablist" data-tk-aria="aria-label:aria.lb" aria-label="랭킹 모드">
@@ -808,7 +848,9 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
           <!-- v3.58.0 — 주간 랭킹: KST 월요일 00:00 에 자동 초기화 -->
           <p class="rank-reset" id="lbReset"><span aria-hidden="true">🗓️</span> <span data-tk="lb.weekReset">매주 월요일 00:00 초기화</span></p>
         </div>
+        </div>
 
+        <div class="tkgrp" id="bookSide">
         <div class="sec-title"><span data-tk="flow.title">실제 NOL 순서</span> <span class="tag" data-tk="flow.tag">이대로 진행돼요</span></div>
         <ol class="flow">
           <li><span class="fn">1</span><span data-tk="flow.1" data-tk-html="1">서버시간을 보며 <b>14:00:00 정각</b>을 기다려요</span></li>
@@ -823,7 +865,18 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
           <span data-tk="foot" data-tk-html="1">실제 결제나 예매는 일어나지 않는 <b style="color:var(--muted)">시연용 게임</b>이에요.</span><br>
           <a class="linkbtn" style="display:inline-block;margin-top:3px" data-tk="foot.link" href="prompt:롤파크 티켓팅 연습 실제 NOL 순서로 해봤어 — 이거 딮기 시그널에 넣을까?">도토리에게 의견 보내기</a>
         </div>
+        </div>
       </div>
+    </div>
+
+    <!-- v3.66.0 — 랭킹 탭 하단 고정 바: 바로 예매 화면으로 + 지금 서버시간 -->
+    <div class="tkbar" id="tkBar" hidden>
+      <button class="tkbar-btn" type="button" id="tkBarBtn">
+        <span class="tb-play" aria-hidden="true">▶</span>
+        <b data-tk="tab.toBook">예매로</b>
+        <span class="tb-time mono" id="barTime">13:59:57.00</span>
+        <i class="tb-arrow" aria-hidden="true">›</i>
+      </button>
     </div>
   </section>
 
@@ -1663,6 +1716,15 @@ var TK_I18N_V358 = {
 };
 Object.keys(TK_I18N_V358).forEach(function(k){ if(!K[k]) K[k] = TK_I18N_V358[k]; });
 
+/* v3.66.0 — [🎟️ 예매하기 | 🏆 랭킹] 서브탭 · 하단 복귀 바 */
+var TK_I18N_V366 = {
+  'tab.book': {ko:'예매하기', en:'Book', ja:'予約する', zh:'预订', tw:'預訂', vi:'Đặt vé', es:'Reservar', pt:'Reservar', th:'จองตั๋ว', id:'Pesan tiket'},
+  'tab.rank': {ko:'랭킹', en:'Ranking', ja:'ランキング', zh:'排行', tw:'排行', vi:'Xếp hạng', es:'Ranking', pt:'Ranking', th:'อันดับ', id:'Peringkat'},
+  'tab.toBook': {ko:'예매로', en:'To booking', ja:'予約へ', zh:'去预订', tw:'去預訂', vi:'Về đặt vé', es:'A reservar', pt:'Para reserva', th:'ไปจอง', id:'Ke pemesanan'},
+  'tab.aria': {ko:'티켓팅 화면 선택', en:'Choose ticketing view', ja:'画面を選択', zh:'选择页面', tw:'選擇頁面', vi:'Chọn màn hình', es:'Elegir vista', pt:'Escolher tela', th:'เลือกหน้าจอ', id:'Pilih tampilan'}
+};
+Object.keys(TK_I18N_V366).forEach(function(k){ if(!K[k]) K[k] = TK_I18N_V366[k]; });
+
 var LANG = (function(){
   try{
     var q = new URLSearchParams(location.search).get('lang');
@@ -2052,6 +2114,33 @@ function setScreen(name){
   try{ window.scrollTo(0,0); }catch(e){}
 }
 
+/* ---------- v3.66.0 · [🎟️ 예매하기 | 🏆 랭킹] 서브탭 ----------
+ * 예매 탭: 서버시간 · 오픈 배너 · 경기 일정 / 랭킹 탭: 내 닉네임 · 내 기록 · 모드별 TOP 10.
+ * 랭킹을 보다가도 정각을 놓치지 않도록 하단 고정 바에 지금 서버시간이 계속 흐릅니다. */
+var TKVIEW = 'book';
+function paintTkView(){
+  var v = (TKVIEW === 'rank') ? 'rank' : 'book';
+  $$('[data-tkview]').forEach(function(b){
+    var on = b.getAttribute('data-tkview') === v;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  var rm = $('#rankMain'), rs = $('#rankSide'), bm = $('#bookMain'), bs = $('#bookSide'), bar = $('#tkBar'), scr = $('#scr-book');
+  if(rm) rm.hidden = (v !== 'rank');
+  if(rs) rs.hidden = (v !== 'rank');
+  if(bm) bm.hidden = (v === 'rank');
+  if(bs) bs.hidden = (v === 'rank');
+  if(bar) bar.hidden = (v !== 'rank');
+  if(scr) scr.classList.toggle('is-rank', v === 'rank');
+  var st = $('#serverTime'), bt = $('#barTime');
+  if(bt && st) bt.textContent = (st.textContent || '').trim();
+}
+function setTkView(v){
+  TKVIEW = (v === 'rank') ? 'rank' : 'book';
+  paintTkView();
+  try{ window.scrollTo(0,0); }catch(e){}
+}
+
 /* ---------- 서버시간 ---------- */
 function renderServerTime(ms){
   var h = Math.floor(ms/3600000)%24;
@@ -2061,6 +2150,9 @@ function renderServerTime(ms){
   var el = $('#serverTime');
   if(!el) return;
   el.innerHTML = pad2(h)+':'+pad2(m)+':'+pad2(s)+'<span class="cc-ms">.'+pad2(c)+'</span>';
+  /* v3.66.0 — 랭킹 탭 하단 바에도 같은 서버시간 */
+  var bt = $('#barTime');
+  if(bt && TKVIEW === 'rank') bt.textContent = pad2(h)+':'+pad2(m)+':'+pad2(s)+'.'+pad2(c);
 }
 
 function clockLoop(){
@@ -4373,6 +4465,14 @@ renderServerTime(OPEN_MS - MODES[S.mode].pre*1000);
 renderSchedule();
 updateSel();
 setScreen('book');
+/* v3.66.0 — 서브탭 바인딩 */
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-tkview]');
+  if(b){ setTkView(b.getAttribute('data-tkview')); return; }
+  var back = e.target.closest && e.target.closest('#tkBarBtn');
+  if(back){ setTkView('book'); return; }
+});
+paintTkView();
 
 })();
 </script>

@@ -3845,6 +3845,7 @@ html[data-base="white"] .si-replay-tag { color: #C81010; background: rgba(255, 6
 .si-replay-tag:hover { background: rgba(255, 61, 61, .2); }
 .si-replay-btn {
   display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
+  font-family: inherit; cursor: pointer;
   font-size: calc(10.5px * var(--fs)); font-weight: 900; color: #FF5B5B;
   border: 1px solid rgba(255, 61, 61, .40); background: rgba(255, 61, 61, .1);
   border-radius: 8px; padding: 4px 9px; text-decoration: none;
@@ -8207,3 +8208,121 @@ html[data-base="white"] .bk-chips .bc.is-on i {
 .ann.cpw { color: #C9F4F7; background: rgba(136, 219, 225, .1); border: 1px solid rgba(136, 219, 225, .28); }
 html[data-base="white"] .ann.cpw { color: #0C7E8B; background: rgba(14, 140, 155, .08); border-color: rgba(14, 140, 155, .26); }
 .fc-hash { font-style: normal; font-family: var(--mono); font-size: calc(9.4px * var(--fs)); letter-spacing: -.03em; color: var(--muted); margin-left: 2px; }
+
+/* =====================================================================
+   v3.66.0 · 📺 솔랭 리플레이 — 영상 탭 5번째 칸 + 인앱 바텀시트 플레이어
+   ===================================================================== */
+.rp-card { margin-top: 12px; }
+.rp-count {
+  flex: none; align-self: flex-start; margin-top: 2px;
+  padding: 4px 9px; border-radius: 999px;
+  border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--ink-2);
+  font-size: calc(9.6px * var(--fs)); font-weight: 800; font-family: var(--mono); letter-spacing: -.02em;
+}
+.rp-count:empty { display: none; }
+.rp-filters {
+  display: flex; gap: 5px; margin: 11px 0 2px;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.rp-filters::-webkit-scrollbar { display: none; }
+.rp-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--chip-bg, rgba(255, 255, 255, .04)); color: var(--muted);
+  font-family: inherit; font-size: calc(10.4px * var(--fs)); font-weight: 800; letter-spacing: -.02em;
+  white-space: nowrap; cursor: pointer;
+}
+.rp-chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--pc, var(--accent)); flex: none; }
+.rp-chip.is-on {
+  color: var(--pc, var(--ink)); border-color: color-mix(in srgb, var(--pc, var(--accent)) 46%, transparent);
+  background: color-mix(in srgb, var(--pc, var(--accent)) 13%, transparent);
+}
+.rp-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 10px;
+}
+@media (min-width: 700px) { .rp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rp-item {
+  display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--chip-bg, rgba(255, 255, 255, .04));
+  font-family: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.rp-item:active { transform: translateY(1px); }
+.rp-thumb { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #0A1418; }
+.rp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rp-play {
+  position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; font-style: normal; font-size: calc(11px * var(--fs)); color: #04212A;
+  background: rgba(136, 219, 225, .92); box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .8);
+}
+.rp-dur {
+  position: absolute; right: 5px; bottom: 5px; padding: 1px 5px; border-radius: 5px;
+  background: rgba(0, 0, 0, .68); color: #EAF6F8;
+  font-style: normal; font-family: var(--mono); font-size: calc(8.8px * var(--fs)); font-weight: 800;
+}
+.rp-body { display: flex; flex-direction: column; gap: 2px; padding: 7px 8px 8px; min-width: 0; }
+.rp-tt {
+  font-size: calc(11px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rp-tt .rp-who { color: var(--pc, var(--accent)); }
+.rp-meta {
+  font-size: calc(9px * var(--fs)); color: var(--muted-2); font-family: var(--mono);
+  letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rp-empty {
+  margin: 14px 2px 4px; font-size: calc(10.6px * var(--fs)); color: var(--muted-2); line-height: 1.55;
+}
+.rp-empty[hidden] { display: none; }
+
+/* ---------- 인앱 바텀시트 플레이어 ---------- */
+.rp-sheet { position: fixed; inset: 0; z-index: 96; display: flex; align-items: flex-end; justify-content: center; }
+.rp-sheet[hidden] { display: none; }
+.rp-sheet-veil { position: absolute; inset: 0; background: rgba(3, 8, 11, .66); opacity: 0; transition: opacity .22s ease; }
+.rp-sheet-card {
+  position: relative; width: 100%; max-width: 560px;
+  padding: 7px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-radius: 22px 22px 0 0;
+  background: var(--sheet-bg, #0E1A20); border: 1px solid var(--line); border-bottom: 0;
+  box-shadow: 0 -20px 46px rgba(0, 0, 0, .55);
+  transform: translateY(102%); transition: transform .26s cubic-bezier(.2, .9, .25, 1);
+}
+.rp-sheet.on .rp-sheet-veil { opacity: 1; }
+.rp-sheet.on .rp-sheet-card { transform: translateY(0); }
+.rp-sheet-grab { width: 38px; height: 4px; border-radius: 999px; background: var(--line); margin: 2px auto 8px; }
+.rp-sheet-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 9px; }
+.rp-sheet-t { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+.rp-sheet-t b {
+  font-size: calc(13.2px * var(--fs)); font-weight: 800; color: var(--ink); letter-spacing: -.02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rp-sheet-t span { font-size: calc(9.6px * var(--fs)); color: var(--muted-2); font-family: var(--mono); letter-spacing: -.02em; }
+.rp-sheet-x {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05); color: var(--muted); font-size: calc(12px * var(--fs)); cursor: pointer;
+}
+.rp-sheet-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+.rp-sheet-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.rp-sheet-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.rp-sheet-open {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+  height: 42px; border-radius: 12px; text-decoration: none;
+  border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--ink);
+  font-size: calc(11.4px * var(--fs)); font-weight: 800; letter-spacing: -.02em;
+}
+.rp-sheet-close {
+  flex: none; height: 42px; padding: 0 18px; border-radius: 12px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--muted);
+  font-family: inherit; font-size: calc(11.4px * var(--fs)); font-weight: 800; cursor: pointer;
+}
+body.rp-locked { overflow: hidden; }
+html[data-base="white"] .rp-sheet-card { background: #FFFFFF; }
+html[data-base="white"] .rp-sheet-x { background: #F1F6F8; }
+html[data-base="white"] .rp-sheet-close { background: #F1F6F8; }
+
+/* v3.66.0 — 영상 칸이 5개(생중계·공식 유튜브·아카이브·팬튜브·리플레이)라 좁은 화면에서도 한 줄에 */
+@media (max-width: 420px) {
+  .vid-switch .vs-btn { font-size: calc(10px * var(--fs)); padding: 8px 1px; gap: 2px; }
+  html[lang="en"] .vid-switch .vs-btn,
+  html[lang="pt"] .vid-switch .vs-btn,
+  html[lang="id"] .vid-switch .vs-btn { font-size: calc(9.6px * var(--fs)); letter-spacing: -.03em; }
+}

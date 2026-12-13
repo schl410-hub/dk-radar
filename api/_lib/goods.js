@@ -1,7 +1,7 @@
 /* 딮기 시그널 · 🛍️ 굿즈 오픈런 연습 서버 랭킹 (v3.63)
  *
  * games/goods.html 이 한 판이 끝날 때(결제 성공·품절·자동 취소) 결과를 보냅니다.
- *   POST /api/ticketing  { action:'goods', mode, success, durationMs, goals:[pid…], price, lang, nickname, tag, title, titleId }
+ *   POST /api/ticketing  { action:'goods', mode, success, durationMs, goals:[pid…], goalOpts:[[pid,mark,size]…], price, lang, nickname, tag, title, titleId }
  *   GET  /api/ticketing?goods=1   → 모드별 최단 기록 TOP 10 · 누적/오늘/모드별 성공률 · 인기 목표 상품 (공개)
  *   GET  /api/ticketing?goods=1 (X-Admin-Pin) → 최근 성공 기록·모드별 최고 기록까지
  *   POST { action:'resetGoods' } (관리자 PIN) — 검증 기록 0으로
@@ -9,7 +9,10 @@
  * 저장 (Upstash Redis · api/_lib/store.js)
  *   dk:gd:all            해시 { n, ok, fail, practice:n, practice:ok … }
  *   dk:gd:{KST날짜}      해시 같은 필드 (TTL 30일)
- *   dk:gd:lb:{주차}:{모드} 정렬 집합 score = 결제까지 ms · member = `닉네임\u0001시각\u0001id\u0001배지\u0001#태그\u0001칭호`
+ *   dk:gd:lb:{주차}:{모드} 정렬 집합 score = 결제까지 ms
+ *                        member = `닉네임\u0001시각\u0001id\u0001배지\u0001#태그\u0001칭호\u00017번째칭호ID\u0001목표조합`
+ *                        (v3.66.0 — 8번째 칸 목표 조합 `pid~mark~size|pid~mark~size`. 코드로 저장하고
+ *                         이름은 보는 사람 언어로 화면에서 그립니다. 7칸짜리 옛 기록도 그대로 읽습니다)
  *   dk:gd:best           해시 { mode: JSON { ms, nick, at } }
  *   dk:gd:recent         JSON 배열 (최근 성공 20건 · TTL 30일)
  *   dk:gd:goal           해시 { pid: 목표로 고른 횟수 }
@@ -76,6 +79,52 @@ function cleanGoals(raw) {
   return out;
 }
 
+/* v3.66.0 — 랭킹 둘째 줄에 그릴 '목표 조합'. 이름이 아니라 코드로 저장해 화면에서 현지화합니다.
+ *  입력 [[pid, mark, size]…] → [{pid, mark, size}…] (최대 3개 · 상품 6종만) */
+const MARK_RE = /^[a-z]{1,12}$/;
+const SIZE_RE = /^[A-Za-z0-9]{1,4}$/;
+function cleanGoalOpts(raw) {
+  const list = Array.isArray(raw) ? raw : [];
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const row = list[i];
+    if (!row) continue;
+    const arr = Array.isArray(row) ? row : [row.pid, row.mark, row.size];
+    const pid = String(arr[0] == null ? '' : arr[0]).trim().toLowerCase();
+    if (PROD_IDS.indexOf(pid) < 0) continue;
+    const mark = String(arr[1] == null ? '' : arr[1]).trim().toLowerCase();
+    const size = String(arr[2] == null ? '' : arr[2]).trim().toUpperCase();
+    out.push({
+      pid: pid,
+      mark: MARK_RE.test(mark) ? mark : 'none',
+      size: SIZE_RE.test(size) ? size : 'ONE'
+    });
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+/* 목표 조합 → member 8번째 칸 (pid~mark~size 를 | 로 이음) */
+function encodeGoals(goals) {
+  return (goals || []).map(function (g) { return [g.pid, g.mark, g.size].join('~'); }).join('|').slice(0, 120);
+}
+
+/* member 8번째 칸 → [{pid, mark, size}…] · 옛 7칸 기록은 빈 배열 */
+function decodeGoals(raw) {
+  const s = String(raw || '');
+  if (!s) return [];
+  const out = [];
+  s.split('|').forEach(function (chunk) {
+    const p = chunk.split('~');
+    const pid = String(p[0] || '').toLowerCase();
+    if (PROD_IDS.indexOf(pid) < 0) return;
+    const mark = String(p[1] || 'none').toLowerCase();
+    const size = String(p[2] || 'ONE').toUpperCase();
+    out.push({ pid: pid, mark: MARK_RE.test(mark) ? mark : 'none', size: SIZE_RE.test(size) ? size : 'ONE' });
+  });
+  return out.slice(0, 3);
+}
+
 function ipOf(req) {
   if (!req || !req.headers) return '';
   const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
@@ -112,6 +161,7 @@ async function record(body, req, opts) {
   const ms = tk.normMs(b.durationMs || b.ms);
   const lang = tk.normLang(b.lang);
   const goals = cleanGoals(b.goals || b.goal);
+  const goalOpts = cleanGoalOpts(b.goalOpts || b.goalopts);
   const price = Math.min(1000000, num(b.price));
 
   const checked = tk.checkNickname(b.nickname, opts);
@@ -183,7 +233,8 @@ async function record(body, req, opts) {
           if (drop) { try { await store.zrem(boardKey(mode), drop); } catch (e) {} }
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
           await store.zadd(boardKey(mode), ms, nick + '\u0001' + now + '\u0001' + id + '\u0001' +
-            (badge || '') + '\u0001' + (tag || '') + '\u0001' + (title || '') + '\u0001' + (titleId || ''));
+            (badge || '') + '\u0001' + (tag || '') + '\u0001' + (title || '') + '\u0001' + (titleId || '') +
+            '\u0001' + encodeGoals(goalOpts));
         }
       }
       if (store.backend() === 'redis') {
@@ -199,7 +250,7 @@ async function record(body, req, opts) {
       const arr = Array.isArray(list) ? list : [];
       arr.unshift({
         nick: nick || ANON, tag: tag, title: title, titleId: titleId, badge: badge || null,
-        mode: mode, ms: ms, price: price, goals: goals, lang: lang, at: now
+        mode: mode, ms: ms, price: price, goals: goals, goalOpts: goalOpts, lang: lang, at: now
       });
       await store.setJSON(K_RECENT, arr.slice(0, RECENT_MAX), TTL);
     } catch (e) {}
@@ -232,10 +283,12 @@ async function board(mode, blocked, week) {
     if (seen[key]) return;
     if (blocked && blocked[tk.nickKey(m.nick)]) return;
     seen[key] = 1;
-    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '', titleId: m.titleId || '' });
+    /* v3.66.0 — 8번째 칸 목표 조합(옛 7칸 기록은 빈 배열) */
+    const parts = m.anon ? [] : String(r.member || '').split('\u0001');
+    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '', titleId: m.titleId || '', goals: decodeGoals(parts[7]) });
   });
   return out.slice(0, LEADER_MAX).map(function (r, i) {
-    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '', tag: r.tag || '', title: r.title || '', titleId: r.titleId || '' };
+    return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '', tag: r.tag || '', title: r.title || '', titleId: r.titleId || '', goals: r.goals };
   });
 }
 
@@ -331,5 +384,6 @@ async function resetAll() {
 
 module.exports = {
   MODES, MODE_LABEL, PROD_NAME, PROD_IDS, LEADER_MAX, RECENT_MAX,
-  cleanGoals, rateOk, record, summary, resetAll
+  cleanGoals, cleanGoalOpts, encodeGoals, decodeGoals,
+  rateOk, record, summary, resetAll
 };

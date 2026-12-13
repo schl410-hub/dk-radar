@@ -4430,21 +4430,158 @@
 
   function siReplayHTML(matchId) {
     if (!replayOf(matchId)) return '';
-    return '<a class="si-replay-btn" href="' + esc(replayURL(matchId)) + '" target="_blank" rel="noopener">' +
-      '📺 ' + esc(T('solo.replayBtn')) + '</a>';
+    /* v3.66.0 — 새 창 대신 인앱 바텀시트로 바로 재생 */
+    return '<button class="si-replay-btn" type="button" data-replay="' + esc(matchId) + '">' +
+      '📺 ' + esc(T('solo.replayBtn')) + '</button>';
   }
 
-  /* 유튜브는 새 창/앱으로 엽니다. PWA(설치형)에서도 열리도록 <a> 를 눌러 줍니다. */
+  /* ---------- v3.66.0 · 📺 솔랭 리플레이 인앱 바텀시트 ----------
+   * 전적·기록의 [📺 리플레이] 와 영상 탭의 리플레이 카드가 모두 이 시트로 모입니다.
+   * 영상은 유튜브 일부공개(embed) 로 앱 안에서 바로 재생하고, 하단에 '유튜브에서 열기'를 둡니다. */
+  var REPLAYS = { data: null, at: 0, busy: false, filter: 'all' };
+  var RP_CACHE_MS = 60000;
+  var RP_P_COLOR = { doran: '#F6C544', kanavi: '#58ABF7', showmaker: '#88DBE1', smash: '#B18CFF', delight: '#FF8FBA' };
+
+  function replayAll() {
+    var d = REPLAYS.data;
+    if (!d) return [];
+    var out = [];
+    Object.keys(d).forEach(function (k) {
+      var x = d[k];
+      if (x && x.videoId) out.push(x);
+    });
+    out.sort(function (a, b) { return String(b.uploadedAt || '').localeCompare(String(a.uploadedAt || '')); });
+    return out;
+  }
+
+  function replayByVideoId(id) {
+    var list = replayAll();
+    for (var i = 0; i < list.length; i++) if (list[i].videoId === id) return list[i];
+    return null;
+  }
+
+  function loadReplays(force, cb) {
+    if (REPLAYS.busy) return;
+    if (!force && REPLAYS.data && Date.now() - REPLAYS.at < RP_CACHE_MS) { if (cb) cb(); return; }
+    if (!canUseApi()) { renderReplayPane(); return; }
+    REPLAYS.busy = true;
+    fetch('/api/solo?replays=1&_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        REPLAYS.busy = false;
+        if (!d || !d.ok || !d.replays) { renderReplayPane(); return; }
+        REPLAYS.data = d.replays;
+        REPLAYS.at = Date.now();
+        renderReplayPane();
+        if (cb) cb();
+      })
+      .catch(function () { REPLAYS.busy = false; renderReplayPane(); });
+  }
+
+  function rpDur(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function rpCardHTML(x) {
+    var who = x.player ? playerNameByKey(x.player) : '';
+    var champ = x.champion ? champText(x.champion) : '';
+    var title = (who && champ) ? (who + ' · ' + champ) : (champ || x.title || T('video.replayTitle'));
+    var meta = [];
+    if (x.uploadedAt) meta.push(dkDate(x.uploadedAt));
+    if (x.durationSec) meta.push(rpDur(x.durationSec));
+    var pc = x.player && RP_P_COLOR[x.player] ? ' style="--pc:' + RP_P_COLOR[x.player] + '"' : '';
+    return '<button class="rp-item" type="button" data-rp="' + esc(x.videoId) + '"' + pc +
+        ' aria-label="' + esc(title + ' · YouTube') + '">' +
+      '<span class="rp-thumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(x.videoId) + '/hqdefault.jpg" alt="">' +
+        '<i class="rp-play" aria-hidden="true">▶</i>' +
+        (x.durationSec ? '<em class="rp-dur">' + esc(rpDur(x.durationSec)) + '</em>' : '') +
+      '</span>' +
+      '<span class="rp-body">' +
+        '<b class="rp-tt">' + (who ? '<span class="rp-who">' + esc(who) + '</span> · ' + esc(champ || T('video.replayTitle')) : esc(title)) + '</b>' +
+        '<span class="rp-meta">' + esc(meta.join(' · ')) + '</span>' +
+      '</span></button>';
+  }
+
+  function renderReplayPane() {
+    var grid = $('#rpGrid');
+    if (!grid) return;
+    var all = replayAll();
+    var chips = $('#rpFilters');
+    if (chips) {
+      var opts = [{ k: 'all', label: T('video.replayAll') }];
+      PLAYERS.forEach(function (p) { opts.push({ k: p.key, label: pName(p) }); });
+      chips.innerHTML = opts.map(function (o) {
+        var on = REPLAYS.filter === o.k;
+        var pc = o.k !== 'all' && RP_P_COLOR[o.k] ? ' style="--pc:' + RP_P_COLOR[o.k] + '"' : '';
+        return '<button class="rp-chip' + (on ? ' is-on' : '') + '" type="button" role="tab" aria-selected="' + on +
+          '" data-rp-p="' + o.k + '"' + pc + '>' +
+          (o.k !== 'all' ? '<i aria-hidden="true"></i>' : '') + esc(o.label) + '</button>';
+      }).join('');
+    }
+    var list = REPLAYS.filter === 'all' ? all : all.filter(function (x) { return x.player === REPLAYS.filter; });
+    grid.innerHTML = list.map(rpCardHTML).join('');
+    var cnt = $('#rpCount');
+    if (cnt) cnt.textContent = list.length ? T('video.replayCount', { n: list.length }) : '';
+    var empty = $('#rpEmpty');
+    if (empty) empty.hidden = !(REPLAYS.data && list.length === 0);
+  }
+
+  /* 바텀시트 열기/닫기 */
+  function openReplaySheet(e) {
+    var host = $('#rpSheet');
+    if (!host || !e || !e.videoId) return;
+    var who = e.player ? playerNameByKey(e.player) : '';
+    var champ = e.champion ? champText(e.champion) : '';
+    var t = $('#rpSheetTitle');
+    if (t) t.textContent = (who && champ) ? (who + ' · ' + champ) : (champ || e.title || T('video.replayTitle'));
+    var m = $('#rpSheetMeta');
+    if (m) {
+      var bits = [];
+      if (e.uploadedAt) bits.push(dkDate(e.uploadedAt));
+      if (e.durationSec) bits.push(rpDur(e.durationSec));
+      if (e.privacy === 'unlisted') bits.push('YouTube · ' + T('video.replayUnlisted'));
+      m.textContent = bits.join(' · ');
+    }
+    var open = $('#rpOpen');
+    if (open) open.href = e.url || ('https://www.youtube.com/watch?v=' + e.videoId);
+    var frame = $('#rpFrame');
+    if (frame) frame.src = vpSrc('video', e.videoId);
+    host.hidden = false;
+    document.body.classList.add('rp-locked');
+    requestAnimationFrame(function () { host.classList.add('on'); });
+  }
+
+  function closeReplaySheet() {
+    var host = $('#rpSheet');
+    if (!host || host.hidden) return;
+    host.classList.remove('on');
+    document.body.classList.remove('rp-locked');
+    var frame = $('#rpFrame');
+    setTimeout(function () {
+      host.hidden = true;
+      if (frame) frame.src = 'about:blank';
+    }, 240);
+  }
+
+  /* 전적·기록의 [📺 리플레이] — 이제 새 창 대신 인앱 바텀시트에서 바로 재생 */
   function openReplay(matchId) {
-    var url = replayURL(matchId);
-    if (!url) return;
-    var a = document.createElement('a');
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    var r = replayOf(matchId) || (function () {
+      var all = replayAll();
+      for (var i = 0; i < all.length; i++) if (all[i].matchId === matchId) return all[i];
+      return null;
+    })();
+    if (!r) {
+      var url = replayURL(matchId);
+      if (!url) return;
+      var a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      return;
+    }
+    openReplaySheet(r);
   }
 
   /* 인게임 시트(모달) */
@@ -9101,7 +9238,7 @@
    * 예전에는 한 화면에 세로로 이어 붙였는데, 생중계/공식 유튜브/아카이브/팬튜브 네 덩어리로 나눠
    * 누른 탭의 내용만 보여 줍니다. 고른 탭은 이 기기에 저장합니다. */
   var VIDEO_VIEW_KEY = 'dk.signal.videoView';
-  var VIDEO_VIEWS = { live: 'videoPaneLive', official: 'videoPaneOfficial', archive: 'videoPaneArchive', fans: 'videoPaneFan' };
+  var VIDEO_VIEWS = { live: 'videoPaneLive', official: 'videoPaneOfficial', archive: 'videoPaneArchive', fans: 'videoPaneFan', replay: 'videoPaneReplay' };
   function videoViewName(v) { return VIDEO_VIEWS[v] ? v : 'live'; }
   state.videoView = videoViewName(store.get(VIDEO_VIEW_KEY, 'live'));
 
@@ -9123,6 +9260,8 @@
     store.set(VIDEO_VIEW_KEY, state.videoView);
     renderVideoView();
     if (state.videoView === 'fans') renderFanTube();
+    /* v3.66.0 — 📺 리플레이 칸: 처음 열 때 서버 색인을 한 번 받아 그립니다 */
+    if (state.videoView === 'replay') { renderReplayPane(); loadReplays(false); }
     /* 긴 아카이브를 보다가 탭을 바꾸면 전환줄이 화면 밖에 있으니 다시 올려 줍니다 */
     var sw = $('#videoViews');
     if (sw) {
@@ -9176,6 +9315,7 @@
   function renderVideoPanel() {
     renderVideoView();
     renderFanTube();
+    renderReplayPane();
     var more = $('#videoMore');
     if (more) more.href = CHANNELS.dkYoutube;
     var search = $('#videoSearch');
@@ -15155,6 +15295,8 @@
     if ((e.key === 'Escape' || e.key === 'Esc') && trSheetIsOpen()) { closeTrSheet(); return; }
     /* v3.53.0 📖 표지 보기 팝업 */
     if ((e.key === 'Escape' || e.key === 'Esc') && $('#bkViewModal') && !$('#bkViewModal').hidden) { bkCloseView(); }
+    /* v3.66.0 📺 리플레이 바텀시트 */
+    if ((e.key === 'Escape' || e.key === 'Esc') && $('#rpSheet') && !$('#rpSheet').hidden) { closeReplaySheet(); return; }
   });
 
   /* ---------- 진입 동선 (v3.33.0) ----------
@@ -16760,6 +16902,21 @@
       renderAcctRow(current());
       return;
     }
+    /* v3.66.0 — 📺 리플레이 바텀시트: 카드·필터·닫기 모두 위임으로 처리합니다. */
+    var rpCard = e.target.closest('[data-rp]');
+    if (rpCard) {
+      var rpE = replayByVideoId(rpCard.getAttribute('data-rp'));
+      if (rpE) { openReplaySheet(rpE); return; }
+    }
+    var rpChip = e.target.closest('[data-rp-p]');
+    if (rpChip) {
+      REPLAYS.filter = rpChip.getAttribute('data-rp-p') || 'all';
+      renderReplayPane();
+      return;
+    }
+    var rpClose = e.target.closest('#rpSheetX, #rpSheetClose, #rpSheetVeil');
+    if (rpClose) { closeReplaySheet(); return; }
+
     /* 📺 솔랭 리플레이(v3.65.0) — 접힌 카드의 칩은 <button> 안이라 위임으로 엽니다. */
     var replayChip = e.target.closest('[data-replay]');
     if (replayChip) {
@@ -17704,7 +17861,7 @@
     if (frame && !frame.getAttribute('src')) {
       var base = document.documentElement.getAttribute('data-base');
       frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
-        '&lang=' + encodeURIComponent(lang()) + '&v=3641';
+        '&lang=' + encodeURIComponent(lang()) + '&v=3660';
     }
     view.hidden = false;
     document.body.classList.add('is-sheet');
@@ -18421,7 +18578,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3591';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3660';
   }
 
   function openTicketGame() {

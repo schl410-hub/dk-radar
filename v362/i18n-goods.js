@@ -186,6 +186,16 @@
     "목표 상품이 아닌 옷·굿즈를 담았어요": ["You added clothes/goods that weren't the goal", "目標以外の服・グッズを購入", "买了目标以外的服饰/周边", "買了目標以外的服飾/周邊", "Mua áo/đồ khác mục tiêu", "Compraste ropa/merch fuera del objetivo", "Comprou roupa/merch fora do alvo", "ซื้อเสื้อผ้า/สินค้าที่ไม่ใช่เป้า", "Beli baju/merch di luar target"],
     "목표와 다른 조합이에요": ["Not the combo you planned", "目標と違う組み合わせです", "和目标组合不同", "和目標組合不同", "Khác combo mục tiêu", "No es el combo planeado", "Não é o combo planejado", "ไม่ใช่ชุดที่ตั้งไว้", "Bukan kombinasi target"],
     "오픈 전에 정한 조합 그대로 잡았어요": ["Exactly the combo you set before the drop", "開店前に決めた組み合わせを確保", "正是开售前定好的组合", "正是開賣前定好的組合", "Đúng combo đã đặt trước giờ mở", "Exacto el combo que elegiste", "Exatamente o combo escolhido", "ตรงตามชุดที่ตั้งไว้", "Persis kombinasi yang dipilih"],
+    /* ===== v3.66.0 — [🛍️ 굿즈샵 | 🏆 랭킹] 서브탭 · 랭킹 2줄 · 1인 구매 수량 확인 ===== */
+    "굿즈샵": ["Goods shop", "グッズショップ", "周边商店", "周邊商店", "Cửa hàng", "Tienda", "Loja", "ร้านสินค้า", "Toko"],
+    "랭킹": ["Ranking", "ランキング", "排行", "排行", "Xếp hạng", "Ranking", "Ranking", "อันดับ", "Peringkat"],
+    "굿즈 화면 선택": ["Choose goods view", "グッズ画面を選択", "选择周边页面", "選擇周邊頁面", "Chọn màn hình", "Elegir vista", "Escolher tela", "เลือกหน้าจอ", "Pilih tampilan"],
+    "굿즈샵으로": ["To the shop", "グッズショップへ", "去周边商店", "去周邊商店", "Về cửa hàng", "A la tienda", "Para a loja", "ไปที่ร้านค้า", "Ke toko"],
+    "1인 구매 수량 확인": ["Confirm quantity per person", "1人あたりの購入数を確認", "确认每人购买数量", "確認每人購買數量", "Xác nhận số lượng mỗi người", "Confirmar cantidad por persona", "Confirmar quantidade por pessoa", "ยืนยันจำนวนต่อคน", "Konfirmasi jumlah per orang"],
+    "내 최고": ["My best", "自己ベスト", "我的最佳", "我的最佳", "Kỷ lục của tôi", "Mi mejor", "Meu melhor", "สถิติของฉัน", "Terbaik saya"],
+    "매주 월요일 00:00 초기화": ["Resets every Monday 00:00 (KST)", "毎週月曜 00:00 リセット", "每周一 00:00 重置", "每週一 00:00 重置", "Đặt lại mỗi thứ Hai 00:00", "Se reinicia los lunes a las 00:00", "Zera toda segunda às 00:00", "รีเซ็ตทุกวันจันทร์ 00:00", "Reset setiap Senin 00:00"],
+    "1인 구매 수량 확인을 눌러 주세요": ["Tap 'Confirm quantity per person'", "「1人あたりの購入数を確認」を押してください", "请点「确认每人购买数量」", "請點「確認每人購買數量」", "Hãy nhấn 'Xác nhận số lượng'", "Pulsa 'Confirmar cantidad'", "Toque em 'Confirmar quantidade'", "กด 'ยืนยันจำนวนต่อคน'", "Ketuk 'Konfirmasi jumlah'"],
+    "수량 · 구매 확인": ["Quantity · confirm", "数量 · 購入確認", "数量 · 购买确认", "數量 · 購買確認", "Số lượng · xác nhận", "Cantidad · confirmar", "Quantidade · confirmar", "จำนวน · ยืนยัน", "Jumlah · konfirmasi"],
   };
   var P = [
     [
@@ -288,6 +298,10 @@
     }
     if ((m = /^이번 주 (.+)$/.exec(t))) {
       return ({ en:'Week {a}', ja:'今週 {a}', zh:'本周 {a}', tw:'本週 {a}', vi:'Tuần {a}', es:'Semana {a}', pt:'Semana {a}', th:'สัปดาห์ {a}', id:'Minggu {a}' }[lang] || 'Week {a}').replace('{a}', m[1]);
+    }
+    /* v3.66.0 — 단일 상품의 '지금 N개 · 1인 최대 M개' 확인 줄 */
+    if ((m = /^지금 (\d+)개 · 1인 최대 (\d+)개$/.exec(t))) {
+      return ({ en:'Now {a} · max {b} per person', ja:'今{a}点 · 1人最大{b}点', zh:'当前 {a} 件 · 每人最多 {b} 件', tw:'目前 {a} 件 · 每人最多 {b} 件', vi:'Hiện {a} · tối đa {b}/người', es:'Ahora {a} · máx. {b} por persona', pt:'Agora {a} · máx. {b} por pessoa', th:'ตอนนี้ {a} ชิ้น · สูงสุด {b}/คน', id:'Sekarang {a} · maks {b}/orang' }[lang] || '{a} · {b}').replace('{a}', m[1]).replace('{b}', m[2]);
     }
     if ((m = /^🎲 랜덤 목표 · (.+)$/.exec(t))) {
       var rnd = tr(m[1], 1) || m[1];

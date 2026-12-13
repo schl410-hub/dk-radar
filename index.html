@@ -389,6 +389,8 @@
         <button class="vs-btn" type="button" role="tab" aria-selected="false" data-video-view="official"><span data-i18n="video.viewOfficial">공식 유튜브</span></button>
         <button class="vs-btn" type="button" role="tab" aria-selected="false" data-video-view="archive"><span data-i18n="video.viewArchive">아카이브</span></button>
         <button class="vs-btn" type="button" role="tab" aria-selected="false" data-video-view="fans"><span data-i18n="video.viewFan">팬튜브</span></button>
+        <!-- v3.66.0 — 5번째 칸: 녹화 봇이 올린 5인 솔랭 리플레이 -->
+        <button class="vs-btn" type="button" role="tab" aria-selected="false" data-video-view="replay"><span data-i18n="video.viewReplay">리플레이</span></button>
       </div>
 
       <div class="vid-pane" id="videoPaneLive">
@@ -554,6 +556,22 @@
         <div class="fan-grid" id="fanGrid"></div>
         <p class="fan-src" data-i18n="video.fanSource">출처: @DplusKia-Insight · 팬이 만든 비공식 채널로 디플러스 기아 구단과 무관합니다. 영상·링크는 내려받지 않고 원본 유튜브 링크로 연결해요.</p>
       </section>
+      </div>
+      <!-- v3.66.0 — 📺 리플레이: 녹화 봇이 올린 5인 솔로랭크 영상. 누르면 앱 안 바텀시트로 바로 재생 -->
+      <div class="vid-pane" id="videoPaneReplay" hidden>
+        <section class="card rp-card" aria-labelledby="rpTitle">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">SOLO QUEUE · REPLAYS</div>
+              <h3 class="card-title" id="rpTitle" data-i18n="video.replayTitle">솔랭 리플레이</h3>
+            </div>
+            <span class="rp-count" id="rpCount"></span>
+          </div>
+          <p class="vc-sub" data-i18n="video.replaySub">녹화 봇이 올린 5인 솔로랭크 리플레이예요. 누르면 앱 안에서 바로 재생되고, 유튜브 일부공개 영상으로 열려요.</p>
+          <div class="rp-filters" id="rpFilters" role="tablist" data-i18n-attr="aria-label:video.replayFilterAria" aria-label="선수별로 보기"></div>
+          <div class="rp-grid" id="rpGrid"></div>
+          <p class="rp-empty" id="rpEmpty" hidden data-i18n="video.replayEmpty">아직 올라온 리플레이가 없어요. 녹화 봇이 영상을 올리면 여기에 바로 나타나요.</p>
+        </section>
       </div>
       <footer class="foot"><p data-i18n="foot.video">공식 경기 영상은 LoL Esports 공개 일정과 LCK 유튜브에서 받아옵니다.</p></footer>
     </section>
@@ -1635,6 +1653,31 @@
       </div>
       <ol class="vp-qlist" id="vpQueueList" data-i18n-attr="aria-label:video.queueAria"></ol>
       <p class="vp-qfoot" data-i18n="video.queueFoot">찜은 이 기기에 저장돼요. 로그인 없이도 그대로 남아요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- v3.66.0 📺 솔랭 리플레이 바텀시트 — 아래에서 올라와 앱 안에서 바로 재생합니다.
+     하단에는 '유튜브에서 열기' 보조 버튼을 둡니다(퍼가기 제한·앱 밖에서 보고 싶을 때). -->
+<div class="rp-sheet" id="rpSheet" hidden>
+  <div class="rp-sheet-veil" id="rpSheetVeil"></div>
+  <div class="rp-sheet-card" role="dialog" aria-modal="true" aria-labelledby="rpSheetTitle">
+    <div class="rp-sheet-grab" aria-hidden="true"></div>
+    <div class="rp-sheet-head">
+      <div class="rp-sheet-t">
+        <b id="rpSheetTitle">리플레이</b>
+        <span id="rpSheetMeta"></span>
+      </div>
+      <button class="rp-sheet-x" id="rpSheetX" type="button" data-i18n-attr="aria-label:video.close" aria-label="닫기">✕</button>
+    </div>
+    <div class="rp-sheet-frame">
+      <iframe id="rpFrame" title="YouTube player" src="about:blank" loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+    <div class="rp-sheet-foot">
+      <a class="rp-sheet-open" id="rpOpen" href="#" target="_blank" rel="noopener" data-i18n="video.openYt">YouTube에서 열기 ↗</a>
+      <button class="rp-sheet-close" id="rpSheetClose" type="button" data-i18n="video.close">닫기</button>
     </div>
   </div>
 </div>

@@ -361,6 +361,52 @@ img{display:block;max-width:100%}
 .gr-goals{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
 .gr-goal{font-size:9.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 7px}
 .gr-goal b{color:var(--mint2);font-family:var(--mono);font-size:9px;margin-left:3px}
+
+/* ============ v3.66.0 · [🛍️ 굿즈샵 | 🏆 랭킹] 서브탭 · 하단 복귀 바 · 랭킹 2줄 ============ */
+.gtabs{display:flex;gap:5px;margin:10px 1px 0;padding:3px;border-radius:13px;
+  background:var(--panel);border:1px solid var(--line)}
+.gtab{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;height:33px;
+  border-radius:10px;border:1px solid transparent;background:transparent;color:var(--dim);
+  font-family:inherit;font-size:12px;font-weight:800;letter-spacing:-.01em;cursor:pointer}
+.gtab span{white-space:nowrap}
+.gtab.is-on{color:var(--mint2);background:rgba(136,219,225,.12);border-color:var(--mint)}
+.gpane{display:block;min-width:0}
+.gpane[hidden]{display:none}
+#rankPane{padding-bottom:74px}
+#rankPane .grank{margin-top:11px;padding:12px 12px 13px}
+/* 랭킹 한 줄 = 2줄 (1줄 순위·닉네임·칭호·시간 / 2줄 🎯 목표 조합) */
+.grrow{align-items:flex-start;padding:4px 0}
+.grrow .grb{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.grrow .gr-l1{display:flex;align-items:center;gap:6px;min-width:0}
+.grrow .gr-l2{display:flex;align-items:center;gap:4px;min-width:0;font-size:9.5px;color:var(--dim)}
+.grrow .gr-l2 .gprod{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.grrow .gr-l2 .gmark{flex:0 0 auto;font-weight:800;color:#C9F4F7}
+.grrow .gr-l2 .gsz{flex:0 0 auto;font-family:var(--mono);font-weight:700;color:var(--dim)}
+.grrow .gr-l2 .gsep{flex:0 0 auto;opacity:.45}
+.grrow .gmore{flex:0 0 auto;font-size:8.6px;font-weight:800;color:var(--mint2);
+  border:1px solid rgba(136,219,225,.3);background:rgba(136,219,225,.1);border-radius:999px;padding:0 5px;line-height:14px}
+.gr-meta .gr-mine em{font-style:normal}
+.gr-meta .gr-mine i{font-style:normal;color:var(--mint2);font-family:var(--mono);margin-left:2px}
+.gr-meta .gr-reset{color:var(--dim)}
+/* 하단 고정 복귀 바 */
+.gbar{position:fixed;left:0;right:0;bottom:0;z-index:30;
+  padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,rgba(7,11,13,.97) 32%,rgba(7,11,13,.72) 74%,rgba(7,11,13,0))}
+.gbar[hidden]{display:none}
+.gbar-btn{width:100%;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;
+  border-radius:13px;border:1px solid rgba(136,219,225,.42);background:rgba(136,219,225,.1);
+  color:var(--mint2);font-family:inherit;font-size:13px;font-weight:800;letter-spacing:-.01em;cursor:pointer}
+.gbar-btn .gb-play{font-size:11px;opacity:.85}
+.gbar-btn .gb-time{margin-left:auto;font-size:13px;font-weight:800;color:var(--mint2);letter-spacing:-.02em}
+.gbar-btn .gb-arrow{font-style:normal;font-size:14px;opacity:.55}
+/* 옵션 없는 상품 — 1인 구매 수량 확인 단계 */
+.osh-cfm{width:100%;display:flex;align-items:center;gap:8px;margin-top:2px;padding:10px 11px;
+  border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  font-family:inherit;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer}
+.osh-cfm i{font-style:normal;font-size:13px;color:var(--dim)}
+.osh-cfm small{margin-left:auto;font-size:9.5px;font-weight:600;color:var(--dim);text-align:right}
+.osh-cfm.on{border-color:var(--mint);background:rgba(136,219,225,.1);color:var(--mint2)}
+.osh-cfm.on i{color:var(--mint2)}
 .brow{display:flex;align-items:center;gap:9px;padding:8px 12px;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,.03)}
 .brow:last-child{border-bottom:0}
 .brow .n{width:26px;font-family:var(--mono);font-size:10.5px;color:var(--dim);text-align:center;flex:0 0 auto}
@@ -1064,6 +1110,15 @@ html[data-embed="1"] body{padding-bottom:0}
     </button>
   </header>
 
+  <!-- v3.66.0 — [🛍️ 굿즈샵 | 🏆 랭킹] 서브탭. 굿즈샵은 상품 그리드가 맨 위부터,
+       랭킹은 기록만 모아 봅니다(페이지를 열면 늘 굿즈샵부터). -->
+  <div class="gtabs" id="gTabs" role="tablist" aria-label="굿즈 화면 선택">
+    <button class="gtab is-on" type="button" role="tab" aria-selected="true" data-gview="shop"><span aria-hidden="true">🛍️</span><span>굿즈샵</span></button>
+    <button class="gtab" type="button" role="tab" aria-selected="false" data-gview="rank"><span aria-hidden="true">🏆</span><span>랭킹</span></button>
+  </div>
+
+  <div class="gpane" id="shopPane">
+
   <!-- v3.64.0 — 🗓️ 주간 한정 히든 (매주 월 20:00 · 50석). 받는 곳은 이 화면 하나뿐입니다.
        평소(화~월 18:59)에는 hidden — 서버가 visible=false 로 내려 주면 아예 그리지 않습니다. -->
   <div id="wkc" hidden></div>
@@ -1112,19 +1167,33 @@ html[data-embed="1"] body{padding-bottom:0}
     <span class="lb-label">LIVE</span><span class="lb-dot"></span><span class="lb-text" id="lbText">오픈 대기 중</span>
   </div>
 
-  <!-- v3.63 — 서버 실시간 랭킹 (연습·실전·지옥 모드별 최고 기록 · 성공 카운트 · 인기 목표) -->
-  <div class="grank" id="gRank">
-    <div class="gr-h"><b>🏆 굿즈 오픈런 랭킹</b><span id="grWeek">이번 주</span></div>
-    <div class="gr-tabs" id="grTabs" role="tablist"></div>
-    <div class="gr-list" id="grList"></div>
-    <div class="gr-meta" id="grMeta"></div>
-    <div class="gr-goals" id="grGoals"></div>
-  </div>
-
   <div class="sec-head"><b>상품</b><span id="gridCount">6개</span></div>
   <div class="grid" id="grid"></div>
 
   <p class="note">연습용 가상 화면이에요. 실제 결제·배송은 일어나지 않고, 재고·순위는 연습용 가상 데이터예요.</p>
+  </div>
+
+  <!-- v3.66.0 — 🏆 랭킹 탭: 모드 탭 + TOP 10 만. 굿즈샵 카드는 여기 올리지 않습니다. -->
+  <div class="gpane" id="rankPane" hidden>
+    <!-- v3.63 — 서버 실시간 랭킹 (연습·실전·지옥 모드별 최고 기록 · 성공 카운트 · 인기 목표) -->
+    <div class="grank" id="gRank">
+      <div class="gr-h"><b>🏆 굿즈 오픈런 랭킹</b><span id="grWeek">이번 주</span></div>
+      <div class="gr-tabs" id="grTabs" role="tablist"></div>
+      <div class="gr-list" id="grList"></div>
+      <div class="gr-meta" id="grMeta"></div>
+      <div class="gr-goals" id="grGoals"></div>
+    </div>
+  </div>
+
+  <!-- 하단 고정 복귀 바 — 랭킹을 보다가도 정각 카운트다운을 놓치지 않게 -->
+  <div class="gbar" id="gBar" hidden>
+    <button class="gbar-btn" type="button" id="gBarBtn">
+      <span class="gb-play" aria-hidden="true">▶</span>
+      <b>굿즈샵으로</b>
+      <span class="gb-time mono" id="gBarTime">D-00:04</span>
+      <i class="gb-arrow" aria-hidden="true">›</i>
+    </button>
+  </div>
 </section>
 
 <!-- ================= WEEKLY HIDDEN (v3.64.0 · 4단계) ================= -->
@@ -1517,7 +1586,8 @@ const st = {
   shownSoldOut:false, paying:false, payT0:0, payTick:null, hellCancel:false, runId:0,
   footKey:"", heroPhase:"",
   goals:loadGoals(), gI:0, react:null, reactState:null, refreshed:false, reloadUntil:0,
-  cueLen:CUE_MS, early:0, tickSec:0, mKey:"", gVis:null
+  cueLen:CUE_MS, early:0, tickSec:0, mKey:"", gVis:null,
+  gView:"shop"   /* v3.66.0 — 화면 안 서브탭: shop(굿즈샵) | rank(랭킹) */
 };
 const $ = s => document.querySelector(s);
 const money = n => n.toLocaleString("ko-KR") + "원";
@@ -2240,6 +2310,9 @@ function paintHero(){
   }
   const chipTxt = isOpen ? "OPEN " + txt : (st.phase==="ready" ? "READY" : "D-" + txt);
   if(chip.textContent!==chipTxt) chip.textContent = chipTxt;
+  /* v3.66.0 — 랭킹 탭 하단 고정 바의 카운트다운도 같은 값을 흔들어 줍니다 */
+  const barTime = $("#gBarTime");
+  if(barTime && barTime.textContent!==chipTxt) barTime.textContent = chipTxt;
   if(isCue){
     const early = (st.cueEnd-now)/1000;
     let s;
@@ -2417,8 +2490,9 @@ function fakeLine(t){
 function openDetail(pid){
   st.pid = pid;
   const pd = byId(pid);
-  /* v4.5 — 단일 상품(부채·무드등·딮끼)은 옵션 단계 없이 바로 수량 */
-  st.sel = (pd && pd.kind==="one") ? {step:2, mark:null, opt:"ONE", qty:1} : {step:1, mark:null, opt:null, qty:1};
+  /* v4.5 — 단일 상품(부채·무드등·딮끼)은 옵션 단계 없이 바로 수량
+   * v3.66.0 — 수량 단계에서 '1인 구매 수량 확인'을 한 번 더 눌러야 구매(옷의 선수·사이즈 클릭과 균형) */
+  st.sel = (pd && pd.kind==="one") ? {step:2, mark:null, opt:"ONE", qty:1, cfm:false} : {step:1, mark:null, opt:null, qty:1, cfm:false};
   st.shownSoldOut = false;
   show("detail");
   const p = byId(pid);
@@ -2495,7 +2569,7 @@ function closeSheet(){ $("#sheet").hidden = true; }
 
 function openOptionSheet(){
   const p = byId(st.pid); if(!p) return;
-  st.sel = (p.kind==="one") ? {step:2, mark:null, opt:"ONE", qty:1} : {step:1, mark:null, opt:null, qty:1};
+  st.sel = (p.kind==="one") ? {step:2, mark:null, opt:"ONE", qty:1, cfm:false} : {step:1, mark:null, opt:null, qty:1, cfm:false};
   st.shownSoldOut = false;
   renderOptSheet();
   $("#sheet").hidden = false;
@@ -2508,7 +2582,11 @@ function selOptMax(p,o){
 }
 function selReady(){
   const p = byId(st.pid);
-  return !!(p && st.sel.opt && (!p.mark || !!st.sel.mark));
+  if(!p || !st.sel.opt) return false;
+  if(p.mark && !st.sel.mark) return false;
+  /* v3.66.0 — 옵션 없는 상품은 '1인 구매 수량 확인'을 거쳐야 구매 */
+  if(p.kind==="one" && !st.sel.cfm) return false;
+  return true;
 }
 function selText(){
   const p = byId(st.pid); if(!p) return "";
@@ -2516,6 +2594,7 @@ function selText(){
   if(p.mark && st.sel.mark && st.sel.mark!=="none") parts.push(playerLabel(st.sel.mark));
   if(st.sel.opt && p.kind!=="one"){ const o = optOf(p, st.sel.opt); if(o) parts.push(o.l); }
   if(st.sel.qty>1) parts.push(st.sel.qty + "개");
+  if(p.kind==="one" && !st.sel.cfm) return "1인 구매 수량 확인을 눌러 주세요";
   return parts.join(" · ") || (p.kind==="one" ? "단일 상품" : "");
 }
 
@@ -2558,7 +2637,12 @@ function step2Html(p){
           <button data-q="1" aria-label="수량 늘리기" ${st.sel.qty>=max?"disabled":""}>+</button>
         </div>
         <small>최대 ${max}개</small>
-      </div>`;
+      </div>
+      <button class="osh-cfm${st.sel.cfm?" on":""}" type="button" data-cfm aria-pressed="${st.sel.cfm?"true":"false"}">
+        <i aria-hidden="true">${st.sel.cfm?"☑":"☐"}</i>
+        <span>1인 구매 수량 확인</span>
+        <small>지금 ${st.sel.qty}개 · 1인 최대 ${p.limit}개</small>
+      </button>`;
   }
   if(p.mark){
     const o = st.sel.opt ? optOf(p, st.sel.opt) : null;
@@ -2600,7 +2684,7 @@ function renderOptSheet(){
   const c = cfg();
   const selO = st.sel.opt ? optOf(p, st.sel.opt) : null;
   const stale = !!(selO && selO.left===0);
-  const title = one ? "수량 선택" : (p.mark ? (step2 ? "사이즈 선택" : "선수 선택") : (step2 ? "수량 선택" : "옵션 선택"));
+  const title = one ? "수량 · 구매 확인" : (p.mark ? (step2 ? "사이즈 선택" : "선수 선택") : (step2 ? "수량 선택" : "옵션 선택"));
   const sub = one ? "단일 상품이에요 · 수량만 골라 주세요" + (c.hide?" · 재고는 1~2초 늦게 반영돼요":"") : (p.mark ? "유니폼 마킹과 사이즈를 차례로 골라 주세요" : "옵션을 고르고 수량을 확인해 주세요") + (c.hide?" · 재고는 1~2초 늦게 반영돼요":"");
   $("#sheetBody").innerHTML = `
     <div class="grab"></div>
@@ -2705,10 +2789,14 @@ $("#sheetBody").addEventListener("click", e=>{
     renderOptSheet(); return;
   }
   if(b.hasAttribute("data-back")){ st.sel.step = 1; renderOptSheet(); return; }
+  /* v3.66.0 — 옵션 없는 상품의 구매 수량 확인(옷의 선수·사이즈 클릭과 같은 난이도) */
+  if(b.hasAttribute("data-cfm")){ st.sel.cfm = !st.sel.cfm; renderOptSheet(); return; }
   if(b.dataset.q){
     const o = st.sel.opt ? optOf(p, st.sel.opt) : null;
     const max = selOptMax(p,o);
     st.sel.qty = Math.max(1, Math.min(max, (st.sel.qty||1) + Number(b.dataset.q)));
+    /* 수량이 바뀌면 확인을 다시 받습니다 */
+    if(p.kind==="one") st.sel.cfm = false;
     renderOptSheet(); return;
   }
   if(b.dataset.act==="cart"){ addToCart(); return; }
@@ -3094,6 +3182,8 @@ function postServer(win, ms, reason){
     const body = {
       action:"goods", mode: st.mode, success: !!win, durationMs: Math.round((ms || 0) * 1000),
       goals: (st.goals||[]).map(g=>g.pid), price: orderTotal(),
+      /* v3.66.0 — 랭킹 둘째 줄에 그릴 목표 조합(상품~선수~사이즈 코드). 이름은 화면에서 현지화 */
+      goalOpts: (st.goals||[]).map(g=>[g.pid, g.mark||"none", g.size||"ONE"]),
       lang: (typeof GLANG === "string" && GLANG) ? GLANG : "ko",
       nickname: id.nick, tag: id.tag, title: id.title, titleId: id.titleId, ts: Date.now()
     };
@@ -3148,15 +3238,35 @@ function rankTitle(x){
   try{ if(window.DKT_L10N) return String(DKT_L10N.label(x, GLANG) || ""); }catch(e){}
   return String((x && x.title) || "");
 }
+/* v3.66.0 — 랭킹 둘째 줄. 서버가 보낸 목표 조합(코드)을 지금 보는 언어의 상품·선수·사이즈 이름으로.
+ *  여러 개 담았으면 대표 1개 + '+1'/'+2' 칩. 옛 기록(목표 없음)은 둘째 줄을 그리지 않습니다. */
+function rankGoalHtml(x){
+  const goals = (x && Array.isArray(x.goals)) ? x.goals : [];
+  if(!goals.length) return "";
+  const g = goals[0];
+  const p = byId(g.pid);
+  const prod = p ? goalProdLabel(p) : g.pid;
+  const mark = (p && p.mark && g.mark && g.mark !== "none") ? playerLabel(g.mark) : "";
+  const size = (p && p.kind !== "one") ? optLabelOf(p, g.size) : "";
+  const more = goals.length > 1 ? `<span class="gmore">+${goals.length-1}</span>` : "";
+  return `<div class="gr-l2">`
+    + `<span aria-hidden="true">🎯</span>`
+    + `<span class="gprod">${esc2(prod)}</span>`
+    + (mark ? `<span class="gsep">·</span><span class="gmark">${esc2(mark)}</span>` : "")
+    + (size ? `<span class="gsep">·</span><span class="gsz">${esc2(size)}</span>` : "")
+    + more + `</div>`;
+}
 function rankRowHtml(x, i, meNick){
   const isMe = !!(meNick && x.nick === meNick);
   const tt = rankTitle(x);
   return `<div class="grrow${isMe?" me":""}">`
     + `<span class="n">${x.rank || (i+1)}</span>`
-    + `<span class="nm">${esc2(x.nick)}</span>`
-    + (x.tag ? `<span class="tg">#${esc2(x.tag)}</span>` : "")
-    + (tt ? `<span class="tt">${esc2(tt)}</span>` : "")
-    + `<span class="tm">${msToSec(x.ms)}초</span></div>`;
+    + `<div class="grb"><div class="gr-l1">`
+      + `<span class="nm">${esc2(x.nick)}</span>`
+      + (x.tag ? `<span class="tg">#${esc2(x.tag)}</span>` : "")
+      + (tt ? `<span class="tt">${esc2(tt)}</span>` : "")
+      + `<span class="tm">${msToSec(x.ms)}초</span>`
+    + `</div>${rankGoalHtml(x)}</div></div>`;
 }
 function renderRanking(){
   const d = RANK.data; if(!d) return;
@@ -3174,15 +3284,22 @@ function renderRanking(){
       : `<div class="gr-empty">아직 이 모드 기록이 없어요 · 첫 기록을 남겨 보세요</div>`;
   }
   const wk = $("#grWeek");
-  if(wk) wk.textContent = "이번 주" + (d.week && d.week.key ? " " + d.week.key : "");
+  if(wk) wk.textContent = ((d.week && d.week.key) ? d.week.key + " · " : "") + "TOP 10";
   const meta = $("#grMeta");
   if(meta){
     const bm = (d.byMode && d.byMode[API_MODE[mode] || mode]) || {plays:0,ok:0,rate:0};
     const tot = d.total || {plays:0,ok:0};
     const n1 = Number(tot.plays||0).toLocaleString("ko-KR"), n2 = Number(tot.ok||0).toLocaleString("ko-KR");
     const n3 = Number(bm.plays||0).toLocaleString("ko-KR");
+    /* v3.66.0 — 이 모드에서 내가 몇 위인지(이번 주 랭킹 안에서) */
+    const rows = (d.leaderboard && d.leaderboard[API_MODE[mode] || mode]) || [];
+    let mine = null;
+    for(let i=0;i<rows.length;i++){ if(rows[i] && rows[i].nick === me.nick){ mine = rows[i]; break; } }
+    const mineHtml = mine ? `<span class="gr-mine"><em>내 최고</em> <b>${msToSec(mine.ms)}초</b> <i>#${mine.rank || (rows.indexOf(mine)+1)}</i></span>` : "";
     meta.innerHTML = `<span>총 ${n1}판 · 성공 ${n2}판</span>`
-      + `<span>${CFG[mode].label} ${n3}판 · 성공률 ${bm.rate||0}%</span>`;
+      + `<span>${CFG[mode].label} ${n3}판 · 성공률 ${bm.rate||0}%</span>`
+      + mineHtml
+      + `<span class="gr-reset">매주 월요일 00:00 초기화</span>`;
   }
   const goals = $("#grGoals");
   if(goals){
@@ -3471,6 +3588,34 @@ function show(name){
   });
   st.view = name;
 }
+
+/* ---------------- v3.66.0 · [🛍️ 굿즈샵 | 🏆 랭킹] 서브탭 ----------------
+ * 랭킹 탭에서는 상품 그리드·목표 카드·오픈런 히어로를 모두 감춰 기록만 보입니다.
+ * 랭킹을 보다가도 정각을 놓치지 않도록 하단 고정 바에 카운트다운이 계속 흥니다. */
+function paintGView(){
+  const v = (st.gView === "rank") ? "rank" : "shop";
+  document.querySelectorAll("[data-gview]").forEach(b=>{
+    const on = b.getAttribute("data-gview") === v;
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  const shop = $("#shopPane"), rank = $("#rankPane"), bar = $("#gBar");
+  if(shop) shop.hidden = (v !== "shop");
+  if(rank) rank.hidden = (v !== "rank");
+  if(bar) bar.hidden = (v !== "rank");
+}
+function setGView(v, keepScroll){
+  st.gView = (v === "rank") ? "rank" : "shop";
+  paintGView();
+  if(!keepScroll){ try{ window.scrollTo(0,0); }catch(e){} }
+  if(st.gView === "rank") loadRanking(false);
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest && e.target.closest("[data-gview]");
+  if(b){ setGView(b.getAttribute("data-gview")); return; }
+  const back = e.target.closest && e.target.closest("#gBarBtn");
+  if(back){ setGView("shop"); return; }
+});
 
 /* =====================================================================
    v3.64.0 — 🗓️ 주간 한정 히든 (매주 월 20:00 KST · 50석 · 4단계)
@@ -4846,6 +4991,7 @@ paintGoal();
 paintModes();
 paintCTAs();
 paintCards(); paintHero(); paintLive();
+paintGView();
 loadRanking(true);
 requestAnimationFrame(loop);
 })();
