@@ -17604,7 +17604,7 @@
     if (frame && !frame.getAttribute('src')) {
       var base = document.documentElement.getAttribute('data-base');
       frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
-        '&lang=' + encodeURIComponent(lang()) + '&v=3640';
+        '&lang=' + encodeURIComponent(lang()) + '&v=3641';
     }
     view.hidden = false;
     document.body.classList.add('is-sheet');

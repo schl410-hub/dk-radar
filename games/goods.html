@@ -768,6 +768,10 @@ html[data-embed="1"] body{padding-bottom:0}
 .w3c-cap{position:relative;margin-top:9px;text-align:center;font-size:10.5px;line-height:1.5;color:var(--dim)}
 .w3c-skel{padding:26px 4px;text-align:center;font-size:11.5px;color:var(--dim)}
 
+/* v3.64.1 — 영수증 [𝕏 공유하기 | 📸 인증샷 저장] 한 줄 2버튼 */
+.w3acts--2 .ghost{flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w3acts--2 .ghost .ic{margin-right:2px}
+
 /* ----- 주간 화면 공통 ----- */
 #scr-week{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .w3steps{display:flex;align-items:center;gap:5px;margin:4px 1px 4px;font-size:9px;color:var(--dim);font-weight:800;height:18px;overflow:hidden}
@@ -3887,7 +3891,8 @@ function w3receiptHTML(cur, lim, mine){
   var acts =
       '<div class="w3acts"><button class="main" type="button" data-w3="equip">🏅 ' + esc2(GT("dkt.wk3.rc.equip")) + "</button>" +
       '<button class="ghost" type="button" data-w3="dex">' + esc2(GT("dkt.wk3.rc.dex")) + "</button></div>" +
-      '<div class="w3acts"><button class="ghost" type="button" data-w3="share">𝕏 ' + esc2(GT("dkt.wk3.rc.share")) + "</button></div>";
+      '<div class="w3acts w3acts--2"><button class="ghost" type="button" data-w3="share">𝕏 ' + esc2(GT("dkt.wk3.rc.share")) + "</button>" +
+      '<button class="ghost" type="button" data-w3="shot" id="w3shotBtn">📸 ' + esc2(GT("dkt.wk3.rc.shot")) + "</button></div>";
   var nextHtml = next ? w3nextHTML(next) : "";
   return '<div class="w3rc ' + b.cls + '">' +
       '<div class="w3rc-top"><span class="w3rc-badge">' + esc2(b.badge) + '</span><span class="w3rc-meta">SEASON ' + w3pad2(Number(W3.data.season) || 2) + " · " + esc2(cur.id) + "</span></div>" +
@@ -4260,6 +4265,374 @@ function w3share(){
     window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(txt) + "&url=" + encodeURIComponent(url), "_blank");
   }catch(e){}
 }
+/* ---------- 📸 영수증 인증샷 PNG (v3.64.1 · 순수 Canvas API) ----------
+ * 1080×1350 다크·민트 티켓 영수증 카드를 브라우저에서 바로 그립니다.
+ * 외부 이미지·AI 생성 이미지 0장 · 폰트는 앱이 쓰는 Pretendard 서브셋을 문서에 등록해 씁니다. */
+var W3_SHOT_W = 1080, W3_SHOT_H = 1350;
+var W3_SHOT_FONT = '"DKShotPretendard","Pretendard","Noto Sans KR","Apple SD Gothic Neo","Segoe UI",Roboto,sans-serif';
+var W3_SHOT_MONO = '"JetBrains Mono",ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"DKShotPretendard",monospace';
+var W3SF = { p:null, ok:false };
+function w3shotFace(){
+  if(W3SF.p) return W3SF.p;
+  W3SF.p = (function(){
+    try{
+      if(!window.FontFace || !document.fonts){ W3SF.ok = true; return Promise.resolve(); }
+      var ff = new FontFace("DKShotPretendard", "url(../fonts/pretendard-subset.woff2)", { weight:"45 920", style:"normal" });
+      return ff.load().then(function(f){ try{ document.fonts.add(f); }catch(e){} W3SF.ok = true; })
+        .catch(function(){ W3SF.ok = true; });
+    }catch(e){ W3SF.ok = true; return Promise.resolve(); }
+  })();
+  return W3SF.p;
+}
+function w3timeStrSec(ms){
+  var d = w3kst(ms);
+  return w3pad2(d.getUTCMonth()+1) + "." + w3pad2(d.getUTCDate()) + " " +
+    w3pad2(d.getUTCHours()) + ":" + w3pad2(d.getUTCMinutes()) + ":" + w3pad2(d.getUTCSeconds());
+}
+function w3nickTag(){
+  try{
+    var o = JSON.parse(localStorage.getItem("dk.signal.titles.v1") || "{}") || {};
+    var n = String(o.nick || "").trim(), t = String(o.tag || "").trim();
+    if(!n) return "";
+    return n + (t ? " #" + t : "");
+  }catch(e){ return ""; }
+}
+function w3shotData(){
+  var cur = w3focus();
+  if(!cur) return null;
+  var lim = w3lim(), mine = w3mine();
+  var rec = W3.last || (function(){ var m = w3map()[cur.id] || {}; return { seat: mine, at: m.at || "", elapsed: null }; })();
+  var n = Number(rec.seat) || mine || 0;
+  if(!n) return null;
+  var b = w3badgeFor(n);
+  var at = rec.at ? Date.parse(rec.at) : 0;
+  var elapsed = (rec.elapsed != null) ? Number(rec.elapsed) : (at ? Math.max(0, (at - cur.opensAt) / 1000) : null);
+  return {
+    id: cur.id, season: Number(W3.data.season) || 2, lim: lim, seat: n,
+    cls: b.cls, tag: b.tag, name: w3name(cur), nick: w3nickTag(),
+    at: at, elapsed: elapsed,
+    ticket: cur.id + "-" + ("0000" + n).slice(-4),
+    pass: W3.passSec ? W3.passSec.toFixed(1) + "s" : "—"
+  };
+}
+function w3shotPalette(cls){
+  if(cls === "gold") return { acc:"#F1C176", acc2:"#FBE3BC", bg1:"#251C0E", bg2:"#120F0A", no:"#FFE9C7", ink:"#2A1B06" };
+  if(cls === "silver") return { acc:"#D8E3E8", acc2:"#F2F8FA", bg1:"#1E2528", bg2:"#101618", no:"#F5FBFB", ink:"#1B2427" };
+  if(cls === "bronze") return { acc:"#E3A572", acc2:"#F5CDA9", bg1:"#251A11", bg2:"#120F0C", no:"#FFE5C8", ink:"#2A1606" };
+  return { acc:"#88DBE1", acc2:"#C9F6F8", bg1:"#123A42", bg2:"#0A191D", no:"#E9FCFE", ink:"#04222A" };
+}
+function w3shotBadge(d){
+  /* 1·2·3·50위는 전용 배지, 나머지는 오픈런 성공 — 화면 영수증과 같은 등급 체계 */
+  var k = d.seat === 1 ? "dkt.wk3.sh.gold" : d.seat === 2 ? "dkt.wk3.sh.silver" :
+          d.seat === 3 ? "dkt.wk3.sh.bronze" : d.seat === 50 ? "dkt.wk3.sh.last" : "dkt.wk3.sh.normal";
+  return GT(k);
+}
+function w3shotFit(ctx, txt, size, weight, mono, max){
+  var fam = mono ? W3_SHOT_MONO : W3_SHOT_FONT;
+  var s = size;
+  ctx.font = weight + " " + s + "px " + fam;
+  while(s > 12 && ctx.measureText(txt).width > max){ s -= 2; ctx.font = weight + " " + s + "px " + fam; }
+  return s;
+}
+function w3shotRR(x, y, w, h, r){
+  var p = new Path2D(), rr = Math.min(r, w / 2, h / 2);
+  p.moveTo(x + rr, y);
+  p.arcTo(x + w, y, x + w, y + h, rr);
+  p.arcTo(x + w, y + h, x, y + h, rr);
+  p.arcTo(x, y + h, x, y, rr);
+  p.arcTo(x, y, x + w, y, rr);
+  p.closePath();
+  return p;
+}
+function w3shotCard(x0, y0, w, h, r, ny, nr){
+  var p = new Path2D();
+  p.moveTo(x0 + r, y0);
+  p.arcTo(x0 + w, y0, x0 + w, y0 + h, r);
+  if(ny){
+    p.lineTo(x0 + w, ny - nr);
+    p.arc(x0 + w, ny, nr, -Math.PI / 2, Math.PI / 2, true);
+  }
+  p.lineTo(x0 + w, y0 + h - r);
+  p.arcTo(x0 + w, y0 + h, x0 + r, y0 + h, r);
+  p.lineTo(x0 + r, y0 + h);
+  p.arcTo(x0, y0 + h, x0, y0 + h - r, r);
+  if(ny){
+    p.lineTo(x0, ny + nr);
+    p.arc(x0, ny, nr, Math.PI / 2, -Math.PI / 2, true);
+  }
+  p.lineTo(x0, y0 + r);
+  p.arcTo(x0, y0, x0 + r, y0, r);
+  p.closePath();
+  return p;
+}
+function w3shotRender(d){
+  if(!d) return null;
+  var W = W3_SHOT_W, H = W3_SHOT_H;
+  var cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  var x = cv.getContext("2d");
+  if(!x) return null;
+  var P = w3shotPalette(d.cls);
+  var M = 54, CW = W - M * 2, CX = W / 2, TOP = M, BOT = H - M;
+  var L = 124, R = W - 124, ROW_W = R - L;
+  var PERF = 1122;
+
+  /* 바탕 — 다크 + 민트/등급 글로우 */
+  x.fillStyle = "#07090A"; x.fillRect(0, 0, W, H);
+  var glow = x.createRadialGradient(CX, -140, 0, CX, -140, 980);
+  glow.addColorStop(0, w3rgba(P.acc, .30));
+  glow.addColorStop(.55, w3rgba(P.acc, .07));
+  glow.addColorStop(1, "rgba(7,9,10,0)");
+  x.fillStyle = glow; x.fillRect(0, 0, W, H);
+
+  /* 티켓 카드 — 절취선 높이에 노치를 파낸 한 장의 패스 */
+  var card = w3shotCard(M, TOP, CW, BOT - TOP, 46, PERF, 30);
+  x.save();
+  x.shadowColor = w3rgba(P.acc, .22); x.shadowBlur = 60; x.shadowOffsetY = 18;
+  var cg = x.createLinearGradient(M, TOP, M + CW, BOT);
+  cg.addColorStop(0, P.bg1); cg.addColorStop(.52, P.bg2); cg.addColorStop(1, "#0A1214");
+  x.fillStyle = cg; x.fill(card);
+  x.restore();
+  x.save();
+  x.strokeStyle = w3rgba(P.acc, .42); x.lineWidth = 2.2; x.stroke(card);
+  x.restore();
+
+  /* ── 상단: DK SIGNAL · SEASON 02 · W01 ── */
+  x.textBaseline = "alphabetic"; x.textAlign = "left";
+  try{ x.letterSpacing = "5px"; }catch(e){}
+  x.font = "900 46px " + W3_SHOT_FONT; x.fillStyle = "#F4FDFD";
+  x.fillText("DK SIGNAL", L, 196);
+  var brandW = x.measureText("DK SIGNAL").width;
+  try{ x.letterSpacing = "3px"; }catch(e){}
+  x.font = "700 28px " + W3_SHOT_MONO; x.fillStyle = w3rgba(P.acc2, .62);
+  var seasonTxt = "· SEASON " + w3pad2(d.season) + " · " + d.id;
+  x.fillText(seasonTxt, L + brandW + 14, 196);
+  var seasonW = x.measureText(seasonTxt).width;
+  try{ x.letterSpacing = "0px"; }catch(e){}
+
+  /* 0원 · 1인 1석 — 위 줄 오른쪽. 언어별로 길면 줄이거나 생략해 겹침을 막습니다. */
+  var freeTxt = GT("dkt.wk3.sh.free");
+  var freeMax = R - (L + brandW + 14 + seasonW) - 26;
+  if(freeMax > 96){
+    var fSize = w3shotFit(x, freeTxt, 25, 700, false, freeMax);
+    if(fSize >= 19){
+      x.textAlign = "right";
+      x.font = "700 " + fSize + "px " + W3_SHOT_FONT; x.fillStyle = "rgba(196,243,244,.55)";
+      x.fillText(freeTxt, R, 194);
+    }
+  }
+
+  /* 등급 배지 */
+  var badge = w3shotBadge(d);
+  var bSize = w3shotFit(x, badge, 34, 800, false, 420), by = 244, bh = 62;
+  x.font = "800 " + bSize + "px " + W3_SHOT_FONT;
+  var bw = Math.min(440, x.measureText(badge).width + 44);
+  var bg = x.createLinearGradient(L, by, L, by + bh);
+  bg.addColorStop(0, P.acc2); bg.addColorStop(1, P.acc);
+  x.fillStyle = bg; x.fill(w3shotRR(L, by, bw, bh, 14));
+  x.fillStyle = P.ink; x.textAlign = "center";
+  x.fillText(badge, L + bw / 2, by + bh / 2 + bSize * .36);
+  /* 주차명 배지는 오른쪽에 태그 — 일반 좌석은 배지와 같은 말이라 생략합니다 */
+  var tag = (d.seat === 1 || d.seat === 2 || d.seat === 3 || d.seat === 50) ? String(d.tag || "") : "";
+  if(tag){
+    var tSize = w3shotFit(x, tag, 30, 800, false, 300);
+    x.font = "800 " + tSize + "px " + W3_SHOT_FONT;
+    var tw = Math.min(320, x.measureText(tag).width + 40);
+    x.textAlign = "right"; x.fillStyle = w3rgba(P.acc, .14);
+    x.fill(w3shotRR(R - tw, by, tw, bh, 14));
+    x.strokeStyle = w3rgba(P.acc, .45); x.lineWidth = 2; x.stroke(w3shotRR(R - tw, by, tw, bh, 14));
+    x.fillStyle = P.acc2; x.textAlign = "center";
+    x.fillText(tag, R - tw / 2, by + bh / 2 + tSize * .36);
+  }
+
+  /* ── 중앙: #N / 50 ── */
+  x.textAlign = "left";
+  var numStr = "#" + d.seat;
+  var nSize = w3shotFit(x, numStr, 206, 800, false, 520);
+  try{ x.letterSpacing = "-6px"; }catch(e){}
+  x.font = "800 " + nSize + "px " + W3_SHOT_FONT;
+  var ng = x.createLinearGradient(L, 330, L, 540);
+  ng.addColorStop(0, "#FFFFFF"); ng.addColorStop(.62, P.no); ng.addColorStop(1, P.acc);
+  x.fillStyle = ng;
+  x.fillText(numStr, L, 540);
+  var numW = x.measureText(numStr).width;
+  try{ x.letterSpacing = "0px"; }catch(e){}
+  x.font = "700 62px " + W3_SHOT_MONO; x.fillStyle = "rgba(196,243,244,.46)";
+  x.fillText("/ " + d.lim, L + numW - 4, 536);
+
+  /* 주차 이름 */
+  x.font = "800 54px " + W3_SHOT_FONT;
+  var nameTxt = String(d.name || "");
+  var nMax = R - L - 74;
+  var nmSize = w3shotFit(x, nameTxt, 54, 800, false, nMax);
+  x.font = "800 " + nmSize + "px " + W3_SHOT_FONT; x.fillStyle = "#EFF8F9";
+  x.fillText(nameTxt, L + 68, 618);
+  /* 이름 왼쪽 티켓 아이콘 */
+  w3shotTicketIcon(x, L, 591, 36, P.acc);
+
+  /* 구분선 */
+  x.strokeStyle = w3rgba(P.acc, .22); x.lineWidth = 2;
+  x.beginPath(); x.moveTo(L, 656); x.lineTo(R, 656); x.stroke();
+
+  /* ── 영수증 상세 ── */
+  var rows = [
+    [GT("dkt.wk3.rc.seq"), "#" + d.seat + " / " + d.lim],
+    [GT("dkt.wk3.rc.time"), d.at ? w3timeStrSec(d.at) : "—"],
+    [GT("dkt.wk3.rc.rel"), (d.elapsed != null ? "+" + Number(d.elapsed).toFixed(2) + "s" : "—")],
+    [GT("dkt.wk3.rc.no"), d.ticket],
+    [GT("dkt.wk3.rc.via"), d.pass]
+  ];
+  var ry = 726, step = 62;
+  for(var i = 0; i < rows.length; i++){
+    var y = ry + i * step;
+    x.textAlign = "left"; x.fillStyle = "rgba(214,236,238,.62)";
+    var lSize = w3shotFit(x, rows[i][0], 33, 600, false, ROW_W * .56);
+    x.font = "600 " + lSize + "px " + W3_SHOT_FONT;
+    x.fillText(rows[i][0], L, y);
+    var lw = x.measureText(rows[i][0]).width;
+    x.textAlign = "right"; x.fillStyle = "#EAF8F9";
+    var vSize = w3shotFit(x, rows[i][1], 36, 700, true, ROW_W * .46);
+    x.font = "700 " + vSize + "px " + W3_SHOT_MONO;
+    x.fillText(rows[i][1], R, y);
+    var vw = x.measureText(rows[i][1]).width;
+    /* 점선 리더 */
+    var gapA = L + lw + 18, gapB = R - vw - 18;
+    if(gapB - gapA > 46){
+      x.save();
+      x.strokeStyle = w3rgba(P.acc, .18); x.lineWidth = 2;
+      try{ x.setLineDash([3, 8]); }catch(e){}
+      x.beginPath(); x.moveTo(gapA, y - 9); x.lineTo(gapB, y - 9); x.stroke();
+      try{ x.setLineDash([]); }catch(e){}
+      x.restore();
+    }
+  }
+
+  /* 닉네임(있을 때만) */
+  if(d.nick){
+    var nt = "🌰 " + d.nick, ny2 = 1032, nh = 64;
+    var ntSize = w3shotFit(x, nt, 30, 800, false, ROW_W - 60);
+    x.font = "800 " + ntSize + "px " + W3_SHOT_FONT;
+    var nw = Math.min(ROW_W, x.measureText(nt).width + 48);
+    x.fillStyle = w3rgba(P.acc, .10); x.fill(w3shotRR(L, ny2, nw, nh, 16));
+    x.strokeStyle = w3rgba(P.acc, .34); x.lineWidth = 2; x.stroke(w3shotRR(L, ny2, nw, nh, 16));
+    x.fillStyle = P.acc2; x.textAlign = "center";
+    x.fillText(nt, L + nw / 2, ny2 + nh / 2 + ntSize * .36);
+  }
+
+  /* ── 절취선 + 노치 ── */
+  x.save();
+  x.strokeStyle = w3rgba(P.acc, .40); x.lineWidth = 2.4;
+  try{ x.setLineDash([14, 12]); }catch(e){}
+  x.beginPath(); x.moveTo(M + 44, PERF); x.lineTo(M + CW - 44, PERF); x.stroke();
+  try{ x.setLineDash([]); }catch(e){}
+  x.restore();
+
+  /* ── 하단 워터마크 ── */
+  x.textAlign = "center";
+  try{ x.letterSpacing = "1px"; }catch(e){}
+  x.font = "700 36px " + W3_SHOT_MONO; x.fillStyle = "rgba(214,236,238,.72)";
+  x.fillText("dk-signal.vercel.app", CX, 1210);
+  try{ x.letterSpacing = "6px"; }catch(e){}
+  x.font = "700 23px " + W3_SHOT_MONO; x.fillStyle = "rgba(196,243,244,.34)";
+  x.fillText("DK SIGNAL · WEEKLY HIDDEN · " + d.id + "-" + ("0000" + d.seat).slice(-4), CX, 1258);
+  try{ x.letterSpacing = "0px"; }catch(e){}
+  return cv;
+}
+function w3rgba(hex, a){
+  var h = String(hex || "").replace("#", "");
+  if(h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var n = parseInt(h, 16) || 0;
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+}
+function w3shotTicketIcon(x, px, py, s, color){
+  x.save();
+  x.strokeStyle = color; x.lineWidth = Math.max(1.6, s * .075); x.lineJoin = "round";
+  var p = new Path2D();
+  var w = s * 1.35, h = s, r = s * .18;
+  p.moveTo(px + r, py);
+  p.lineTo(px + w - r, py); p.arcTo(px + w, py, px + w, py + r, r);
+  p.lineTo(px + w, py + h * .34);
+  p.arc(px + w, py + h * .5, h * .16, -Math.PI / 2, Math.PI / 2, false);
+  p.lineTo(px + w, py + h - r); p.arcTo(px + w, py + h, px + w - r, py + h, r);
+  p.lineTo(px + r, py + h); p.arcTo(px, py + h, px, py + h - r, r);
+  p.lineTo(px, py + h * .66);
+  p.arc(px, py + h * .5, h * .16, Math.PI / 2, -Math.PI / 2, false);
+  p.lineTo(px, py + r); p.arcTo(px, py, px + r, py, r);
+  p.closePath();
+  x.stroke(p);
+  /* 절취 점선 */
+  try{ x.setLineDash([2, 4]); }catch(e){}
+  x.beginPath(); x.moveTo(px + w * .68, py + h * .2); x.lineTo(px + w * .68, py + h * .8); x.stroke();
+  try{ x.setLineDash([]); }catch(e){}
+  x.restore();
+}
+function w3shotShareText(d){
+  if(!d) return "DK SIGNAL";
+  return "🎫 " + d.id + " #" + d.seat + "/" + d.lim + " · " + (d.name || "") + " — DK SIGNAL\nhttps://dk-signal.vercel.app";
+}
+function w3shotFile(d){
+  var cv = w3shotRender(d);
+  if(!cv) return null;
+  var data = cv.toDataURL("image/png");
+  var b64 = data.slice(data.indexOf(",") + 1);
+  var bin = atob(b64), u = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return {
+    blob: new Blob([u], { type:"image/png" }),
+    name: "dk-signal-" + d.id + "-" + ("0000" + d.seat).slice(-4) + ".png",
+    data: data
+  };
+}
+function w3shotDownload(f){
+  try{
+    var url = URL.createObjectURL(f.blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = f.name; a.rel = "noopener";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ a.remove(); URL.revokeObjectURL(url); }catch(e){} }, 4000);
+    toast("📸 " + GT("dkt.wk3.rc.shotSaved"));
+  }catch(e){ toast(GT("dkt.wk3.rc.shotFail"), true); }
+}
+function w3shotGo(d){
+  var f;
+  try{ f = w3shotFile(d); }catch(e){ f = null; }
+  if(!f){ toast(GT("dkt.wk3.rc.shotFail"), true); return; }
+  var file = null;
+  try{ file = new File([f.blob], f.name, { type:"image/png" }); }catch(e){}
+  var canShare = false;
+  try{ canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files:[file] })); }catch(e){}
+  if(!canShare){ w3shotDownload(f); return; }
+  try{
+    navigator.share({ files:[file], text: w3shotShareText(d) })
+      .then(function(){ toast("📸 " + GT("dkt.wk3.rc.shotDone")); })
+      .catch(function(err){
+        if(err && err.name === "AbortError") return;
+        w3shotDownload(f);
+      });
+  }catch(e){ w3shotDownload(f); }
+}
+function w3shotSave(){
+  var d = w3shotData();
+  if(!d){ toast(GT("dkt.wk3.rc.shotFail"), true); return; }
+  if(W3SF.ok){ w3shotGo(d); return; }
+  w3shotFace().then(function(){ w3shotGo(d); });
+}
+/* 검수용 — Playwright에서 등급별 PNG를 바로 뽑을 수 있게 (화면 동작에는 영향 없음) */
+window.__dkShot = {
+  dataURL: function(seat, elapsed, atISO){
+    if(seat != null){
+      W3.last = { seat: Number(seat) || 0, at: atISO || (W3.data && w3focus() ? new Date(w3focus().opensAt + (Number(elapsed) || 0) * 1000).toISOString() : new Date().toISOString()),
+        elapsed: (elapsed == null ? null : Number(elapsed)) };
+    }
+    var d = w3shotData();
+    if(!d) return "";
+    return w3shotFace().then(function(){ var f = w3shotFile(d); return f ? f.data : ""; });
+  },
+  save: w3shotSave,
+  data: w3shotData
+};
+w3shotFace();   /* 첫 클릭에서 공유 시트가 바로 뜨도록 미리 폰트를 등록합니다 */
+
 function w3how(){
   var rows = [GT("dkt.wk3.how1"), GT("dkt.wk3.how2"), GT("dkt.wk3.how3"), GT("dkt.wk3.how4")];
   sheet({
@@ -4310,6 +4683,7 @@ $("#wkBody") && $("#wkBody").addEventListener("click", function(e){
   if(act === "equip") w3equip();
   if(act === "dex") w3toDex();
   if(act === "share") w3share();
+  if(act === "shot") w3shotSave();
   if(act === "backShop"){ show("shop"); }
 });
 $("#wkBack") && $("#wkBack").addEventListener("click", function(){ show("shop"); w3paint(); });
