@@ -186,6 +186,26 @@ async function cmd(args, timeout) {
   }
   if (op === 'EXPIRE') return 1;
   if (op === 'DEL') { memoryList.delete(key); memory.delete(key); return 1; }
+  /* v3.64.0 — 주간 한정 히든(좌석·취소표 시계·대기열)이 로컬에서도 같은 코드로 돌도록 최소 지원. */
+  if (op === 'GET') return memGet(key);
+  if (op === 'MGET') return a.slice(1).map(function (k) { var v = memGet(k); return v == null ? null : String(v); });
+  if (op === 'SET') {
+    const val = a[2] == null ? '' : a[2];
+    const flags = a.slice(3).map(function (x) { return String(x).toUpperCase(); });
+    const nx = flags.indexOf('NX') > -1;
+    if (nx && memGet(key) != null) return null;
+    let ttl = 0;
+    const ex = flags.indexOf('EX');
+    if (ex > -1) ttl = Number(a[3 + ex + 1]) || 0;
+    memSet(key, val, ttl);
+    return 'OK';
+  }
+  if (op === 'INCR') {
+    const n = (Number(memGet(key)) || 0) + 1;
+    memSet(key, n);
+    return n;
+  }
+  if (op === 'HLEN') return Object.keys(memoryHash.get(key) ? memoryHash.get(key).fields : {}).length;
   throw new Error('memory store: unsupported command ' + op);
 }
 

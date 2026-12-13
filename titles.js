@@ -27,8 +27,19 @@
   /* v3.63 — 🚗 딮붕이1 은 100종 도감 밖의 '완주 칭호'(D.special). 목록 맨 앞에 보여 줍니다. */
   var SPECIAL = D.special || [];
   var ALL = SPECIAL.concat(TITLES);
+  /* v3.64.0 — 주간 한정 히든 12주. 101종 집계(ALL)에는 넣지 않고,
+   *  굿즈 오픈런에서 받은 주차만 이 기기의 '가진 칭호'로 도감 카드에 나타납니다. */
+  var WK_PIN = {
+    W01: 'wk/w01-ticket', W02: 'pin-doran', W03: 'pin-kanavi', W04: 'pin-showmaker',
+    W05: 'pin-smash', W06: 'pin-delight', W07: 'wk/w07-rabbit', W08: 'wk/w08-mood',
+    W09: 'wk/w09-watch', W10: 'wk/w10-flame', W11: 'wk/w11-goldticket', W12: 'wk/w12-roster'
+  };
+  var WEEKLY = (D.weekly || []).map(function (w) {
+    return { id: w.id, no: 0, emoji: w.emoji, title: w.title, g: 'secret', grade: '시크릿', wk: true, seq: w.seq, player: '', cond: '', desc: '', pin: WK_PIN[w.id] || 'pin-secret' };
+  });
   var BY_ID = {};
   ALL.forEach(function (t) { BY_ID[t.id] = t; });
+  WEEKLY.forEach(function (t) { BY_ID[t.id] = t; });
 
   var PLAYER_NAME = { doran: '도란', kanavi: '카나비', showmaker: '쇼메이커', smash: '스매쉬', delight: '딜라이트', duo: '듀오', all5: '5인' };
   /* 화면에 쓰는 선수 이름은 앱의 10개국어 이름(data.js PLAYERS)을 그대로 씁니다 */
@@ -207,6 +218,50 @@
       }).catch(function () {});
     } catch (e) {}
   }
+  /* ---------------- v3.64.0 주간 한정 히든 · 해금 기록 ----------------
+   *  굿즈 오픈런(games/goods.html)에서 좌석을 확정하면 부모 화면으로 postMessage 가 옵니다.
+   *  그때 이 기기의 도감(me.owned)에 그 주차 칭호를 저장하고, 서버에 해금 한 줄을 남깁니다.
+   *  서버 기록은 관리자 앱 '🏅 칭호 해금 현황'에서만 보입니다. */
+  function weeklyOwned() {
+    var m = get('dk.signal.weekly.v1', {});
+    if (!m || typeof m !== 'object') return {};
+    if (m.week && typeof m.week === 'string') { var one = {}; one[m.week] = { seat: Number(m.seq) || 0, at: '' }; return one; }
+    return m;
+  }
+  function weeklyClaim(id, seq, at) {
+    var t = BY_ID[id];
+    if (!t || !t.wk) return false;
+    var stamp = String(at || '') || nowIso();
+    var already = !!me.owned[id];
+    me.owned[id] = { at: me.owned[id] && me.owned[id].at ? me.owned[id].at : stamp, g: 'secret', wk: Number(seq) || 0 };
+    if (!me.equipped) me.equipped = id;
+    set(K_ME, me);
+    try { saveBadge(); } catch (e) {}
+    if (!already) {
+      pendingToast.push(t);
+      reportTitles([{ id: id, at: me.owned[id].at }], false);
+    }
+    render();
+    flushToast();
+    return true;
+  }
+  function weeklyMerge() {
+    var m = weeklyOwned();
+    var changed = false;
+    Object.keys(m).forEach(function (id) {
+      if (!BY_ID[id] || !BY_ID[id].wk) return;
+      if (me.owned[id]) return;
+      var v = m[id] || {};
+      me.owned[id] = { at: v.at || nowIso(), g: 'secret', wk: Number(v.seat || v.seq) || 0 };
+      changed = true;
+    });
+    if (changed) {
+      if (!me.equipped) me.equipped = Object.keys(m)[0] || '';
+      set(K_ME, me);
+    }
+    return changed;
+  }
+
   /* 이미 가진 칭호는 기기당 한 번만 서버에 올립니다(관리자 현황의 출발점). */
   function syncTitlesOnce() {
     if (get(K_SYNC, 0)) return;
@@ -326,9 +381,15 @@
     var v = T(key);
     return (v && v !== key) ? v : fallback;
   }
-  function titleName(t) { return i18nText('dkt.tt.' + t.id, trGet(t.title) || t.title); }
-  function titleCond(t) { return i18nText('dkt.tc.' + t.id, trGet(t.cond) || t.cond); }
-  function titleDesc(t) { return i18nText('dkt.td.' + t.id, trGet(t.desc) || t.desc); }
+  function titleName(t) { return i18nText((t.wk ? 'dkt.wt.' : 'dkt.tt.') + t.id, trGet(t.title) || t.title); }
+  function titleCond(t) {
+    if (t.wk) return i18nText('dkt.wkCond', '주간 한정 오픈런 성공 · 선착순 50');
+    return i18nText('dkt.tc.' + t.id, trGet(t.cond) || t.cond);
+  }
+  function titleDesc(t) {
+    if (t.wk) return i18nText('dkt.wkDesc', '매주 월 20:00, 굿즈 오픈런에서 선착순 50명에게만 열리는 칭호');
+    return i18nText('dkt.td.' + t.id, trGet(t.desc) || t.desc);
+  }
 
   function trAsk(text) {
     if (!text || trCache[text] !== undefined) return;
@@ -383,7 +444,7 @@
   }
   function plateHTML(t, opt) {
     opt = opt || {};
-    var pin = PIN_OF[t.player] || GRADE_PIN[t.g] || 'pin-normal';
+    var pin = t.pin || PIN_OF[t.player] || GRADE_PIN[t.g] || 'pin-normal';
     var title = opt.lockTitle ? '???' : titleName(t);
     var key = t.player ? pname(t.player) : '';
     var size = opt.size || 'cp--row';
@@ -419,13 +480,13 @@
     var got = gotOf(t);
     var mask = !got && t.g === 'secret';
     var title = mask ? '???' : titleName(t);
-    var pin = PIN_OF[t.player] || GRADE_PIN[t.g] || 'pin-normal';
+    var pin = t.pin || PIN_OF[t.player] || GRADE_PIN[t.g] || 'pin-normal';
     var meta = got
       ? '<i class="cp-tag ' + GRADE_CHIP[t.g] + '">' + esc(T('dkt.grade.' + t.g)) + '</i>' +
         (t.player ? '<span class="cp-pl">' + esc(pname(t.player)) + '</span>' : '')
       : '<i class="cp-tag ' + GRADE_CHIP[t.g] + '">' + esc(T('dkt.lock')) + '</i>' +
         '<span class="cp-card-cond"' + (mask ? '' : '') + '>' + esc(titleCond(t)) + '</span>';
-    var noTxt = t.no ? ('0' + t.no).slice(-2) : '★';
+    var noTxt = t.wk ? t.id : (t.no ? ('0' + t.no).slice(-2) : '★');
     return '<article class="cp-card ' + GRADE_CLS[t.g] + (got ? ' has-pin' : ' is-lock') + (t.id === 's101' ? ' is-final' : '') + '" data-title="' + t.id + '" tabindex="0" role="button" aria-label="' + esc(title) + '">' +
       '<span class="cp-card-no">#' + noTxt + '</span><span class="cp-card-hole" aria-hidden="true"></span>' +
       '<span class="cp-card-pin"><img src="./assets/pins/' + pin + '.webp" alt="" width="56" height="56" loading="lazy" decoding="async"></span>' +
@@ -434,10 +495,12 @@
   }
 
   function listTitles() {
-    return ALL.filter(function (t) {
+    return ALL.concat(WEEKLY).filter(function (t) {
       var got = gotOf(t);
       /* 완주 칭호는 완주(또는 주인장 모드) 전에는 목록에 넣지 않습니다 */
       if (t.id === 's101' && !got) return false;
+      /* 주간 한정은 받은 주차만 (주인장 모드는 미리보기로 전부) */
+      if (t.wk && !got) return false;
       if (filter === 'own' && !got) return false;
       if (filter === 'lock' && got) return false;
       if (filter === 'normal' || filter === 'rare' || filter === 'secret') { if (t.g !== filter) return false; }
@@ -865,6 +928,7 @@
   /* ---------------- 초기화 ---------------- */
   function init() {
     markVisit();
+    weeklyMerge();
     evaluate();
     syncTitlesOnce();
     bindOwner();
@@ -879,6 +943,16 @@
       if (!d || typeof d !== 'object') return;
       if (d.type === 'goods-result') goodsResult(d.r || d);
       else if (d.type === 'tk-result') ticketResult(d.r || d);
+      /* v3.64.0 — 굿즈 오픈런에서 주간 한정 히든을 받음 · 대표 칭호 장착 · 도감 열기 */
+      else if (d.type === 'weekly-claim') {
+        var r = d.r || d;
+        weeklyClaim(String(r.week || ''), r.seq, r.at);
+      } else if (d.type === 'title-equip') {
+        var tid = String((d.r && d.r.id) || d.id || '');
+        if (tid && BY_ID[tid] && me.owned[tid]) { me.equipped = tid; set(K_ME, me); saveBadge(); render(); }
+      } else if (d.type === 'open-titles') {
+        try { document.dispatchEvent(new CustomEvent('dk-open-titles', { detail: { id: (d.r && d.r.id) || d.id || '' } })); } catch (e) {}
+      }
     });
     render();
   }
@@ -894,6 +968,8 @@
     markPlayer: markPlayer,
     goodsResult: goodsResult,
     ticketResult: ticketResult,
+    weeklyClaim: weeklyClaim,
+    openNick: function () { try { var b = document.getElementById('dktNickBtn'); if (b) b.click(); } catch (e) {} },
     isOwner: isOwner,
     ownerLogin: ownerLogin,
     ownerCheck: ownerCheck,

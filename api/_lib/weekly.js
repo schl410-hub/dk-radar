@@ -1,22 +1,28 @@
-/* 주간 한정 히든 칭호 — 매주 월요일 20:00(KST) 오픈 · 선착순 50개 (v3.62.0)
+/* 주간 한정 히든 칭호 — 매주 월요일 20:00(KST) 오픈 · 50석 (v3.64.0)
  *
- *  규칙 (2026-12-12 수아 님 확정)
- *   · 시즌 1 = 12주(W01~W12). 배포일(2026-12-12)에 1주차가 바로 판매 중으로 열립니다.
- *   · 2주차부터는 다음 주 월요일 20:00(KST)에 열리고, 그 뒤로 매주 월요일 20:00.
- *   · 50개가 나가면 그 주는 마감. 마감 뒤에는 '산 사람'만 이름·번호를 계속 볼 수 있습니다.
- *   · 오픈 전 주차는 이름·이모지를 아예 내려보내지 않습니다(클라이언트 숨김은 우회 가능).
+ *  수아 님 확정 스펙 (2026-12-13)
+ *   · 노출: 평소(화~월 18:59) 완전 숨김 → 월 19:00 예고 카드(🔒 ??? · 0원 · 50자리)
+ *           → 월 20:00:00 오픈 → 완판/마감 뒤 그날 23:59까지 표시 → 화 00:00 다시 숨김.
+ *   · 오픈 전(20:00 이전)에는 서버가 어떤 요청도 받지 않습니다(조기 판매 0건).
+ *   · 수량: 20:00 정각 40석(#1~#40) → 40석이 다 나간 때(또는 오픈 5분 뒤)부터
+ *           1~3분 안에 취소표 10석(#41~#50)이 3차례(3·4·3) 나눠 풀립니다.
+ *   · 1인 1석: 기기 해시 기준 · Redis Lua 한 번으로 좌석 선점 + 기기 제한을 함께 처리.
+ *   · 이름 공개: 이번 주 티켓을 받은 사람(또는 주인장 미리보기), 50/50 완판 순간 전원.
  *
- *  저장 (Upstash)
- *   dkw:s1.W01:n   INCR 카운터 (정확히 50명)
- *   dkw:s1.W01:o   해시 device → 순번(1~50)
- *  읽기는 MGET 1회 + HGET 1회로 끝냅니다(대역폭 절약).
+ *  저장 (Upstash · 키 접두사 dkw:s2.W01)
+ *   :cnt   이번 주 나간 수(INCR) — 12주 현황은 MGET 한 번으로 읽습니다
+ *   :seat  해시  좌석번호 → "기기해시|시각(ms)"
+ *   :dev   해시  기기해시 → 좌석번호 (1인 1석)
+ *   :base  취소표 기준 시각(ms) — #40이 나간 순간(없으면 오픈 5분 뒤)
+ *   :q     (해시) 기기해시 → 입장 순번 · 대기열은 실제 입장 수만 셉니다
  */
 const store = require('./store');
+const adminlog = require('./adminlog');
 
-const LIMIT = 50;
-const SEASON = 2;   /* v3.62.1 — 12-12 이전 테스트로 나간 W01 카운터를 0부터 다시 시작하려고 시즌을 올렸습니다(키 접두사 dkw:s2.*) */
-/* 주차별 전용 핀 (2026-12-12 수아 님 확정) — W02~W06은 선수 5인 핀을 그대로 씁니다.
- *  오픈 전·마감 뒤 미보유 주차에는 pin 경로도 내려보내지 않습니다(이미지 경로로 스포일 가능). */
+const LIMIT = 50;            /* 전체 좌석 */
+const OPEN_SEATS = 40;       /* 20:00 정각 오픈 */
+const SEASON = 2;            /* 화면 표기 S02 (키 접두사도 그대로) */
+
 const PLAYER_PIN = { W02: 'pin-doran', W03: 'pin-kanavi', W04: 'pin-showmaker', W05: 'pin-smash', W06: 'pin-delight' };
 const WEEK_PIN = {
   W01: 'wk/w01-ticket', W07: 'wk/w07-rabbit', W08: 'wk/w08-mood',
@@ -37,27 +43,38 @@ const WEEKS = [
   { id: 'W12', emoji: '👑', title: '디플러스 로스터 완전체' }
 ];
 
-/* 시각은 전부 UTC 밀리초로 계산합니다.
- *   W01 오픈 = 2026-12-14(월) 20:00 KST — v3.62.1 정식 첫 오픈
- *   W02 오픈 = 2026-12-21(월) 20:00 KST
- *   W03~     = W02 + 7일씩 */
-const W1_OPEN = Date.UTC(2026, 11, 14, 11, 0, 0);          /* 2026-12-14(월) 20:00 KST — 정식 첫 오픈 */
+/* 시각은 전부 UTC 밀리초 */
+const W1_OPEN = Date.UTC(2026, 11, 14, 11, 0, 0);          /* 2026-12-14(월) 20:00 KST */
 const W2_OPEN = Date.UTC(2026, 11, 21, 11, 0, 0);          /* 2026-12-21(월) 20:00 KST */
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 const TTL = 400 * 24 * 3600;
 
-function openAt(i) {                 /* i = 0-based */
-  if (i === 0) return W1_OPEN;
-  return W2_OPEN + (i - 1) * WEEK_MS;
-}
-function closeAt(i) {
-  if (i >= WEEKS.length - 1) return openAt(i) + WEEK_MS;
-  return openAt(i + 1);
-}
-function keyN(i) { return 'dkw:s' + SEASON + '.' + WEEKS[i].id + ':n'; }
-function keyO(i) { return 'dkw:s' + SEASON + '.' + WEEKS[i].id + ':o'; }
+const PREVIEW_MS = 3600 * 1000;        /* 19:00 예고 시작 */
+const WINDOW_MS = 4 * 3600 * 1000;     /* 20:00 → 다음 날 00:00 */
+const FALLBACK_BASE_MS = 5 * 60 * 1000;/* #40이 안 팔리면 오픈 5분 뒤부터 취소표 시계 */
+const WAVES = [
+  { at: 60 * 1000, from: 41, to: 43 },
+  { at: 110 * 1000, from: 44, to: 47 },
+  { at: 160 * 1000, from: 48, to: 50 }
+];
+
+function openAt(i) { return i === 0 ? W1_OPEN : W2_OPEN + (i - 1) * WEEK_MS; }
+function previewAt(i) { return openAt(i) - PREVIEW_MS; }
+function closeAt(i) { return openAt(i) + WEEK_MS; }          /* 다음 주 오픈(주차 경계) */
+function endsAt(i) { return openAt(i) + WINDOW_MS; }          /* 화 00:00 — 화면에서 숨김 */
+function keyN(i) { return 'dkw:s' + SEASON + '.' + WEEKS[i].id + ':cnt'; }
+function keySeat(i) { return 'dkw:s' + SEASON + '.' + WEEKS[i].id + ':seat'; }
+function keyDev(i) { return 'dkw:s' + SEASON + '.' + WEEKS[i].id + ':dev'; }
+function keyBase(i) { return 'dkw:s' + SEASON + '.' + WEEKS[i].id + ':base'; }
+function keyQ(i) { return 'dkw:s' + SEASON + '.' + WEEKS[i].id + ':q'; }
+
 function curIndex(now) {
   for (let i = WEEKS.length - 1; i >= 0; i--) if (now >= openAt(i)) return i;
+  return -1;
+}
+function weekIndex(id) {
+  const want = String(id || '').trim().toUpperCase();
+  for (let i = 0; i < WEEKS.length; i++) if (WEEKS[i].id === want) return i;
   return -1;
 }
 function hashDevice(s) {
@@ -70,101 +87,342 @@ function hashDevice(s) {
   }
   return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
 }
+function clampSeat(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || Math.floor(v) !== v || v < 1 || v > LIMIT) return 0;
+  return v;
+}
 
+/* ---------------- 메모리 백엔드(로컬 검증) 직렬화 ----------------
+ *  Redis 는 Lua 로 한 번에 처리하므로 필요 없습니다. */
+const memChain = new Map();
+function memLock(key, fn) {
+  const prev = memChain.get(key) || Promise.resolve();
+  const next = prev.then(fn, fn);
+  memChain.set(key, next.then(function () {}, function () {}));
+  return next;
+}
+
+/* ---------------- 읽기 ---------------- */
 async function readCounts() {
-  const keys = WEEKS.map((w, i) => keyN(i));
+  const keys = WEEKS.map(function (_, i) { return keyN(i); });
   let vals = [];
   try {
     const r = await store.cmd(['MGET'].concat(keys));
     vals = Array.isArray(r) ? r : (r && Array.isArray(r.result) ? r.result : []);
   } catch (e) { vals = []; }
-  return WEEKS.map((w, i) => Math.max(0, Math.min(LIMIT, Number(vals[i]) || 0)));
+  return WEEKS.map(function (_, i) { return Math.max(0, Math.min(LIMIT, Number(vals[i]) || 0)); });
+}
+async function readSeats(i) {
+  let all = {};
+  try { all = (await store.hgetall(keySeat(i))) || {}; } catch (e) { all = {}; }
+  const out = {};
+  Object.keys(all).forEach(function (k) {
+    const n = clampSeat(k);
+    if (!n) return;
+    const raw = String(all[k] || '');
+    const bar = raw.lastIndexOf('|');
+    out[n] = { dk: bar > -1 ? raw.slice(0, bar) : raw, at: bar > -1 ? Number(raw.slice(bar + 1)) || 0 : 0 };
+  });
+  return out;
+}
+async function readBase(i) {
+  try {
+    const v = await store.cmd(['GET', keyBase(i)]);
+    return Number(v) || 0;
+  } catch (e) { return 0; }
+}
+async function readMine(i, dk) {
+  if (!dk) return 0;
+  try { return clampSeat(await store.hget(keyDev(i), dk)); } catch (e) { return 0; }
+}
+async function readTakers(i) {
+  const seats = await readSeats(i);
+  return Object.keys(seats).map(function (n) { return { n: Number(n), at: seats[n].at }; })
+    .filter(function (x) { return x.at > 0; })
+    .sort(function (a, b) { return b.at - a.at; })
+    .slice(0, 5);
 }
 
+/* 취소표 3차 — base(기준 시각)부터 60·110·160초에 3·4·3석 */
+function waveState(base, now) {
+  const steps = WAVES.map(function (w) {
+    return { at: base ? base + w.at : 0, from: w.from, to: w.to, open: !!(base && now >= base + w.at) };
+  });
+  let openMax = OPEN_SEATS;
+  steps.forEach(function (s) { if (s.open) openMax = Math.max(openMax, s.to); });
+  return { base: base || 0, steps: steps, openMax: openMax };
+}
+
+/* 지금 열려 있는 마지막 좌석 번호 */
+async function openMaxAt(i, now) {
+  const base = await readBase(i);
+  const baseAt = base || (now >= openAt(i) + FALLBACK_BASE_MS ? openAt(i) + FALLBACK_BASE_MS : 0);
+  return waveState(baseAt, now).openMax;
+}
+
+/* ---------------- 상태 ---------------- */
 async function status(device, nowMs, opts) {
   const now = Number(nowMs) || Date.now();
   const cur = curIndex(now);
-  const ownerView = !!(opts && opts.owner);   /* 운영자(수아 님) 미리보기 — 12주 전체 공개 */
+  const ownerView = !!(opts && opts.owner);
+  /* 화면이 보여야 하는 주차 — 예고(19:00)는 '다음 주'가 대상입니다.
+   *  월 19:00~20:00 은 아직 cur 가 -1(또는 지난 주)이므로 focus 를 따로 둡니다. */
+  let focus = cur;
+  if (cur >= 0 && now >= endsAt(cur)) focus = -1;
+  if (focus < 0) {
+    const nxt = cur + 1;
+    if (nxt < WEEKS.length && now >= previewAt(nxt) && now < endsAt(nxt)) focus = nxt;
+  }
   const counts = await readCounts();
   const dk = hashDevice(device);
-  let mineSeq = 0;
-  if (dk && cur >= 0) {
-    try { mineSeq = Number(await store.hget(keyO(cur), dk)) || 0; } catch (e) { mineSeq = 0; }
+  let mine = 0, seats = {}, base = 0, takers = [];
+  if (focus >= 0) {
+    mine = await readMine(focus, dk);
+    seats = await readSeats(focus);
+    base = await readBase(focus);
+    const soldNow = Object.keys(seats).length;
+    if (!base && soldNow >= OPEN_SEATS) base = openAt(focus) + FALLBACK_BASE_MS;
+    if (!base && soldNow < OPEN_SEATS && now >= openAt(focus) + FALLBACK_BASE_MS) base = openAt(focus) + FALLBACK_BASE_MS;
+    if (base) takers = await readTakers(focus);
   }
-  const weeks = WEEKS.map((w, i) => {
-    const started = cur >= i;              /* 이번 주차까지 시간이 왔는가 */
+  const ws = focus >= 0 ? waveState(base, now) : waveState(0, now);
+  let phase = 'hidden';
+  if (focus >= 0) {
+    if (now < previewAt(focus)) phase = 'hidden';
+    else if (now < openAt(focus)) phase = 'preview';
+    else if (now < endsAt(focus)) phase = counts[focus] >= LIMIT ? 'soldout' : 'open';
+    else phase = 'hidden';
+  }
+  const weeks = WEEKS.map(function (w, i) {
+    const started = cur >= i;
     const sold = counts[i];
     const out = sold >= LIMIT;
-    const owner = (i === cur && mineSeq > 0) || false;
-    const reveal = ownerView || owner || (started && !out);
+    const mySeat = i === focus ? mine : 0;
+    const reveal = ownerView || mySeat > 0 || out;
     return {
       id: w.id,
       seq: i,
-      state: !started ? (ownerView ? 'preview' : 'lock') : (out ? (owner ? 'mine' : 'soldout') : (i === cur ? 'now' : 'closed')),
+      state: !started ? (ownerView ? 'preview' : 'lock') : (out ? (mySeat > 0 ? 'mine' : 'soldout') : (i === focus ? 'now' : 'closed')),
       opensAt: openAt(i),
+      previewAt: previewAt(i),
+      endsAt: endsAt(i),
       closesAt: closeAt(i),
-      sold,
+      sold: sold,
       remaining: Math.max(0, LIMIT - sold),
-      /* 오픈 전·마감 뒤(미보유)에는 이름 자체를 내려보내지 않습니다 */
+      openMax: i === focus ? ws.openMax : (out ? LIMIT : OPEN_SEATS),
+      mine: mySeat,
       title: reveal ? w.title : '',
       emoji: reveal ? w.emoji : '',
       pin: reveal ? (WEEK_PIN[w.id] || PLAYER_PIN[w.id] || 'pin-secret') : '',
-      desc: reveal ? (w.desc || '') : '',
-      mine: owner ? mineSeq : 0
+      desc: reveal ? (w.desc || '') : ''
     };
   });
   return {
     ok: true,
     season: SEASON,
     limit: LIMIT,
-    now,
+    openSeats: OPEN_SEATS,
+    cancelSeats: LIMIT - OPEN_SEATS,
+    now: now,
     owner: ownerView,
     current: cur,
-    mySeq: cur >= 0 ? mineSeq : 0,
-    weeks
+    focus: focus,
+    phase: phase,
+    visible: phase !== 'hidden',
+    mySeq: mine,
+    waves: ws.steps.map(function (s) { return { at: s.at, from: s.from, to: s.to, open: s.open }; }),
+    base: base || 0,
+    takers: takers,
+    /* 지금 나간 좌석 번호 — 화면의 1~50 번호판이 이 목록으로 회색/민트를 칠합니다. */
+    taken: Object.keys(seats).map(function (n) { return Number(n); }).sort(function (a, b) { return a - b; }),
+    weeks: weeks
   };
 }
 
-async function claim(body) {
-  const now = Date.now();
-  const cur = curIndex(now);
-  const want = String(body.week || '').trim().toUpperCase();
-  const idx = WEEKS.findIndex(w => w.id === want);
-  if (idx < 0) return { ok: false, status: 400, error: 'bad_week' };
-  if (idx !== cur) return { ok: false, status: 409, error: idx > cur ? 'not_open' : 'closed' };
-  const dk = hashDevice(body.device || body.deviceId);
-  if (!dk) return { ok: false, status: 400, error: 'no_device' };
-  let prev = 0;
-  try { prev = Number(await store.hget(keyO(idx), dk)) || 0; } catch (e) {}
-  if (prev > 0 && prev <= LIMIT) return { ok: true, seq: prev, week: want, mine: true };
-  let n;
-  try { n = await store.incr(keyN(idx), TTL); } catch (e) { return { ok: false, status: 503, error: 'store_error' }; }
-  if (n > LIMIT) {
-    try { await store.cmd(['DECR', keyN(idx)]); } catch (e) {}
-    return { ok: false, status: 409, error: 'soldout', sold: LIMIT };
+/* ---------------- 좌석 선점 (Lua / 메모리 잠금) ---------------- */
+const LUA_CLAIM = [
+  "local prev = redis.call('HGET', KEYS[2], ARGV[2])",
+  "if prev then return {0, prev} end",
+  "local ok = redis.call('HSETNX', KEYS[1], ARGV[1], ARGV[2] .. '|' .. ARGV[3])",
+  "if ok == 0 then return {1, ARGV[1]} end",
+  "redis.call('HSET', KEYS[2], ARGV[2], ARGV[1])",
+  "if ARGV[5] == '1' then redis.call('SET', KEYS[3], ARGV[3], 'NX') end",
+  "redis.call('EXPIRE', KEYS[1], ARGV[4])",
+  "redis.call('EXPIRE', KEYS[2], ARGV[4])",
+  "redis.call('INCR', KEYS[4])",
+  "redis.call('EXPIRE', KEYS[4], ARGV[4])",
+  "return {2, ARGV[1]}"
+].join('\n');
+
+async function atomicClaim(i, n, dk, now) {
+  const isLastOpenSeat = n === OPEN_SEATS;
+  if (store.backend() === 'redis') {
+    try {
+      const r = await store.cmd(['EVAL', LUA_CLAIM, '4',
+        keySeat(i), keyDev(i), keyBase(i), keyN(i),
+        String(n), dk, String(now), String(TTL), isLastOpenSeat ? '1' : '0']);
+      const arr = Array.isArray(r) ? r : [];
+      const code = Number(arr[0]);
+      if (code === 0) return { code: 'mine', seat: clampSeat(arr[1]) };
+      if (code === 1) return { code: 'taken', seat: n };
+      return { code: 'ok', seat: n };
+    } catch (e) {
+      return { code: 'error' };
+    }
   }
-  try { await store.hset(keyO(idx), dk, String(n), TTL); } catch (e) {}
-  return { ok: true, seq: n, limit: LIMIT, week: want, mine: true };
+  /* 메모리 백엔드 — 같은 인스턴스 안에서만 유효(로컬 검증용) */
+  return memLock('dkw.' + i, async function () {
+    const prev = await store.hget(keyDev(i), dk);
+    if (clampSeat(prev)) return { code: 'mine', seat: clampSeat(prev) };
+    const had = await store.hget(keySeat(i), String(n));
+    if (had != null) return { code: 'taken', seat: n };
+    await store.hset(keySeat(i), String(n), dk + '|' + now, TTL);
+    await store.hset(keyDev(i), dk, String(n), TTL);
+    if (isLastOpenSeat) {
+      const b = await store.cmd(['GET', keyBase(i)]);
+      if (!b) await store.cmd(['SET', keyBase(i), String(now), 'EX', String(TTL), 'NX']);
+    }
+    await store.incr(keyN(i), TTL);
+    return { code: 'ok', seat: n };
+  });
 }
 
-/* 관리자 — 12주 현황 (마스킹 없음) */
-async function admin() {
-  const now = Date.now();
+/* ---------------- 구매(좌석 확정) ----------------
+ *  body = { week, seat, device }
+ *  실패 코드: bad_week · not_open · early · closed · soldout · need_seat ·
+ *             bad_seat · locked_seat · taken · no_device · store_error */
+async function claim(body, nowMs) {
+  const now = Number(nowMs) || Date.now();
+  const i = weekIndex(body && body.week);
+  if (i < 0) return { ok: false, status: 400, error: 'bad_week' };
+  const cur = curIndex(now);
+  if (i > cur) return { ok: false, status: 409, error: 'early', opensAt: openAt(i), now: now };
+  if (i < cur) return { ok: false, status: 409, error: 'closed', now: now };
+  if (now < openAt(i)) return { ok: false, status: 409, error: 'early', opensAt: openAt(i), now: now };
+  if (now >= endsAt(i)) return { ok: false, status: 409, error: 'closed', now: now };
+  const dk = hashDevice(body && (body.device || body.deviceId));
+  if (!dk) return { ok: false, status: 400, error: 'no_device' };
+  const n = clampSeat(body && body.seat);
+  if (!n) return { ok: false, status: 400, error: 'need_seat' };
+
+  const openMax = await openMaxAt(i, now);
+  if (n > openMax) return { ok: false, status: 409, error: 'locked_seat', seat: n, openMax: openMax, now: now };
+
+  const r = await atomicClaim(i, n, dk, now);
+  if (r.code === 'error') return { ok: false, status: 503, error: 'store_error' };
+  if (r.code === 'taken') return { ok: false, status: 409, error: 'taken', seat: n, now: now };
+  if (r.code === 'mine') return { ok: true, seat: r.seat, week: WEEKS[i].id, mine: true, again: true, now: now };
+  /* 관리자 운영 로그 — 누가 아니라 '몇 번석이 언제 나갔는지'만 남깁니다(기기 원문 없음). */
+  try {
+    await adminlog.add({
+      kind: 'system',
+      title: '🎫 주간 한정 발권 · ' + WEEKS[i].id + ' #' + r.seat,
+      detail: (WEEKS[i].emoji + ' ' + WEEKS[i].title) + ' · ' + (r.seat > OPEN_SEATS ? '취소표' : '정각 ' + OPEN_SEATS + '석') + ' · 0원',
+      tags: ['#' + r.seat + '/' + LIMIT]
+    });
+  } catch (e) {}
+  return { ok: true, seat: r.seat, week: WEEKS[i].id, limit: LIMIT, mine: true, now: now };
+}
+
+/* ---------------- 입장(대기열) ----------------
+ *  화면이 [도전하기]를 누를 때 딱 1번 부릅니다. 기기당 한 번만 세므로 새로고침해도 순번이 늘지 않습니다.
+ *  돌려주는 waitMs 는 순번에 비례한 짧은 대기(0.3~2.0초) — 연출이 아니라 '내 순번'에서 나온 값입니다. */
+const LUA_ENTER = [
+  "local prev = redis.call('HGET', KEYS[1], ARGV[1])",
+  "if prev then return {prev, redis.call('HLEN', KEYS[1])} end",
+  "local n = redis.call('INCR', KEYS[2])",
+  "redis.call('HSET', KEYS[1], ARGV[1], n)",
+  "redis.call('EXPIRE', KEYS[1], ARGV[2])",
+  "redis.call('EXPIRE', KEYS[2], ARGV[2])",
+  "return {n, n}"
+].join('\n');
+
+function waitFor(seq) {
+  const n = Math.max(1, Number(seq) || 1);
+  return Math.max(300, Math.min(2000, 300 + (n - 1) * 25));
+}
+
+async function enter(body, nowMs) {
+  const now = Number(nowMs) || Date.now();
+  const i = weekIndex(body && body.week);
+  if (i < 0) return { ok: false, status: 400, error: 'bad_week' };
+  const cur = curIndex(now);
+  if (i > cur || now < openAt(i)) return { ok: false, status: 409, error: 'not_open', opensAt: openAt(i), now: now };
+  if (now >= endsAt(i)) return { ok: false, status: 409, error: 'closed', now: now };
+  const dk = hashDevice(body && (body.device || body.deviceId));
+  if (!dk) return { ok: false, status: 400, error: 'no_device' };
+  let seq = 0, total = 0;
+  try {
+    if (store.backend() === 'redis') {
+      const r = await store.cmd(['EVAL', LUA_ENTER, '2', keyQ(i), keyQ(i) + ':n', dk, String(TTL)]);
+      const arr = Array.isArray(r) ? r : [];
+      seq = Number(arr[0]) || 0; total = Number(arr[1]) || seq;
+    } else {
+      seq = await memLock('dkw.q.' + i, async function () {
+        const prev = await store.hget(keyQ(i), dk);
+        if (clampSeat(prev)) return clampSeat(prev);
+        const n = await store.incr(keyQ(i) + ':n', TTL);
+        await store.hset(keyQ(i), dk, String(n), TTL);
+        return n;
+      });
+      total = seq;
+    }
+  } catch (e) {
+    return { ok: false, status: 503, error: 'store_error' };
+  }
+  if (!seq) return { ok: false, status: 503, error: 'store_error' };
+  return { ok: true, week: WEEKS[i].id, seq: seq, total: total, ahead: Math.max(0, seq - 1), waitMs: waitFor(seq), now: now };
+}
+
+/* ---------------- 관리자 ---------------- */
+async function admin(nowMs) {
+  const now = Number(nowMs) || Date.now();
   const cur = curIndex(now);
   const counts = await readCounts();
+  let seats = {}, base = 0, takers = [];
+  if (cur >= 0) {
+    seats = await readSeats(cur);
+    base = await readBase(cur);
+    takers = await readTakers(cur);
+  }
+  const ws = cur >= 0 ? waveState(base, now) : waveState(0, now);
   return {
     ok: true,
     season: SEASON,
     limit: LIMIT,
-    now,
+    openSeats: OPEN_SEATS,
+    now: now,
     current: cur,
-    weeks: WEEKS.map((w, i) => ({
-      id: w.id, emoji: w.emoji, title: w.title, seq: i,
-      opensAt: openAt(i), closesAt: closeAt(i),
-      sold: counts[i], remaining: Math.max(0, LIMIT - counts[i]),
-      state: cur < i ? 'lock' : (counts[i] >= LIMIT ? 'soldout' : (i === cur ? 'now' : 'closed'))
-    }))
+    base: base || 0,
+    waves: ws.steps,
+    openMax: ws.openMax,
+    takers: takers,
+    weeks: WEEKS.map(function (w, i) {
+      return {
+        id: w.id, emoji: w.emoji, title: w.title, seq: i,
+        opensAt: openAt(i), previewAt: previewAt(i), endsAt: endsAt(i), closesAt: closeAt(i),
+        sold: counts[i], remaining: Math.max(0, LIMIT - counts[i]),
+        state: cur < i ? 'lock' : (counts[i] >= LIMIT ? 'soldout' : (i === cur ? 'now' : 'closed'))
+      };
+    })
   };
 }
 
-module.exports = { status, claim, admin, LIMIT, WEEKS, openAt };
+/* 관리자 — 한 주 좌석표(비상 점검용 · 관리자 PIN 전용) */
+async function seatsOf(week) {
+  const i = weekIndex(week);
+  if (i < 0) return { ok: false, status: 400, error: 'bad_week' };
+  const seats = await readSeats(i);
+  return {
+    ok: true, week: WEEKS[i].id, limit: LIMIT,
+    seats: Object.keys(seats).map(function (n) { return { n: Number(n), at: seats[n].at }; })
+      .sort(function (a, b) { return a.n - b.n; })
+  };
+}
+
+module.exports = {
+  status, claim, enter, admin, seatsOf,
+  LIMIT, OPEN_SEATS, SEASON, WEEKS, openAt, previewAt, endsAt, WAVES,
+  hashDevice, waitFor
+};

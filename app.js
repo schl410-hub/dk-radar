@@ -8472,8 +8472,101 @@
   var ENTRY_KEY = 'dk.signal.entryPop.closed';
   function entryClosedToday() { return store.get(ENTRY_KEY, '') === ymd(new Date()); }
   function markEntryClosed() { try { store.set(ENTRY_KEY, ymd(new Date())); } catch (e) {} }
+  /* ---------- v3.64.0 🔒 주간 한정 히든 · 월 19:30 '30분 뒤 시크릿 오픈' 팝업 ----------
+   *  · 서버 상태(weekly)를 부르지 않고 시계만으로 판단합니다 — 열자마자 팝업이 떠야 하니까요.
+   *  · 주 1회: 이 기기에서 그 주 안내를 닫으면 다시 뜨지 않습니다(dk.signal.weekly.pop.seen = W01).
+   *  · 다른 진입 팝업(서포트·투표·업데이트)이 떠 있으면 그게 닫힌 뒤 최대 4번까지 다시 시도합니다. */
+  var WK_POP_KEY = 'dk.signal.weekly.pop.seen';
+  var WK_POP_ON = true;                  /* 12-14(월) 20:00 첫 오픈부터 */
+  var WK_FIRST_OPEN = Date.UTC(2026, 11, 14, 11, 0, 0);   /* 2026-12-14(월) 20:00 KST */
+  var WK_WEEK_MS = 7 * 24 * 3600 * 1000;
+  var wkPopTimer = null;
+  function wkPopTarget() {
+    if (WK_POP_ON !== true) return null;
+    var k = new Date(Date.now() + 9 * 3600 * 1000);
+    if (k.getUTCDay() !== 1) return null;                       /* 월요일만 */
+    var hm = k.getUTCHours() * 60 + k.getUTCMinutes();
+    if (hm < 19 * 60 + 30 || hm >= 20 * 60) return null;         /* 19:30~19:59 */
+    var open = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), 11, 0, 0);
+    var idx = Math.round((open - WK_FIRST_OPEN) / WK_WEEK_MS);
+    if (idx < 0 || idx > 11) return null;
+    return { open: open, week: 'W' + ('0' + (idx + 1)).slice(-2) };
+  }
+  function wkPopSeen(week) { return store.get(WK_POP_KEY, '') === week; }
+  function wkPopBusy() {
+    var ids = ['#supPop', '#votePop', '#upPop'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (el && !el.hidden) return true;
+    }
+    return false;
+  }
+  function openWeeklyPop(t) {
+    var m = $('#wkPop');
+    if (!m || !m.hidden || wkPopBusy()) return false;
+    m.setAttribute('data-week', t.week);
+    m.setAttribute('data-open', String(t.open));
+    /* v3.64.0 — 주차별 문구(1주차 D·E안 · 2~12주차 로테이션) */
+    try {
+      var tt = I18N.t('dkt.wk3.c.' + t.week + '.ot');
+      var bb = I18N.t('dkt.wk3.c.' + t.week + '.ob');
+      var tv = document.getElementById('wkPopTitle'), bv = document.getElementById('wkPopBody');
+      if (tv && tt && tt !== 'dkt.wk3.c.' + t.week + '.ot') tv.textContent = tt;
+      if (bv && bb && bb !== 'dkt.wk3.c.' + t.week + '.ob') bv.textContent = bb;
+    } catch (e) {}
+    m.hidden = false;
+    document.body.classList.add('is-sheet');
+    var sheet = m.querySelector('.lg-sheet');
+    if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
+    wkPopTick();
+    if (!wkPopTimer) wkPopTimer = setInterval(wkPopTick, 1000);
+    return true;
+  }
+  function wkPopTick() {
+    var el = $('#wkPopCd');
+    var m = $('#wkPop');
+    if (!el || !m) return;
+    var left = Math.max(0, Number(m.getAttribute('data-open') || 0) - Date.now());
+    var s = Math.floor(left / 1000);
+    var p = function (n) { return ('0' + n).slice(-2); };
+    el.innerHTML = '<b>' + p(Math.floor(s / 60)) + '</b>:<b>' + p(s % 60) + '</b>';
+  }
+  function closeWeeklyPop() {
+    var m = $('#wkPop');
+    if (!m || m.hidden) return;
+    m.hidden = true;
+    document.body.classList.remove('is-sheet');
+    if (wkPopTimer) { clearInterval(wkPopTimer); wkPopTimer = null; }
+    try { store.set(WK_POP_KEY, m.getAttribute('data-week') || ''); } catch (e) {}
+    markEntryClosed();
+  }
+  function wkPopGo() {
+    closeWeeklyPop();
+    setTimeout(function () {
+      if (window.DKG && window.DKG.open) window.DKG.open();
+      else { switchTab('game'); gpSetView('ticket'); }
+    }, 200);
+  }
+  /* 뜰 수 있는 상태가 될 때까지 최대 tries 번 다시 시도합니다(다른 팝업이 닫히면 이어서). */
+  function queueWeeklyPop(delay, tries) {
+    var t = wkPopTarget();
+    if (!t || wkPopSeen(t.week)) return false;
+    var n = typeof tries === 'number' ? tries : 4;
+    setTimeout(function () {
+      if (document.hidden) return;
+      var cur = wkPopTarget();
+      if (!cur || wkPopSeen(cur.week)) return;
+      if (wkPopBusy()) { if (n > 0) queueWeeklyPop(1200, n - 1); return; }
+      openWeeklyPop(cur);
+    }, delay || 700);
+    return true;
+  }
+
   /* 앱 진입 — 서포트 → 투표 → 업데이트 안내 순, 오늘 이미 닫았으면 아무것도 띄우지 않습니다. */
   function initEntryPopups() {
+    /* v3.64.0 — 월 19:30~19:59 사이에 앱을 열었으면 '30분 뒤 시크릿 오픈' 안내를 먼저 띄웁니다.
+     *  다른 진입 팝업과 겹치지 않게, 이 안내를 띄운 날은 나머지 진입 팝업을 건너뜁니다(하루 1개 규칙 그대로). */
+    if (queueWeeklyPop(700, 4)) return;
     if (entryClosedToday()) return;
     if (nextSupId()) { queueSupportPop(900); return; }
     if (votePopAllowed()) { queueVotePop(900); return; }
@@ -16429,6 +16522,9 @@
     if (e.target.closest('#upPopClose') || e.target.closest('#upPopOk') || e.target.closest('#upPopVeil')) {
       closeUpdatePop(); return;
     }
+    /* v3.64.0 🔒 월 19:30 시크릿 오픈 30분 전 팝업 */
+    if (e.target.closest('#wkPopClose') || e.target.closest('#wkPopVeil')) { closeWeeklyPop(); return; }
+    if (e.target.closest('#wkPopGo')) { wkPopGo(); return; }
     var upGo = e.target.closest('[data-up-go]');
     if (upGo) { updateGo(upGo.getAttribute('data-up-go')); return; }
     /* v3.45.0 — 진입 투표 팝업의 '참여 완료' 체크 (앰버 강조를 풀고 민트 체크로) */
@@ -17508,7 +17604,7 @@
     if (frame && !frame.getAttribute('src')) {
       var base = document.documentElement.getAttribute('data-base');
       frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
-        '&lang=' + encodeURIComponent(lang()) + '&v=3632';
+        '&lang=' + encodeURIComponent(lang()) + '&v=3640';
     }
     view.hidden = false;
     document.body.classList.add('is-sheet');
@@ -18261,7 +18357,32 @@
   window.addEventListener('message', function (ev) {
     if (ev.origin !== location.origin) return;
     if (ev.data && ev.data.type === 'tk-close') closeTicketGame();
+    /* v3.64.0 — 티켓팅 연습 [닉네임 변경] → 게임 > 🏅 도감·칭호의 닉네임 편집을 엽니다 */
+    if (ev.data && ev.data.type === 'title-nick') {
+      switchTab('game');
+      gpSetView('title');
+      setTimeout(function () {
+        var b = document.getElementById('dktNickBtn');
+        if (b) { try { b.click(); } catch (e) {} }
+        else { var m = document.getElementById('wkMount'); if (m) { try { m.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} } }
+      }, 520);
+    }
   });
+
+  /* v3.64.0 — 주간 한정 히든: 굿즈 화면에서 [도감에서 보기]를 누르면 굿즈를 닫고 도감으로,
+   *  다른 화면(도감·팝업)에서는 DKG.open() 으로 굿즈 오픈런을 엽니다. */
+  document.addEventListener('dk-open-titles', function (ev) {
+    var id = (ev && ev.detail && ev.detail.id) || '';
+    try { gdClose(); } catch (e) {}
+    switchTab('game');
+    gpSetView('title');
+    if (id) setTimeout(function () { try { if (window.DKT) window.DKT.open(id); } catch (e) {} }, 420);
+  });
+  window.DKG = {
+    open: function () { switchTab('game'); gpSetView('ticket'); setTimeout(function () { gdOpen(); }, 260); },
+    close: function () { try { gdClose(); } catch (e) {} },
+    weekPop: { target: wkPopTarget, open: openWeeklyPop, close: closeWeeklyPop, queue: queueWeeklyPop }
+  };
 
   if (store.get(TK_SEEN_KEY, 0)) markGameSeen();
 

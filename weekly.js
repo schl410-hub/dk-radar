@@ -115,7 +115,10 @@
     }).then(function (r) { return r.json(); }).then(function (d) {
       state.busy = false;
       if (d && d.ok) {
-        setLocal(K, { week: week, seq: d.seq });
+        var hist = local(K, {});
+        if (!hist || typeof hist !== 'object' || hist.week) hist = {};
+        hist[week] = { seq: d.seq, at: new Date().toISOString() };
+        setLocal(K, hist);
         fetchStatus();
         toast(T('dkt.wkGot', { n: d.seq }));
       } else {
@@ -160,7 +163,7 @@
         ? '<button class="wk-btn is-main is-got" type="button" disabled>' + esc(T('dkt.wkMine', { n: d.mySeq })) + '</button>'
         : (sold
           ? '<button class="wk-btn is-main" type="button" disabled>' + esc(T('dkt.wkSoldoutBtn')) + '</button>'
-          : '<button class="wk-btn is-main" type="button" id="wkClaim">' + esc(T('dkt.wkCta')) + ' <span aria-hidden="true">›</span></button>'));
+          : '<button class="wk-btn is-main" type="button" id="wkGo">' + esc(T('dkt.wkGoGoods')) + ' <span aria-hidden="true">›</span></button>'));
     return '' +
       '<section class="wk-hero card" aria-labelledby="wkHeroT">' +
         '<span class="wk-bg" aria-hidden="true"></span>' +
@@ -194,7 +197,7 @@
           '</div>' +
         '</div>' +
         '<div class="wk-acts">' + cta + '</div>' +
-        '<p class="wk-cap">' + esc(T('dkt.wkNote')) + '</p>' +
+        '<p class="wk-cap">' + esc(T('dkt.wkGoNote')) + '</p>' +
       '</section>';
   }
 
@@ -252,6 +255,12 @@
     mount.innerHTML = heroHTML(d) + archHTML(d);
     var b = $('#wkClaim');
     if (b) b.onclick = function () { claim(d.weeks[d.current] ? d.weeks[d.current].id : 'W01'); };
+    /* v3.64.0 — 받는 곳은 🛍️ 굿즈 오픈런 화면 하나. 도감은 받은 뒤 저장되는 곳입니다. */
+    var go = $('#wkGo');
+    if (go) go.onclick = function () {
+      try { if (global.DKG && global.DKG.open) { global.DKG.open(); return; } } catch (e) {}
+      try { global.dispatchEvent(new CustomEvent('dk-goods-open')); } catch (e) {}
+    };
     tickClock();
     if (!state.tick) state.tick = setInterval(tickClock, 1000);
   }
@@ -286,6 +295,16 @@
   });
 
   if (global.I18N && global.I18N.onChange) global.I18N.onChange(function () { if (state.data) render(); });
+
+  /* v3.64.0 — 굿즈 오픈런에서 주간 한정을 받으면 도감 쪽 숫자도 바로 맞춥니다 */
+  try {
+    global.addEventListener('message', function (e) {
+      var d = e && e.data;
+      if (!d || typeof d !== 'object' || d.type !== 'weekly-claim') return;
+      state.data = null; loadedAt = 0;
+      if (document.getElementById('wkMount')) fetchStatus();
+    });
+  } catch (e) {}
 
   global.DKW = { open: open, render: render, claim: claim, state: state };
 })(window);

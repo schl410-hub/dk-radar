@@ -569,6 +569,11 @@ html[data-theme="light"] .nb-lb{color:var(--mint2)}
 .nb-now{margin-left:auto;max-width:56%;font-size:13px;font-weight:900;letter-spacing:-.02em;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nickbar.is-anon .nb-now{color:var(--dim);font-weight:800}
 .nb-row{display:flex;gap:6px;margin-top:6px}
+.nb-edit{flex:0 0 auto;margin-left:8px;height:26px;padding:0 10px;border-radius:8px;border:1px solid rgba(136,219,225,.42);background:rgba(136,219,225,.12);color:var(--mint);font-family:inherit;font-size:11px;font-weight:800;letter-spacing:-.01em}
+html[data-theme="light"] .nb-edit{color:var(--mint2);border-color:rgba(14,140,155,.34);background:rgba(14,140,155,.08)}
+.nb-edit:active{transform:scale(.97)}
+.nb-hash{font-style:normal;font-weight:900;font-size:11px;color:var(--mint);margin-left:2px;letter-spacing:0}
+.nb-title{display:inline-flex;align-items:center;gap:3px;margin-left:5px;font-size:10px;font-weight:800;color:#2A1B06;background:linear-gradient(180deg,#F9D9A6,#F1C176);border-radius:5px;padding:1px 5px;vertical-align:1px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nb-input{flex:1;min-width:0;height:38px;border-radius:11px;border:1.5px solid rgba(136,219,225,.4);background:var(--panel);color:var(--text);font-family:inherit;font-size:13px;font-weight:800;padding:0 11px;letter-spacing:-.01em}
 .nb-input::placeholder{color:var(--dim);font-weight:700}
 .nb-input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(136,219,225,.16)}
@@ -712,17 +717,15 @@ html[data-theme="light"] .toast{background:#0E2C33;color:#F2FCFD;border-color:#0
     <div class="bookgrid">
       <div class="col main">
 
-        <!-- 🏷️ 내 닉네임 칩 (v3.56.4) — 시작 버튼 바로 위. 랭킹에 올릴 이름을 여기서 정합니다. 이 기기에만 저장. -->
-        <div class="card nickbar is-anon" id="nickBar">
+        <!-- 🏷️ 내 닉네임 칩 (v3.64.0) — 앱 통합 닉네임(닉네임 #태그 + 대표 칭호)을 그대로 보여 줍니다.
+             이름은 게임 > 🏅 도감·칭호에서 한 번만 정하고, 여기서는 [변경]으로 그 화면을 엽니다. -->
+        <div class="card nickbar" id="nickBar">
           <div class="nb-top">
             <span class="nb-lb">🏷️ <span data-tk="nick.label">내 닉네임</span></span>
             <span class="nb-now" id="nickNow">익명 팬</span>
+            <button class="nb-edit" type="button" id="nickEdit" data-tk="nick.edit">변경</button>
           </div>
-          <div class="nb-row">
-            <input class="nb-input" id="nickInput" maxlength="12" autocomplete="off" spellcheck="false" data-tk-aria="aria-label:aria.nick" aria-label="내 닉네임">
-            <button class="nb-save" type="button" id="nickSave" data-tk="nick.save">저장</button>
-          </div>
-          <div class="nb-hint" data-tk="nick.hint">랭킹에 이 이름으로 올라가요 · 12자까지 · 금칙어는 익명 처리</div>
+          <div class="nb-hint" data-tk="nick.hintApp">앱 통합 닉네임으로 랭킹에 올라가요 · 게임 &gt; 🏅 도감·칭호에서 바꿔요</div>
         </div>
 
         <!-- 서버시간 -->
@@ -1330,6 +1333,8 @@ var K = {
   'nick.bad':{ko:'쓸 수 없는 말이 들어 있어요 · 다른 이름으로 해주세요',en:'That name is not allowed · please choose another',ja:'使えない言葉が入っています · 別の名前にしてください',zh:'含有违禁词 · 请换一个名字',tw:'含有違禁詞 · 請換一個名字',vi:'Tên có từ không được phép · hãy chọn tên khác',es:'Ese nombre no está permitido · elige otro',pt:'Esse nome não é permitido · escolha outro',th:'ชื่อนี้ใช้ไม่ได้ · โปรดเลือกชื่ออื่น',id:'Nama itu tidak diizinkan · pilih nama lain'},
   'nick.long':{ko:'12자까지 쓸 수 있어요',en:'Up to 12 characters',ja:'12文字までです',zh:'最多12个字',tw:'最多12個字',vi:'Tối đa 12 ký tự',es:'Máximo 12 caracteres',pt:'Até 12 caracteres',th:'ไม่เกิน 12 ตัวอักษร',id:'Maksimal 12 karakter'},
   'nick.ownerOnly':{ko:'운영자 전용 닉네임이에요',en:'That nickname is for the owner only',ja:'運営者専用のニックネームです',zh:'这是运营者专用昵称',tw:'這是營運者專用暱稱',vi:'Biệt danh này chỉ dành cho chủ',es:'Ese apodo es solo del dueño',pt:'Esse apelido é só do dono',th:'ชื่อนี้สำหรับเจ้าของเท่านั้น',id:'Nama itu hanya untuk pemilik'},
+  'nick.hintApp':{ko:'앱 통합 닉네임으로 랭킹에 올라가요 · 게임 > 🏅 도감·칭호에서 바꿔요',en:'Your app nickname is used on the ranking · change it in Game > 🎖 Collection',ja:'アプリ共通ニックネームでランキングに載ります · ゲーム > 🎖 図鑑で変更',zh:'排行榜使用应用统一昵称 · 在游戏 > 🎖 图鉴中修改',tw:'排行榜使用應用統一暱稱 · 在遊戲 > 🎖 圖鑑中修改',vi:'Biệt danh chung của app dùng trên bảng xếp hạng · đổi ở Trò chơi > 🎖 Bộ sưu tập',es:'El ranking usa tu apodo de la app · cámbialo en Juego > 🎖 Colección',pt:'O ranking usa seu apelido do app · mude em Jogo > 🎖 Coleção',th:'อันดับใช้ชื่อเล่นรวมของแอป · เปลี่ยนที่ เกม > 🎖 คลัง',id:'Peringkat memakai nama panggilan app · ubah di Game > 🎖 Koleksi'},
+  'nick.goDex':{ko:'게임 탭 > 🏅 도감·칭호에서 닉네임을 바꿀 수 있어요',en:'Change your nickname in Game tab > 🎖 Collection',ja:'ゲームタブ > 🎖 図鑑でニックネームを変更できます',zh:'在游戏标签 > 🎖 图鉴中可以修改昵称',tw:'在遊戲標籤 > 🎖 圖鑑中可以修改暱稱',vi:'Đổi biệt danh ở tab Trò chơi > 🎖 Bộ sưu tập',es:'Cambia tu apodo en la pestaña Juego > 🎖 Colección',pt:'Mude seu apelido na aba Jogo > 🎖 Coleção',th:'เปลี่ยนชื่อเล่นได้ที่แท็บเกม > 🎖 คลัง',id:'Ubah nama panggilan di tab Game > 🎖 Koleksi'},
   'nick.nudge':{ko:'닉네임을 적으면 내 이름으로 랭킹에 올라가요 · 지금은 익명 팬으로 올라가요',en:'Add a nickname to appear on the ranking with your name · right now it goes as Anonymous fan',ja:'ニックネームを入れると自分の名前でランキングに載ります · 今は匿名ファンで載ります',zh:'写上昵称就会用你的名字上榜 · 现在是匿名粉丝',tw:'寫上昵稱就會用你的名字上榜 · 現在是匿名粉絲',vi:'Nhập biệt danh để tên bạn lên bảng xếp hạng · bây giờ sẽ là Fan ẩn danh',es:'Escribe un apodo y tu nombre aparece en el ranking · ahora va como Fan anónimo',pt:'Escreva um apelido e seu nome entra no ranking · agora vai como Fã anônimo',th:'ใส่ชื่อเล่นเพื่อให้ชื่อคุณขึ้นอันดับ · ตอนนี้จะขึ้นเป็นแฟนไม่ระบุชื่อ',id:'Isi nama panggilan agar namamu masuk peringkat · sekarang jadi Fan anonim'},
   'lb.title':{ko:'모드별 랭킹',en:'Ranking by mode',ja:'モード別ランキング',zh:'各模式排行榜',tw:'各模式排行榜',vi:'Bảng xếp hạng theo chế độ',es:'Ranking por modo',pt:'Ranking por modo',th:'อันดับตามโหมด',id:'Peringkat per mode'},
   'lb.tag':{ko:'실제 기록',en:'Live records',ja:'実際の記録',zh:'真实记录',tw:'真實紀錄',vi:'Kỷ lục thật',es:'Registros reales',pt:'Registros reais',th:'สถิติจริง',id:'Rekor asli'},
@@ -3722,7 +3727,13 @@ function buildFailImage(){
 /* ---------- 기록 · 랭킹 (v3.56.2) ----------
  * 내 기록은 이 기기(localStorage)에, 랭킹은 서버(GET /api/ticketing)에 있습니다.
  * 예전의 가상 순위·가상 인원 수는 없앴습니다 — 화면의 숫자는 모두 실제 서버 기록입니다. */
-function nickRaw(){ return String(store.get(NICK_KEY, '') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim(); }
+/* v3.64.0 — 앱 통합 닉네임(🏅 도감·칭호)을 먼저 봅니다. 예전 이 화면 닉네임(tk_nick)은 기록이 없을 때만. */
+function profileMe(){ try{ return JSON.parse(localStorage.getItem('dk.signal.titles.v1') || 'null') || {}; }catch(e){ return {}; } }
+function nickRaw(){
+  var v = String(profileMe().nick || '').trim();
+  if(!v) v = String(store.get(NICK_KEY, '') || '');
+  return v.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+}
 /* v3.63 — 🏅 칭호 도감 프로필(같은 도메인의 localStorage)에서 닉네임·태그·장착 칭호를 읽습니다 */
 function titleProfile(){
   try{
@@ -3786,17 +3797,28 @@ function renderRecords(){
 
 /* 내 닉네임 칩 (v3.56.4) — 시작 버튼 바로 위 바에서 바로 적고 저장합니다. */
 function renderNick(){
+  var me = profileMe();
+  var nick = nickRaw();
+  var tag = String(me.tag || '').replace(/[^0-9]/g, '').slice(0, 4);
+  var title = titleProfile().title;
   var el = $('#nickNow');
-  if(el) el.textContent = nickOf();
-  var bar = $('#nickBar');
-  if(bar) bar.classList.toggle('is-anon', !nickRaw());
-  var inp = $('#nickInput');
-  if(inp){
-    inp.setAttribute('maxlength', '12');
-    inp.placeholder = T('nick.default');
-    inp.setAttribute('aria-label', T('nick.label'));
-    if(document.activeElement !== inp) inp.value = nickRaw();
+  if(el){
+    el.innerHTML = esc(nick || T('nick.default'))
+      + (nick && tag ? ' <em class="nb-hash">#' + esc(tag) + '</em>' : '')
+      + (title ? ' <span class="nb-title">' + esc(title) + '</span>' : '');
   }
+  var bar = $('#nickBar');
+  if(bar) bar.classList.toggle('is-anon', !nick);
+}
+/* 이름은 게임 > 🏅 도감·칭호에서 한 번만 정합니다 — 여기서는 그 화면을 열어 줍니다. */
+function openNickEditor(){
+  try{
+    if(window.parent && window.parent !== window){
+      window.parent.postMessage({ type: 'title-nick' }, '*');
+      return;
+    }
+  }catch(e){}
+  toast(T('nick.goDex'));
 }
 function saveNick(){
   var inp = $('#nickInput');
@@ -3827,7 +3849,7 @@ function nudgeNick(){
     bar.classList.add('is-call');
     setTimeout(function(){ bar.classList.remove('is-call'); }, 2200);
   }
-  setTimeout(function(){ toast(T('nick.nudge')); }, 800);
+  setTimeout(function(){ toast(T('nick.goDex')); }, 800);
 }
 /* 서버에 닉네임만 물어봅니다(기록 없이) — 금칙어·예약어면 바로 알려 줍니다. */
 function checkNickServer(v){
@@ -4102,20 +4124,9 @@ function bind(){
     });
   });
 
-  /* 내 닉네임 (v3.56.4) — 위쪽 바에서 바로 적고 저장 */
-  var ns = $('#nickSave');
-  if(ns) ns.addEventListener('click', saveNick);
-  var ni = $('#nickInput');
-  if(ni){
-    ni.addEventListener('keydown', function(e){
-      if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); saveNick(); }
-    });
-    ni.addEventListener('input', function(){
-      if(this.value.length > 12) this.value = this.value.slice(0, 12);
-      var bar = $('#nickBar');
-      if(bar) bar.classList.remove('is-call');
-    });
-  }
+  /* 내 닉네임 (v3.64.0) — 앱 통합 닉네임을 보여 주고, [변경]은 도감·칭호 화면을 엽니다 */
+  var ne = $('#nickEdit');
+  if(ne) ne.addEventListener('click', openNickEditor);
 
   $('#btnRefresh').addEventListener('click', doRefresh);
 

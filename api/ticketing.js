@@ -28,6 +28,13 @@ function clientIp(req) {
   return xf || String(header(req, 'x-real-ip') || '').trim() || 'local';
 }
 
+/* v3.64.0 — 로컬 검증용 모의 시계. 배포 환경에는 DK_SIM 이 없으므로 외부에서 시각을 옮길 수 없습니다. */
+function simNow(v) {
+  if (process.env.DK_SIM !== '1') return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 /* 본문이 문자열로 올 때(Content-Type text/plain · form-urlencoded · sendBeacon)도 읽습니다. */
 function parseBody(raw) {
   if (!raw) return null;
@@ -74,14 +81,19 @@ module.exports = async function handler(req, res) {
      *  v3.63 — 주인장 모드(수아 님 기기)면 12주 전체를 미리보기로 내려 줍니다. */
     if (q.weekly === '1' || q.weekly === 'true') {
       let out;
-      try { out = await weekly.status(String(q.device || header(req, 'x-device') || ''), null, { owner: own }); }
+      try { out = await weekly.status(String(q.device || header(req, 'x-device') || ''), simNow(q.now || q.t), { owner: own }); }
       catch (e) { return json(res, 503, { ok: false, error: 'store_error' }, cors); }
       return json(res, 200, out, cors);
+    }
+    /* 관리자 — 한 주 좌석표(비상 점검) */
+    if (admin && q.admin === 'weeklySeats') {
+      const out = await weekly.seatsOf(q.week);
+      return json(res, out.ok ? 200 : (out.status || 400), out, cors);
     }
     /* 관리자 경로는 PIN 없이 200 으로 흘러가지 않게 (공개 요약으로 새지 않도록) */
     if (q.admin && !admin) return json(res, 401, { ok: false, error: 'pin_required' }, cors);
     if (admin && (q.admin === 'weekly' || q.weekly === 'admin')) {
-      const out = await weekly.admin();
+      const out = await weekly.admin(simNow(q.now || q.t));
       return json(res, 200, out, cors);
     }
     /* v3.64.0 — 관리자 '칭호 해금 현황': 최근 해금 로그 + 칭호별 달성 기기 수 */
@@ -135,13 +147,24 @@ module.exports = async function handler(req, res) {
     return json(res, out.ok ? 200 : 503, out, cors);
   }
 
-  /* v3.62.0 — 주간 한정 히든 칭호 구매(정각 선착순 50명). Redis INCR 로 정확히 50명만. */
+  /* v3.64.0 — 주간 한정 히든 입장(대기열). [도전하기] 한 번에 1회만 부릅니다. */
+  if (action === 'weeklyEnter') {
+    if (!(await tk.rateOk(req))) return json(res, 429, { ok: false, error: 'too_many_requests' }, cors);
+    const out = await weekly.enter({
+      week: body.week,
+      device: body.device || body.deviceId || header(req, 'x-device')
+    }, simNow(body.now || body.t));
+    return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+  }
+
+  /* v3.64.0 — 주간 한정 히든 좌석 확정(0원 · 1인 1석). 서버가 좌석·시각·취소표를 모두 판정합니다. */
   if (action === 'weekly') {
     if (!(await tk.rateOk(req))) return json(res, 429, { ok: false, error: 'too_many_requests' }, cors);
     const out = await weekly.claim({
       week: body.week,
+      seat: body.seat,
       device: body.device || body.deviceId || header(req, 'x-device')
-    });
+    }, simNow(body.now || body.t));
     return json(res, out.ok ? 200 : (out.status || 400), out, cors);
   }
 

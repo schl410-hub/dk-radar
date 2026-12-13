@@ -592,6 +592,32 @@ function sllVote(lang, phase) {
   };
 }
 
+/* v3.64.0 🔒 주간 한정 히든 — 오픈 30분 전(월 19:30) 알림. 수아 님 확정 3안 문구 그대로. */
+const WEEKLY_OPEN = {
+  ko: { title: '🔒 30분 뒤 시크릿 오픈 (선착순 50명)', body: '20:00 정각, 굿즈 오픈런에서 만나요!' },
+  en: { title: '🔒 Secret opens in 30 min (first 50)', body: 'See you at the goods drop at 20:00 sharp!' },
+  ja: { title: '🔒 30分後にシークレットオープン（先着50名）', body: '20:00ちょうど、グッズ開店ダッシュで会いましょう！' },
+  zh: { title: '🔒 30分钟后秘密开放（仅前50名）', body: '20:00整，周边抢购见！' },
+  tw: { title: '🔒 30分鐘後秘密開放（僅前50名）', body: '20:00整，周邊搶購見！' },
+  vi: { title: '🔒 30 phút nữa mở bí mật (50 suất đầu)', body: 'Đúng 20:00, hẹn gặp ở đợt săn hàng!' },
+  es: { title: '🔒 El secreto abre en 30 min (primeros 50)', body: '¡Nos vemos en el lanzamiento a las 20:00 en punto!' },
+  pt: { title: '🔒 O segredo abre em 30 min (50 primeiros)', body: 'Encontro vocês no lançamento às 20:00 em ponto!' },
+  th: { title: '🔒 อีก 30 นาทีเปิดลับ (50 คนแรก)', body: 'เจอกันที่งานเปิดขาย 20:00 ตรง!' },
+  id: { title: '🔒 Rahasia terbuka 30 menit lagi (50 pertama)', body: 'Sampai jumpa di peluncuran pukul 20:00 tepat!' }
+};
+/* v3.64.0 — 주차별 문구(1주차 D안 · 2~12주차 로테이션)는 api/_lib/weeklycopy.js 표를 씁니다. */
+let weeklyCopy = null;
+try { weeklyCopy = require('./weeklycopy'); } catch (e) { weeklyCopy = null; }
+function weeklyOpen(lang, week) {
+  const l = normLang(lang);
+  if (weeklyCopy && weeklyCopy.get) {
+    const c = weeklyCopy.get(week || 'W01', l);
+    return { title: c.pushTitle, body: c.pushBody, lang: c.lang };
+  }
+  const row = WEEKLY_OPEN[l] || WEEKLY_OPEN.ko;
+  return { title: row.title, body: row.body, lang: l };
+}
+
 /* 제목 앞 아이콘은 한국어에서 늘 쓰던 그대로 — 다른 언어에서도 같은 모양을 유지합니다. */
 function charPrefix(icon, text) {
   return icon + ' ' + String(text || '');
@@ -601,5 +627,5 @@ module.exports = {
   LANGS, normLang, t, altLabel, playerName, pushName,
   modeName, posName, champName, blockName, leagueName, dayLabel, oppName,
   soloResult, soloBatch, officialNew, officialSoon, ingameStart, liveStart, notice, test,
-  sllVote
+  sllVote, weeklyOpen
 };

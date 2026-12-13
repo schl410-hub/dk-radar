@@ -656,3 +656,12 @@ html[data-base="white"] .wk-row.is-now .wk-w { color: #7A4A00; background: rgba(
   .wk-btn { height: 39px; }
   .wk-arch .wk-foot { margin-top: 10px; }
 }
+
+/* ============ v3.64.0 🔒 월 19:30 '30분 뒤 시크릿 오픈' 팝업 ============ */
+.wk-pop-mid{display:flex;align-items:center;gap:14px;margin:4px 2px 14px;padding:12px 14px;border-radius:14px;
+  background:linear-gradient(150deg,rgba(241,193,118,.13),rgba(136,219,225,.07));border:1px solid rgba(241,193,118,.3)}
+.wk-pop-pin{width:64px;height:64px;flex:0 0 auto;border-radius:50%;
+  box-shadow:0 0 0 2px rgba(241,193,118,.45),0 0 26px -4px rgba(241,193,118,.6)}
+.wk-pop-cd{margin-left:auto;display:flex;align-items:baseline;gap:2px;font-family:var(--mono,ui-monospace,monospace);
+  font-size:26px;font-weight:800;letter-spacing:-.04em;color:#F4FDFD}
+.wk-pop-cd b{font-weight:800}

@@ -49,6 +49,7 @@ const { buildLiveGame } = require('./_lib/ingame');
 const { championKey, championIcon, championSplash } = require('./_lib/champions');
 const { stationNotice } = require('./_lib/soop-notice');
 const notiftext = require('./_lib/notiftext');
+const weekly = require('./_lib/weekly');   /* v3.64.0 주간 한정 히든 — 월 19:30 오픈 30분 전 알림 */
 const titletr = require('./_lib/titletr');
 const spoiler = require('./_lib/spoiler');
 
@@ -855,6 +856,42 @@ async function checkSllCountdown(subs, dry, nowMs) {
   return out;
 }
 
+/* v3.64.0 — 🔒 주간 한정 히든 오픈 30분 전(월 19:30~19:59 KST) 알림 1회.
+ *  · 지금 /api/check 는 외부 크론(cron-job.org)이 1분마다 부르므로 19:30 첫 분에 그대로 나갑니다.
+ *  · 같은 주에 두 번 나가지 않도록 Redis SETNX(dk:weekly:push:W01)로 막습니다(7일 보관).
+ *  · nowMs 는 검증용(HTTP 로는 시각을 바꿀 수 없습니다 — SLL 알림과 같은 규칙). */
+async function checkWeeklyPush(subs, dry, nowMs) {
+  const out = { status: 'none', pushes: [] };
+  const now = nowMs == null ? Date.now() : Number(nowMs);
+  const k = new Date(now + 9 * 3600 * 1000);
+  if (k.getUTCDay() !== 1) { out.status = 'closed'; return out; }       /* 월요일만 */
+  const hm = k.getUTCHours() * 60 + k.getUTCMinutes();
+  if (hm < 19 * 60 + 30 || hm >= 20 * 60) { out.status = 'waiting'; return out; }
+  const open = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), 11, 0, 0);  /* 20:00 KST */
+  const idx = Math.round((open - Date.UTC(2026, 11, 14, 11, 0, 0)) / (7 * 86400000));
+  if (idx < 0 || idx > 11) { out.status = 'closed'; return out; }
+  const week = 'W' + ('0' + (idx + 1)).slice(-2);
+  out.week = week;
+  const key = 'dk:weekly:push:' + week;
+  if (!dry) {
+    let claimed = false;
+    try { claimed = await store.setNX(key, new Date().toISOString(), 7 * 86400); } catch (e) { claimed = false; }
+    if (!claimed) { out.status = 'duplicate'; return out; }
+  }
+  const payload = function (lang) {
+    const tx = notiftext.weeklyOpen(lang, week);
+    return { title: tx.title, body: tx.body, lang: tx.lang, tag: 'weekly-' + week, url: './?tab=game' };
+  };
+  const res = await broadcast(subs, function (prefs) {
+    return !prefs || prefs.notice !== false;
+  }, payload, dry);
+  out.status = dry ? 'preview' : 'sent';
+  const kk = new Date(now + 9 * 3600 * 1000);
+  const pp = function (n) { return (n < 10 ? '0' : '') + n; };
+  out.pushes.push(Object.assign({ event: 'weekly', week: week, at: pp(kk.getUTCHours()) + ':' + pp(kk.getUTCMinutes()) }, res));
+  return out;
+}
+
 /* 예약 발송 — 시간이 된 예약을 실제로 보냅니다.
  *  · dry(미리보기)일 때는 목록을 건드리지 않고 '보낼 내용'만 돌려줍니다.
  *  · 발송 직전에 claimDue() 가 status 를 'sending' 으로 바꿔 두 번 나가지 않게 합니다. */
@@ -973,6 +1010,11 @@ async function runCheck(opts) {
     return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
   });
 
+  /* v3.64.0 — 🔒 주간 한정 히든 오픈 30분 전 알림(월 19:30 · 주 1회) */
+  const weeklyPush = await checkWeeklyPush(subs, dry, opts && opts.nowMs).catch(function (e) {
+    return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
+  });
+
   /* 사라진 구독 정리 */
   const goneIds = [].concat(
     (official.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
@@ -981,7 +1023,8 @@ async function runCheck(opts) {
     (ingame.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
     (notices.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
     (scheduled.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
-    (sll.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, [])
+    (sll.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, []),
+    (weeklyPush.pushes || []).reduce(function (a, p) { return a.concat(p.gone || []); }, [])
   );
   let pruned = 0;
   if (goneIds.length && store.durable()) {
@@ -998,7 +1041,7 @@ async function runCheck(opts) {
     at: new Date().toISOString(),
     tookMs: Date.now() - started,
     dry: dry,
-    pushed: (official.pushes || []).length + (solo.pushes || []).length + (live.pushes || []).length + (ingame.pushes || []).length + (notices.pushes || []).length + (sll.pushes || []).length,
+    pushed: (official.pushes || []).length + (solo.pushes || []).length + (live.pushes || []).length + (ingame.pushes || []).length + (notices.pushes || []).length + (sll.pushes || []).length + (weeklyPush.pushes || []).length,
     pruned: pruned,
     targets: targets,
     daily: daily,
@@ -1011,6 +1054,7 @@ async function runCheck(opts) {
     ingame: { status: ingame.status, accounts: ingame.accounts || 0, inGameCount: ingame.inGameCount || 0, players: ingame.players || [], pushes: ingame.pushes || [] },
     notices: { status: notices.status, seeded: notices.seeded || 0, newCount: notices.newCount || 0, players: notices.players || [], pushes: notices.pushes || [] },
     sll: { status: sll.status, phase: sll.phase || null, pushes: sll.pushes || [] },
+    weekly: { status: weeklyPush.status, week: weeklyPush.week || null, pushes: weeklyPush.pushes || [], error: weeklyPush.error || null },
     solo: { status: solo.status, accounts: solo.accounts || 0, players: (solo.players || []).map(function (p) {
       return { key: p.key, riotId: p.riotId || '', role: p.role || 'main', status: p.status, latestId: p.latestId || null, isNew: !!p.isNew };
     }), pushes: solo.pushes || [] }
@@ -1027,5 +1071,6 @@ async function runCheck(opts) {
 module.exports.runCheck = runCheck;
 module.exports.runScheduled = runScheduled;   /* 로컬 검증용 */
 module.exports.checkSllCountdown = checkSllCountdown;   /* v3.57.2 검증용(시각을 바꿔 23:00·23:30 시험) */
+module.exports.checkWeeklyPush = checkWeeklyPush;      /* v3.64.0 검증용(월 19:30 알림 1회) */
 module.exports.broadcast = broadcast;   /* tools/api_smoke.js 병렬 발송 검증용 */
 module.exports.checkLive = checkLive;   /* tools/check_live_test.js 단위 검증용 */

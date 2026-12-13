@@ -1913,6 +1913,27 @@
   </div>
 </div>
 
+<!-- v3.64.0 🔒 주간 한정 히든 — 매주 월 19:30~19:59 에 앱에 들어오면 한 번 (open 30분 전) -->
+<div class="lg-modal vote-pop up-pop" id="wkPop" hidden>
+  <div class="lg-veil" id="wkPopVeil"></div>
+  <div class="lg-sheet vp-sheet up-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="wkPopTitle" aria-describedby="wkPopBody">
+    <div class="lg-head">
+      <div class="vp-head-txt">
+        <span class="vp-kicker" data-i18n="dkt.wk3.kicker">주간 한정 히든</span>
+        <b class="lg-title" id="wkPopTitle" data-i18n="dkt.wk3.popTitle">🔒 30분 뒤 시크릿 오픈 (선착순 50명)</b>
+      </div>
+      <button class="lg-close" id="wkPopClose" type="button" data-i18n-attr="aria-label:dkt.close" aria-label="닫기">✕</button>
+    </div>
+    <p class="vp-sub" id="wkPopBody" data-i18n="dkt.wk3.popBody">20:00 정각, 굿즈 오픈런에서 만나요!</p>
+    <div class="wk-pop-mid">
+      <img class="wk-pop-pin" src="./assets/pins/wk/w01-ticket.webp" alt="" width="64" height="64" loading="lazy" decoding="async">
+      <div class="wk-pop-cd" id="wkPopCd" aria-hidden="true"><b>--</b>:<b>--</b></div>
+    </div>
+    <p class="up-note" style="margin:2px 0 10px"><span aria-hidden="true">•</span> <span data-i18n="dkt.wk3.popNote">이 안내는 오픈 30분 전에 한 번만 떠요</span></p>
+    <button class="up-ok" id="wkPopGo" type="button" data-i18n="dkt.wk3.popGo">굿즈 오픈런으로 이동</button>
+  </div>
+</div>
+
 <!-- 진행 중인 투표 팝업: 마감 전 투표가 있을 때 하루 한 번 띄웁니다 -->
 <div class="lg-modal vote-pop" id="votePop" hidden>
   <div class="lg-veil" id="votePopVeil"></div>
@@ -2287,6 +2308,9 @@
 <script src="./v362/i18n-extra.js"></script>
 <script src="./v362/i18n-extra2.js"></script>
 <script src="./v362/i18n-titles.js"></script>
+<script src="./v362/i18n-weekly2.js"></script>
+<script src="./v362/i18n-weekly3.js"></script>
+<script src="./v362/i18n-weekly-copy.js"></script>
 <script src="./data.js"></script>
 <script src="./career.js"></script>
 <script src="./titles-data.js"></script>

@@ -712,6 +712,327 @@ html[data-embed="1"] body{padding-bottom:0}
   border:1px solid rgba(136,219,225,.28);color:#C9F4F7;font-size:12.5px;font-weight:800;line-height:1.5}
 .soft-tag{margin:6px 16px 0;display:inline-block;font-size:11.5px;font-weight:800;color:#FFE1A6;
   background:rgba(255,214,140,.12);border:1px solid rgba(255,214,140,.28);border-radius:999px;padding:5px 10px}
+/* ============ v3.64.0 🗓️ 주간 한정 히든 (굴즈 오픈런 안 · 4단계) ============ */
+.w3card{
+  position:relative;margin:10px 1px 2px;padding:13px 14px 14px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(158deg,#1D1810 0%,#141210 46%,#0B1012 100%);
+  border:1px solid rgba(241,193,118,.32);box-shadow:0 18px 40px -24px #000,inset 0 1px 0 rgba(255,255,255,.05);
+}
+.w3card::after{content:"";position:absolute;inset:-46% -24% auto -24%;height:180px;
+  background:radial-gradient(58% 100% at 50% 0%,rgba(241,193,118,.17),transparent 72%);pointer-events:none}
+.w3card--open{background:linear-gradient(158deg,#16525B 0%,#0D2B31 48%,#0A171B 100%);border-color:rgba(136,219,225,.48)}
+.w3card--open::after{background:radial-gradient(58% 100% at 50% 0%,rgba(136,219,225,.26),transparent 72%)}
+.w3card--mine{background:linear-gradient(155deg,#17525A 0%,#0E3037 55%,#0A1B1F 100%);border-color:rgba(136,219,225,.45)}
+.w3c-head{position:relative;display:flex;align-items:center;gap:7px}
+.w3c-badge{display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 9px;border-radius:7px;font-size:11px;font-weight:800;
+  letter-spacing:-.01em;color:#2A1B06;background:linear-gradient(180deg,#F9D9A6,#F1C176);box-shadow:0 6px 14px -8px rgba(241,193,118,.9)}
+.w3card--open .w3c-badge,.w3card--mine .w3c-badge{color:#04222A;background:linear-gradient(180deg,#BDF4F6,#88DBE1);box-shadow:0 6px 16px -8px rgba(136,219,225,.95)}
+.w3c-seas{margin-left:auto;font-size:9.5px;font-weight:700;color:rgba(241,193,118,.6);font-family:var(--mono)}
+.w3card--open .w3c-seas,.w3card--mine .w3c-seas{color:rgba(196,243,244,.55)}
+.w3c-sub{position:relative;display:flex;align-items:center;gap:7px;margin-top:7px;font-size:11px;color:rgba(232,238,239,.62)}
+.w3c-sub b{color:#FFDDA8;font-weight:800}
+.w3c-sub i{width:1px;height:9px;background:rgba(255,255,255,.14)}
+.w3card--open .w3c-sub b,.w3card--mine .w3c-sub b{color:#C4F3F4}
+.w3c-plate{position:relative;display:flex;align-items:center;gap:11px;margin-top:10px;padding:9px 10px;border-radius:12px;
+  background:linear-gradient(150deg,rgba(255,255,255,.06),rgba(255,255,255,.014));border:1px solid rgba(255,255,255,.09)}
+.w3c-pin{width:50px;height:50px;flex:0 0 auto;border-radius:50%;filter:grayscale(.55) brightness(.8) contrast(.96)}
+.w3card--open .w3c-pin,.w3card--mine .w3c-pin{filter:none;box-shadow:0 0 0 2px rgba(241,193,118,.3),0 0 22px -2px rgba(241,193,118,.5)}
+.w3c-tx{min-width:0;flex:1}
+.w3c-k{display:block;font-size:8.5px;font-weight:800;letter-spacing:.11em;color:rgba(241,193,118,.72)}
+.w3c-t{display:block;margin-top:2px;font-size:20px;font-weight:800;letter-spacing:.05em;color:#C6D3D6;line-height:1.2}
+.w3card--open .w3c-t,.w3card--mine .w3c-t{color:#EAFBFB;letter-spacing:-.02em}
+.w3c-stub{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;padding-left:10px;border-left:1px dashed rgba(255,255,255,.13)}
+.w3c-chip{font-size:10.5px;font-weight:700;padding:4px 7px;border-radius:6px;font-family:var(--mono);
+  color:#FFD9A0;background:rgba(241,193,118,.12);border:1px solid rgba(241,193,118,.28)}
+.w3card--open .w3c-chip,.w3card--mine .w3c-chip{color:#04222A;background:#88DBE1;border-color:#88DBE1}
+.w3c-cd{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.w3c-cd div{padding:7px 0 6px;text-align:center;border-radius:9px;background:rgba(5,10,12,.6);border:1px solid rgba(255,255,255,.07)}
+.w3c-cd b{display:block;font-size:19px;font-weight:700;color:#F2FBFB;line-height:1.15;font-family:var(--mono)}
+.w3c-cd span{display:block;font-size:9px;color:var(--dim);margin-top:1px}
+.w3c-date{position:relative;margin-top:8px;text-align:center;font-size:10.5px;color:rgba(232,238,239,.58)}
+.w3c-date b{color:#FFDDA8;font-weight:800}
+.w3c-stock{position:relative;margin-top:11px;padding:9px 11px 10px;border-radius:11px;background:rgba(4,19,21,.6);border:1px solid rgba(136,219,225,.22)}
+.w3c-st-top{display:flex;align-items:baseline;gap:6px}
+.w3c-st-top small{font-size:10px;font-weight:700;color:rgba(196,243,244,.6)}
+.w3c-st-n{margin-left:auto;font-size:23px;font-weight:700;color:#F4FDFD;line-height:1;font-family:var(--mono)}
+.w3c-st-n em{font-style:normal;font-size:12px;font-weight:700;color:rgba(196,243,244,.5);margin-left:3px}
+.w3c-bar{margin-top:8px;height:6px;border-radius:4px;background:#16282A;overflow:hidden}
+.w3c-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#5EC8D2,#88DBE1);transition:width .3s}
+.w3c-live{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:10.5px;color:var(--muted)}
+.w3c-live .dt{width:5px;height:5px;border-radius:50%;background:var(--mint);animation:pulse 1.5s infinite}
+.w3c-acts{position:relative;display:flex;gap:7px;margin-top:11px}
+.w3c-b{height:48px;border-radius:12px;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:5px}
+.w3c-b.ghost{flex:0 0 auto;padding:0 13px;border:1px solid rgba(136,219,225,.3);color:#C4F3F4;background:rgba(7,20,23,.5);font-size:12px}
+.w3c-b.main{flex:1 1 auto;background:var(--mint);color:var(--ink);box-shadow:0 10px 24px -14px rgba(136,219,225,.85)}
+.w3c-b.main.off{background:#232F31;color:#8FA3A4;box-shadow:none;font-size:12px}
+.w3c-cap{position:relative;margin-top:9px;text-align:center;font-size:10.5px;line-height:1.5;color:var(--dim)}
+.w3c-skel{padding:26px 4px;text-align:center;font-size:11.5px;color:var(--dim)}
+
+/* ----- 주간 화면 공통 ----- */
+#scr-week{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.w3steps{display:flex;align-items:center;gap:5px;margin:4px 1px 4px;font-size:9px;color:var(--dim);font-weight:800;height:18px;overflow:hidden}
+.w3steps i{flex:1;height:1px;background:var(--line)}
+.w3steps span{white-space:nowrap;flex:0 0 auto}
+.w3steps span.on{color:var(--mint)}
+.w3steps span.done{color:var(--mint2);opacity:.65}
+.w3q{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:11px;font-size:11px;line-height:1.4;
+  color:#FFE1B8;background:rgba(241,193,118,.09);border:1px solid rgba(241,193,118,.28)}
+.w3q-k{flex:0 0 auto;font-size:10px;font-weight:800;padding:3px 7px;border-radius:6px;color:#2A1B06;background:linear-gradient(180deg,#F9D9A6,#F1C176)}
+.w3q-t{min-width:0;flex:1;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w3q-t b{font-weight:800;color:#FFD79E}
+.w3q.mint{color:#C9F4F7;background:rgba(136,219,225,.1);border-color:rgba(136,219,225,.26)}
+.w3q.mint .w3q-t b{color:#EAFBFB}
+.w3q .ld{width:5px;height:5px;border-radius:50%;background:#88DBE1;flex:0 0 auto;animation:pulse 1.4s infinite}
+.w3q em{font-style:normal;flex:0 0 auto;font-size:9.5px;color:rgba(241,193,118,.75);font-family:var(--mono)}
+
+/* ----- 티켓 ----- */
+.w3tk{--px:74px;position:relative;margin-top:9px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(158deg,#17525A 0%,#0E2E34 52%,#0A181C 100%);border:1px solid rgba(136,219,225,.42);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  -webkit-mask:radial-gradient(circle 8px at calc(100% - var(--px)) 0,transparent 96%,#000 98%),radial-gradient(circle 8px at calc(100% - var(--px)) 100%,transparent 96%,#000 98%);
+  -webkit-mask-composite:source-in;
+  mask:radial-gradient(circle 8px at calc(100% - var(--px)) 0,transparent 96%,#000 98%),radial-gradient(circle 8px at calc(100% - var(--px)) 100%,transparent 96%,#000 98%);
+  mask-composite:intersect}
+.w3tk::after{content:"";position:absolute;top:0;bottom:0;right:var(--px);border-left:1px dashed rgba(136,219,225,.42);pointer-events:none}
+.w3tk-body{position:relative;padding:11px calc(var(--px) + 9px) 11px 12px}
+.w3tk-stub{position:absolute;top:0;right:0;bottom:0;width:var(--px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.w3tk-stub .k{font-family:var(--mono);font-size:8.4px;font-weight:700;letter-spacing:.12em;color:rgba(196,243,244,.5)}
+.w3tk-stub .n{font-family:var(--mono);font-size:15px;font-weight:700;color:#EAFBFB;line-height:1}
+.w3tk-stub .n em{font-style:normal;font-size:7.6px;color:rgba(196,243,244,.5);margin-left:1px}
+.w3tk-stub .v{font-size:7.4px;font-weight:800;letter-spacing:.06em;color:rgba(136,219,225,.75);text-align:center;line-height:1.3}
+.w3tk-row{display:flex;align-items:center;gap:8px}
+.w3tk-ic{width:26px;height:26px;flex:0 0 auto;display:grid;place-items:center;border-radius:8px;background:rgba(136,219,225,.1);border:1px solid rgba(136,219,225,.28)}
+.w3tk-ic svg{width:15px;height:15px;fill:none;stroke:#9FE7EA;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.w3tk-name{font-family:var(--mono);font-size:19px;font-weight:700;letter-spacing:.12em;color:#F4FDFD;line-height:1}
+.w3tk-chip{margin-left:auto;flex:0 0 auto;font-size:8.8px;font-weight:800;color:#C9F4F7;background:rgba(136,219,225,.13);
+  border:1px solid rgba(136,219,225,.34);border-radius:6px;padding:2px 6px}
+.w3tk-sub{margin-top:6px;font-size:9.4px;line-height:1.35;color:rgba(196,243,244,.5)}
+.w3tk-sub b{color:#C4F3F4;font-weight:800}
+.w3tk-sub .d{margin:0 4px;color:rgba(196,243,244,.28)}
+
+/* ----- 보안숫자 ----- */
+.w3cap{margin-top:9px;padding:9px 11px 10px;border-radius:12px;background:linear-gradient(165deg,rgba(136,219,225,.085),rgba(4,17,20,.62));
+  border:1px solid rgba(136,219,225,.26);transition:border-color .2s,background .2s}
+.w3cap.ok{border-color:rgba(136,219,225,.55);background:linear-gradient(165deg,rgba(136,219,225,.16),rgba(4,17,20,.62))}
+.w3cap.bad{border-color:rgba(255,110,116,.55);animation:w3bad .5s ease 2}
+@keyframes w3bad{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 2px rgba(255,110,116,.4)}}
+.w3cap-h{display:flex;align-items:center;gap:5px;min-width:0}
+.w3cap-h .ck{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#DCF8F9}
+.w3cap-h .s{flex:0 1 auto;min-width:0;font-size:9px;font-weight:700;color:rgba(196,243,244,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w3cap-ok{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;height:19px;padding:0 8px;border-radius:999px;
+  background:#88DBE1;color:#04222A;font-size:9.4px;font-weight:900}
+.w3cap-row{display:flex;align-items:center;gap:7px;margin-top:8px}
+.w3cap-code{flex:0 0 auto;font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:.14em;color:#23201A;padding:4px 8px;border-radius:6px;
+  background:linear-gradient(180deg,#F6ECDC,#E6D7C1);box-shadow:inset 0 0 0 1px rgba(139,110,74,.22)}
+.w3cap-ar{flex:0 0 auto;font-size:10px;color:rgba(196,243,244,.3)}
+.w3cap-in{display:flex;gap:4px;flex:0 0 auto}
+.w3cap-in i{width:25px;height:28px;display:grid;place-items:center;border-radius:7px;border:1px solid rgba(136,219,225,.45);
+  background:rgba(136,219,225,.11);font-family:var(--mono);font-size:13px;font-style:normal;font-weight:700;color:#EDFEFE}
+.w3cap-in i.empty{border-style:dashed;border-color:rgba(136,219,225,.24);background:rgba(136,219,225,.04)}
+.w3cap-in i.cur{border-style:solid;border-color:#88DBE1;background:rgba(136,219,225,.16);box-shadow:0 0 0 2px rgba(136,219,225,.16)}
+.w3cap-sec{margin-left:auto;flex:0 0 auto;font-family:var(--mono);font-size:9.4px;color:rgba(196,243,244,.45)}
+.w3cap-foot{margin-top:6px;font-size:9px;line-height:1.45;color:rgba(196,243,244,.42)}
+.w3cap-foot b{color:#9FE7EA;font-weight:800}
+
+/* ----- 키패드 ----- */
+.w3padw{margin-top:9px;padding:9px 10px 10px;border-radius:13px;background:rgba(4,17,20,.55);border:1px solid rgba(136,219,225,.22)}
+.w3pad-h{display:flex;align-items:center;gap:6px;min-width:0}
+.w3pad-h .pk{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#DCF8F9}
+.w3pad-h .s{flex:1 1 auto;min-width:0;font-size:8.8px;font-weight:700;color:rgba(196,243,244,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w3pad-mini{flex:0 0 auto;height:23px;padding:0 7px;border-radius:7px;border:1px solid rgba(136,219,225,.3);background:rgba(136,219,225,.08);
+  color:#C9F4F7;font-size:9.4px;font-weight:800}
+.w3pad-mini:active{background:rgba(136,219,225,.18)}
+.w3pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px;transition:opacity .2s}
+.w3pad.off{pointer-events:none;opacity:.42;filter:saturate(.55)}
+.w3k{height:48px;border-radius:11px;display:grid;place-items:center;border:1px solid rgba(136,219,225,.28);
+  background:linear-gradient(180deg,rgba(136,219,225,.1),rgba(136,219,225,.045));color:#E8FDFE;
+  font-family:var(--mono);font-size:17px;font-weight:700}
+.w3k:active{background:rgba(136,219,225,.26);border-color:rgba(196,243,244,.6)}
+.w3k.back{color:#9FE7EA;font-size:15px}
+.w3k.empty{visibility:hidden;pointer-events:none}
+
+/* ----- 번호판 ----- */
+.w3seatc{margin-top:9px;padding:10px 10px 9px;border-radius:13px;background:rgba(4,17,20,.55);border:1px solid rgba(136,219,225,.22)}
+.w3seatc.shake{animation:w3shk .34s ease}
+@keyframes w3shk{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.w3sc-h{display:flex;align-items:center;gap:6px;padding:0 1px}
+.w3sc-h b{font-size:11px;font-weight:800;color:#DCEBED}
+.w3sc-h .n{margin-left:auto;font-size:9.3px;font-weight:700;color:#61737B;white-space:nowrap}
+.w3sc-h .n b{font-family:var(--mono);font-size:11px;color:#9FE7EA}
+.w3sg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:8px}
+.w3seat{height:36px;border-radius:8px;display:grid;place-items:center;border:1px solid rgba(136,219,225,.42);
+  background:rgba(136,219,225,.13);color:#EAFBFB;font-family:var(--mono);font-size:10.4px;font-weight:700}
+.w3seat:active{border-color:rgba(196,243,244,.8);background:rgba(136,219,225,.2)}
+.w3seat.taken{border-color:rgba(255,255,255,.06);background:rgba(255,255,255,.035);color:#53646D;pointer-events:none}
+.w3seat.lock{border-style:dashed;border-color:rgba(241,193,118,.28);background:rgba(241,193,118,.05);color:#8A7448;pointer-events:none;font-size:9px}
+.w3seat.mine{border-color:rgba(196,243,244,.92);color:#04222A;background:linear-gradient(180deg,#D8FBFC,#88DBE1);
+  box-shadow:0 0 0 2px rgba(136,219,225,.22),0 7px 16px -7px rgba(136,219,225,.9)}
+.w3seat.pop{animation:w3pop .4s ease}
+@keyframes w3pop{0%{transform:scale(1)}35%{transform:scale(.82)}100%{transform:scale(1)}}
+.w3leg{display:flex;align-items:center;gap:10px;margin:8px 1px 0;font-size:8.9px;font-weight:700;color:#5C6E76;flex-wrap:wrap}
+.w3leg span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.w3leg i{width:7px;height:7px;border-radius:2px;border:1px solid rgba(136,219,225,.42);background:rgba(136,219,225,.1)}
+.w3leg .t i{border-color:rgba(255,255,255,.09);background:rgba(255,255,255,.05)}
+.w3leg .l i{border-style:dashed;border-color:rgba(241,193,118,.5);background:rgba(241,193,118,.08)}
+.w3leg .m i{border-color:transparent;background:#88DBE1}
+.w3leg em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:8.6px;color:#4E5F66}
+.w3cancel{display:flex;align-items:center;gap:6px;margin-top:9px;padding:8px 10px;border-radius:10px;font-size:10px;font-weight:800;line-height:1.45;
+  color:#FFE1B8;background:rgba(241,193,118,.1);border:1px solid rgba(241,193,118,.3)}
+.w3cancel b{color:#FFD79E;font-weight:800}
+.w3cancel .cd{margin-left:auto;flex:0 0 auto;font-family:var(--mono);font-size:10px;color:#FFD79E}
+.w3takers{margin-top:9px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--line);padding:7px 11px}
+.w3takers-h{display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:800;color:#61737B}
+.w3takers-h .m{color:#9FE7EA}
+.w3takers-h span:last-child{margin-left:auto;font-size:9px;color:#4E5F66}
+.w3row{display:flex;align-items:center;gap:7px;height:20px;font-size:10.5px;color:#C6D3D6;border-top:1px solid rgba(255,255,255,.05)}
+.w3row:first-of-type{border-top:0}
+.w3row .no{font-family:var(--mono);font-size:10px;font-weight:700;color:#9FE7EA;min-width:26px}
+.w3row .tm{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:#61737B}
+.w3empty{font-size:9.8px;color:#4E5F66;line-height:1.5;padding:3px 0 4px}
+
+/* ----- CTA ----- */
+.w3cta{display:flex;align-items:center;gap:9px;margin-top:11px;padding:10px 12px;border-radius:14px;
+  background:rgba(9,15,17,.72);border:1px solid var(--line)}
+.w3cta-p{min-width:0;flex:0 0 auto}
+.w3cta-p small{display:block;font-size:9.5px;color:var(--dim)}
+.w3cta-p .sel{display:block;font-family:var(--mono);font-size:17px;font-weight:700;color:#EAFBFB;line-height:1.1}
+.w3cta-p .sel em{font-style:normal;font-size:11px;color:#88DBE1;margin-right:1px}
+.w3cta-b{margin-left:auto;flex:1 1 auto;height:48px;min-width:0;border-radius:12px;background:var(--mint);color:var(--ink);
+  font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;white-space:nowrap;
+  box-shadow:0 10px 24px -14px rgba(136,219,225,.9)}
+.w3cta-b:disabled{opacity:.42;box-shadow:none}
+.w3cta-b.dark{background:var(--panel2);color:var(--text);border:1px solid var(--line);box-shadow:none;font-size:12.5px}
+.w3snote{margin:10px 2px 0;padding-left:9px;border-left:2px solid rgba(136,219,225,.35);font-size:9.8px;line-height:1.55;color:#7E9198}
+.w3snote b{color:#C4F3F4;font-weight:800}
+
+/* ----- 최종 확정 ----- */
+.w3cfstrip{display:flex;align-items:center;gap:7px;margin-top:9px;padding:9px 11px;border-radius:11px;min-height:37px;
+  font-size:10.6px;font-weight:800;line-height:1.35;color:#FFE1B8;background:rgba(241,193,118,.1);border:1px solid rgba(241,193,118,.3)}
+.w3cfstrip .m{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w3cfstrip .m b{color:#FFD79E}
+.w3cfstrip .sd{flex:0 0 auto;font-family:var(--mono);font-size:9.3px;color:rgba(241,193,118,.72)}
+.w3cfstrip .sp{width:12px;height:12px;flex:0 0 auto;border-radius:50%;border:1.6px solid rgba(241,193,118,.28);border-top-color:#F1C176;animation:w3spin .72s linear infinite}
+@keyframes w3spin{to{transform:rotate(360deg)}}
+.w3cfstrip .mk{width:14px;height:14px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:900}
+.w3cfstrip .mk.ok{background:#88DBE1;color:#04222A}
+.w3cfstrip .mk.bad{background:#FF6E74;color:#2A0406}
+.w3cfstrip.ok{color:#DCF8F9;background:rgba(136,219,225,.1);border-color:rgba(136,219,225,.3)}
+.w3cfstrip.bad{color:#FFD3D5;background:var(--red-soft);border-color:rgba(255,110,116,.42)}
+.w3cfstrip.bad .m{white-space:normal}
+.w3cf{margin-top:9px;border-radius:16px;overflow:hidden;position:relative;background:linear-gradient(158deg,#123B43,#0D2228 54%,#0A181C);
+  border:1px solid rgba(136,219,225,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.w3cf::before{content:"";position:absolute;inset:-52% 0 auto 0;height:170px;background:radial-gradient(54% 100% at 50% 0%,rgba(136,219,225,.16),transparent 72%);pointer-events:none}
+.w3cf-top{position:relative;display:flex;align-items:center;gap:6px;padding:11px 13px 0}
+.w3cf-badge{flex:0 0 auto;font-size:9.4px;font-weight:800;padding:3px 7px;border-radius:6px;color:#04222A;background:linear-gradient(180deg,#EAFCFD,#88DBE1)}
+.w3cf-meta{margin-left:auto;font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3)}
+.w3cf-seat{position:relative;display:flex;align-items:flex-end;gap:8px;padding:5px 13px 0}
+.w3cf-no{font-family:var(--mono);font-size:38px;font-weight:700;letter-spacing:-.05em;line-height:1;color:#F4FDFD}
+.w3cf-of{font-family:var(--mono);font-size:14px;font-weight:700;margin-bottom:4px;color:rgba(196,243,244,.4)}
+.w3cf-tag{margin-left:auto;margin-bottom:4px;flex:0 0 auto;font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:6px;
+  color:#C9F4F7;background:rgba(136,219,225,.14);border:1px solid rgba(136,219,225,.34)}
+.w3cf-name{position:relative;display:flex;align-items:center;gap:6px;padding:8px 13px 0;font-size:13px;font-weight:800;color:#ECF3F4}
+.w3cf-name svg{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:#9FE7EA;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.w3cf-info{position:relative;margin:9px 13px 12px;padding:7px 10px;border-radius:9px;background:rgba(4,17,20,.52);border:1px solid var(--line2);
+  font-family:var(--mono);font-size:10.6px;color:#BEE9EB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w3agree{display:flex;align-items:center;gap:9px;width:100%;margin-top:10px;padding:11px 12px;border-radius:12px;
+  background:rgba(255,255,255,.025);border:1px solid var(--line);text-align:left}
+.w3agree .box{width:19px;height:19px;flex:0 0 auto;border-radius:6px;display:grid;place-items:center;border:1.4px solid rgba(136,219,225,.5);
+  background:rgba(136,219,225,.06);color:#04222A;font-size:11px;font-weight:900}
+.w3agree[aria-checked="true"]{border-color:rgba(136,219,225,.45);background:rgba(136,219,225,.09)}
+.w3agree[aria-checked="true"] .box{background:#88DBE1;border-color:#88DBE1;box-shadow:0 0 0 3px rgba(136,219,225,.14)}
+.w3agree .t{min-width:0;flex:1;font-size:11.5px;font-weight:800;color:#DCEBED}
+.w3agree .t small{display:block;margin-top:2px;font-size:9.3px;font-weight:700;color:#61737B}
+.w3cfcheck{margin-top:9px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.022);border:1px solid var(--line)}
+.w3cfcheck div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:9.8px;color:#7E9198}
+.w3cfcheck b{font-family:var(--mono);font-size:10px;font-weight:700;color:#9FE7EA}
+.w3cfcheck b.dim{color:#5C6E76;font-weight:600}
+.w3cflink{display:block;width:100%;margin-top:10px;height:39px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,.02);color:var(--muted);font-size:10.8px;font-weight:700}
+.w3cfnext{display:flex;align-items:flex-start;gap:7px;margin-top:11px;padding:9px 11px;border-radius:11px;border:1px dashed rgba(136,219,225,.22);
+  background:rgba(136,219,225,.05);font-size:9.8px;font-weight:700;line-height:1.55;color:#9FE7EA}
+.w3cfnext .k{flex:0 0 auto;margin-top:1px;font-family:var(--mono);font-size:8.8px;padding:2px 6px;border-radius:5px;border:1px solid rgba(136,219,225,.3);color:#C9F4F7}
+
+/* ----- 영수증 ----- */
+.w3rc{--bd:rgba(136,219,225,.34);--bg1:#12242A;--bg2:#0D1A1E;--bg3:#0A1214;--no:#E7FCFD;--acc:#88DBE1;--ink:#04222A;
+  position:relative;border-radius:15px;overflow:hidden;border:1px solid var(--bd);background:linear-gradient(152deg,var(--bg1),var(--bg2) 52%,var(--bg3));margin-top:10px}
+.w3rc.gold{--bd:rgba(241,193,118,.42);--bg1:#241C0F;--bg2:#16130E;--bg3:#0B0F11;--no:#FFE6BC;--acc:#F1C176;--ink:#2A1B06}
+.w3rc.silver{--bd:rgba(216,227,232,.42);--bg1:#1D2427;--bg2:#131A1D;--bg3:#0B0F11;--no:#F4FAFB;--acc:#D8E3E8;--ink:#1B2427}
+.w3rc.bronze{--bd:rgba(224,160,106,.42);--bg1:#241A12;--bg2:#16110D;--bg3:#0B0F11;--no:#FFE3C6;--acc:#E3A572;--ink:#2A1606}
+.w3rc-top{position:relative;display:flex;align-items:center;gap:6px;padding:10px 13px 0}
+.w3rc-badge{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:6px;
+  color:var(--ink);background:linear-gradient(180deg,#fff,var(--acc) 85%)}
+.w3rc-meta{margin-left:auto;font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3)}
+.w3rc-mid{position:relative;display:flex;align-items:flex-end;gap:8px;padding:3px 13px 0}
+.w3rc-no{font-family:var(--mono);font-size:36px;font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--no)}
+.w3rc-of{font-family:var(--mono);font-size:14px;font-weight:700;margin-bottom:4px;color:rgba(196,243,244,.4)}
+.w3rc-tag{margin-left:auto;margin-bottom:3px;font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:6px;color:var(--ink);background:var(--acc)}
+.w3rc-name{position:relative;display:flex;align-items:center;gap:6px;padding:8px 13px 7px;font-size:13px;font-weight:800;color:#ECF3F4}
+.w3rc-name svg{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.w3rc-name span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w3rc-rows{position:relative;margin-top:9px;padding:8px 13px 10px;font-family:var(--mono);font-size:10px;background:rgba(4,17,20,.42)}
+.w3rc-rows div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;color:rgba(214,236,238,.62)}
+.w3rc-rows span{font-family:var(--font);font-size:10px}
+.w3rc-rows b{color:#EAF8F9;font-weight:600;text-align:right}
+.w3diag{margin:11px 1px 0;padding:10px 11px;border-radius:12px;background:rgba(136,219,225,.12);border:1px solid rgba(136,219,225,.28);
+  color:#C9F4F7;font-size:12px;font-weight:800;line-height:1.5}
+.w3wstat{display:flex;margin-top:11px;padding:10px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.w3wstat div{flex:1 1 0;text-align:center;min-width:0}
+.w3wstat div + div{border-left:1px solid var(--line2)}
+.w3wstat b{display:block;font-family:var(--mono);font-size:12.5px;font-weight:800;color:#EAFBFB}
+.w3wstat span{display:block;font-size:8.5px;color:#61737B;margin-top:1px}
+.w3save{display:flex;align-items:center;gap:8px;margin-top:10px;padding:11px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.w3save .ic{font-size:15px;flex:0 0 auto}
+.w3save b{color:var(--text);font-weight:800;font-size:12px}
+.w3save .n{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:#C4F3F4;background:rgba(136,219,225,.12);border:1px solid rgba(136,219,225,.26);border-radius:6px;padding:3px 7px}
+.w3acts{display:flex;gap:8px;margin-top:11px}
+.w3acts button{flex:1 1 0;height:48px;border-radius:12px;font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:5px}
+.w3acts .main{flex:1.35 1 0;background:var(--mint);color:var(--ink);box-shadow:0 10px 26px -14px rgba(136,219,225,.9)}
+.w3acts .ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+
+/* ----- 완판 ----- */
+.w3so{position:relative;margin-top:9px;border-radius:16px;overflow:hidden;background:linear-gradient(155deg,#17525A,#0E3037 55%,#0A1B1F);
+  border:1px solid rgba(136,219,225,.45);padding:14px 14px 13px}
+.w3so::before{content:"";position:absolute;inset:-46% -26% auto -26%;height:190px;background:radial-gradient(56% 100% at 50% 0%,rgba(136,219,225,.3),transparent 72%);pointer-events:none}
+.w3so-top{position:relative;display:flex;align-items:center;gap:7px}
+.w3so-sold{font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:6px;color:#2A1B06;background:#F1C176}
+.w3so-top .t{font-size:9.5px;font-weight:800;letter-spacing:.06em;color:rgba(196,243,244,.62)}
+.w3so-top .n{margin-left:auto;font-family:var(--mono);font-size:10px;color:#C4F3F4}
+.w3so-lock{position:relative;display:inline-flex;align-items:center;gap:4px;margin-top:12px;font-size:9.5px;font-weight:800;
+  color:#C9F4F7;background:rgba(136,219,225,.13);border:1px solid rgba(136,219,225,.4);border-radius:5px;padding:3px 7px}
+.w3so-name{position:relative;display:flex;align-items:center;gap:8px;margin-top:10px;font-size:23px;font-weight:800;color:#F7FEFF;line-height:1.2}
+.w3so-name svg{width:24px;height:24px;flex:0 0 auto;fill:none;stroke:#FFE0AE;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.w3so-cap{position:relative;margin-top:9px;font-size:10.5px;line-height:1.5;color:rgba(200,236,238,.72)}
+.w3so-cap b{color:#C4F3F4;font-weight:800}
+.w3so-line{position:relative;display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:9px;border-top:1px dashed rgba(136,219,225,.28);
+  font-family:var(--mono);font-size:9.5px;color:rgba(196,243,244,.55)}
+.w3so-line em{margin-left:auto;font-style:normal;color:rgba(159,231,234,.85)}
+.w3nxt{margin-top:11px;padding:12px 13px;border-radius:13px;background:rgba(255,255,255,.022);border:1px dashed rgba(255,255,255,.13)}
+.w3nxt-h{display:flex;align-items:center;gap:7px}
+.w3nxt-k{flex:0 0 auto;font-family:var(--mono);font-size:9px;font-weight:700;color:#8B9DA4;border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+.w3nxt-h b{font-size:11.5px;font-weight:800;color:#C6D3D6}
+.w3nxt-h .q{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:rgba(159,231,234,.6)}
+.w3nxt-s{margin-top:5px;font-size:10.2px;line-height:1.5;color:#61737B}
+.w3nxt-s b{color:#9FE7EA;font-weight:800;font-family:var(--mono)}
+.w3nxt-cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px}
+.w3nxt-cd div{text-align:center;padding:7px 0 6px;border-radius:9px;background:rgba(7,20,23,.55);border:1px solid var(--line)}
+.w3nxt-cd b{display:block;font-family:var(--mono);font-size:16px;font-weight:700;color:#EAFBFB;line-height:1}
+.w3nxt-cd span{display:block;margin-top:3px;font-size:8.5px;color:#61737B}
+
+/* ----- 대기열 · 폭주 연출 ----- */
+.w3overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:rgba(4,8,9,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.w3ov{width:100%;max-width:360px;padding:22px 20px 20px;border-radius:18px;text-align:center;
+  background:linear-gradient(160deg,#12383D,#0B2226 60%,#0A1417);border:1px solid rgba(136,219,225,.34);
+  box-shadow:0 30px 60px -30px #000}
+.w3ov .k{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:rgba(196,243,244,.55)}
+.w3ov .n{margin-top:8px;font-family:var(--mono);font-size:34px;font-weight:800;letter-spacing:-.04em;color:#F4FDFD;line-height:1}
+.w3ov .n em{font-style:normal;font-size:13px;font-weight:700;color:rgba(196,243,244,.5);margin-left:3px}
+.w3ov .s{margin-top:7px;font-size:11.5px;font-weight:700;color:#C9F4F7}
+.w3ov .bar{margin-top:14px;height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.w3ov .bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#5EC8D2,#88DBE1);transition:width .12s linear}
+.w3ov .f{margin-top:10px;font-size:9.5px;color:rgba(196,243,244,.45)}
+.w3ov .ok{margin-top:10px;font-size:22px;font-weight:800;color:#9FE7EA}
+
 </style>
 </head>
 <body>
@@ -738,6 +1059,10 @@ html[data-embed="1"] body{padding-bottom:0}
       <span class="cart-n" id="shopBadge" hidden>0</span>
     </button>
   </header>
+
+  <!-- v3.64.0 — 🗓️ 주간 한정 히든 (매주 월 20:00 · 50석). 받는 곳은 이 화면 하나뿐입니다.
+       평소(화~월 18:59)에는 hidden — 서버가 visible=false 로 내려 주면 아예 그리지 않습니다. -->
+  <div id="wkc" hidden></div>
 
   <div class="mission" id="missionBar" hidden>
     <span>🎯 목표</span><b id="missionText"></b><em id="missionReact"></em>
@@ -797,6 +1122,20 @@ html[data-embed="1"] body{padding-bottom:0}
 
   <p class="note">연습용 가상 화면이에요. 실제 결제·배송은 일어나지 않고, 재고·순위는 연습용 가상 데이터예요.</p>
 </section>
+
+<!-- ================= WEEKLY HIDDEN (v3.64.0 · 4단계) ================= -->
+<section class="screen" id="scr-week" hidden>
+  <header class="topbar">
+    <button class="icon-btn" id="wkBack" aria-label="뒤로">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="tb-title"><b id="wkHeadT">🎫 주간 한정 히든</b><small id="wkHeadS">DK SHOP · S02 · W01</small></div>
+    <span class="pill mint mono" id="wkHeadChip">--:--:--</span>
+    <button class="rf-mini" type="button" aria-label="새로고침" id="wkRefresh"><i aria-hidden="true">🔄</i><span>새로고침</span></button>
+  </header>
+  <div id="wkBody"></div>
+</section>
+<div id="w3queue" hidden></div>
 
 <!-- ================= DETAIL ================= -->
 <section class="screen" id="scr-detail" hidden>
@@ -956,6 +1295,11 @@ html[data-embed="1"] body{padding-bottom:0}
 <script src="../i18n.js"></script>
 <!-- v3.62.1 — 굿즈 화면 안쪽 문구 10개국어(한국어 원문을 키로 화면 텍스트를 바꿉니다) -->
 <script src="../v362/i18n-goods.js"></script>
+<!-- v3.64.0 — 주간 한정 히든 문구(도감·굿즈 공통 · 10개국어) -->
+<script src="../v362/i18n-extra.js"></script>
+<script src="../v362/i18n-extra2.js"></script>
+<script src="../v362/i18n-weekly2.js"></script>
+<script src="../v362/i18n-weekly3.js"></script>
 <script>
 (function(){
 "use strict";
@@ -3103,12 +3447,877 @@ $("#rActions").addEventListener("click", e=>{
 
 /* ---------------- view helpers ---------------- */
 function show(name){
-  ["shop","detail","cart","order","result"].forEach(n=>{
+  ["shop","detail","cart","order","result","week"].forEach(n=>{
     const el = document.getElementById("scr-"+n);
     if(el) el.hidden = (n !== name);
   });
   st.view = name;
 }
+
+/* =====================================================================
+   v3.64.0 — 🗓️ 주간 한정 히든 (매주 월 20:00 KST · 50석 · 4단계)
+   =====================================================================
+   · 서버(/api/ticketing?weekly=1)가 시각·좌석·취소표·내 자리를 모두 정합니다.
+     기기 시계는 서버 now 로 보정하고, 오픈 전에는 서버가 무슨 요청도 받지 않습니다.
+   · 흐름: 대기열(실제 입장 순번 1회 호출) → ① 보안숫자 → ② 1~50 빈 자리
+     → ③ 0원 최종 확정(이선좌·막판 폭주) → ④ 영수증 → (완판) 봉인 해제.
+   · 티켓 이름은 이번 주 티켓을 받은 사람에게만, 50/50 완판 순간 전원에게 열립니다.
+   · 성공하면 부모(딮기 시그널)에 weekly-claim 을 보내 칭호 도감에 저장합니다. */
+var W3SIM = Number((new URLSearchParams(location.search)).get("wn")) || 0;   /* 검증용 모의 시계(로컬 전용) */
+function w3nowParam(){ return W3SIM ? "&now=" + W3SIM : ""; }
+function w3nowBody(){ return W3SIM ? { now: W3SIM } : {}; }
+var W3 = {
+  data:null, err:'', skew:0, fetchedAt:0, busy:false,
+  step:0,                 /* 0 미리보기 · 1 보안숫자 · 2 번호판 · 3 확정 · 4 영수증 · 5 완판 */
+  code:'', input:'', tries:1, passSec:0, pad:[],
+  sel:0, agree:false, last:null, timer:null, poll:null, flip:0,
+  enteredSeq:0, queue:null, waveSeen:0, cf:'idle', burst:false
+};
+function w3dev(){
+  var v = "";
+  try{ v = localStorage.getItem("dk.signal.device") || ""; }catch(e){}
+  v = String(v).trim().replace(/^"|"$/g,"");
+  if(v.length >= 8) return v;
+  v = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+  try{ localStorage.setItem("dk.signal.device", v); }catch(e){}
+  return v;
+}
+function w3now(){ return Date.now() + (Number(W3.skew)||0); }
+function w3focus(){
+  var d = W3.data;
+  if(!d || !Array.isArray(d.weeks) || !d.weeks.length) return null;
+  var i = (typeof d.focus === "number" && d.focus >= 0) ? d.focus : (d.current >= 0 ? d.current : 0);
+  return d.weeks[i] || null;
+}
+function w3lim(){ return Number(W3.data && W3.data.limit) || 50; }
+function w3mine(){
+  var cur = w3focus();
+  if(!cur) return 0;
+  if(Number(cur.mine) > 0) return Number(cur.mine);
+  var m = w3map()[cur.id];
+  return m ? Number(m.seat) || 0 : 0;
+}
+function w3map(){
+  try{
+    var v = JSON.parse(localStorage.getItem("dk.signal.weekly.v1") || "{}") || {};
+    if(v && v.week && typeof v.week === "string"){ var o={}; o[v.week]={seat:Number(v.seq)||0, at:""}; return o; }
+    if(v && typeof v === "object"){
+      var out = {};
+      Object.keys(v).forEach(function(k){
+        var r = v[k] || {};
+        out[k] = { seat: Number(r.seat || r.seq) || 0, at: String(r.at || "") };
+      });
+      return out;
+    }
+    return {};
+  }catch(e){ return {}; }
+}
+function w3save(week, seat, at){
+  var m = w3map();
+  m[week] = { seat: Number(seat)||0, at: at || new Date().toISOString() };
+  try{ localStorage.setItem("dk.signal.weekly.v1", JSON.stringify(m)); }catch(e){}
+}
+function w3name(cur){
+  if(!cur || !cur.title) return GT("dkt.wk3.sealed");
+  var k = "dkt.wt." + cur.id;
+  var nm = "";
+  try{ nm = GT(k); }catch(e){}
+  if(!nm || nm === k) nm = cur.title;
+  return (cur.emoji ? cur.emoji + " " : "") + nm;
+}
+function w3pin(cur){
+  return "../assets/pins/" + ((cur && cur.pin) ? cur.pin : "pin-secret") + ".webp";
+}
+function w3pad2(n){ return ("0"+n).slice(-2); }
+function w3kst(ms){ return new Date(Number(ms) + 9*3600*1000); }
+function w3dateStr(ms){
+  var d = w3kst(ms);
+  return (d.getUTCMonth()+1) + "." + d.getUTCDate();
+}
+function w3timeStr(ms){
+  var d = w3kst(ms);
+  return w3pad2(d.getUTCMonth()+1) + "." + w3pad2(d.getUTCDate()) + " " + w3pad2(d.getUTCHours()) + ":" + w3pad2(d.getUTCMinutes());
+}
+function w3parts(ms){
+  var s = Math.max(0, Math.floor(ms/1000));
+  var d = Math.floor(s/86400); s -= d*86400;
+  var h = Math.floor(s/3600); s -= h*3600;
+  var m = Math.floor(s/60); s -= m*60;
+  return [d,h,m,s];
+}
+function w3cdText(ms){
+  if(ms <= 0) return "00:00";
+  var sec = Math.floor(ms / 1000);
+  var m = Math.floor(sec / 60), s = sec % 60;
+  if(m >= 60){ var h = Math.floor(m / 60); return w3pad2(h) + ":" + w3pad2(m % 60); }
+  return w3pad2(m) + ":" + w3pad2(s);
+}
+function w3dayLeft(ms){
+  var a = w3kst(w3now()), b = w3kst(ms);
+  var d1 = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate());
+  var d2 = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate());
+  return Math.round((d2-d1)/86400000);
+}
+
+/* ---------- 서버 상태 ---------- */
+function w3fetch(cb){
+  W3.fetchedAt = Date.now();
+  fetch("/api/ticketing?weekly=1&device=" + encodeURIComponent(w3dev()) + w3nowParam() + "&_=" + Date.now(), { cache:"no-store" })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok){ W3.err = (d && d.error) || "error"; }
+      else {
+        W3.err = ""; W3.data = d;
+        W3.taken = Array.isArray(d.taken) ? d.taken.slice() : [];
+        W3.skew = (Number(d.now) || Date.now()) - Date.now();
+        if(Number(d.mySeq) > 0 && W3.step < 4){ W3.step = 4; }
+        if(W3.step === 0) W3.step = w3defaultStep();
+      }
+      w3paint();
+      if(cb) cb();
+    })
+    .catch(function(){ W3.err = "network"; w3paint(); });
+}
+function w3defaultStep(){
+  var cur = w3focus();
+  if(!cur) return 0;
+  var d = W3.data || {};
+  if(d.phase === "preview") return 0;
+  if(w3mine()) return 4;
+  if(d.phase === "soldout") return 5;
+  if(d.phase === "open") return W3.passSec ? 2 : 1;
+  return 0;
+}
+
+/* ---------- 그리기 ---------- */
+function w3paint(){
+  w3cardPaint();
+  w3screenPaint();
+}
+function w3cardPaint(){
+  var host = $("#wkc");
+  if(!host) return;
+  var d = W3.data;
+  if(!d || !d.visible || !w3focus()){ host.hidden = true; host.innerHTML = ""; return; }
+  host.hidden = false;
+  var cur = w3focus(), lim = w3lim(), mine = w3mine();
+  var phase = d.phase;
+  var cls = phase === "open" ? " w3card--open" : (mine ? " w3card--mine" : "");
+  var stub, body = "", acts = "", cap = "";
+  if(phase === "preview"){
+    var gap = w3dayLeft(cur.opensAt);
+    stub = '<span class="w3c-chip">D-' + Math.max(0, gap) + "</span><small>OPEN</small>";
+    body =
+      '<div class="w3c-cd" id="w3cd" data-at="' + cur.opensAt + '">' +
+        '<div><b data-cd="d">--</b><span>' + esc2(GT("dkt.wk3.t.d")) + "</span></div>" +
+        '<div><b data-cd="h">--</b><span>' + esc2(GT("dkt.wk3.t.h")) + "</span></div>" +
+        '<div><b data-cd="m">--</b><span>' + esc2(GT("dkt.wk3.t.m")) + "</span></div>" +
+        '<div><b data-cd="s">--</b><span>' + esc2(GT("dkt.wk3.t.s")) + "</span></div>" +
+      "</div>" +
+      '<div class="w3c-date">🗓️ <b>' + esc2(GT("dkt.wk3.t.open", { date: w3dateStr(cur.opensAt) })) + "</b></div>";
+    acts = '<button class="w3c-b ghost" type="button" data-w3="how">📖 ' + esc2(GT("dkt.wk3.how")) + "</button>" +
+           '<button class="w3c-b main off" type="button" disabled>' + esc2(GT("dkt.wk3.soon")) + "</button>";
+    cap = GT("dkt.wk3.preSub");
+  } else if(mine){
+    stub = '<span class="w3c-chip">#' + mine + "/" + lim + "</span><small>" + esc2(GT("dkt.wk3.rc.seq")) + "</small>";
+    body = w3stockHTML(cur, lim);
+    acts = '<button class="w3c-b ghost" type="button" data-w3="how">📖 ' + esc2(GT("dkt.wk3.how")) + "</button>" +
+           '<button class="w3c-b main" type="button" data-w3="open">' + esc2(GT("dkt.wk3.receipt")) + "</button>";
+    cap = GT("dkt.wk3.mineCard", { n: mine });
+  } else if(phase === "soldout"){
+    stub = '<span class="w3c-chip">' + lim + "/" + lim + "</span><small>SOLD OUT</small>";
+    body = w3stockHTML(cur, lim);
+    acts = '<button class="w3c-b ghost" type="button" data-w3="how">📖 ' + esc2(GT("dkt.wk3.how")) + "</button>" +
+           '<button class="w3c-b main" type="button" data-w3="open">' + esc2(GT("dkt.wk3.soldoutCta")) + "</button>";
+    cap = GT("dkt.wk3.so.note");
+  } else {
+    stub = '<span class="w3c-chip">' + cur.remaining + "/" + lim + "</span><small>" + esc2(GT("dkt.wk3.left")) + "</small>";
+    body = w3stockHTML(cur, lim);
+    acts = '<button class="w3c-b ghost" type="button" data-w3="how">📖 ' + esc2(GT("dkt.wk3.how")) + "</button>" +
+           '<button class="w3c-b main" type="button" data-w3="open">' + esc2(GT("dkt.wk3.cta")) + "</button>";
+    cap = GT("dkt.wk3.openSub");
+  }
+  host.innerHTML =
+    '<section class="w3card' + cls + '" aria-labelledby="w3cT">' +
+      '<div class="w3c-head"><span class="w3c-badge"><span aria-hidden="true">🔥</span><b id="w3cT">' + esc2(GT("dkt.wk3.kicker")) + "</b></span>" +
+        '<span class="w3c-seas">S' + w3pad2(Number(d.season)||2) + " · " + esc2(cur.id) + "</span></div>" +
+      '<div class="w3c-sub"><b>20:00 OPEN</b><i></i><span>' + esc2(phase === "preview" ? GT("dkt.wk3.pre") : GT("dkt.wk3.seatsTag")) + "</span></div>" +
+      '<div class="w3c-plate"><img class="w3c-pin" src="' + w3pin(cur) + '" alt="" width="50" height="50">' +
+        '<div class="w3c-tx"><span class="w3c-k">SEASON ' + w3pad2(Number(d.season)||2) + " · " + esc2(cur.id) + " · " + esc2(GT("dkt.wk3.free")) + "</span>" +
+        '<span class="w3c-t">' + esc2(w3name(cur)) + "</span></div>" +
+        '<div class="w3c-stub">' + stub + "</div></div>" +
+      body +
+      '<div class="w3c-acts">' + acts + "</div>" +
+      '<div class="w3c-cap">' + esc2(cap) + "</div>" +
+    "</section>";
+  w3tick();
+}
+function w3stockHTML(cur, lim){
+  var sold = Math.max(0, Number(cur.sold) || 0);
+  var pct = Math.round(sold / lim * 100);
+  return '<div class="w3c-stock">' +
+    '<div class="w3c-st-top"><small>' + esc2(GT("dkt.wk3.left")) + "</small>" +
+      '<span class="w3c-st-n">' + Math.max(0, lim - sold) + "<em>/ " + lim + "</em></span></div>" +
+    '<span class="w3c-bar"><i style="width:' + pct + '%"></i></span>' +
+    '<div class="w3c-live"><span class="dt"></span>' + esc2(GT("dkt.wk3.soldN", { n: sold })) + "</div></div>";
+}
+
+function w3stepsHTML(){
+  var on = W3.step;
+  var names = ["dkt.wk3.st1","dkt.wk3.st2","dkt.wk3.st3","dkt.wk3.st4"];
+  var out = '<div class="w3steps">';
+  for(var i=0;i<4;i++){
+    if(i) out += "<i></i>";
+    out += '<span class="' + (on-1 === i ? "on" : (on-1 > i ? "done" : "")) + '">' + esc2(GT(names[i])) + "</span>";
+  }
+  return out + "</div>";
+}
+function w3screenPaint(){
+  var body = $("#wkBody");
+  if(!body) return;
+  var d = W3.data, cur = w3focus();
+  if(!d || !cur || !d.visible){ body.innerHTML = ""; return; }
+  var lim = w3lim(), mine = w3mine();
+  var head = document.getElementById("wkHeadT"), sub = document.getElementById("wkHeadS"), chip = document.getElementById("wkHeadChip");
+  if(head) head.textContent = "🎫 " + GT("dkt.wk3.kicker");
+  if(sub) sub.textContent = "DK SHOP · S" + w3pad2(Number(d.season)||2) + " · " + cur.id;
+  if(chip) chip.textContent = w3cdText(0);
+  var steps = (W3.step >= 1 && W3.step <= 4) ? w3stepsHTML() : "";
+  var html = steps;
+  if(W3.step === 0) html += w3previewHTML(cur, lim);
+  else if(W3.step === 1) html += w3capHTML(cur, lim);
+  else if(W3.step === 2) html += w3seatHTML(cur, lim);
+  else if(W3.step === 3) html += w3cfHTML(cur, lim);
+  else if(W3.step === 4) html += w3receiptHTML(cur, lim, mine);
+  else html += w3soldHTML(cur, lim);
+  body.innerHTML = html;
+  if(W3.step === 3) w3cfStripPaint();
+  w3tick();
+  w3pollStart();
+}
+function w3tkHTML(cur, lim, label){
+  return '<div class="w3tk"><div class="w3tk-body">' +
+      '<div class="w3tk-row"><span class="w3tk-ic"><svg viewBox="0 0 24 24"><path d="M3 8.6V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.6a2.5 2.5 0 0 0 0 6.8V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.6a2.5 2.5 0 0 0 0-6.8Z"/><path d="M14.2 5v14" stroke-dasharray="2 2.6"/></svg></span>' +
+        '<span class="w3tk-name">' + (cur.title ? "" : "???") + "</span>" +
+        '<span class="w3tk-chip">' + esc2(label || GT("dkt.wk3.seatsTag")) + "</span></div>" +
+      '<div class="w3tk-sub">S' + w3pad2(Number(W3.data.season)||2) + " · " + esc2(cur.id) +
+        '<span class="d">·</span>' + esc2(GT("dkt.wk3.sealedNote")) + '<span class="d">·</span>' + esc2(GT("dkt.wk3.freeWon")) + "</div>" +
+    "</div>" +
+    '<div class="w3tk-stub"><span class="k">' + esc2(cur.id) + '</span><span class="n">' + lim + "<em>석</em></span>" +
+      '<span class="v">OPEN<br>RUN</span></div></div>';
+}
+function w3previewHTML(cur, lim){
+  var left = Math.max(0, cur.opensAt - w3now());
+  var p = w3parts(left);
+  return '<div class="w3q"><span class="w3q-k">' + esc2(GT("dkt.wk3.pre")) + "</span>" +
+      '<span class="w3q-t">' + esc2(GT("dkt.wk3.preSub")) + "</span>" +
+      '<em id="w3preCd">' + w3pad2(p[0]*24+p[1]) + ":" + w3pad2(p[2]) + ":" + w3pad2(p[3]) + "</em></div>" +
+    w3tkHTML(cur, lim) +
+    '<div class="w3seatc"><div class="w3sc-h"><b>📖 ' + esc2(GT("dkt.wk3.howT")) + "</b></div>" +
+      '<div class="w3snote" style="margin-top:8px">1. ' + esc2(GT("dkt.wk3.how1")) + "<br>2. " + esc2(GT("dkt.wk3.how2")) +
+      "<br>3. " + esc2(GT("dkt.wk3.how3")) + "<br>4. " + esc2(GT("dkt.wk3.how4")) + "</div></div>" +
+    '<div class="w3cta"><div class="w3cta-p"><small>' + esc2(GT("dkt.wk3.left")) + "</small><span class=\"sel\">" + lim + "</span></div>" +
+      '<button class="w3cta-b" type="button" disabled>' + esc2(GT("dkt.wk3.soon")) + "</button></div>";
+}
+function w3capHTML(cur, lim){
+  var pad = w3padCells();
+  var slots = "";
+  for(var i=0;i<4;i++){
+    var filled = W3.input.length > i;
+    var curSlot = !filled && W3.input.length === i && W3.input.length < 4;
+    slots += '<i class="' + (filled ? "" : (curSlot ? "cur" : "empty")) + '">' + (filled ? W3.input.charAt(i) : "") + "</i>";
+  }
+  var keys = "";
+  pad.forEach(function(c){
+    if(c === null) keys += '<span class="w3k empty" aria-hidden="true"></span>';
+    else if(c === "back") keys += '<button class="w3k back" type="button" data-w3k="back" aria-label="←">←</button>';
+    else keys += '<button class="w3k" type="button" data-w3k="' + c + '" aria-label="' + c + '">' + c + "</button>";
+  });
+  return '<div class="w3q"><span class="w3q-k">' + esc2(GT("dkt.wk3.openNow")) + "</span>" +
+      '<span class="w3q-t">' + esc2(GT("dkt.wk3.openSub")) + "</span></div>" +
+    w3tkHTML(cur, lim) +
+    '<div class="w3cap' + (W3.passSec ? " ok" : "") + '" id="w3cap">' +
+      '<div class="w3cap-h"><span class="ck">' + esc2(GT("dkt.wk3.cap.k")) + "</span>" +
+        '<span class="s">' + esc2(GT("dkt.wk3.cap.s")) + "</span>" +
+        (W3.passSec ? '<span class="w3cap-ok">✓ ' + esc2(GT("dkt.wk3.cap.ok")) + "</span>" : "") + "</div>" +
+      '<div class="w3cap-row"><span class="w3cap-code" id="w3code">' + W3.code.split("").join(" ") + "</span>" +
+        '<span class="w3cap-ar">→</span><span class="w3cap-in">' + slots + "</span>" +
+        '<span class="w3cap-sec">' + (W3.passSec ? W3.passSec.toFixed(1) + "s" : GT("dkt.wk3.cap.try", { n: W3.tries })) + "</span></div>" +
+      '<div class="w3cap-foot">' + esc2(GT("dkt.wk3.cap.foot")) + "</div></div>" +
+    '<div class="w3padw"><div class="w3pad-h"><span class="pk">' + esc2(GT("dkt.wk3.pad.k")) + "</span>" +
+      '<span class="s">' + esc2(GT("dkt.wk3.pad.s")) + "</span>" +
+      '<button class="w3pad-mini" type="button" data-w3="mix">' + esc2(GT("dkt.wk3.pad.mix")) + "</button>" +
+      '<button class="w3pad-mini" type="button" data-w3="clear">' + esc2(GT("dkt.wk3.pad.clear")) + "</button></div>" +
+      '<div class="w3pad' + (W3.passSec ? " off" : "") + '" id="w3pad">' + keys + "</div></div>" +
+    '<p class="w3snote">' + esc2(GT("dkt.wk3.pad.note")) + "</p>" +
+    '<div class="w3cta"><div class="w3cta-p"><small>' + esc2(GT("dkt.wk3.cap.ok")) + "</small>" +
+      '<span class="sel" style="font-size:13px">' + esc2(W3.passSec ? GT("dkt.wk3.cap.ok") : GT("dkt.wk3.pad.locked")) + "</span></div>" +
+      '<button class="w3cta-b" type="button" ' + (W3.passSec ? 'data-w3="toSeat"' : "disabled") + ">" +
+      esc2(W3.passSec ? GT("dkt.wk3.seat.h") : GT("dkt.wk3.pad.open")) + "</button></div>";
+}
+function w3padCells(){
+  if(!W3.pad || W3.pad.length !== 10) W3.pad = w3shuffle([0,1,2,3,4,5,6,7,8,9]);
+  return W3.pad.slice(0,9).concat([null, W3.pad[9], "back"]);
+}
+function w3shuffle(a){
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function w3newCode(){ var s=""; for(var i=0;i<4;i++) s += Math.floor(Math.random()*10); return s; }
+
+function w3seatHTML(cur, lim){
+  var taken = {};
+  (W3.taken || []).forEach(function(n){ taken[n] = 1; });
+  var openMax = Number(cur.openMax) || 40;
+  var cells = "";
+  for(var n=1;n<=lim;n++){
+    var cls = "w3seat", label = String(n);
+    if(taken[n]) cls += " taken";
+    else if(n > openMax){ cls += " lock"; label = "🔒"; }
+    else if(W3.sel === n) cls += " mine";
+    cells += '<button class="' + cls + '" type="button" data-seat="' + n + '" aria-label="#' + n + '">' + label + "</button>";
+  }
+  var sold = Math.max(0, Number(cur.sold)||0);
+  var cancel = "";
+  var waveNext = w3nextWave(cur);
+  if(openMax < lim && sold >= 40){
+    cancel = '<div class="w3cancel"><span>⚡ <b>' + esc2(GT("dkt.wk3.seat.cancelSoon")) + "</b></span>" +
+      (waveNext ? '<span class="cd" data-w3cd="' + waveNext + '">--:--</span>' : "") + "</div>";
+  }
+  var takers = "";
+  var rows = (W3.data.takers || []);
+  if(rows.length){
+    takers = rows.map(function(t){
+      return '<div class="w3row"><span class="no">#' + t.n + '</span><span class="tm" data-at="' + t.at + '">' + w3ago(t.at) + "</span></div>";
+    }).join("");
+  } else {
+    takers = '<div class="w3empty">' + esc2(GT("dkt.wk3.takers.empty")) + "</div>";
+  }
+  return '<div class="w3q mint"><span class="ld"></span><span class="w3q-t"><b>⚡ ' + esc2(GT("dkt.wk3.openNow")) + "</b> · " +
+      esc2(GT("dkt.wk3.seat.left", { n: Math.max(0, lim - sold) })) + '</span><em>' + lim + esc2(GT("dkt.wk3.seatsTag")).replace(/^[0-9]+/, "") + "</em></div>" +
+    w3tkHTML(cur, lim) +
+    '<div class="w3cfstrip ok"><span class="mk ok">✓</span><span class="m">' + esc2(GT("dkt.wk3.cap.k")) + " · " + esc2(GT("dkt.wk3.cap.ok")) + "</span>" +
+      '<span class="sd">' + (W3.passSec ? W3.passSec.toFixed(1) + "s" : "") + "</span></div>" +
+    '<div class="w3seatc" id="w3seatc"><div class="w3sc-h"><b>🎫 ' + esc2(GT("dkt.wk3.seat.h")) + "</b>" +
+      '<span class="n">' + esc2(GT("dkt.wk3.seat.left", { n: Math.max(0, lim - sold) })) + "</span></div>" +
+      '<div class="w3sg" id="w3sg">' + cells + "</div>" +
+      '<div class="w3leg"><span class="t"><i></i>' + esc2(GT("dkt.wk3.seat.taken")) + '</span><span class="f"><i></i>' + esc2(GT("dkt.wk3.seat.free")) + "</span>" +
+        '<span class="l"><i></i>' + esc2(GT("dkt.wk3.seat.cancelTag")) + '</span><span class="m" id="w3legMine"><i></i>' + esc2(GT("dkt.wk3.seat.mine", { n: W3.sel || "—" })) + "</span>" +
+        '<em>' + esc2(GT("dkt.wk3.seat.out", { n: sold })) + "</em></div></div>" +
+    cancel +
+    '<div class="w3takers"><div class="w3takers-h"><span class="m">' + esc2(GT("dkt.wk3.takers.h")) + '</span><span>' + esc2(GT("dkt.wk3.takers.live")) + "</span></div>" + takers + "</div>" +
+    '<p class="w3snote">' + esc2(GT("dkt.wk3.seat.note")) + "</p>" +
+    '<div class="w3cta"><div class="w3cta-p"><small>' + esc2(GT("dkt.wk3.rc.seq")) + '</small><span class="sel"><em>#</em>' + (W3.sel || "—") + "</span></div>" +
+      '<button class="w3cta-b" type="button" ' + (W3.sel ? 'data-w3="toCf"' : "disabled") + ">" +
+      esc2(W3.sel ? GT("dkt.wk3.seat.cta", { n: W3.sel }) : GT("dkt.wk3.seat.pick")) + "</button></div>";
+}
+function w3ago(at){
+  var s = Math.max(0, Math.round((w3now() - Number(at||0)) / 1000));
+  if(Number(at) && s < 3) return GT("dkt.wk3.takers.now");
+  return GT("dkt.wk3.takers.sec", { s: s });
+}
+function w3nextWave(cur){
+  var ws = W3.data.waves || [];
+  for(var i=0;i<ws.length;i++) if(!ws[i].open && ws[i].at) return ws[i].at;
+  return 0;
+}
+
+function w3cfHTML(cur, lim){
+  var n = W3.sel || 0;
+  var ticket = cur.id + "-" + ("0000" + n).slice(-4);
+  return '<div class="w3cfstrip" id="w3cfstrip"><span class="sp"></span><span class="m">' + esc2(GT("dkt.wk3.cf.check")) + '</span><span class="sd">' + esc2(GT("dkt.wk3.cf.wait")) + "</span></div>" +
+    '<div class="w3cf" id="w3cf">' +
+      '<div class="w3cf-top"><span class="w3cf-badge">' + esc2(GT("dkt.wk3.cf.badge")) + '</span><span class="w3cf-meta">' + esc2(GT("dkt.wk3.cf.step")) + "</span></div>" +
+      '<div class="w3cf-seat"><span class="w3cf-no">#' + n + '</span><span class="w3cf-of">/ ' + lim + '</span><span class="w3cf-tag" id="w3cfTag">' + esc2(GT("dkt.wk3.cf.ready", { n: n })) + "</span></div>" +
+      '<div class="w3cf-name"><svg viewBox="0 0 24 24"><path d="M3 8.6V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.6a2.5 2.5 0 0 0 0 6.8V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.6a2.5 2.5 0 0 0 0-6.8Z"/><path d="M14.2 5v14" stroke-dasharray="2 2.6"/></svg>' +
+        "<span>" + esc2(cur.title ? w3name(cur) : GT("dkt.wk3.sealed")) + "</span></div>" +
+      '<div class="w3cf-info">' + esc2(ticket) + " · " + esc2(GT("dkt.wk3.cf.pay")) + " · " + esc2(GT("dkt.wk3.cf.limit")) + "</div>" +
+    "</div>" +
+    '<div class="w3cfcheck"><div><span>' + esc2(GT("dkt.wk3.cap.k")) + "</span><b>" + (W3.passSec ? W3.passSec.toFixed(1) + "s" : "—") + "</b></div>" +
+      "<div><span>" + esc2(GT("dkt.wk3.rc.seq")) + "</span><b>#" + n + "</b></div>" +
+      '<div><span>' + esc2(GT("dkt.wk3.cf.final")) + '</span><b class="dim" id="w3ckFinal">' + esc2(W3.agree ? GT("dkt.wk3.cap.ok") : GT("dkt.wk3.cf.agreeSub")) + "</b></div></div>" +
+    '<button class="w3agree" id="w3agree" type="button" role="checkbox" aria-checked="' + (W3.agree ? "true" : "false") + '">' +
+      '<span class="box">' + (W3.agree ? "✓" : "") + "</span>" +
+      '<span class="t">' + esc2(GT("dkt.wk3.cf.agree")) + "<small>" + esc2(GT("dkt.wk3.cf.agreeSub")) + "</small></span></button>" +
+    '<div class="w3cfnext"><span class="k">NEXT</span><span>' + esc2(GT("dkt.wk3.cf.next")) + "</span></div>" +
+    '<button class="w3cflink" type="button" data-w3="back">' + esc2(GT("dkt.wk3.cf.back")) + "</button>" +
+    '<div class="w3cta"><div class="w3cta-p"><small>' + esc2(GT("dkt.wk3.cf.limit")) + '</small><span class="sel" style="font-size:15px">' + esc2(GT("dkt.wk3.cf.pay")) + "</span></div>" +
+      '<button class="w3cta-b" id="w3final" type="button" ' + (W3.agree && W3.cf === "ready" ? 'data-w3="final"' : "disabled") + ">" +
+      esc2(GT("dkt.wk3.cf.final")) + "</button></div>";
+}
+function w3cfStripPaint(){
+  if(W3.cf === "taken") w3cfSwitchStrip("bad", esc2(GT("dkt.wk3.cf.taken")), "");
+  else if(W3.cf === "ready") w3cfSwitchStrip("ok", esc2(GT("dkt.wk3.cf.ready", { n: W3.sel })), esc2(GT("dkt.wk3.cf.pay")));
+  else w3cfSwitchStrip("", esc2(GT("dkt.wk3.cf.check")), esc2(GT("dkt.wk3.cf.wait")));
+}
+function w3cfSwitchStrip(kind, msg, side){
+  var el = $("#w3cfstrip");
+  if(!el) return;
+  el.className = "w3cfstrip" + (kind ? " " + kind : "");
+  var icon = kind === "ok" ? '<span class="mk ok">✓</span>' : (kind === "bad" ? '<span class="mk bad">!</span>' : '<span class="sp"></span>');
+  el.innerHTML = icon + '<span class="m">' + msg + "</span>" + (side ? '<span class="sd">' + side + "</span>" : "");
+}
+
+function w3badgeFor(n){
+  if(n === 1) return { cls:"gold", badge:GT("dkt.wk3.rc.gold"), tag:GT("dkt.wk3.rc.tagGold"), diag:GT("dkt.wk3.rc.diagGold") };
+  if(n === 2) return { cls:"silver", badge:GT("dkt.wk3.rc.silver"), tag:GT("dkt.wk3.rc.tagSilver"), diag:GT("dkt.wk3.rc.diagSilver") };
+  if(n === 3) return { cls:"bronze", badge:GT("dkt.wk3.rc.bronze"), tag:GT("dkt.wk3.rc.tagBronze"), diag:GT("dkt.wk3.rc.diagBronze") };
+  if(n === 50) return { cls:"mint", badge:GT("dkt.wk3.rc.last"), tag:GT("dkt.wk3.rc.tagLast"), diag:GT("dkt.wk3.rc.diagLast") };
+  return { cls:"mint", badge:GT("dkt.wk3.rc.normal"), tag:GT("dkt.wk3.rc.tagNormal"), diag:GT("dkt.wk3.rc.diagNormal", { n: n }) };
+}
+function w3receiptHTML(cur, lim, mine){
+  var rec = W3.last || (function(){ var m = w3map()[cur.id] || {}; return { seat: mine, at: m.at || "", elapsed: null }; })();
+  var n = Number(rec.seat) || mine || 0;
+  var b = w3badgeFor(n);
+  var at = rec.at ? Date.parse(rec.at) : 0;
+  var elapsed = (rec.elapsed != null) ? Number(rec.elapsed) : (at ? Math.max(0, (at - cur.opensAt) / 1000) : null);
+  var ticket = cur.id + "-" + ("0000" + n).slice(-4);
+  var next = w3nextWeek();
+  var el = (elapsed != null) ? "+" + elapsed.toFixed(2) + "s" : "—";
+  var rows =
+      '<div><span>' + esc2(GT("dkt.wk3.rc.seq")) + "</span><b>#" + n + " / " + lim + "</b></div>" +
+      (at ? '<div><span>' + esc2(GT("dkt.wk3.rc.time")) + "</span><b>" + esc2(w3timeStr(at)) + "</b></div>" : "") +
+      (elapsed != null ? '<div><span>' + esc2(GT("dkt.wk3.rc.rel")) + "</span><b>" + el + "</b></div>" : "") +
+      '<div><span>' + esc2(GT("dkt.wk3.rc.no")) + "</span><b>" + esc2(ticket) + "</b></div>" +
+      '<div><span>' + esc2(GT("dkt.wk3.rc.via")) + "</span><b>" + (W3.passSec ? W3.passSec.toFixed(1) + "s" : "—") + "</b></div>";
+  var stat =
+      '<div><b>#' + n + "</b><span>" + esc2(GT("dkt.wk3.rc.seq")) + "</span></div>" +
+      '<div><b>' + el + "</b><span>" + esc2(GT("dkt.wk3.rc.rel")) + "</span></div>" +
+      '<div><b>' + Math.max(0, lim - n) + "</b><span>" + esc2(GT("dkt.wk3.left")) + "</span></div>";
+  var acts =
+      '<div class="w3acts"><button class="main" type="button" data-w3="equip">🏅 ' + esc2(GT("dkt.wk3.rc.equip")) + "</button>" +
+      '<button class="ghost" type="button" data-w3="dex">' + esc2(GT("dkt.wk3.rc.dex")) + "</button></div>" +
+      '<div class="w3acts"><button class="ghost" type="button" data-w3="share">𝕏 ' + esc2(GT("dkt.wk3.rc.share")) + "</button></div>";
+  var nextHtml = next ? w3nextHTML(next) : "";
+  return '<div class="w3rc ' + b.cls + '">' +
+      '<div class="w3rc-top"><span class="w3rc-badge">' + esc2(b.badge) + '</span><span class="w3rc-meta">SEASON ' + w3pad2(Number(W3.data.season) || 2) + " · " + esc2(cur.id) + "</span></div>" +
+      '<div class="w3rc-mid"><span class="w3rc-no">#' + n + '</span><span class="w3rc-of">/ ' + lim + '</span><span class="w3rc-tag">' + esc2(b.tag) + "</span></div>" +
+      '<div class="w3rc-name"><svg viewBox="0 0 24 24"><path d="M3 8.6V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.6a2.5 2.5 0 0 0 0 6.8V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.6a2.5 2.5 0 0 0 0-6.8Z"/><path d="M14.2 5v14" stroke-dasharray="2 2.6"/></svg><span>' + esc2(w3name(cur)) + "</span></div>" +
+      '<div class="w3rc-rows">' + rows + "</div></div>" +
+    '<div class="w3diag">' + esc2(b.diag) + "</div>" +
+    '<div class="w3wstat">' + stat + "</div>" +
+    '<div class="w3save"><span class="ic">🏅</span><b>' + esc2(GT("dkt.wk3.rc.saved")) + '</b><span class="n">' + esc2(GT("dkt.wk3.rc.owned", { n: w3owned() })) + "</span></div>" +
+    acts + nextHtml +
+    '<p class="w3snote">' + esc2(GT("dkt.wk3.rc.note")) + "</p>";
+}
+function w3owned(){
+  try{
+    var me = JSON.parse(localStorage.getItem("dk.signal.titles.v1") || "{}") || {};
+    var o = me.owned || {}, n = 0;
+    Object.keys(o).forEach(function(k){ if(/^t\d{3}$/.test(k) || k === "s101") n++; });
+    var m = w3map();
+    Object.keys(m).forEach(function(k){ if(/^W\d{2}$/.test(k) && !o[k]) n++; });
+    return n;
+  }catch(e){ return 0; }
+}
+function w3soldHTML(cur, lim){
+  var mine = w3mine();
+  var rec = W3.last || null;
+  var n = rec ? (Number(rec.seat) || 0) : mine;
+  var next = w3nextWeek();
+  return '<div class="w3so"><div class="w3so-top"><span class="w3so-sold">' + esc2(GT("dkt.wk3.so.sold")) + '</span><span class="t">' + esc2(GT("dkt.wk3.so.unseal")) + "</span>" +
+      '<span class="n">' + esc2(w3dateStr(cur.opensAt)) + " 20:00</span></div>" +
+      '<span class="w3so-lock">' + esc2(GT("dkt.wk3.so.name")) + "</span>" +
+      '<div class="w3so-name"><svg viewBox="0 0 24 24"><path d="M3 8.6V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.6a2.5 2.5 0 0 0 0 6.8V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.6a2.5 2.5 0 0 0 0-6.8Z"/><path d="M14.2 5v14" stroke-dasharray="2 2.6"/></svg><span>' + esc2(w3name(cur)) + "</span></div>" +
+      '<p class="w3so-cap">' + esc2(GT("dkt.wk3.so.desc")) + "</p>" +
+      '<div class="w3so-line">' + esc2(GT("dkt.wk3.so.range", { w: cur.id })) + "<em>" + lim + "/" + lim + "</em></div></div>" +
+    '<div class="w3save"><span class="ic">🏅</span><b>' + esc2(GT("dkt.wk3.so.mine")) + '</b><span class="n" style="border:0;background:none;padding:0">' + (n ? "#" + n : "—") + "</span></div>" +
+    (n ? '<p class="w3snote">' + esc2(GT("dkt.wk3.so.mineN", { w: cur.id, n: n, s: "0.0" })) + "</p>" : "") +
+    (next ? w3nextHTML(next) : "") +
+    '<p class="w3snote">' + esc2(GT("dkt.wk3.so.note")) + "</p>" +
+    '<div class="w3acts"><button class="ghost" type="button" data-w3="backShop">' + esc2(GT("dkt.wk3.so.again")) + "</button></div>";
+}
+function w3nextHTML(next){
+  return '<div class="w3nxt"><div class="w3nxt-h"><span class="w3nxt-k">' + esc2(next.id) + "</span><b>" + esc2(GT("dkt.wk3.so.next")) + '</b><span class="q">' + esc2(GT("dkt.wk3.sealed")) + "</span></div>" +
+    '<div class="w3nxt-cd" data-w3cd4="' + next.opensAt + '"><div><b>--</b><span>' + esc2(GT("dkt.wk3.t.d")) + "</span></div>" +
+    '<div><b>--</b><span>' + esc2(GT("dkt.wk3.t.h")) + "</span></div>" +
+    '<div><b>--</b><span>' + esc2(GT("dkt.wk3.t.m")) + "</span></div>" +
+    '<div><b>--</b><span>' + esc2(GT("dkt.wk3.t.s")) + "</span></div></div>" +
+    '<div class="w3nxt-s"><b>' + esc2(w3dateStr(next.opensAt)) + " 20:00</b> OPEN</div></div>";
+}
+function w3nextWeek(){
+  var d = W3.data;
+  if(!d || !Array.isArray(d.weeks)) return null;
+  var i = (typeof d.focus === "number" && d.focus >= 0) ? d.focus : (d.current >= 0 ? d.current : 0);
+  return d.weeks[i+1] || null;
+}
+
+/* ---------- 시계 ---------- */
+function w3tick(){
+  var now = w3now();
+  var cd = document.getElementById("w3cd");
+  if(cd){
+    var at = Number(cd.getAttribute("data-at")) || 0;
+    var p = w3parts(Math.max(0, at - now));
+    var map = { d:p[0], h:p[1], m:p[2], s:p[3] };
+    cd.querySelectorAll("[data-cd]").forEach(function(b){
+      b.textContent = w3pad2(map[b.getAttribute("data-cd")] || 0);
+    });
+  }
+  var pre = document.getElementById("w3preCd");
+  if(pre){
+    var cur = w3focus();
+    var left = Math.max(0, (cur ? cur.opensAt : 0) - now);
+    var q = w3parts(left);
+    pre.textContent = w3pad2(q[0]*24+q[1]) + ":" + w3pad2(q[2]) + ":" + w3pad2(q[3]);
+  }
+  document.querySelectorAll("[data-w3cd]").forEach(function(el){
+    var at = Number(el.getAttribute("data-w3cd")) || 0;
+    el.textContent = w3cdText(at - now);
+  });
+  document.querySelectorAll("[data-w3cd4]").forEach(function(el){
+    var at = Number(el.getAttribute("data-w3cd4")) || 0;
+    var p2 = w3parts(Math.max(0, at - now));
+    var bs = el.querySelectorAll("b");
+    if(bs.length === 4){ bs[0].textContent = w3pad2(p2[0]); bs[1].textContent = w3pad2(p2[1]); bs[2].textContent = w3pad2(p2[2]); bs[3].textContent = w3pad2(p2[3]); }
+  });
+  document.querySelectorAll("#w3takers .tm, .w3row .tm").forEach(function(el){
+    el.textContent = w3ago(el.getAttribute("data-at"));
+  });
+  var headChip = document.getElementById("wkHeadChip");
+  if(headChip){
+    var d = w3kst(now);
+    headChip.textContent = w3pad2(d.getUTCHours()) + ":" + w3pad2(d.getUTCMinutes()) + ":" + w3pad2(d.getUTCSeconds());
+  }
+  if(!W3.timer) W3.timer = setInterval(w3tick, 1000);
+}
+
+/* ---------- 서버 폴링 (번호판·확정 화면에서만 · 3초) ---------- */
+function w3pollStart(){
+  var need = (W3.step === 2 || W3.step === 3) && W3.data && W3.data.phase === "open";
+  if(!need){ w3pollStop(); return; }
+  if(W3.poll) return;
+  W3.poll = setInterval(function(){
+    if(document.hidden) return;
+    if(!(W3.step === 2 || W3.step === 3)){ w3pollStop(); return; }
+    if(W3.busy) return;
+    w3refresh(true);
+  }, 3000);
+}
+function w3pollStop(){ if(W3.poll){ clearInterval(W3.poll); W3.poll = null; } }
+function w3refresh(silent){
+  fetch("/api/ticketing?weekly=1&device=" + encodeURIComponent(w3dev()) + w3nowParam() + "&_=" + Date.now(), { cache:"no-store" })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok) return;
+      var prevMax = w3focus() ? Number(w3focus().openMax) || 40 : 40;
+      W3.data = d;
+      W3.skew = (Number(d.now) || Date.now()) - Date.now();
+      W3.taken = (d.seats || w3takenOf(d));
+      var cur = w3focus();
+      if(cur){
+        var om = Number(cur.openMax) || 40;
+        if(om > prevMax && W3.step === 2){
+          toast(GT("dkt.wk3.seat.cancelHit", { n: om - prevMax }));
+          try{ sfx("ok"); navigator.vibrate && navigator.vibrate([12,40,12]); }catch(e){}
+        }
+        if(d.phase === "soldout" && W3.step !== 4){ W3.step = 5; }
+      }
+      /* 확정 화면에서 내 자리가 다른 사람에게 갔는지 */
+      if(W3.step === 3 && W3.sel && W3.taken && W3.taken.indexOf(W3.sel) > -1 && W3.cf === "ready"){
+        w3lose();
+        return;
+      }
+      w3paint();
+    })
+    .catch(function(){});
+}
+/* 서버는 taken 목록을 따로 주지 않으므로, 좌석표는 sold 수와 열린 범위로 그립니다.
+ *  (아래 함수는 서버가 seats 를 줄 때만 쓰는 보조 — 없으면 0~sold 범위를 쓰지 않고 '남은 수'만 표시) */
+function w3takenOf(d){
+  if(Array.isArray(d.taken)) return d.taken.slice();
+  return null;
+}
+
+/* ---------- 동작 ---------- */
+function w3open(){
+  var cur = w3focus();
+  if(!cur) return;
+  show("week");
+  W3.step = w3defaultStep();
+  if(!W3.data) w3fetch(function(){ w3paint(); });
+  else w3paint();
+  try{ window.scrollTo(0,0); }catch(e){}
+}
+function w3start(){
+  var cur = w3focus();
+  if(!cur || !W3.data || W3.data.phase !== "open"){
+    toast(GT("dkt.wk3.closedBtn"));
+    w3refresh();
+    return;
+  }
+  if(w3mine()){ W3.step = 4; show("week"); w3paint(); return; }
+  /* 실제 입장 순번을 서버에서 딱 1번 받아 옵니다(대기열) */
+  W3.busy = true;
+  fetch("/api/ticketing", {
+    method:"POST", headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify(Object.assign({ action:"weeklyEnter", week: cur.id, device: w3dev() }, w3nowBody()))
+  }).then(function(r){ return r.json(); }).then(function(d){
+    W3.busy = false;
+    if(!d || !d.ok){ toast(d && d.error === "closed" ? GT("dkt.wk3.closedBtn") : GT("dkt.wk3.q.fail"), true); w3refresh(); return; }
+    W3.enteredSeq = Number(d.seq) || 1;
+    show("week");
+    w3queue(d);
+  }).catch(function(){ W3.busy = false; toast(GT("dkt.wk3.q.fail"), true); });
+}
+function w3queue(d){
+  var box = $("#w3queue");
+  if(!box) return;
+  var seq = Number(d.seq) || 1, ahead = Math.max(0, Number(d.ahead) || 0), wait = Math.max(300, Number(d.waitMs) || 300);
+  box.innerHTML = '<div class="w3overlay"><div class="w3ov"><div class="k">' + esc2(GT("dkt.wk3.q.title")) + "</div>" +
+    '<div class="n">' + seq + '</div>' +
+    '<div class="s">' + esc2(GT("dkt.wk3.q.now", { n: seq })) + " · " + esc2(GT("dkt.wk3.q.ahead", { m: ahead })) + "</div>" +
+    '<div class="bar"><i id="w3qbar"></i></div>' +
+    '<div class="f">' + esc2(GT("dkt.wk3.q.hold")) + "</div></div></div>";
+  box.hidden = false;
+  W3.step = 1;
+  W3.code = w3newCode(); W3.input = ""; W3.tries = 1; W3.passSec = 0; W3.pad = [];
+  w3screenPaint();
+  var bar = document.getElementById("w3qbar");
+  var t0 = Date.now();
+  var tick = function(){
+    var pct = Math.min(100, Math.round((Date.now() - t0) / wait * 100));
+    if(bar) bar.style.width = pct + "%";
+    if(pct >= 100){
+      box.hidden = true; box.innerHTML = "";
+      w3screenPaint();
+      toast(GT("dkt.wk3.q.pass", { n: seq }));
+      try{ sfx("ok"); navigator.vibrate && navigator.vibrate(10); }catch(e){}
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function w3tapKey(k){
+  if(W3.passSec) return;
+  if(k === "back"){ W3.input = W3.input.slice(0,-1); w3redrawCap(); return; }
+  var dg = String(k);
+  if(!/^[0-9]$/.test(dg) || W3.input.length >= 4) return;
+  W3.input += dg;
+  try{ navigator.vibrate && navigator.vibrate(6); }catch(e){}
+  if(W3.input.length === 4) w3checkCap(); else w3redrawCap();
+}
+function w3redrawCap(){
+  var codeEl = document.getElementById("w3code");
+  if(codeEl) codeEl.textContent = W3.code.split("").join(" ");
+  var slots = document.querySelectorAll(".w3cap-in i");
+  for(var i=0;i<slots.length;i++){
+    var filled = W3.input.length > i;
+    var cur = !filled && W3.input.length === i;
+    slots[i].className = filled ? "" : (cur ? "cur" : "empty");
+    slots[i].textContent = filled ? W3.input.charAt(i) : "";
+  }
+}
+function w3checkCap(){
+  if(W3.input === W3.code){
+    W3.passSec = Math.max(0.1, (Date.now() - W3.fetchedAt) / 1000);
+    if(!W3.startedAt) W3.startedAt = Date.now();
+    W3.passSec = Math.max(0.1, (Date.now() - W3.startedAt) / 1000);
+    toast(GT("dkt.wk3.pad.pass"));
+    try{ sfx("ok"); navigator.vibrate && navigator.vibrate([10,50,10]); }catch(e){}
+    setTimeout(function(){ W3.step = 2; w3screenPaint(); }, 650);
+    return;
+  }
+  W3.tries++;
+  W3.code = w3newCode(); W3.input = ""; W3.pad = w3shuffle([0,1,2,3,4,5,6,7,8,9]);
+  var card = document.getElementById("w3cap");
+  if(card){ card.classList.remove("bad"); void card.offsetWidth; card.classList.add("bad"); }
+  toast(GT("dkt.wk3.cap.bad"), true);
+  try{ navigator.vibrate && navigator.vibrate([14,40,14]); }catch(e){}
+  setTimeout(function(){ W3.step = 1; w3screenPaint(); }, 260);
+  setTimeout(function(){ var c = document.getElementById("w3cap"); if(c) c.classList.remove("bad"); }, 1400);
+}
+function w3pickSeat(n){
+  var cur = w3focus();
+  if(!cur) return;
+  if(W3.taken && W3.taken.indexOf(n) > -1){ toast(GT("dkt.wk3.seat.taken"), true); return; }
+  if(n > (Number(cur.openMax) || 40)){ toast(GT("dkt.wk3.seat.cancelWait"), true); return; }
+  W3.sel = n;
+  document.querySelectorAll("#w3sg .w3seat").forEach(function(b){
+    b.classList.toggle("mine", Number(b.getAttribute("data-seat")) === n);
+  });
+  var lg = document.getElementById("w3legMine");
+  if(lg) lg.innerHTML = "<i></i>" + esc2(GT("dkt.wk3.seat.mine", { n: n }));
+  var cta = document.querySelector("#wkBody .w3cta-b");
+  if(cta){
+    cta.setAttribute("data-w3", "toCf");
+    cta.disabled = false;
+    cta.textContent = GT("dkt.wk3.seat.cta", { n: n });
+  }
+  var selEl = document.querySelector(".w3cta-p .sel");
+  if(selEl) selEl.innerHTML = "<em>#</em>" + n;
+  try{ navigator.vibrate && navigator.vibrate(10); }catch(e){}
+}
+function w3toCf(){
+  var cur = w3focus();
+  if(!cur || !W3.sel) return;
+  W3.agree = false; W3.cf = "ready"; W3.step = 3;
+  w3screenPaint();
+  w3cfSwitchStrip("ok", GT("dkt.wk3.cf.ready", { n: W3.sel }), GT("dkt.wk3.cf.pay"));
+  var ag = document.getElementById("w3agree");
+  if(ag) ag.disabled = false;
+}
+function w3lose(){
+  W3.cf = "taken";
+  w3cfSwitchStrip("bad", esc2(GT("dkt.wk3.cf.taken")), "");
+  W3.agree = false;
+  toast(GT("dkt.wk3.steal.toast"), true);
+  try{ navigator.vibrate && navigator.vibrate([16,50,16]); }catch(e){}
+  var card = document.getElementById("w3seatc");
+  if(card){ card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); }
+  setTimeout(function(){
+    W3.step = 2; W3.sel = 0; W3.cf = "idle"; W3.busy = false;
+    w3refresh();
+    w3screenPaint();
+  }, 1500);
+}
+function w3final(btn){
+  var cur = w3focus();
+  if(!cur || !W3.sel || W3.busy || !W3.agree) return;
+  W3.busy = true;
+  if(btn){ btn.disabled = true; btn.textContent = GT("dkt.wk3.cf.wait"); }
+  var left = Math.max(0, (Number(cur.remaining) || 0));
+  var burst = left <= 10 ? (800 + Math.floor(Math.random()*400)) : 0;
+  var go = function(){
+    w3cfSwitchStrip("", esc2(GT("dkt.wk3.cf.check")), GT("dkt.wk3.cf.busySub"));
+    var s0 = Date.now();
+    fetch("/api/ticketing", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify(Object.assign({ action:"weekly", week: cur.id, seat: W3.sel, device: w3dev() }, w3nowBody()))
+    }).then(function(r){ return r.json(); }).then(function(d){
+      W3.busy = false;
+      var took = Math.max(0, (Date.now() - s0) / 1000);
+      if(d && d.ok && d.seat){
+        var at = new Date(Date.now() + (Number(W3.skew) || 0)).toISOString();
+        w3save(cur.id, d.seat, at);
+        W3.last = { seat: Number(d.seat)||0, at: at, elapsed: Math.max(0, (Date.now() + W3.skew - cur.opensAt)/1000) };
+        try{ if(window.parent && window.parent !== window) window.parent.postMessage({ type:"weekly-claim", r:{ week: cur.id, seq: Number(d.seat)||0, at: at } }, "*"); }catch(e){}
+        try{ sfx("ok"); navigator.vibrate && navigator.vibrate([18,40,18]); }catch(e){}
+        W3.step = 4; W3.cf = "done";
+        w3refresh();
+        w3screenPaint();
+        try{ window.scrollTo(0,0); }catch(e){}
+        return;
+      }
+      var err = String((d && d.error) || "");
+      if(err === "taken" || err === "locked_seat"){
+        W3.busy = false;
+        w3lose();
+        return;
+      }
+      if(err === "closed" || err === "early"){
+        toast(GT("dkt.wk3.closedBtn"), true);
+        W3.busy = false; w3refresh();
+        return;
+      }
+      toast(err === "soldout" ? GT("dkt.wk3.closedBtn") : GT("dkt.wk3.q.fail"), true);
+      W3.busy = false;
+      var b2 = document.getElementById("w3final");
+      if(b2){ b2.disabled = false; b2.textContent = GT("dkt.wk3.cf.final"); }
+      w3refresh();
+    }).catch(function(){
+      W3.busy = false;
+      toast(GT("dkt.wk3.q.fail"), true);
+      var b3 = document.getElementById("w3final");
+      if(b3){ b3.disabled = false; b3.textContent = GT("dkt.wk3.cf.final"); }
+    });
+  };
+  if(burst > 0){
+    var box = $("#w3queue");
+    if(box){
+      box.innerHTML = '<div class="w3overlay"><div class="w3ov"><div class="k">' + esc2(GT("dkt.wk3.cf.busy")) + "</div>" +
+        '<div class="ok">⏳</div><div class="s">' + esc2(GT("dkt.wk3.cf.busySub")) + "</div></div></div>";
+      box.hidden = false;
+      W3.cfSwitchStripBusy = true;
+    }
+    setTimeout(function(){ if(box){ box.hidden = true; box.innerHTML = ""; } go(); }, burst);
+  } else {
+    go();
+  }
+}
+function w3equip(){
+  var cur = w3focus();
+  if(!cur) return;
+  try{ if(window.parent && window.parent !== window) window.parent.postMessage({ type:"title-equip", r:{ id: cur.id } }, "*"); }catch(e){}
+  toast("🎖 " + GT("dkt.wk3.rc.equip"));
+}
+function w3toDex(){
+  var cur = w3focus();
+  try{
+    if(window.parent && window.parent !== window) window.parent.postMessage({ type:"open-titles", r:{ id: cur ? cur.id : "" } }, "*");
+    else toast(GT("dkt.wk3.rc.dex"));
+  }catch(e){}
+}
+function w3share(){
+  var cur = w3focus();
+  if(!cur) return;
+  var n = (W3.last && W3.last.seat) || w3mine();
+  var txt = "🎫 " + cur.id + " #" + n + "/50 · " + w3name(cur) + " — DK SIGNAL";
+  var url = "https://dk-signal.vercel.app";
+  try{
+    window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(txt) + "&url=" + encodeURIComponent(url), "_blank");
+  }catch(e){}
+}
+function w3how(){
+  var rows = [GT("dkt.wk3.how1"), GT("dkt.wk3.how2"), GT("dkt.wk3.how3"), GT("dkt.wk3.how4")];
+  sheet({
+    title: "📖 " + GT("dkt.wk3.howT"),
+    body: rows.map(function(t,i){ return '<span style="display:block;margin:6px 0">' + (i+1) + ". " + esc2(t) + "</span>"; }).join(""),
+    actions: [{ lab: GT("dkt.wk3.cap.ok"), cls: "" }]
+  });
+}
+
+/* ---------- 이벤트 ---------- */
+$("#wkc") && $("#wkc").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-w3]") : null;
+  if(!b) return;
+  var act = b.getAttribute("data-w3");
+  if(act === "open"){
+    var d = W3.data;
+    if(d && d.phase === "open" && !w3mine()) w3start();
+    else w3open();
+  }
+  if(act === "how") w3how();
+});
+$("#wkBody") && $("#wkBody").addEventListener("click", function(e){
+  var seat = e.target.closest ? e.target.closest("[data-seat]") : null;
+  if(seat){ w3pickSeat(Number(seat.getAttribute("data-seat"))); return; }
+  var key = e.target.closest ? e.target.closest("[data-w3k]") : null;
+  if(key){ w3tapKey(key.getAttribute("data-w3k")); return; }
+  if(e.target.closest && e.target.closest("#w3agree")){
+    if(W3.cf !== "ready") return;
+    W3.agree = !W3.agree;
+    var ag = e.target.closest("#w3agree");
+    ag.setAttribute("aria-checked", W3.agree ? "true" : "false");
+    ag.querySelector(".box").textContent = W3.agree ? "✓" : "";
+    var fin = document.getElementById("w3final");
+    if(fin){ if(W3.agree){ fin.disabled = false; fin.setAttribute("data-w3","final"); } else { fin.disabled = true; fin.removeAttribute("data-w3"); } }
+    var ck = document.getElementById("w3ckFinal");
+    if(ck){ ck.textContent = W3.agree ? GT("dkt.wk3.cap.ok") : GT("dkt.wk3.cf.agreeSub"); ck.className = W3.agree ? "" : "dim"; }
+    return;
+  }
+  var b = e.target.closest ? e.target.closest("[data-w3]") : null;
+  if(!b) return;
+  var act = b.getAttribute("data-w3");
+  if(act === "mix"){ W3.pad = w3shuffle([0,1,2,3,4,5,6,7,8,9]); w3screenPaint(); }
+  if(act === "clear"){ W3.input = ""; w3redrawCap(); }
+  if(act === "toSeat"){ W3.step = 2; w3screenPaint(); }
+  if(act === "toCf") w3toCf();
+  if(act === "final") w3final(b);
+  if(act === "back"){ W3.step = 2; W3.agree = false; W3.cf = "ready"; w3screenPaint(); }
+  if(act === "equip") w3equip();
+  if(act === "dex") w3toDex();
+  if(act === "share") w3share();
+  if(act === "backShop"){ show("shop"); }
+});
+$("#wkBack") && $("#wkBack").addEventListener("click", function(){ show("shop"); w3paint(); });
+$("#wkRefresh") && $("#wkRefresh").addEventListener("click", function(){ w3refresh(); toast("🔄 " + GT("dkt.wk3.loading")); });
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden && W3.data && W3.step >= 1 && Date.now() - W3.fetchedAt > 15000) w3refresh(true);
+});
+
+w3fetch();
 
 $("#detailBack").addEventListener("click", ()=>{ show("shop"); paintCards(); paintCTAs(); resetScroll(); });
 $("#orderBack").addEventListener("click", ()=>{ show("detail"); paintDetailLive(); resetScroll(); });
