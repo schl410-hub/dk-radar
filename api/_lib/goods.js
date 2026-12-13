@@ -109,6 +109,16 @@ function encodeGoals(goals) {
   return (goals || []).map(function (g) { return [g.pid, g.mark, g.size].join('~'); }).join('|').slice(0, 120);
 }
 
+/* member → 목표 조합. 닉네임이 없으면 익명 표식(\u0002anon:시각:id) 뒤 \u0001 한 칸에만 들어 있습니다. */
+function goalsOfMember(member, anon) {
+  const raw = String(member || '');
+  if (anon) {
+    const i = raw.indexOf('\u0001');
+    return i > -1 ? decodeGoals(raw.slice(i + 1)) : [];
+  }
+  return decodeGoals(raw.split('\u0001')[7]);
+}
+
 /* member 8번째 칸 → [{pid, mark, size}…] · 옛 7칸 기록은 빈 배열 */
 function decodeGoals(raw) {
   const s = String(raw || '');
@@ -215,7 +225,8 @@ async function record(body, req, opts) {
   if (success && ms > 0) {
     try {
       if (!nick) {
-        await store.zadd(boardKey(mode), ms, anonMember());
+        /* v3.66.0 — 익명 기록도 목표 조합을 남깁니다(익명 표식 뒤 \u0001 한 칸) */
+        await store.zadd(boardKey(mode), ms, anonMember() + '\u0001' + encodeGoals(goalOpts));
       } else {
         const key = tk.nickKey(nick);
         let rows = [];
@@ -283,9 +294,8 @@ async function board(mode, blocked, week) {
     if (seen[key]) return;
     if (blocked && blocked[tk.nickKey(m.nick)]) return;
     seen[key] = 1;
-    /* v3.66.0 — 8번째 칸 목표 조합(옛 7칸 기록은 빈 배열) */
-    const parts = m.anon ? [] : String(r.member || '').split('\u0001');
-    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '', titleId: m.titleId || '', goals: decodeGoals(parts[7]) });
+    /* v3.66.0 — 8번째 칸 목표 조합(옛 7칸 기록·익명 표식 없는 옛 기록은 빈 배열) */
+    out.push({ nick: m.nick, ms: Number(r.score) || 0, at: m.at, badge: m.badge || '', tag: m.tag || '', title: m.title || '', titleId: m.titleId || '', goals: goalsOfMember(r.member, m.anon) });
   });
   return out.slice(0, LEADER_MAX).map(function (r, i) {
     return { rank: i + 1, nick: r.nick, ms: r.ms, at: r.at, badge: r.badge || '', tag: r.tag || '', title: r.title || '', titleId: r.titleId || '', goals: r.goals };
