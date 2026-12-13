@@ -4041,7 +4041,8 @@ function w3open(){
 }
 function w3start(){
   var cur = w3focus();
-  if(!cur || !W3.data || W3.data.phase !== "open"){
+  if(!W3.data){ w3fetch(function(){ w3start(); }); return; }
+  if(!cur || W3.data.phase !== "open"){
     toast(GT("dkt.wk3.closedBtn"));
     w3refresh();
     return;
