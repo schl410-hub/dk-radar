@@ -289,7 +289,12 @@ async function replayPost(req, res) {
   const cors = corsHeaders(req);
   const body = (await readBody(req)) || {};
   if (!adminOk(req)) return json(res, 401, { ok: false, error: 'admin_pin_required' }, cors);
-  if (String(body.action || 'replay') !== 'replay') {
+  const act = String(body.action || 'replay');
+  if (act === 'replayDelete') {
+    const out = await replay.remove(String(body.matchId || ''));
+    return json(res, out.ok ? 200 : 400, out, cors);
+  }
+  if (act !== 'replay') {
     return json(res, 400, { ok: false, error: '알 수 없는 action 이에요' }, cors);
   }
   const out = await replay.register(body).catch(function (e) {
