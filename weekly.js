@@ -157,6 +157,9 @@
     var mine = d.mySeq > 0;
     var sold = cur.remaining <= 0;
     var pct = Math.round(cur.sold / d.limit * 100);
+    /* v3.67.3 — 오픈 중에는 '받을 수 있는' 시각(화 00:00 · endsAt)까지 보여 줍니다.
+     *  예전에는 다음 주 오픈(closesAt)까지라 '마감까지 6일' 처럼 실제와 달랐습니다. */
+    var cdAt = pre ? cur.opensAt : ((Number(cur.endsAt) || 0) > Date.now() ? cur.endsAt : cur.closesAt);
     var cta = pre
       ? '<button class="wk-btn is-main" type="button" disabled>' + esc(T(d.owner ? 'dkt.wkPreview' : 'dkt.wkPreOpen')) + '</button>'
       : (mine
@@ -186,7 +189,7 @@
           '<div class="wk-side">' +
             '<div class="wk-cd-row">' +
               '<span class="wk-cd-l"><span class="wk-live" aria-hidden="true"></span><b>' + esc(pre ? T('dkt.wkUntilOpen') : (mine || sold ? T('dkt.wkClosedAt') : T('dkt.wkUntil'))) + '</b></span>' +
-              '<b class="wk-cd" id="wkCd" data-at="' + (pre ? cur.opensAt : cur.closesAt) + '">--:--:--</b>' +
+              '<b class="wk-cd" id="wkCd" data-at="' + cdAt + '">--:--:--</b>' +
             '</div>' +
             '<div class="wk-gauge">' +
               '<div class="wk-gauge-h"><span>' + esc(T('dkt.wkLeft')) + '</span><b>' + cur.remaining + '</b><i>/ ' + d.limit + '</i>' +

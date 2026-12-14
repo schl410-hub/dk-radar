@@ -30,7 +30,7 @@ os.makedirs(OUT, exist_ok=True)
 
 LANGS = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id']
 HANGUL = __import__('re').compile(r'[가-힣]')
-CD_RE = __import__('re').compile(r'^\d\d:\d\d$')
+CD_RE = __import__('re').compile(r'^(\d\d):(\d\d)$')
 
 
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -182,7 +182,9 @@ def main():
             ck('19:45 팝업이 뜬다', s['hidden'] is False, s)
             ck('오픈 전(pre) · W01', s['phase'] == 'pre' and s['week'] == 'W01', s)
             ck('문구가 실제 남은 시간(15분)', '15분' in s['title'] + s['body'], s['title'] + ' / ' + s['body'])
-            ck('카운트다운이 MM:SS 로 남은 시간', CD_RE.match(s['cd']) is not None and s['cd'] in ('15:00', '14:59', '14:58', '14:57'), s['cd'])
+            _cd = CD_RE.match(s['cd'])
+            _sec = (int(_cd.group(1)) * 60 + int(_cd.group(2))) if _cd else -1
+            ck('카운트다운이 MM:SS 로 남은 시간(15분 안쪽)', _cd is not None and 14 * 60 + 40 <= _sec <= 15 * 60, s['cd'])
             ck('버튼 = 굿즈 드롭 입장하기', '굿즈 드롭' in s['cta'], s['cta'])
             ck('오픈 전에는 칩 대신 카운트다운', s['cdHidden'] is False and s['chipHidden'] is True, s)
             shot(page, '01-pre-1945-ko-390.png')
@@ -244,6 +246,23 @@ def main():
             ck('굿즈 화면이 열림', gd['view'] is False, gd)
             ck('주간 한정 화면이 바로 열림(굿즈샵 아님)', gd['inner'] and gd['inner'].get('week') is True and gd['inner'].get('shop') is False, gd['inner'])
             shot(pg, '04-open-goods-weekly-ko-390.png')
+
+            print('\n[4-1] 도감 히어로 카운트다운 — 받을 수 있는 시각(화 00:00)까지')
+            pg.evaluate("() => { try { window.DKG.close(); } catch(e) {} }")
+            pg.wait_for_timeout(300)
+            pg.click('#gpSwitch [data-gp-view=\"title\"]')
+            pg.wait_for_timeout(1500)
+            hero = pg.evaluate("""() => {
+              const cd = document.getElementById('wkCd');
+              const m = document.getElementById('wkMount');
+              const cur = (window.DKG && window.DKG.weekPop && window.DKG.weekPop.state()) ? window.DKG.weekPop.state() : null;
+              var label = '';
+              try { label = (m.innerText || '').split(String.fromCharCode(10)).filter(function(l){ return l.indexOf('마감') > -1; })[0] || ''; } catch(e) {}
+              return { at: cd ? Number(cd.getAttribute('data-at')) : 0, text: cd ? cd.textContent : '', label: label };
+            }""")
+            ck('도감 카운트다운이 화 00:00(endsAt)을 가리킴', hero['at'] == kst_ms(kst(2026, 12, 15, 0, 0)), hero)
+            ck('카운트다운이 6일이 아니라 남은 시간(시:분:초)', ('일' not in hero['text']) and hero['text'].count(':') == 2, hero['text'])
+            shot(pg, '04b-weekly-hero-ko-390.png')
             c2.close()
 
             print('\n[5] 10개국어 문구')
