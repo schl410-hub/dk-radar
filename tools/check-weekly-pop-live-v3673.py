@@ -5,7 +5,7 @@
   python3 tools/check-weekly-pop-live-v3673.py
 
   확인
-   · /api/config version 3.67.3 · sw.js 캐시 dk-signal-v132 · index.html 이 weekpop.js·pushsync.js 를 실음
+   · /api/config version 3.67.3 · sw.js 캐시 dk-signal-v133 · index.html 이 weekpop.js·pushsync.js 를 실음
    · 지금이 주간 한정 오픈 창(월 20:00~24:00)이면 새 방문에 오픈 안내 팝업이 뜸
    · GET /api/subscribe?endpoint= 가 status 를 답함 (앱 자동 점검이 쓰는 값)
    · 스크린샷: downloads/dk-signal/v3673/live-*.png
@@ -43,7 +43,7 @@ def main():
     cfg = json.loads(get('/api/config'))
     ck('/api/config version = 3.67.3', cfg.get('version') == '3.67.3', cfg.get('version'))
     sw = get('/sw.js')
-    ck('sw.js 캐시 = dk-signal-v132', "dk-signal-v132" in sw)
+    ck('sw.js 캐시 = dk-signal-v133', "dk-signal-v133" in sw)
     ck('sw.js 가 weekpop.js·pushsync.js 를 캐시 목록에 넣음', './weekpop.js' in sw and './pushsync.js' in sw)
     idx = get('/index.html')
     ck('index.html 이 weekpop.js 를 싣음', './weekpop.js' in idx)
