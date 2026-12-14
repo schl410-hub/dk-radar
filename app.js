@@ -4435,6 +4435,25 @@
       '📺 ' + esc(T('solo.replayBtn')) + '</button>';
   }
 
+  /* v3.67.6 — 시안 C-2(민트 강조 바): 접힌 판 카드의 발치에 풀폭 리플레이 바를 둡니다.
+   *  · 제목 줄의 작은 '📺 리플레이' 태그를 대신하는 자리라 si-l1 안이 아니라 si-head 바깥에 그립니다.
+   *  · 오른쪽 시간은 카드가 이미 쓰는 판 길이(m.dur)이고, 없을 때만 영상 길이로 대체합니다.
+   *  · 클릭은 아래 [data-replay] 위임 핸들러가 받아 인앱 시트(openReplay)를 엽니다. */
+  function siReplayBarHTML(m) {
+    if (!m || !m.matchId) return '';
+    var r = replayOf(m.matchId);
+    if (!r) return '';
+    var dur = m.dur || (r.durationSec ? rpDur(r.durationSec) : '');
+    var label = T('solo.watchReplay');
+    return '<button class="si-replay-bar" type="button" data-replay="' + esc(m.matchId) + '"' +
+      ' aria-label="' + esc(label) + '">' +
+      '<span class="sr-play" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1 0.6 9 5 1 9.4Z" fill="currentColor"/></svg></span>' +
+      '<span class="sr-txt">' + esc(label) + '</span>' +
+      (dur ? '<span class="sr-dur">' + esc(dur) + '</span>' : '') +
+      '<span class="sr-ar" aria-hidden="true">›</span>' +
+    '</button>';
+  }
+
   /* ---------- v3.66.0 · 📺 솔랭 리플레이 인앱 바텀시트 ----------
    * 전적·기록의 [📺 리플레이] 와 영상 탭의 리플레이 카드가 모두 이 시트로 모입니다.
    * 영상은 유튜브 일부공개(embed) 로 앱 안에서 바로 재생하고, 하단에 '유튜브에서 열기'를 둡니다. */
@@ -9725,7 +9744,7 @@
       var go = m.matchId ? ' class="is-go" data-si-open="' + esc(m.matchId) + '" data-si-player="' + esc(p.key) + '"' : '';
       return '<tr' + go + '>' +
         '<td class="c-when">' + matchDate(m.d) + ' ' + m.t + (m.srv ? '<span class="srv">' + m.srv + '</span>' : '') + '</td>' +
-        '<td class="c-champ">' + champText(m.champ) + matchTagsHTML(m.matchId) + replayTagHTML(m.matchId) + '</td>' +
+        '<td class="c-champ">' + champText(m.champ) + matchTagsHTML(m.matchId) + '</td>' +
         '<td class="c-role">' + roleText(m.role) + '</td>' +
         '<td class="c-res"><span class="badge ' + (m.win ? 'win' : 'lose') + '">' + T(m.win ? 'result.win' : 'result.lose') + '</span></td>' +
         '<td class="c-kda">' + m.kda + (m.perfect ? '<span class="perfect" title="' + T('solo.perfect') + '">P</span>' : '') + '</td>' +
@@ -10057,14 +10076,15 @@
 
   function siItemHTMLCard(m) {
     var open = !!m.matchId && m.matchId === siState.openId && !siState.closed;
-    return '<article class="si-item' + (open ? ' is-open' : '') + '" role="listitem">' +
+    var bar = siReplayBarHTML(m);
+    return '<article class="si-item' + (open ? ' is-open' : '') + (bar ? ' has-replay' : '') + '" role="listitem">' +
       '<button class="si-head" type="button" data-si-toggle="' + esc(m.matchId || '') + '" aria-expanded="' + open + '"' +
         (open ? ' aria-controls="siBody"' : '') + '>' +
         '<span class="si-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
         '<span class="si-champ-sm"><img src="' + esc(champImg(champKey(m.champ))) + '" alt="" loading="lazy"></span>' +
         '<span class="si-info">' +
           '<span class="si-l1"><b>' + esc(champText(m.champ)) + '</b>' +
-            (m.role ? '<span class="si-role">' + esc(roleText(m.role)) + '</span>' : '') + matchTagsHTML(m.matchId) + replayTagHTML(m.matchId) +
+            (m.role ? '<span class="si-role">' + esc(roleText(m.role)) + '</span>' : '') + matchTagsHTML(m.matchId) +
             (open ? '<span class="si-open-tag">' + esc(T('solo.siOpenTag')) + '</span>' : '') + '</span>' +
           '<span class="si-l2">' + esc(matchDate(m.d)) + ' ' + esc(m.t || '') + (m.dur ? ' · ' + esc(m.dur) : '') + matchAgoHTML(m) + '</span>' +
           (m.acct && m.acct.riotId ? '<span class="si-l3">' + acctTagHTML(m.acct, 'is-row') + '</span>' : '') +
@@ -10072,6 +10092,7 @@
         '<span class="si-kda">' + siKdaHTML(m.kda) + (m.perfect ? '<span class="perfect">P</span>' : '') + '</span>' +
         '<span class="si-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
       '</button>' +
+      bar +
       (open ? '<div class="si-body" id="siBody" role="region" aria-label="' + esc(T('solo.siDetailAria')) + '">' + siBodyHTML(m) + '</div>' : '') +
     '</article>';
   }

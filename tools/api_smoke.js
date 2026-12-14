@@ -2977,8 +2977,18 @@ async function main() {
       /if\(W3\.busy\) return;\s*\n\s*w3refresh\(true\);\s*\n\s*\}, 5000\);/.test(goodsSrc2), null);
     check('v3.67.4 폴링 주석도 5초', /번호판·확정 화면에서만 · 5초/.test(goodsSrc2), null);
     const swSrc134 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    /* v3.67.5 에서 v135 로 올렸습니다 — 예전 캐시(v134)를 물고 있는 기기가 새 화면을 받도록. */
-    check("v3.67.5 sw 캐시 버전 올림(v135)", /const CACHE = 'dk-signal-v135';/.test(swSrc134), null);
+    /* v3.67.6 에서 v136 으로 올렸습니다 — 예전 캐시(v135)를 물고 있는 기기가 새 화면을 받도록. */
+    check("v3.67.6 sw 캐시 버전 올림(v136)", /const CACHE = 'dk-signal-v136';/.test(swSrc134), null);
+    const appSrc676 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const cssSrc676 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const i18nSrc676 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    check('v3.67.6 시안 C-2 민트 리플레이 바(.si-replay-bar) 생성',
+      /function siReplayBarHTML\(m\)/.test(appSrc676) && /class="si-replay-bar"/.test(appSrc676), null);
+    check('v3.67.6 제목 줄의 작은 리플레이 태그 제거',
+      !/matchTagsHTML\(m\.matchId\) \+ replayTagHTML\(m\.matchId\)/.test(appSrc676), null);
+    check('v3.67.6 민트 바 스타일 + 화이트 테마 오버라이드',
+      /\.si-replay-bar \{/.test(cssSrc676) && /html\[data-base="white"\] \.si-replay-bar \{/.test(cssSrc676), null);
+    check('v3.67.6 솔랭 풀영상 보기 10개국어', (i18nSrc676.match(/'solo\.watchReplay':/g) || []).length === 10, null);
   }
 
   /* --- v3.61.0 ① 📖 메시지북 참여 동선 · ② 📚 시즌 책장 · ③ 🏠 홈 슬림화 · ④ 🔔 SW 구독 복구 --- */

@@ -399,6 +399,12 @@
   .si-role { font-size: calc(10.3px * var(--fs)); }
   .si-open-tag { font-size: calc(10px * var(--fs)); padding: 1.5px 5px; }
   .si-replay-tag { font-size: calc(10px * var(--fs)); padding: 1.5px 5px; }
+  /* v3.67.6 — 시안 C-2 민트 바: 데스크톱 판 목록에서도 손가락 대신 마우스에 맞는 크기로 */
+  .si-replay-bar { padding: 8px 12px 9px 11px; font-size: calc(11.6px * var(--fs)); }
+  .si-replay-bar .sr-play { width: 19px; height: 19px; border-radius: 6px; }
+  .si-replay-bar .sr-play svg { width: 8px; height: 8px; }
+  .si-replay-bar .sr-dur { font-size: calc(10.6px * var(--fs)); }
+  .si-replay-bar .sr-ar { font-size: calc(12.4px * var(--fs)); }
   .si-l2 { font-size: calc(10.6px * var(--fs)); }
   .si-kda-v { font-size: calc(12.2px * var(--fs)); }
   .si-chev { width: 19px; height: 19px; }
