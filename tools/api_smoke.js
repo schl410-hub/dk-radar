@@ -1267,6 +1267,38 @@ async function main() {
   const noneSched = parseSchedules('안녕하세요, T1 입니다. 스트리밍 일정 안내 드립니다.', '2026-02-06');
   check('parse schedules empty without date', noneSched.length === 0, JSON.stringify(noneSched));
 
+  /* --- 5-2b. v3.67.2 — '월' 없이 '15일' 만 적은 날짜 (2026-12-14 쇼메이커 215282703 '이번 주 방송 공지')
+   *   실제 SOOP home 응답 content 그대로: 15일 · 17일 · 18일에는 · 20일 */
+  const dayOnlyText = '15일 새벽 05:00 헐시티 vs 토트넘 입중계그리고 17일 저녁~밤에 SLL 스크림방송 할 것 같고' +
+    '18일에는 SLL 대회합니당 ~~~20일 새벽 2:30 토트넘 vs 리버풀 입...';
+  const dayOnly = parseSchedules(dayOnlyText, '2026-12-14');
+  check('parse schedules day-only four dates', dayOnly.length === 4 &&
+        dayOnly.map(function (s) { return s.date; }).join(',') === '2026-12-15,2026-12-17,2026-12-18,2026-12-20',
+        JSON.stringify(dayOnly));
+  check('parse schedules day-only 15일 05:00', !!dayOnly[0] && dayOnly[0].time === '05:00' && /헐시티 vs 토트넘/.test(dayOnly[0].summary),
+        JSON.stringify(dayOnly[0]));
+  check('parse schedules day-only 17일 저녁~밤', !!dayOnly[1] && dayOnly[1].time === null && /스크림방송/.test(dayOnly[1].summary),
+        JSON.stringify(dayOnly[1]));
+  check('parse schedules day-only 18일 대회', !!dayOnly[2] && /SLL 대회/.test(dayOnly[2].summary),
+        JSON.stringify(dayOnly[2]));
+  check('parse schedules day-only 20일 02:30', !!dayOnly[3] && dayOnly[3].time === '02:30' && /리버풀/.test(dayOnly[3].summary),
+        JSON.stringify(dayOnly[3]));
+  /* 기간·빈도는 일정이 아님 — 3일 동안 · 7일간 · 1일 1회 · 2일 연속 */
+  ['3일 동안 방송 쉼', '7일간 방송 없어요', '1일 1회 방송합니다', '2일 연속 방송!'].forEach(function (t) {
+    check('parse schedules skips duration "' + t + '"', parseSchedules(t, '2026-12-01').length === 0, JSON.stringify(parseSchedules(t, '2026-12-01')));
+  });
+  /* 달 경계 — 12월 29일 글의 '2일' 은 1월 2일, 요일이 있으면 그 요일에 맞춤 */
+  const rollSched = parseSchedules('2일 저녁 8시 방송합니다', '2026-12-29');
+  check('parse schedules day-only rolls to next year', !!rollSched[0] && rollSched[0].date === '2027-01-02' && rollSched[0].time === '20:00',
+        JSON.stringify(rollSched));
+  const wdSched = parseSchedules('15일 (화) 밤 10시 방송', '2026-12-14');
+  check('parse schedules day-only weekday stays in month', !!wdSched[0] && wdSched[0].date === '2026-12-15' && wdSched[0].time === '22:00',
+        JSON.stringify(wdSched));
+  /* '월' 표기 날짜가 우선 — 12월 4일 / 12.4 가 day-only 로 중복 매칭되지 않음 */
+  const mixedSched = parseSchedules('12월 4일 (금) 05:00 토트넘 vs 풀럼 입중계', '2026-11-28');
+  check('parse schedules month form is not double counted', mixedSched.length === 1 && mixedSched[0].date === '2026-12-04',
+        JSON.stringify(mixedSched));
+
   /* --- 6-2. 인게임 알림: 같은 게임은 한 번만, 새 게임이면 다시 --- */
   check('check ingame counts baseline game', run3.json.ingame && run3.json.ingame.inGameCount === 2,
         run3.json.ingame && JSON.stringify(run3.json.ingame.players.map(function (p) { return p.key + ':' + p.inGame; })));

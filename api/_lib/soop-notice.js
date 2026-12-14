@@ -27,6 +27,15 @@
  *    날짜 토큰 사이를 그 날짜의 방송 내용으로 잘라 씁니다.
  *  · 요일(금)이 적혀 있으면 그 요일이 맞는 해를 고릅니다 — 12월 공지의 `1월 3일 (일)` 은 다음 해.
  *  · 구독·가격·이벤트 안내처럼 방송과 상관없는 날짜는 걸러 냅니다.
+ *
+ * ── '월' 없이 '15일' 만 적은 날짜 (2026-12-14) ────────────────────────────────
+ *  쇼메이커가 `15일 새벽 05:00 헐시티 vs 토트넘 입중계그리고 17일 저녁~밤에 SLL 스크림방송 ...
+ *  18일에는 SLL 대회합니당 ~~~20일 새벽 2:30 토트넘 vs 리버풀` 처럼 이번 주 방송을 '일'만
+ *  적어 올려(215282703) `12월`·`12/` 표기가 하나도 없어 schedules 가 비었습니다. 그래서
+ *  `(\d{1,2})\s*일` 단독 표기도 읽습니다.
+ *  · 달은 글 올린 달. 그 달의 날짜보다 5일 넘게 앞선 숫자면 다음 달로 봅니다
+ *    (12월 29일 글의 `2일` → 1월 2일). 요일이 붙어 있으면 그 요일에 맞는 달로 맞춥니다.
+ *  · `3일 동안` · `7일간` · `1일 1회` · `2일 연속` 같은 기간·빈도는 일정이 아니므로 거릅니다.
  */
 
 const { fetchJson } = require('./http');
@@ -127,6 +136,32 @@ function resolveYear(year, month, day, weekday, posted) {
   return base;
 }
 
+/* '월' 없이 '15일' 처럼 적힌 날짜의 달 고르기 (v3.67.2)
+ *  · 기본은 글 올린 달. 그 달의 날짜보다 5일 넘게 앞서면 다음 달로 봅니다
+ *    (12월 29일 글의 `2일` → 1월 2일, 해가 바뀌면 해도 넘깁니다).
+ *  · 요일이 적혀 있으면((목)) 그 요일이 맞는 달로 맞춥니다. */
+function resolveDayOnly(posted, day, weekday) {
+  const dom = posted.getUTCDate();
+  let year = posted.getUTCFullYear();
+  let month = posted.getUTCMonth() + 1;
+  if (day < dom - 5) {
+    month += 1;
+    if (month > 12) { month = 1; year += 1; }
+  }
+  if (!weekday) return { year: year, month: month };
+  const order = [0, 1, -1, 2];
+  for (let i = 0; i < order.length; i++) {
+    let mm = month + order[i];
+    let yy = year;
+    while (mm > 12) { mm -= 12; yy += 1; }
+    while (mm < 1) { mm += 12; yy -= 1; }
+    const d = new Date(Date.UTC(yy, mm - 1, day));
+    if (d.getUTCMonth() + 1 !== mm) continue;   /* 2월 30일 같은 없는 날짜 */
+    if (WEEKDAYS[d.getUTCDay()] === weekday) return { year: yy, month: mm };
+  }
+  return { year: year, month: month };
+}
+
 function ymdOf(year, month, day) {
   const d = new Date(Date.UTC(year, month - 1, day));
   if (d.getUTCFullYear() !== year || d.getUTCMonth() + 1 !== month || d.getUTCDate() !== day) return null;
@@ -134,7 +169,7 @@ function ymdOf(year, month, day) {
 }
 
 /* 방송과 상관없는 날짜(구독·가격·이벤트 안내)를 거르는 신호. */
-const CAST_HINT = /(입중계|중계|방송|솔랭|켜|합방|응원방|라이브|스트리밍|게임|롤|fm|치지직|soop|아프리카)/i;
+const CAST_HINT = /(입중계|중계|방송|솔랭|켜|합방|응원방|라이브|스트리밍|게임|롤|fm|치지직|soop|아프리카|스크림|대회)/i;
 const NOT_CAST = /(구독|가격|혜택|결제|환불|이벤트|응모|추첨|당첨|배송|판매|계좌|입금|약관|규정|문의|후원|할인|쿠폰|공지사항)/;
 
 /**
@@ -149,22 +184,27 @@ function parseSchedules(content, posted) {
   const postedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(posted || '')) ? new Date(posted + 'T00:00:00Z') : null;
   if (!text || !postedDate) return [];
 
-  /* 12월 4일 (금) · 2026년 12월 4일 · 12/4 · 2026.12.4 · 내일 */
+  /* 12월 4일 (금) · 2026년 12월 4일 · 12/4 · 2026.12.4 · 15일 (화) · 내일 */
   const re = new RegExp(
     '(?:(\\d{4})\\s*년\\s*)?(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일\\s*(?:[(（]\\s*([월화수목금토일])\\s*[)）])?' +
     '|(?:(\\d{4})\\s*[./-]\\s*)?(\\d{1,2})\\s*[./]\\s*(\\d{1,2})(?!\\d)\\s*(?:[(（]\\s*([월화수목금토일])\\s*[)）])?' +
+    '|(?<!\\d)(\\d{1,2})\\s*일\\s*(?:[(（]\\s*([월화수목금토일])\\s*[)）])?' +
     '|(오늘|금일|내일|명일|모레|모래)',
     'g'
   );
 
+  /* '일' 뒤에 기간·빈도가 붙으면 날짜가 아닙니다 — 3일 동안 · 7일간 · 1일 1회 · 2일 연속 */
+  const DURATION_AFTER = /^\s*(?:\d+\s*)?(?:동안|연속|이내|이후|이전|만에|이나|째|차|회|번|씩|간(?:에|의|만|\s|$)|전에|뒤에|후에|후\s)/;
+
   const hits = [];
   let m;
   while ((m = re.exec(text))) {
-    const word = m[9];
+    const word = m[11];
     let date = null;
     let month = null;
     let day = null;
     let weekday = null;
+    let dayOnly = false;
     if (word) {
       const shift = (word === '내일' || word === '명일') ? 1 : (word === '모레' || word === '모래') ? 2 : 0;
       const d = new Date(postedDate.getTime() + shift * 86400000);
@@ -174,12 +214,20 @@ function parseSchedules(content, posted) {
       month = Number(m[2]); day = Number(m[3]); weekday = m[4] || null;
       const year = resolveYear(m[1] ? Number(m[1]) : 0, month, day, weekday, postedDate);
       date = ymdOf(year, month, day);
-    } else {
+    } else if (m[6]) {
       month = Number(m[6]); day = Number(m[7]); weekday = m[8] || null;
       const year = resolveYear(m[5] ? Number(m[5]) : 0, month, day, weekday, postedDate);
       date = ymdOf(year, month, day);
+    } else {
+      /* '월' 없이 '15일' 만 적은 날짜 */
+      day = Number(m[9]); weekday = m[10] || null;
+      if (!day || DURATION_AFTER.test(text.slice(m.index + m[0].length))) continue;
+      const r = resolveDayOnly(postedDate, day, weekday);
+      month = r.month;
+      date = ymdOf(r.year, r.month, day);
+      dayOnly = true;
     }
-    hits.push({ index: m.index, end: m.index + m[0].length, date: date, month: month, day: day, weekday: weekday });
+    hits.push({ index: m.index, end: m.index + m[0].length, date: date, month: month, day: day, weekday: weekday, dayOnly: dayOnly });
   }
   if (!hits.length) return [];
 
@@ -196,6 +244,8 @@ function parseSchedules(content, posted) {
     const segEnd = i + 1 < hits.length ? hits[i + 1].index : text.length;
     let seg = text.slice(hit.end, segEnd).replace(/\s+/g, ' ').trim();
     seg = seg.replace(/^[·,:：\-–—~]+/, '').trim();
+    /* `18일에는` 처럼 날짜 뒤에 조사가 붙어 있으면 떼고 읽습니다. */
+    if (hit.dayOnly) seg = seg.replace(/^(?:에는|으로는|까지는|부터는|으로|까지|부터|에|은|는|이|가|도)\s+/, '').trim();
     if (!seg) continue;
     if (NOT_CAST.test(seg) && !CAST_HINT.test(seg)) continue;
     const time = parseTimeText(seg);
@@ -205,6 +255,8 @@ function parseSchedules(content, posted) {
      * 시간 표현 앞에서 한 번 끊어 읽기 쉽게 합니다. */
     let summary = seg
       .replace(/([^\s])(?=(?:오전|오후|아침|점심|저녁|밤|새벽)\s*\d{1,2}\s*시)/g, '$1 · ')
+      /* 발췌본이 다음 줄과 붙어 "…입중계그리고17일…" 처럼 끝나면 붙임말을 뗍니다. */
+      .replace(/\s*(?:그리고|그리구|그러고|또)$/, '')
       .replace(/\.\.\.\s*$/, '…');
     if (summary.length > 80) summary = summary.slice(0, 79).replace(/[\s·,]+$/, '') + '…';
 
