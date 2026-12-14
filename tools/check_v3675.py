@@ -216,6 +216,19 @@ async def main():
                     await page.screenshot(path=str(path))
                     print("shot " + str(path))
 
+            # 작은 화면(375×667 · 360×640)에서도 [확인] 버튼이 스크롤 없이 보이는지
+            for vw, vh in ((375, 667), (360, 640)):
+                await page.set_viewport_size({"width": vw, "height": vh})
+                for lang in ("ko", "en", "es", "pt", "vi", "th"):
+                    if not await open_pop(page, lang):
+                        check("%d×%d %s 팝업이 뜬다" % (vw, vh, lang), False, "upPop hidden")
+                        continue
+                    await page.wait_for_timeout(300)
+                    m = await page.evaluate(MEASURE)
+                    check("%d×%d %s · 확인·닫기 버튼이 스크롤 없이 보임" % (vw, vh, lang), m["actionsInside"],
+                          "sheet %s/%s" % (m["sheetScroll"], m["sheetClient"]))
+                await page.set_viewport_size({"width": 390, "height": 844})
+
             # 네 줄 이동 — 누르면 팝업이 닫히고 각 화면으로
             for go, probe in (
                 ("replay", "() => ({tab: document.querySelector('.tab.is-active') && document.querySelector('.tab.is-active').getAttribute('data-tab'),"
