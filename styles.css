@@ -7680,6 +7680,21 @@ html[data-base="white"] .up-row { background: linear-gradient(150deg, #fff, rgba
 }
 #upPop .up-note em { font-style: normal; font-weight: 900; color: var(--accent); }
 
+/* v3.67.5 — 🎨 칭호 뱃지에 금손 팬을 구하는 한 줄 (4줄 바로가기 아래 · 안내 2줄 위) */
+#upPop .up-fan {
+  position: relative; display: flex; align-items: flex-start; gap: 6px;
+  margin: 10px 0 0; padding: 8px 10px; border-radius: 12px;
+  font-size: calc(10.3px * var(--fs)); font-weight: 800; line-height: 1.45; letter-spacing: -.01em;
+  color: var(--ink-2); word-break: keep-all;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 15%, transparent), color-mix(in srgb, var(--pt) 4%, transparent));
+  border: 1px dashed color-mix(in srgb, var(--pt) 42%, transparent);
+}
+#upPop .up-fan > span[aria-hidden] { flex: none; font-size: calc(12px * var(--fs)); line-height: 1.2; }
+html[data-base="white"] #upPop .up-fan {
+  color: #0B3B36; border-color: rgba(14, 140, 155, .38);
+  background: linear-gradient(150deg, rgba(136, 219, 225, .24), rgba(136, 219, 225, .07));
+}
+
 /* 버튼 2개 — [오늘 하루 보지 않기 | 확인] */
 #upPop .up-actions { display: flex; gap: 7px; margin-top: 12px; }
 #upPop .up-hide {

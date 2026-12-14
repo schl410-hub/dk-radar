@@ -2977,7 +2977,8 @@ async function main() {
       /if\(W3\.busy\) return;\s*\n\s*w3refresh\(true\);\s*\n\s*\}, 5000\);/.test(goodsSrc2), null);
     check('v3.67.4 폴링 주석도 5초', /번호판·확정 화면에서만 · 5초/.test(goodsSrc2), null);
     const swSrc134 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    check("v3.67.4 sw 캐시 버전 올림(v134)", /const CACHE = 'dk-signal-v134';/.test(swSrc134), null);
+    /* v3.67.5 에서 v135 로 올렸습니다 — 예전 캐시(v134)를 물고 있는 기기가 새 화면을 받도록. */
+    check("v3.67.5 sw 캐시 버전 올림(v135)", /const CACHE = 'dk-signal-v135';/.test(swSrc134), null);
   }
 
   /* --- v3.61.0 ① 📖 메시지북 참여 동선 · ② 📚 시즌 책장 · ③ 🏠 홈 슬림화 · ④ 🔔 SW 구독 복구 --- */

@@ -1944,30 +1944,37 @@
 
 <!-- v3.66.1 ✨ 업데이트 안내 팝업 — 버전당 1회, 다른 진입 팝업(서포트·투표)이 닫힌 뒤에 이어서 뜹니다
      시안: downloads/dk-signal/v366-mockup/mockup-update-popup.png
-     · 상단 배지(버전은 app.js 가 UP_VER 로 채웁니다) · 제목 · 세 줄 바로가기 · 안내 2줄 · '오늘 하루 보지 않기' + '확인' -->
+     · 상단 배지('✨ WHAT'S NEW' — v3.67.5 부터 버전 숫자는 화면에 쓰지 않습니다. 버전은 app.js UP_VER 이 '이 안내를 봤다' 저장 키로만 씁니다)
+     · 제목 · 네 줄 바로가기 · 금손 팬 안내 1줄 · 안내 2줄 · '오늘 하루 보지 않기' + '확인' -->
 <div class="lg-modal vote-pop up-pop" id="upPop" hidden>
   <div class="lg-veil" id="upPopVeil"></div>
   <div class="lg-sheet vp-sheet up-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="upPopTitle" aria-describedby="upPopSub">
     <div class="up-top">
-      <span class="up-badge"><i aria-hidden="true">✨</i><span>WHAT'S NEW · </span><span class="up-ver" id="upPopVer">v3.67.0</span></span>
+      <span class="up-badge"><i aria-hidden="true">✨</i><span>WHAT'S NEW</span></span>
       <button class="up-x" id="upPopClose" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
     </div>
     <h2 class="up-title" id="upPopTitle" data-i18n="up.title">딮기 시그널 업데이트 안내</h2>
-    <p class="up-sub" id="upPopSub" data-i18n-html="up.sub">새로 달라진 기능 <b>3</b>가지</p>
+    <p class="up-sub" id="upPopSub" data-i18n-html="up.sub">새로 달라진 기능 <b>4</b>가지</p>
     <ul class="up-list">
+      <li><button class="up-row" type="button" data-up-go="replay">
+        <span class="up-ic" aria-hidden="true">📺</span>
+        <span class="up-tx"><b data-i18n="up.i1t">5인 솔랭 리플레이 인앱 재생</b><span data-i18n="up.i1s">최신 경기부터 순차 업로드 중! 전적·영상 탭에서 바로 보세요</span></span>
+        <span class="up-go" aria-hidden="true">›</span></button></li>
       <li><button class="up-row" type="button" data-up-go="board">
         <span class="up-ic" aria-hidden="true">📋</span>
-        <span class="up-tx"><b data-i18n="up67.i1t">📋 팬 자유게시판 오픈</b><span data-i18n="up67.i1s">팬 응원 › 자유게시판에서 글·댓글로 이야기해요</span></span>
+        <span class="up-tx"><b data-i18n="up.i2t">팬 자유게시판 오픈</b><span data-i18n="up.i2s">팬 응원 › 자유게시판에서 10개국어 번역으로 함께 이야기해요</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="board">
-        <span class="up-ic" aria-hidden="true">🏆</span>
-        <span class="up-tx"><b data-i18n="up67.i2t">🏆 내 게임 기록 첨부</b><span data-i18n="up67.i2s">티켓팅·굿즈 오픈런 최고 기록을 글에 붙여 보세요</span></span>
+      <li><button class="up-row" type="button" data-up-go="game">
+        <span class="up-ic" aria-hidden="true">🛍️</span>
+        <span class="up-tx"><b data-i18n="up.i3t">굿즈 오픈런 · 티켓팅 랭킹 분리</b><span data-i18n="up.i3s">쾌적한 연습 화면 &amp; 굿즈 성공 옵션 표시</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
-      <li><button class="up-row" type="button" data-up-go="translate">
-        <span class="up-ic" aria-hidden="true">🌍</span>
-        <span class="up-tx"><b data-i18n="up67.i3t">🌍 글·댓글 10개국어 자동 번역</b><span data-i18n="up67.i3s">해외 팬 글도 내 언어로 바로 읽어요</span></span>
+      <li><button class="up-row" type="button" data-up-go="goods">
+        <span class="up-ic" aria-hidden="true">🎫</span>
+        <span class="up-tx"><b data-i18n="up.i4t">주간 한정 시크릿 티켓 (월 20:00)</b><span data-i18n="up.i4s">매주 월요일 50석 한정 오픈 · 지금 바로 도전!</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
     </ul>
+    <!-- v3.67.5 — 수아 님 요청(12-15): 칭호 뱃지 그림에 금손 팬들의 도움을 구하는 한 줄 -->
+    <p class="up-fan"><span aria-hidden="true">🎨</span> <span data-i18n="up.fan">칭호 뱃지 디자인에 금손 팬분들의 도움을 기다리고 있어요!</span></p>
     <p class="up-note"><em aria-hidden="true">•</em> <span data-i18n="up.note1">이 안내는 버전이 바뀔 때 1번만 떠요</span><br><em aria-hidden="true">•</em> <span data-i18n="up.note2">투표·공지 팝업이 떠 있으면 닫은 뒤에 이어서 떠요</span></p>
     <div class="up-actions">
       <button class="up-hide" id="upPopHide" type="button" data-i18n="up.hide">오늘 하루 보지 않기</button>

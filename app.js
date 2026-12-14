@@ -8577,13 +8577,14 @@
     }, delay || 400);
   }
   /* ---------- v3.58.0 ✨ 업데이트 안내 팝업 (버전당 1회) ----------
-   * · 저장 키: dk.signal.update.seen = '3.67.0' — 같은 버전에서는 다시 뜨지 않습니다.
+   * · 저장 키: dk.signal.update.seen = '3.67.5' — 같은 버전에서는 다시 뜨지 않습니다.
    * · '오늘 하루 보지 않기': dk.signal.update.hideUntil 에 24시간 뒤 시각(ms)을 저장합니다.
    * · 순서: 진입 팝업(서포트 → 투표)이 떠 있으면 그게 닫힌 뒤에 이어서 뜹니다.
-   * · 세 줄을 누르면 팝업을 닫고 그 화면(영상 › 리플레이 · 게임 · 팬 응원)으로 갑니다. */
+   * · 네 줄을 누르면 팝업을 닫고 그 화면(영상 › 리플레이 · 자유게시판 · 게임 랭킹 · 굿즈 오픈런)으로 갑니다.
+   * · v3.67.5 — 버전 숫자는 화면에 쓰지 않고 저장 키로만 씁니다(배지는 '✨ WHAT'S NEW'). */
   var UP_KEY = 'dk.signal.update.seen';
   var UP_HIDE_KEY = 'dk.signal.update.hideUntil';
-  var UP_VER = '3.67.0';
+  var UP_VER = '3.67.5';
   /* v3.62.1 — 수아 님 지시(12-12): 굿즈 오픈런·주간 한정을 완성해 다시 열 때 함께 띄우려고
    * 지금은 업데이트 안내 팝업을 내려 둡니다. 다시 켤 때 이 값만 true 로. */
   var UP_POP_ON = true;
@@ -8593,10 +8594,12 @@
     return isFinite(until) && until > Date.now();
   }
   function updatePopSeen() { return UP_POP_ON !== true || store.get(UP_KEY, '') === UP_VER || updatePopSnoozed(); }
-  /* 배지의 버전은 코드에 적힌 UP_VER 하나로 — index.html 의 정적 값과 어긋나지 않게 열 때마다 맞춥니다. */
+  /* 배지에는 버전 숫자를 쓰지 않습니다 — v3.67.5 수아 님 지시(12-15): 배지는 '✨ WHAT'S NEW' 만.
+   *  UP_VER 은 '이 버전 안내를 봤다'(dk.signal.update.seen) 저장 키로만 쓰고, 화면에는 쓰지 않습니다.
+   *  예전 버전이 그리던 .up-ver 자리가 남아 있으면 지웁니다. */
   function renderUpdateVer() {
     var el = $('#upPopVer');
-    if (el) el.textContent = 'v' + UP_VER;
+    if (el && el.parentNode) el.parentNode.removeChild(el);
   }
   function openUpdatePop() {
     var modal = $('#upPop');

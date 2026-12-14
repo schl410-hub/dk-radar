@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.4",
+  "version": "3.67.5",
   "private": true,
-  "description": "🚀 딮기 시그널 v3.67.4 — 🧾 Upstash 최적화: 설정·구독 점검이 구독자 목록(0.6MB)을 안 읽음 · 주간 한정 폴링 5초 · FAN CHEER 집계만 CDN 10초",
+  "description": "🚀 딮기 시그널 v3.67.5 — ✨ 업데이트 안내 팝업 4가지(5인 솔랭 리플레이 · 자유게시판 · 랭킹 분리 · 주간 시크릿 티켓) + 금손 팬 안내 · 10개국어",
   "engines": {
     "node": ">=20"
   },
