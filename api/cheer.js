@@ -10,6 +10,7 @@
  *    ?brief=1&player=doran&device=…&lang=en → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
  *        v3.36.0 — latest.tr · latest.lang (앱 언어와 다를 때만 tr)
  *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 · 1초 응원 합계 · 기념일 태그 상태
+ *                                v3.67.4 — 이 응답만 CDN s-maxage=10 (브라우저는 max-age=0)
  *    ?book=1&player=doran&device=…  → v3.46.0 메시지북 { stories, storyTotal, entries, total, week,
  *        poll{idx,opts,counts,total,mine,player,options} }
  *        v3.51.1 — 앙케이트는 '그 선수' 집계만(다른 선수·전체 합산이 섞이지 않음 · mine 도 선수별).
@@ -86,6 +87,11 @@ const store = require('./_lib/store');
 const adminlog = require('./_lib/adminlog');
 const fanart = require('./_lib/fanart');   /* v3.62.0 🎨 팬아트 · 손그림 */
 const board = require('./_lib/board');     /* v3.67.0 📋 팬 자유게시판 */
+
+/* v3.67.4 — ?counts=1 응답만 CDN 10초(그 뒤 20초는 기존 값을 주며 새로 받기).
+ *  브라우저는 max-age=0 이라 직접 캐시하지 않으므로, 화면은 CDN 이 준 값만 10초까지 늦습니다.
+ *  목록·brief·관리자 뷰·POST 는 이 헤더를 쓰지 않습니다. */
+const COUNTS_CACHE = { 'Cache-Control': 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' };
 
 /* sendBeacon · fetch 모두 받도록 문자열 본문도 읽습니다. */
 function parseBody(raw) {
@@ -640,7 +646,10 @@ module.exports = async function handler(req, res) {
 
   if (q.counts === '1' || q.counts === 'true') {
     const counts = await cheer.counts();
-    return json(res, 200, { ok: true, counts: counts }, cors);
+    /* v3.67.4 — 공개 집계(counts)만 CDN 10초 캐시.
+     *  선수별·오늘·노래·1초 응원 합계는 기기와 상관없는 같은 값이라 10초 늦어도 화면이 달라지지 않습니다.
+     *  목록(page)·brief·메시지북·관리자 뷰와 새 글 작성(POST)은 지금처럼 no-store 그대로입니다. */
+    return json(res, 200, { ok: true, counts: counts }, Object.assign({}, cors, COUNTS_CACHE));
   }
 
   /* 홈 MY PICK 아래 컴팩트 응원 배너 — 최신 공개 응원 1건 + 오늘 글 응원 수 */

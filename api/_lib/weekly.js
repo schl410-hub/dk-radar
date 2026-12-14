@@ -137,7 +137,7 @@ async function readMine(i, dk) {
   try { return clampSeat(await store.hget(keyDev(i), dk)); } catch (e) { return 0; }
 }
 /* 최근에 자리를 가져간 5명 — 이미 읽은 좌석표(seats)를 그대로 쓰면 HGETALL 을 한 번 더 하지 않습니다.
- *  v3.67.4 — 주간 한정 히든은 오픈 시간에 3초마다 이 응답을 부르므로, 같은 해시를 두 번 읽던 것을 줄였습니다.
+ *  v3.67.4 — 주간 한정 히든은 오픈 시간에 5초마다 이 응답을 부르므로, 같은 해시를 두 번 읽던 것을 줄였습니다.
  *  (응답 모양·값은 그대로 — 좌석표를 두 번 읽어도 같은 값이니까요.) */
 async function readTakers(i, seats) {
   const table = seats || await readSeats(i);

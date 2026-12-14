@@ -2941,6 +2941,45 @@ async function main() {
     check('v3.67.4 전체 발송 만료 정리도 사본·요약까지 맞춤',
       /subidx\.delMany\(gone\)/.test(cfgSrc2) && /subsmeta\.META_KEY, subsmeta\.of\(left\)/.test(cfgSrc2), null);
   }
+  /* --- v3.67.4 🧾 Upstash 2차 최적화 ② — FAN CHEER 집계만 CDN 10초 · 주간 한정 5초 폴링 · sw v134 --- */
+  {
+    const cheerFn2 = require('../api/cheer');
+    const cnt = await call(cheerFn2, { url: '/api/cheer?counts=1' });
+    const cntHdr = cnt.headers['cache-control'] || '';
+    check('v3.67.4 /api/cheer?counts=1 → CDN s-maxage=10 + 브라우저 max-age=0 + stale-while-revalidate=20',
+      /public/.test(cntHdr) && /s-maxage=10/.test(cntHdr) && /max-age=0/.test(cntHdr) &&
+      /stale-while-revalidate=20/.test(cntHdr), cntHdr);
+    check('v3.67.4 counts 응답 모양 그대로(선수 5명·total 숫자)',
+      cnt.json && cnt.json.ok === true && !!cnt.json.counts && typeof cnt.json.counts.total === 'number' &&
+      Object.keys(cnt.json.counts.players || {}).length === 5,
+      cnt.json && JSON.stringify({ total: cnt.json.counts && cnt.json.counts.total }));
+    const lst2 = await call(cheerFn2, { url: '/api/cheer?player=doran&sort=new&offset=0&limit=2' });
+    check('v3.67.4 목록(응원 글) 응답은 no-store 그대로', /no-store/.test(lst2.headers['cache-control'] || ''),
+      lst2.headers['cache-control']);
+    const brf2 = await call(cheerFn2, { url: '/api/cheer?brief=1&player=doran' });
+    check('v3.67.4 brief 응답도 no-store 그대로', /no-store/.test(brf2.headers['cache-control'] || ''),
+      brf2.headers['cache-control']);
+    const post2 = await call(cheerFn2, {
+      method: 'POST',
+      url: '/api/cheer',
+      headers: { origin: 'https://dk-signal.vercel.app', 'x-forwarded-for': '10.9.9.9' },
+      body: { action: 'nope', player: 'doran', device: 'cdncache-dev' }
+    });
+    check('v3.67.4 POST 경로 응답은 no-store 그대로', post2.status === 400 &&
+      /no-store/.test(post2.headers['cache-control'] || ''), post2.status + ' ' + post2.headers['cache-control']);
+    const cheerSrc134 = fs.readFileSync(path.join(root, 'api/cheer.js'), 'utf8');
+    check('v3.67.4 COUNTS_CACHE 는 정의 1곳 + counts 분기 1곳만(목록·brief·POST 는 안 쒬)',
+      (cheerSrc134.match(/COUNTS_CACHE/g) || []).length === 2 &&
+      /q\.counts === '1'[\s\S]{0,400}COUNTS_CACHE/.test(cheerSrc134), null);
+
+    const goodsSrc2 = fs.readFileSync(path.join(root, 'games/goods.html'), 'utf8');
+    check('v3.67.4 주간 한정(weekly=1) 폴링 5초',
+      /if\(W3\.busy\) return;\s*\n\s*w3refresh\(true\);\s*\n\s*\}, 5000\);/.test(goodsSrc2), null);
+    check('v3.67.4 폴링 주석도 5초', /번호판·확정 화면에서만 · 5초/.test(goodsSrc2), null);
+    const swSrc134 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    check("v3.67.4 sw 캐시 버전 올림(v134)", /const CACHE = 'dk-signal-v134';/.test(swSrc134), null);
+  }
+
   /* --- v3.61.0 ① 📖 메시지북 참여 동선 · ② 📚 시즌 책장 · ③ 🏠 홈 슬림화 · ④ 🔔 SW 구독 복구 --- */
   {
     const idxSrc2 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');

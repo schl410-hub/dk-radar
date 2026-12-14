@@ -4146,7 +4146,8 @@ function w3tick(){
   if(!W3.timer) W3.timer = setInterval(w3tick, 1000);
 }
 
-/* ---------- 서버 폴링 (번호판·확정 화면에서만 · 3초) ---------- */
+/* ---------- 서버 폴링 (번호판·확정 화면에서만 · 5초) ---------- */
+/* v3.67.4 — 3초 → 5초. 취소표·완판은 5초 안에도 충분히 보이고, 기기가 늘수록 Redis 읽기가 줄어듭니다. */
 function w3pollStart(){
   var need = (W3.step === 2 || W3.step === 3) && W3.data && W3.data.phase === "open";
   if(!need){ w3pollStop(); return; }
@@ -4156,7 +4157,7 @@ function w3pollStart(){
     if(!(W3.step === 2 || W3.step === 3)){ w3pollStop(); return; }
     if(W3.busy) return;
     w3refresh(true);
-  }, 3000);
+  }, 5000);
 }
 function w3pollStop(){ if(W3.poll){ clearInterval(W3.poll); W3.poll = null; } }
 function w3refresh(silent){

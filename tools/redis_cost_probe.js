@@ -475,8 +475,8 @@ async function main() {
   rows.push(await probe('GET /api/solo (캐시 적중 · 90초 폴링)', function () {
     return call(solo, { method: 'GET', url: '/api/solo' });
   }));
-  /* 같은 인스턴스가 바로 다시 부르는 경우(메모리 5초 캐시) — Redis 를 안 침니다. */
-  rows.push(await probe('GET /api/solo (같은 인스턴스 즉시 재호출)', function () {
+  /* 같은 인스턴스가 바로 다시 부르는 경우 — 2단계(메모리 5초)는 넣지 않았으므로 첫 줄과 같은 값이 나옵니다. */
+  rows.push(await probe('GET /api/solo (같은 인스턴스 즉시 재호출 · 2단계 미적용)', function () {
     return call(solo, { method: 'GET', url: '/api/solo' });
   }));
   rows.push(await probe('GET /api/live (캐시 적중)', function () {
@@ -512,8 +512,8 @@ async function main() {
     rows.push(await probe('GET /api/ticketing (게임 탭 요약)', function () {
       return call(tkHandler, { method: 'GET', url: '/api/ticketing' });
     }));
-    /* 주간 한정 히든 — 오픈 시간에 게임 화면이 3초마다 부르는 응답(가장 잦은 폴링) */
-    rows.push(await probe('GET /api/ticketing?weekly=1 (주간 한정 · 3초 폴링)', function () {
+    /* 주간 한정 히든 — 오픈 시간에 게임 화면이 5초마다 부르는 응답(가장 잦은 폴링) */
+    rows.push(await probe('GET /api/ticketing?weekly=1 (주간 한정 · 5초 폴링)', function () {
       return call(tkHandler, { method: 'GET', url: '/api/ticketing?weekly=1&device=probe-device' });
     }));
   }
