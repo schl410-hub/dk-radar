@@ -12,12 +12,15 @@ const { json, fail, readBody } = require('./_lib/http');
 const store = require('./_lib/store');
 const push = require('./_lib/push');
 const subsmeta = require('./_lib/subsmeta');
+const subidx = require('./_lib/subidx');
 const { PLAYERS } = require('./_lib/players');
 
 const SUBS_KEY = 'dk:subs';
 const MAX_SUBS = 1000;
 const ALLOWED_SOLO = PLAYERS.map(function (p) { return p.key; });
 
+/* v3.67.4 — 기기 1대 요약 사본(dk:sub:idx)은 api/_lib/subidx.js 로 옮겼습니다.
+ *  (POST·GET·DELETE·만료 정리가 같은 규칙을 쓰도록 한 곳에 모음) */
 /* 테스트 알림: 저장된 구독 전체가 아니라 "요청을 보낸 그 기기 한 대"에만 보냅니다.
  * iOS 는 앱을 보고 있을 때 배너가 묻히므로 기본 3초 뒤에 보내고, 최대 5초까지만 기다립니다. */
 const TEST_DELAY_MS = 3000;
@@ -128,11 +131,26 @@ async function loadSubs() {
   return Array.isArray(subs) ? subs : [];
 }
 
+/* 구독자 수 — 목록 없이 요약(dk:subs:meta)에서. 없으면 0(응답의 total 만 쓰이는 값). */
+async function subsTotal() {
+  try {
+    const meta = await store.getJSON(subsmeta.META_KEY);
+    const n = Number(meta && meta.total);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
+  } catch (e) { return 0; }
+}
+
 /* v3.65.3 — 구독자 목록을 쓸 때 작은 요약(dk:subs:meta)도 함께 남깁니다.
  *  1분 크론이 대상 숫자(구독자 수·켜 둔 알림 수)를 목록 전체(약 0.5MB) 없이 알 수 있게. */
 async function saveSubs(subs) {
   await store.setJSON(SUBS_KEY, subs);
   try { await store.setJSON(subsmeta.META_KEY, subsmeta.of(subs)); } catch (e) { /* 요약 실패는 저장 결과를 바꾸지 않습니다 */ }
+}
+
+/* 해시 사본도 목록과 함께 맞춥니다 — 저장한 기기 1대만 갱신(HSET 1회). */
+async function saveSubsFor(subs, row) {
+  await saveSubs(subs);
+  if (row && row.id) await subidx.put(row.id, row);
 }
 
 /* 이 기기의 저장된 행과 들어온 내용이 같은지 — 같으면 목록 전체(약 0.5MB)를 다시 쓰지 않습니다.
@@ -159,19 +177,37 @@ module.exports = async function handler(req, res) {
     const endpoint = url.searchParams.get('endpoint') || '';
     if (!endpoint) return fail(res, 400, 'endpoint 가 필요해요');
     try {
-      const subs = await loadSubs();
       const id = subId(endpoint);
-      const hit = subs.filter(function (s) { return s.endpoint === endpoint; })[0];
+      /* v3.67.4 — 목록(0.6MB) 대신 그 기기의 요약 한 칸(약 0.6KB)만 읽습니다.
+       *  칸이 없으면(이번 배포 직후·새 기기) 목록으로 확인하고, 찾으면 해시·요약을 다시 채워 둡니다. */
+      let row = await subidx.get(id);
+      let total = 0;
+      if (row) {
+        total = await subsTotal();
+      } else if (await subidx.isFull()) {
+        /* 사본이 한 번 목록 전체로 채워졌으면 '칸 없음'은 곧 '목록에 없음'입니다 — 목록을 읽지 않습니다. */
+        total = await subsTotal();
+      } else {
+        const subs = await loadSubs();
+        total = subs.length;
+        const hit = subs.filter(function (s) { return s.id === id; })[0] || null;
+        if (hit) {
+          row = subidx.rowOf(hit);
+          try { await store.setJSON(subsmeta.META_KEY, subsmeta.of(subs)); } catch (e) {}
+        }
+        /* 목록으로 확인한 김에 사본도 한 번에 채워 둡니다(다음부터는 목록을 읽지 않음). */
+        await subidx.rebuild(subs);
+      }
       /* v3.67.3 — 앱이 앱을 열 때 구독 상태를 스스로 점검합니다.
        *   registered : 서버 목록에 그대로 있음
        *   missing    : 목록에 없음(다른 기기 저장에 밀려 사라진 경우 등) → 앱이 다시 POST
        *   gone       : 410 Gone 으로 만료 표시된 구독 → 앱이 unsubscribe→subscribe 로 교체 */
       let gone = false;
       try { gone = await push.isGone(id); } catch (e) { gone = false; }
-      const status = gone ? 'gone' : (hit ? 'registered' : 'missing');
+      const status = gone ? 'gone' : (row ? 'registered' : 'missing');
       return json(res, 200, {
-        ok: true, registered: !!hit, gone: gone, status: status, id: hit ? hit.id : id,
-        prefs: hit ? hit.prefs : null, total: subs.length, durable: store.durable()
+        ok: true, registered: !!row, gone: gone, status: status, id: id,
+        prefs: row ? row.prefs : null, total: total, durable: store.durable()
       });
     } catch (e) {
       return json(res, 200, { ok: false, registered: false, status: 'unknown', error: 'storage_unavailable' });
@@ -200,16 +236,28 @@ module.exports = async function handler(req, res) {
 
   if (!endpoint) return fail(res, 400, 'endpoint 가 필요해요');
 
-  let subs;
-  try { subs = await loadSubs(); } catch (e) { return json(res, 503, { ok: false, error: 'store_missing' }); }
-
+  /* v3.67.4 — DELETE: 목록에서 지우고 사본도 같이 지웁니다.
+   *  사본이 목록 전체를 반영한 상태(isFull)이고 그 기기 칸도 없으면 목록에 없는 기기라
+   *  목록(0.6MB)을 읽지 않고 바로 'removed:false' 로 답합니다.
+   *  (사본이 아직 없다면 목록을 꼭 읽습니다 — 지워야 할 행이 남아 있을 수 있으니까요.) */
   if (req.method === 'DELETE') {
-    const before = subs.length;
-    subs = subs.filter(function (s) { return s.endpoint !== endpoint; });
-    /* 이미 목록에 없는 기기면 쓸 것도 없습니다(예전 앱이 90초마다 DELETE 하던 경로). */
-    if (before === subs.length) return json(res, 200, { ok: true, removed: false, total: subs.length });
-    try { await saveSubs(subs); } catch (e) { return json(res, 503, { ok: false, error: 'store_error' }); }
-    return json(res, 200, { ok: true, removed: true, total: subs.length });
+    const delId = subId(endpoint);
+    const delRow = await subidx.get(delId);
+    if (!delRow && await subidx.isFull()) {
+      return json(res, 200, { ok: true, removed: false, total: await subsTotal() });
+    }
+    let list;
+    try { list = await loadSubs(); } catch (e) { return json(res, 503, { ok: false, error: 'store_missing' }); }
+    const before = list.length;
+    const left = list.filter(function (s) { return s.endpoint !== endpoint; });
+    if (before === left.length) {
+      /* 사본만 남은 상태 — 사본을 지우고 끝냅니다. */
+      await subidx.del(delId);
+      return json(res, 200, { ok: true, removed: false, total: before });
+    }
+    try { await saveSubs(left); } catch (e) { return json(res, 503, { ok: false, error: 'store_error' }); }
+    await subidx.del(delId);
+    return json(res, 200, { ok: true, removed: true, total: left.length });
   }
 
   const sub = push.normSubscription(body.subscription || body);
@@ -219,6 +267,35 @@ module.exports = async function handler(req, res) {
   let lang = TEST_LANGS.indexOf(body.lang) > -1 ? body.lang : '';
   const id = subId(sub.endpoint);
   const now = new Date().toISOString();
+
+  /* v3.67.4 — 빠른 '변화 없음' 판정.
+   *  앱은 앱을 열 때마다 한 번 POST 합니다(내용이 그대로여도). 예전에는 그때마다
+   *  구독자 목록(0.6MB)을 읽어 비교했습니다. 이제 그 기기의 사본(약 0.6KB)만 읽어
+   *  같으면 목록을 읽지도 쓰지도 않고 끝냅니다.
+   *  (사본은 목록을 저장할 때 같이 맞추므로, 다르면 아래 목록 경로로 내려가 정확히 맞춥니다.) */
+  const fast = await subidx.get(id);
+  if (fast) {
+    const uaFast = String(body.ua || fast.ua || '').slice(0, 180);
+    const langFast = lang || fast.lang || '';
+    const same = String(fast.p || '') === String((sub.keys && sub.keys.p256dh) || '')
+      && String(fast.a || '') === String((sub.keys && sub.keys.auth) || '')
+      && String(fast.lang || '') === String(langFast || '')
+      && String(fast.ua || '') === uaFast
+      && JSON.stringify(fast.prefs || {}) === JSON.stringify(prefs || {});
+    /* 만료(410) 표시가 있으면 사본으로 끝내지 않고 아래 renew 경로로 내려갑니다. */
+    let goneFast = false;
+    try { goneFast = await push.isGone(id); } catch (e) { goneFast = false; }
+    if (same && !goneFast) {
+      return json(res, 200, {
+        ok: true, id: id, created: false, unchanged: true, prefs: fast.prefs,
+        lang: fast.lang || '', total: await subsTotal(), durable: store.durable(),
+        pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+      });
+    }
+  }
+
+  let subs;
+  try { subs = await loadSubs(); } catch (e) { return json(res, 503, { ok: false, error: 'store_missing' }); }
   /* 410 Gone 으로 사라진 구독입니다(보통 점검·테스트 발송에서 확인됨).
    * 그대로 저장하면 영원히 알림이 오지 않으므로 저장하지 않고 renew:true 로 답합니다.
    * 앱은 이 응답을 받으면 기존 구독을 unsubscribe 하고 새 구독을 받아 다시 보냅니다. */
@@ -285,9 +362,16 @@ module.exports = async function handler(req, res) {
   if (inherit && inherit.id !== id) {
     let gone = false;
     try { gone = await push.isGone(inherit.id); } catch (e) { gone = false; }
-    if (gone) subs = subs.filter(function (s) { return s.id !== inherit.id; });
+    if (gone) {
+      subs = subs.filter(function (s) { return s.id !== inherit.id; });
+      await subidx.del(inherit.id);   /* v3.67.4 — 사본도 같이 지움 */
+    }
   }
 
   try { await saveSubs(subs); } catch (e) { return json(res, 503, { ok: false, error: 'store_error' }); }
+  /* v3.67.4 — 방금 저장한 그 기기의 사본(약 0.6KB)만 맞춥니다(HSET 1회).
+   *  다음에 앱을 열 때 목록(0.6MB)을 읽지 않고 '변화 없음'으로 끝낼 수 있게. */
+  const savedRow = subs.filter(function (s) { return s.id === id; })[0] || null;
+  if (savedRow) await subidx.put(id, savedRow);
   return json(res, 200, { ok: true, id: id, created: !existing, prefs: prefs, lang: lang || (existing && existing.lang) || '', total: subs.length, durable: store.durable(), pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) });
 };

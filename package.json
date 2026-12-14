@@ -1,6 +1,6 @@
 {
   "name": "dk-signal",
-  "version": "3.67.3",
+  "version": "3.67.4",
   "private": true,
   "description": "🚀 딮기 시그널 v3.67.3 — 🔒 주간 한정 팝업 00:00 오픈 전환·오픈 후 안내 유지·남은 시간 문구(10개국어) · 🔔 푸시 구독 자동 점검·재연결",
   "engines": {

@@ -102,9 +102,15 @@ function kvCmd(args) {
     if (cur && cur.exp && cur.exp < Date.now()) kv.delete(key);
     const now = kv.get(key);
     const obj = now ? JSON.parse(now.value || '{}') : {};
-    obj[args[2]] = String(args[3]);
+    /* v3.67.4 — 여러 필드를 한 번에 넣는 HSET(key f1 v1 f2 v2 …)도 실제처럼 처리합니다
+     * (구독자 사본 해시 dk:sub:idx 를 한 명령으로 다시 채울 때 씁니다). */
+    let added = 0;
+    for (let i = 2; i + 1 < args.length; i += 2) {
+      if (!Object.prototype.hasOwnProperty.call(obj, args[i])) added++;
+      obj[args[i]] = String(args[i + 1]);
+    }
     kv.set(key, { value: JSON.stringify(obj), exp: now ? now.exp : 0 });
-    return 1;
+    return added;
   }
   if (op === 'HGET') {
     const hit = kv.get(key);
@@ -2840,6 +2846,100 @@ async function main() {
       /function pushFingerprint\(data\)/.test(appSrc) && /LIVE\.push\.sentFp === fp/.test(appPush) &&
       /LIVE\.push\.sentFp = fp/.test(appPush), null);
     check('v3.65.3 앱: 알림 끈 기기의 DELETE 도 1회만', /LIVE\.push\.sentFp === 'del:'/.test(appPush), null);
+  }
+
+  /* --- v3.67.4 🧾 Upstash 2차 최적화 — 설정·구독 점검이 구독자 목록(약 0.6MB)을 읽지 않음 --- */
+  {
+    const subscribe2 = require('../api/subscribe');
+    const config2 = require('../api/config');
+    const subsNow = JSON.parse((kv.get('dk:subs') || {}).value || '[]');
+    const ep2 = 'https://push.example.com/idx-' + crypto.randomBytes(6).toString('hex');
+    const body2 = {
+      subscription: { endpoint: ep2, keys: { p256dh: 'BKidxP256Key', auth: 'idxAuthKey' } },
+      prefs: { solo: ['doran', 'smash'], official: true, live: true, notice: false, spoilerBlock: false },
+      lang: 'en',
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/605'
+    };
+
+    /* ① 배포 직후: 요약에 집계가 없으면 한 번만 목록으로 만들고 저장합니다. */
+    kv.set('dk:subs:meta', { value: JSON.stringify({ total: subsNow.length, at: new Date().toISOString() }), exp: 0 });
+    kvLog.length = 0;
+    const coldCfg = await call(config2, { url: '/api/config' });
+    check('v3.67.4 집계 없는 요약이면 config 가 목록으로 한 번 채움', kvLog.indexOf('GET dk:subs') > -1,
+      kvLog.join(','));
+    const metaAfter = JSON.parse((kv.get('dk:subs:meta') || {}).value || '{}');
+    check('v3.67.4 저장 요약에 선수별(byPlayer)·언어별(byLang) 집계 포함', !!metaAfter.byPlayer && !!metaAfter.byLang,
+      JSON.stringify(metaAfter).slice(0, 160));
+
+    /* ② 평상시: config 는 목록을 읽지 않고 요약만(명령 1~2개). */
+    kvLog.length = 0;
+    const warmCfg = await call(config2, { url: '/api/config' });
+    check('v3.67.4 평상시 /api/config → dk:subs 읽지 않음', kvLog.indexOf('GET dk:subs') === -1, kvLog.join(','));
+    check('v3.67.4 평상시 /api/config 명령 2개 이하', kvLog.length <= 2, kvLog.join(','));
+    check('v3.67.4 응답 모양 그대로(선수 5명·언어 10개·총 구독자)',
+      warmCfg.json && warmCfg.json.playerStats.length === 5 && warmCfg.json.langStats.lang.length === 10 &&
+      warmCfg.json.subs.total === subsNow.length && typeof warmCfg.json.dailyDelta === 'number',
+      warmCfg.json && JSON.stringify({ p: warmCfg.json.playerStats.length, total: warmCfg.json.subs.total }));
+    /* 숫자가 목록으로 센 값과 같은지 — 선수별 솔로랭크 알림 기기 수 */
+    const expectSolo = subsNow.reduce(function (n, s) {
+      return n + ((s && s.prefs && Array.isArray(s.prefs.solo) && s.prefs.solo.indexOf('doran') > -1) ? 1 : 0);
+    }, 0);
+    const doranRow = (warmCfg.json.playerStats || []).filter(function (p) { return p.key === 'doran'; })[0] || {};
+    check('v3.67.4 선수별 숫자가 목록으로 센 값과 같음(도란)', doranRow.solo === expectSolo,
+      doranRow.solo + ' vs ' + expectSolo);
+    const expectKo = subsNow.filter(function (s) { return s && typeof s.lang === 'string' && s.lang === 'ko'; }).length;
+    check('v3.67.4 언어별 숫자가 목록으로 센 값과 같음(ko)', warmCfg.json.langStats.counts.ko === expectKo,
+      warmCfg.json.langStats.counts.ko + ' vs ' + expectKo);
+
+    /* ③ 저장·점검은 기기별 사본(dk:sub:idx)으로 — 목록을 읽지 않습니다. */
+    const save2 = await call(subscribe2, { method: 'POST', url: '/api/subscribe', body: body2 });
+    check('v3.67.4 새 구독 저장 + 사본(해시) 1칸 기록', save2.json && save2.json.ok === true && save2.json.created === true, save2.status);
+    const idxObj = JSON.parse((kv.get('dk:sub:idx') || {}).value || '{}');
+    check('v3.67.4 사본에 비교할 값(키 지문·설정·언어) 있음',
+      !!(idxObj && Object.keys(idxObj).length) && JSON.stringify(idxObj).indexOf('BKidxP256Key') > -1, Object.keys(idxObj).length + '칸');
+
+    kvLog.length = 0;
+    const again2 = await call(subscribe2, { method: 'POST', url: '/api/subscribe', body: body2 });
+    check('v3.67.4 같은 내용 재전송 → unchanged + 목록 읽기·쓰기 없음',
+      again2.json && again2.json.unchanged === true && kvLog.indexOf('GET dk:subs') === -1 && kvLog.indexOf('SET dk:subs') === -1,
+      kvLog.join(','));
+
+    kvLog.length = 0;
+    const verify2 = await call(subscribe2, { url: '/api/subscribe?endpoint=' + encodeURIComponent(ep2) });
+    check('v3.67.4 구독 점검 → 목록 없이 registered',
+      verify2.json && verify2.json.status === 'registered' && kvLog.indexOf('GET dk:subs') === -1, kvLog.join(','));
+    check('v3.67.4 구독 점검 응답에 prefs·total 유지', !!(verify2.json && verify2.json.prefs) && verify2.json.total === subsNow.length + 1,
+      verify2.json && JSON.stringify({ total: verify2.json.total }));
+
+    /* ④ 사본이 비어 있으면(배포 직후·새 기기) 목록으로 확인하고 그 자리에서 다시 채웁니다. */
+    kv.delete('dk:sub:idx');
+    kv.delete('dk:sub:idx:full');   /* '목록 전체를 한 번 채웠다' 표시까지 지워야 배포 직후 상태 */
+    kvLog.length = 0;
+    const verifyCold = await call(subscribe2, { url: '/api/subscribe?endpoint=' + encodeURIComponent(ep2) });
+    check('v3.67.4 사본이 없으면 목록으로 확인 후 registered',
+      verifyCold.json && verifyCold.json.status === 'registered' && kvLog.indexOf('GET dk:subs') > -1, kvLog.join(','));
+    const idxRebuilt = JSON.parse((kv.get('dk:sub:idx') || {}).value || '{}');
+    check('v3.67.4 그 자리에서 사본을 다시 채움(명령 1회) + 채움 표시', Object.keys(idxRebuilt).length > 0 &&
+      !!kv.get('dk:sub:idx:full'), Object.keys(idxRebuilt).length + '칸');
+
+    /* ⑤ 삭제하면 사본도 같이 빠지고, 빠진 뒤에는 목록 없이 바로 응답합니다. */
+    const del2 = await call(subscribe2, { method: 'DELETE', url: '/api/subscribe', body: { endpoint: ep2 } });
+    check('v3.67.4 DELETE → removed:true + 사본 삭제', del2.json && del2.json.removed === true, JSON.stringify(del2.json));
+    const idxAfterDel = JSON.parse((kv.get('dk:sub:idx') || {}).value || '{}');
+    check('v3.67.4 삭제한 기기의 사본이 남지 않음',
+      Object.keys(idxAfterDel).every(function (k) { return JSON.stringify(idxAfterDel[k]).indexOf('BKidxP256Key') === -1; }), null);
+    kvLog.length = 0;
+    const delAgain = await call(subscribe2, { method: 'DELETE', url: '/api/subscribe', body: { endpoint: ep2 } });
+    check('v3.67.4 이미 없는 기기 DELETE → 목록 읽지 않음(사본이 다 채워진 뒤)',
+      delAgain.json && delAgain.json.removed === false && kvLog.indexOf('GET dk:subs') === -1, kvLog.join(','));
+
+    /* ⑥ 만료 정리 때도 사본을 같이 지웁니다. */
+    const checkSrc2 = fs.readFileSync(path.join(root, 'api/check.js'), 'utf8');
+    check('v3.67.4 크론이 만료 정리할 때 사본도 삭제(subidx.delMany)',
+      /subidx\.delMany\(goneIds\)/.test(checkSrc2), null);
+    const cfgSrc2 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    check('v3.67.4 전체 발송 만료 정리도 사본·요약까지 맞춤',
+      /subidx\.delMany\(gone\)/.test(cfgSrc2) && /subsmeta\.META_KEY, subsmeta\.of\(left\)/.test(cfgSrc2), null);
   }
   /* --- v3.61.0 ① 📖 메시지북 참여 동선 · ② 📚 시즌 책장 · ③ 🏠 홈 슬림화 · ④ 🔔 SW 구독 복구 --- */
   {

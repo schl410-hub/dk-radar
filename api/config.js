@@ -43,15 +43,16 @@ const pop = require('./_lib/pop');
 const survey = require('./_lib/survey');
 const accountsLib = require('./_lib/accounts');
 const stats = require('./_lib/stats');
+const subsmeta = require('./_lib/subsmeta');
+const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.3';
+const VERSION = '3.67.4';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote-final';
 const DAILY_KEY = stats.KEY;
-const LANGS = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
 const KEEP_LOG = 10;
 const BANNER_MAX = 120;
 const PUSH_TITLE_MAX = 60;
@@ -126,34 +127,15 @@ async function loadSubs() {
   } catch (e) { return []; }
 }
 
-/* 선수별 알림 구독 기기 수 — 키·endpoint 는 보지 않고 prefs 만 셉니다. */
-function playerStats(subs) {
-  const rows = {};
-  PLAYERS.forEach(function (p) {
-    rows[p.key] = { key: p.key, name: p.nameKo, pos: p.posKo, solo: 0, ingame: 0 };
+/* 선수별 알림 구독 기기 수 — 키·endpoint 는 보지 않고 prefs 만 셉니다.
+ *  v3.67.4 — 이제 구독자 목록(dk:subs) 대신 저장 요약(dk:subs:meta)을 씁니다.
+ *  (앱을 열 때마다 0.6MB 를 읽던 자리입니다. 숫자는 같게 나옵니다.) */
+function playerStats(counts) {
+  const src = counts || {};
+  return PLAYERS.map(function (p) {
+    const row = src[p.key] || {};
+    return { key: p.key, name: p.nameKo, pos: p.posKo, solo: Number(row.solo) || 0, ingame: Number(row.ingame) || 0 };
   });
-  subs.forEach(function (sub) {
-    const prefs = (sub && sub.prefs) || {};
-    if (Array.isArray(prefs.solo)) {
-      Array.from(new Set(prefs.solo)).forEach(function (k) { if (rows[k]) rows[k].solo++; });
-    }
-    if (Array.isArray(prefs.ingame)) {
-      Array.from(new Set(prefs.ingame)).forEach(function (k) { if (rows[k]) rows[k].ingame++; });
-    }
-  });
-  return PLAYERS.map(function (p) { return rows[p.key]; });
-}
-
-function langStats(subs) {
-  const counts = {};
-  LANGS.forEach(function (l) { counts[l] = 0; });
-  counts.unknown = 0;
-  subs.forEach(function (sub) {
-    const l = sub && typeof sub.lang === 'string' ? sub.lang : '';
-    if (LANGS.indexOf(l) > -1) counts[l]++;
-    else counts.unknown++;
-  });
-  return { lang: LANGS, counts: counts, total: subs.length };
 }
 
 /* ───────────── 🗳️ 2026 b.stage Awards 대상 본선 · 도란 ─────────────
@@ -291,7 +273,7 @@ module.exports = async function handler(req, res) {
   }
 
   let last = null;
-  let subs = [];
+  let metaRaw = null;
   let dailyRaw = null;
   let logRaw = null;
   let bannerRaw = null;
@@ -301,12 +283,15 @@ module.exports = async function handler(req, res) {
   let scheduleRaw = null;
   let notifRaw = null;
   try {
+    /* v3.67.4 — dk:subs(구독자 목록, 약 0.6MB) 대신 요약(dk:subs:meta, 약 1KB)을 읽습니다.
+     *  앱을 열 때마다 0.6MB 를 내려받던 자리라 대역폭이 가장 크게 줄어드는 곳입니다.
+     *  숫자(playerStats·langStats·subs breakdown)는 저장할 때 계산해 둔 요약에서 그대로 나옵니다. */
     const rows = await store.getJSONMany([
-      'dk:lastcheck', SUBS_KEY, DAILY_KEY, pushlog.KEY, BANNER_KEY, BSTAGE_KEY,
+      'dk:lastcheck', subsmeta.META_KEY, DAILY_KEY, pushlog.KEY, BANNER_KEY, BSTAGE_KEY,
       pushlog.STATS_KEY, subslog.KEY, schedule.KEY, notiflog.KEY
     ]);
     last = rows[0];
-    subs = Array.isArray(rows[1]) ? rows[1] : [];
+    metaRaw = rows[1];
     dailyRaw = rows[2];
     logRaw = rows[3];
     bannerRaw = rows[4];
@@ -317,22 +302,40 @@ module.exports = async function handler(req, res) {
     notifRaw = rows[9];
   } catch (e) { /* 저장소가 없으면 아래 기본값으로 */ }
 
-  const total = subs.length;
+  /* 요약에 집계(byPlayer·byLang)가 없으면(이번 배포 직후 첫 호출) 한 번만 목록으로 만들고 저장합니다.
+   *  그 뒤로는 요약만 읽습니다. 저장에 실패해도 이번 응답은 계산한 값으로 내려갑니다.
+   *  목록을 읽지 못한 경우(저장소 오류)에는 요약을 덮어쓰지 않습니다 — 숫자 0 으로 지워지면 안 되니깐요. */
+  let meta = metaRaw;
+  if (!subsmeta.hasStats(meta)) {
+    let subs = null;
+    try {
+      const list = await store.getJSON(SUBS_KEY);
+      subs = Array.isArray(list) ? list : [];
+    } catch (e) { subs = null; }
+    if (subs) {
+      meta = subsmeta.of(subs);
+      try { await store.setJSON(subsmeta.META_KEY, meta); } catch (e) { /* 다음 호출에 다시 시도 */ }
+    } else if (!meta) {
+      meta = {};
+    }
+  }
 
-  const players = playerStats(subs);
-  const langs = langStats(subs);
+  const total = Number(meta && meta.total) || 0;
+
+  const players = playerStats(subsmeta.playerCounts(meta));
+  const langs = subsmeta.langCounts(meta);
   const breakdown = {
     total: total,
-    official: subs.filter(function (s) { return s && s.prefs && s.prefs.official !== false; }).length,
-    live: subs.filter(function (s) { return s && s.prefs && s.prefs.live !== false; }).length,
-    notice: subs.filter(function (s) { return !s || !s.prefs || s.prefs.notice !== false; }).length,
-    solo: subs.reduce(function (n, s) {
-      return n + ((s && s.prefs && Array.isArray(s.prefs.solo)) ? s.prefs.solo.length : 0);
-    }, 0)
+    official: Math.max(0, Math.round(Number(meta && meta.official) || 0)),
+    live: Math.max(0, Math.round(Number(meta && meta.live) || 0)),
+    notice: Math.max(0, Math.round(Number(meta && meta.notice) || 0)),
+    solo: Math.max(0, Math.round(Number(meta && meta.solo) || 0))
   };
 
+  /* 구독자 오늘 증감·최근 7일 기록 — MGET 으로 이미 읽은 값을 그대로 씁니다(추가 명령 없음).
+   *  v3.67.4 이전에는 ensureBaseline 이 같은 키를 한 번 더 읽어 명령이 1개 더 나갔습니다. */
   let daily = null;
-  try { daily = await stats.ensureBaseline(total); } catch (e) { daily = null; }
+  try { daily = stats.build(dailyRaw, stats.kstDate(), total); } catch (e) { daily = null; }
   if (!daily) {
     const today = stats.kstDate();
     daily = { date: today, baseline: total, current: total, delta: 0, history: [] };
@@ -700,6 +703,9 @@ async function handlePost(req, res, cors, originAllowed) {
     if (gone.length && store.durable()) {
       const left = subs.filter(function (s) { return gone.indexOf(s.id) === -1; });
       try { await store.setJSON(SUBS_KEY, left); } catch (e) {}
+      /* v3.67.4 — 저장 요약·기기별 사본도 같이 맞춥니다(다음 /api/config·구독 점검이 목록을 안 읽게). */
+      try { await store.setJSON(subsmeta.META_KEY, subsmeta.of(left)); } catch (e) {}
+      try { await subidx.delMany(gone); } catch (e) {}
       try { await subslog.note({ at: new Date().toISOString(), pruned: subs.length - left.length, active: left.length, kind: 'broadcast' }); } catch (e) {}
     }
     if (sent.length || gone.length || errors) {

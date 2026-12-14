@@ -53,6 +53,7 @@ const weekly = require('./_lib/weekly');   /* v3.64.0 주간 한정 히든 — �
 const titletr = require('./_lib/titletr');
 const spoiler = require('./_lib/spoiler');
 const subsmeta = require('./_lib/subsmeta');   /* v3.65.3 구독자 수 요약(작은 키) — 목록 전체 읽기 제거 */
+const subidx = require('./_lib/subidx');      /* v3.67.4 기기별 사본 — 만료 정리 때 같이 지움 */
 
 const STATE_KEY = 'dk:state';
 const NOTICE_KEY = 'dk:state.notices';
@@ -1060,6 +1061,8 @@ async function runCheck(opts) {
       try {
         await store.setJSON(SUBS_KEY, left);
         await store.setJSON(subsmeta.META_KEY, subsmeta.of(left));
+        /* v3.67.4 — 기기별 사본(dk:sub:idx)에서도 빠진 기기를 지웁니다(다음 확인이 목록을 안 읽게). */
+        await subidx.delMany(goneIds);
       } catch (e) { /* 저장 실패는 다음 회차에 다시 */ }
       targets = subsmeta.targets(subsmeta.of(left));
       /* 관리자 v2: 만료 정리 이력(시각·지운 수·정리 뒤 활성 수)을 남깁니다. */
