@@ -4853,6 +4853,31 @@ document.addEventListener("visibilitychange", function(){
 
 w3fetch();
 
+/* ---------- v3.67.3 — 앱(주간 한정 팝업)의 [시크릿 티켓 받으러 가기] ----------
+ *  부모(딮기 시그널)가 굿즈 화면을 열며 { type:'dk-weekly-go' } 를 보냅니다.
+ *  오픈 중이면 대기열부터(입장), 오픈 전·마감 뒤면 주간 한정 화면을 보여 줍니다.
+ *  부모는 iframe 이 준비될 때까지 여러 번 보내므로 첫 신호만 처리합니다(중복 입장 방지). */
+var W3_GO_DONE = false;
+function w3goWeekly(tries){
+  if(!W3.data){
+    if((tries || 0) < 20) setTimeout(function(){ w3goWeekly((tries || 0) + 1); }, 250);
+    return;
+  }
+  var d = W3.data, cur = w3focus();
+  if(!cur){ try{ toast(GT("dkt.wk3.closedBtn")); }catch(e){}
+    return; }
+  if(d.phase === "open" && !w3mine()) w3start();
+  else w3open();
+}
+window.addEventListener("message", function(e){
+  if(e.origin !== location.origin) return;
+  var m = e.data || {};
+  if(m.type !== "dk-weekly-go") return;
+  if(W3_GO_DONE) return;
+  W3_GO_DONE = true;
+  w3goWeekly(0);
+});
+
 $("#detailBack").addEventListener("click", ()=>{ show("shop"); paintCards(); paintCTAs(); resetScroll(); });
 $("#orderBack").addEventListener("click", ()=>{ show("detail"); paintDetailLive(); resetScroll(); });
 $("#noticeX").addEventListener("click", ()=>{ $("#notice").hidden = true; });

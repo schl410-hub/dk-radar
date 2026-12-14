@@ -1976,24 +1976,27 @@
   </div>
 </div>
 
-<!-- v3.64.0 🔒 주간 한정 히든 — 매주 월 19:30~19:59 에 앱에 들어오면 한 번 (open 30분 전) -->
+<!-- v3.64.0 🔒 주간 한정 히든 — 월 19:30~19:59 '오픈 30분 전' 안내 · v3.67.3 부터 20:00~24:00 '지금 오픈' 안내도 같은 팝업을 씁니다.
+     · 제목·본문·버튼·안내 줄은 app.js 의 paintWeeklyPop() 이 상태(오픈 전/오픈/완판)에 맞게 채웁니다 → data-i18n 을 두지 않습니다.
+     · 카운트다운(#wkPopCd) 은 오픈 전, 오픈 뒤에는 '⚡ 지금 오픈' 칩(#wkPopNow) 으로 바뀝니다. -->
 <div class="lg-modal vote-pop up-pop" id="wkPop" hidden>
   <div class="lg-veil" id="wkPopVeil"></div>
   <div class="lg-sheet vp-sheet up-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="wkPopTitle" aria-describedby="wkPopBody">
     <div class="lg-head">
       <div class="vp-head-txt">
         <span class="vp-kicker" data-i18n="dkt.wk3.kicker">주간 한정 히든</span>
-        <b class="lg-title" id="wkPopTitle" data-i18n="dkt.wk3.popTitle">🔒 30분 뒤 시크릿 오픈 (선착순 50명)</b>
+        <b class="lg-title" id="wkPopTitle">🔒 30분 뒤 시크릿 오픈 (선착순 50명)</b>
       </div>
       <button class="lg-close" id="wkPopClose" type="button" data-i18n-attr="aria-label:dkt.close" aria-label="닫기">✕</button>
     </div>
-    <p class="vp-sub" id="wkPopBody" data-i18n="dkt.wk3.popBody">20:00 정각, 굿즈 오픈런에서 만나요!</p>
+    <p class="vp-sub" id="wkPopBody">20:00 정각, 굿즈 오픈런에서 만나요!</p>
     <div class="wk-pop-mid">
-      <img class="wk-pop-pin" src="./assets/pins/wk/w01-ticket.webp" alt="" width="64" height="64" loading="lazy" decoding="async">
+      <img class="wk-pop-pin" id="wkPopPin" src="./assets/pins/pin-secret.webp" alt="" width="64" height="64" loading="lazy" decoding="async">
       <div class="wk-pop-cd" id="wkPopCd" aria-hidden="true"><b>--</b>:<b>--</b></div>
+      <b class="wk-pop-now" id="wkPopNow" hidden>⚡ 지금 오픈</b>
     </div>
-    <p class="up-note" style="margin:2px 0 10px"><span aria-hidden="true">•</span> <span data-i18n="dkt.wk3.popNote">이 안내는 오픈 30분 전에 한 번만 떠요</span></p>
-    <button class="up-ok" id="wkPopGo" type="button" data-i18n="dkt.wk3.popGo">굿즈 오픈런으로 이동</button>
+    <p class="up-note" style="margin:2px 0 10px"><span aria-hidden="true">•</span> <span id="wkPopNote">이 안내는 오픈 30분 전에 한 번만 떠요</span></p>
+    <button class="up-ok" id="wkPopGo" type="button">🛍️ 굿즈 드롭 입장하기</button>
   </div>
 </div>
 
@@ -2442,6 +2445,8 @@
 <script src="./titles-rules.js"></script>
 <script src="./titles.js"></script>
 <script src="./weekly.js"></script>
+<script src="./weekpop.js"></script>
+<script src="./pushsync.js"></script>
 <script src="./fanart.js"></script>
 <script src="./app.js"></script>
 </body>

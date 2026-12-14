@@ -8701,27 +8701,33 @@
   var ENTRY_KEY = 'dk.signal.entryPop.closed';
   function entryClosedToday() { return store.get(ENTRY_KEY, '') === ymd(new Date()); }
   function markEntryClosed() { try { store.set(ENTRY_KEY, ymd(new Date())); } catch (e) {} }
-  /* ---------- v3.64.0 🔒 주간 한정 히든 · 월 19:30 '30분 뒤 시크릿 오픈' 팝업 ----------
-   *  · 서버 상태(weekly)를 부르지 않고 시계만으로 판단합니다 — 열자마자 팝업이 떠야 하니까요.
-   *  · 주 1회: 이 기기에서 그 주 안내를 닫으면 다시 뜨지 않습니다(dk.signal.weekly.pop.seen = W01).
-   *  · 다른 진입 팝업(서포트·투표·업데이트)이 떠 있으면 그게 닫힌 뒤 최대 4번까지 다시 시도합니다. */
-  var WK_POP_KEY = 'dk.signal.weekly.pop.seen';
+  /* ---------- v3.64.0 🔒 주간 한정 히든 팝업 ----------
+   *  v3.67.3 — 수아 님 지적(12-14) 반영:
+   *   ① 19:30~19:59 안내의 카운트다운이 00:00 이 되면 새로고침 없이 팝업 안에서 바로
+   *      오픈 상태(문구·버튼·핀)로 바뀝니다.
+   *   ② 20:00~24:00 에 앱을 열면(새로고침 포함) 오픈 안내가 뜹니다 — 이번 주 오픈 안내를
+   *      닫기 전까지 매번. (예전에는 19:30~19:59 밖이면 아예 뜨지 않았습니다.)
+   *   ③ '30분 뒤' 고정 문구 대신 실제 남은 분({m})으로, 오픈 뒤에는 입장 문구로 바뀝니다.
+   *   ④ 버튼은 '시크릿 티켓 받으러 가기'(오픈) / '굿즈 드롭 입장하기'(오픈 전) ·
+   *      누르면 굿즈 화면의 주간 한정 화면으로 바로 들어갑니다.
+   *  · 시계·상태 판정은 weekpop.js(DKWP) — 서버 weekly.js 의 visible 창과 같은 시각입니다.
+   *  · 닫으면 그 주에는 다시 뜨지 않습니다(오픈 전: dk.signal.weekly.pop.seen · 오픈: …pop.openSeen). */
+  var WK_POP_KEY = 'dk.signal.weekly.pop.seen';           /* 오픈 전 안내를 닫은 주 */
+  var WK_POP_OPEN_KEY = 'dk.signal.weekly.pop.openSeen';  /* 오픈 안내를 닫은 주 */
   var WK_POP_ON = true;                  /* 12-14(월) 20:00 첫 오픈부터 */
-  var WK_FIRST_OPEN = Date.UTC(2026, 11, 14, 11, 0, 0);   /* 2026-12-14(월) 20:00 KST */
-  var WK_WEEK_MS = 7 * 24 * 3600 * 1000;
-  var wkPopTimer = null;
-  function wkPopTarget() {
-    if (WK_POP_ON !== true) return null;
-    var k = new Date(Date.now() + 9 * 3600 * 1000);
-    if (k.getUTCDay() !== 1) return null;                       /* 월요일만 */
-    var hm = k.getUTCHours() * 60 + k.getUTCMinutes();
-    if (hm < 19 * 60 + 30 || hm >= 20 * 60) return null;         /* 19:30~19:59 */
-    var open = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), 11, 0, 0);
-    var idx = Math.round((open - WK_FIRST_OPEN) / WK_WEEK_MS);
-    if (idx < 0 || idx > 11) return null;
-    return { open: open, week: 'W' + ('0' + (idx + 1)).slice(-2) };
+  var wkPopTimer = null;                 /* 1초 카운트다운 */
+  var wkPopExact = null;                 /* 00:00 정각에 한 번 더 깨우는 타이머 */
+  var wkPopFetchFor = '';                /* 오픈 상태를 서버에서 받아 온 주차 */
+  var wkPopStatus = null;                /* { phase, remaining, pin, mine } */
+
+  function wkPopTarget(now) {
+    return (WK_POP_ON === true && window.DKWP) ? window.DKWP.target(now) : null;
   }
-  function wkPopSeen(week) { return store.get(WK_POP_KEY, '') === week; }
+  function wkPopSeenKey(phase) { return phase === 'open' ? WK_POP_OPEN_KEY : WK_POP_KEY; }
+  function wkPopSeen(t) {
+    if (!t) return true;
+    return store.get(wkPopSeenKey(t.phase), '') === t.week;
+  }
   function wkPopBusy() {
     var ids = ['#supPop', '#votePop', '#upPop'];
     for (var i = 0; i < ids.length; i++) {
@@ -8730,70 +8736,188 @@
     }
     return false;
   }
+  /* weekly.js · games/goods.html 과 같은 기기 id — 저장 형식(JSON 문자열 '"d…"')까지 같게 맞춥니다.
+   *  (다른 형식으로 저장하면 주간 한정 화면과 기기 id 가 갈라져 내 티켓을 못 찾습니다.) */
+  function wkDevice() {
+    var raw = store.get('dk.signal.device', '');
+    if (raw) {
+      try { var v = JSON.parse(raw); if (typeof v === 'string' && v) return v; } catch (e) {}
+      if (String(raw).length > 7 && raw.charAt(0) !== '"') return String(raw);
+    }
+    var d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    try { store.set('dk.signal.device', JSON.stringify(d)); } catch (e) {}
+    return d;
+  }
+  /* 상태에 맞는 문구 — 오픈 전은 주차별 문구(남은 분 {m}), 오픈 뒤는 입장/완판 문구 */
+  function wkPopCopy(t, now) {
+    if (!t) return null;
+    if (t.phase === 'pre') {
+      var m = window.DKWP.minsLeft(now, t.at);
+      return {
+        title: T('dkt.wk3.c.' + t.week + '.ot', { m: m }),
+        body: T('dkt.wk3.c.' + t.week + '.ob', { m: m }),
+        note: T('dkt.wk3.popNote'),
+        cta: T('dkt.wk3.popGoPre'),
+        pin: 'pin-secret',
+        chip: ''
+      };
+    }
+    var sold = wkPopStatus && (wkPopStatus.phase === 'soldout' || wkPopStatus.remaining === 0);
+    if (sold) {
+      return {
+        title: T('dkt.wk3.popSoldTitle'),
+        body: T('dkt.wk3.popSoldBody'),
+        note: T('dkt.wk3.popSoldNote'),
+        cta: T('dkt.wk3.popGoSold'),
+        pin: (wkPopStatus && wkPopStatus.pin) || 'pin-secret',
+        chip: '50 / 50'
+      };
+    }
+    return {
+      title: T('dkt.wk3.popOpenTitle'),
+      body: T('dkt.wk3.popOpenBody'),
+      note: T('dkt.wk3.popOpenNote'),
+      cta: T('dkt.wk3.popGo'),
+      pin: (wkPopStatus && wkPopStatus.pin) || 'pin-secret',
+      chip: T('dkt.wk3.openNow')
+    };
+  }
+  function paintWeeklyPop(t) {
+    var m = $('#wkPop');
+    if (!m || !t) return;
+    var c = wkPopCopy(t, Date.now());
+    m.setAttribute('data-week', t.week);
+    m.setAttribute('data-phase', t.phase);
+    m.setAttribute('data-open', String(t.open));
+    m.setAttribute('data-cd', t.phase === 'pre' ? 'pre' : (c.chip === '50 / 50' ? 'sold' : 'open'));
+    var tv = document.getElementById('wkPopTitle'); if (tv) tv.textContent = c.title;
+    var bv = document.getElementById('wkPopBody'); if (bv) bv.textContent = c.body;
+    var nv = document.getElementById('wkPopNote'); if (nv) nv.textContent = c.note;
+    var gv = document.getElementById('wkPopGo'); if (gv) gv.textContent = c.cta;
+    var pv = document.getElementById('wkPopPin');
+    if (pv) {
+      var src = './assets/pins/' + c.pin + '.webp';
+      if (pv.getAttribute('src') !== src) pv.setAttribute('src', src);
+    }
+    var cd = $('#wkPopCd');
+    if (cd) cd.hidden = t.phase !== 'pre';
+    var chip = $('#wkPopNow');
+    if (chip) { chip.hidden = t.phase === 'pre'; chip.textContent = c.chip || ''; }
+    if (t.phase === 'pre') wkPopTick();
+  }
+  /* 오픈 안내일 때만 서버 상태(완판·핀·내 티켓)를 한 번 확인합니다. */
+  function wkPopSync(t) {
+    wkPopStatus = null;
+    if (!t || t.phase !== 'open' || wkPopFetchFor === t.week) return;
+    wkPopFetchFor = t.week;
+    var url = '/api/ticketing?weekly=1&device=' + encodeURIComponent(wkDevice()) + '&_=' + Date.now();
+    /* 검증용 모의 시계(E2E 전용 · 운영 서버는 이 값을 무시합니다) */
+    if (window.__DK_SIM_TIME) url += '&now=' + Date.now();
+    fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) return;
+      var i = Number(d.focus) >= 0 ? Number(d.focus) : Number(d.current);
+      var cur = (d.weeks && d.weeks[i]) || null;
+      wkPopStatus = cur ? { phase: d.phase, remaining: Number(cur.remaining) || 0, pin: cur.pin || '', mine: Number(d.mySeq) || 0 } : null;
+      var m = $('#wkPop');
+      if (!m || m.hidden || m.getAttribute('data-phase') !== 'open') return;
+      paintWeeklyPop(wkPopTarget(Date.now()));
+      /* 이미 이번 주 티켓을 받은 기기에는 오픈 안내를 띄우지 않습니다(조용히 닫고 그 주는 기억). */
+      if (wkPopStatus && wkPopStatus.mine > 0) closeWeeklyPop({ quiet: true, seen: true });
+    }).catch(function () {});
+  }
   function openWeeklyPop(t) {
     var m = $('#wkPop');
-    if (!m || !m.hidden || wkPopBusy()) return false;
-    m.setAttribute('data-week', t.week);
-    m.setAttribute('data-open', String(t.open));
-    /* v3.64.0 — 주차별 문구(1주차 D·E안 · 2~12주차 로테이션) */
-    try {
-      var tt = I18N.t('dkt.wk3.c.' + t.week + '.ot');
-      var bb = I18N.t('dkt.wk3.c.' + t.week + '.ob');
-      var tv = document.getElementById('wkPopTitle'), bv = document.getElementById('wkPopBody');
-      if (tv && tt && tt !== 'dkt.wk3.c.' + t.week + '.ot') tv.textContent = tt;
-      if (bv && bb && bb !== 'dkt.wk3.c.' + t.week + '.ob') bv.textContent = bb;
-    } catch (e) {}
+    if (!m || !m.hidden || wkPopBusy() || !t) return false;
+    wkPopFetchFor = '';
+    wkPopStatus = null;
+    paintWeeklyPop(t);
     m.hidden = false;
     document.body.classList.add('is-sheet');
     var sheet = m.querySelector('.lg-sheet');
     if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
     wkPopTick();
     if (!wkPopTimer) wkPopTimer = setInterval(wkPopTick, 1000);
+    wkPopSync(t);
     return true;
   }
   function wkPopTick() {
-    var el = $('#wkPopCd');
-    var m = $('#wkPop');
-    if (!el || !m) return;
-    var left = Math.max(0, Number(m.getAttribute('data-open') || 0) - Date.now());
-    var s = Math.floor(left / 1000);
-    var p = function (n) { return ('0' + n).slice(-2); };
-    el.innerHTML = '<b>' + p(Math.floor(s / 60)) + '</b>:<b>' + p(s % 60) + '</b>';
-  }
-  function closeWeeklyPop() {
     var m = $('#wkPop');
     if (!m || m.hidden) return;
+    var now = Date.now();
+    var t = wkPopTarget(now);
+    if (!t) { closeWeeklyPop({ seen: false }); return; }          /* 화 00:00 — 안내 창이 끝남 */
+    if (m.getAttribute('data-phase') !== t.phase) {                /* 00:00 → 오픈 상태로 그 자리에서 */
+      paintWeeklyPop(t);
+      wkPopSync(t);
+      return;
+    }
+    var cd = $('#wkPopCd');
+    if (t.phase === 'pre' && cd) {
+      var c = window.DKWP.clock(now, t.at);
+      cd.innerHTML = '<b>' + c.mm + '</b>:<b>' + c.ss + '</b>';
+      /* 00:00 정각에 정확히 한 번 더 깨워 다음 초를 기다리지 않게 */
+      if (c.left <= 1200 && !wkPopExact) {
+        wkPopExact = setTimeout(function () {
+          wkPopExact = null;
+          wkPopTick();
+        }, Math.max(30, c.left + 20));
+      }
+    }
+  }
+  function closeWeeklyPop(opts) {
+    var o = opts || {};
+    var m = $('#wkPop');
+    if (!m || m.hidden) return;
+    var phase = m.getAttribute('data-phase') || 'pre';
+    var week = m.getAttribute('data-week') || '';
     m.hidden = true;
     document.body.classList.remove('is-sheet');
     if (wkPopTimer) { clearInterval(wkPopTimer); wkPopTimer = null; }
-    try { store.set(WK_POP_KEY, m.getAttribute('data-week') || ''); } catch (e) {}
-    markEntryClosed();
+    if (wkPopExact) { clearTimeout(wkPopExact); wkPopExact = null; }
+    wkPopStatus = null;
+    wkPopFetchFor = '';
+    if (o.seen === false) return;                 /* 화 00:00 — 창이 끝나 닫힌 것은 기억하지 않음 */
+    try { store.set(wkPopSeenKey(phase), week); } catch (e) {}
+    /* 사용자가 직접 닫았을 때만 '오늘은 1개' 규칙을 적용합니다.
+     *  (이미 티켓을 받은 기기에서 조용히 닫는 경우에는 다른 진입 팝업을 막지 않습니다.) */
+    if (!o.quiet) markEntryClosed();
   }
+  /* 팝업의 버튼 — 굿즈 화면을 열고 그 안 주간 한정 화면으로 들어갑니다(오픈이면 대기열부터). */
   function wkPopGo() {
     closeWeeklyPop();
     setTimeout(function () {
-      if (window.DKG && window.DKG.open) window.DKG.open();
+      if (window.DKG && window.DKG.open) window.DKG.open({ weekly: true });
       else { switchTab('game'); gpSetView('ticket'); }
     }, 200);
   }
   /* 뜰 수 있는 상태가 될 때까지 최대 tries 번 다시 시도합니다(다른 팝업이 닫히면 이어서). */
   function queueWeeklyPop(delay, tries) {
-    var t = wkPopTarget();
-    if (!t || wkPopSeen(t.week)) return false;
+    var t = wkPopTarget(Date.now());
+    if (!t || wkPopSeen(t)) return false;
     var n = typeof tries === 'number' ? tries : 4;
     setTimeout(function () {
       if (document.hidden) return;
-      var cur = wkPopTarget();
-      if (!cur || wkPopSeen(cur.week)) return;
+      var cur = wkPopTarget(Date.now());
+      if (!cur || wkPopSeen(cur)) return;
       if (wkPopBusy()) { if (n > 0) queueWeeklyPop(1200, n - 1); return; }
       openWeeklyPop(cur);
     }, delay || 700);
     return true;
   }
+  /* 언어를 바꾸면 열려 있는 팝업 문구도 그 자리에서 새 언어로 다시 그립니다. */
+  function wkPopRepaint() {
+    var m = $('#wkPop');
+    if (!m || m.hidden) return;
+    var t = wkPopTarget(Date.now());
+    if (!t) { closeWeeklyPop({ seen: false }); return; }
+    paintWeeklyPop(t);
+  }
+  try { if (window.I18N && window.I18N.onChange) window.I18N.onChange(wkPopRepaint); } catch (e) {}
 
   /* 앱 진입 — 서포트 → 투표 → 업데이트 안내 순, 오늘 이미 닫았으면 아무것도 띄우지 않습니다. */
   function initEntryPopups() {
-    /* v3.64.0 — 월 19:30~19:59 사이에 앱을 열었으면 '30분 뒤 시크릿 오픈' 안내를 먼저 띄웁니다.
+    /* v3.64.0 — 월 19:30~19:59 사이에 앱을 열었으면 '오픈 30분 전' 안내를,
+     *  v3.67.3 — 20:00~24:00 사이에 열었으면 '지금 오픈' 안내를 먼저 띄웁니다.
      *  다른 진입 팝업과 겹치지 않게, 이 안내를 띄운 날은 나머지 진입 팝업을 건너뜁니다(하루 1개 규칙 그대로). */
     if (queueWeeklyPop(700, 4)) return;
     if (entryClosedToday()) return;
@@ -16762,7 +16886,7 @@
     soloSource: 'snapshot',
     offline: false,
     lastSync: 0,
-    push: { supported: false, sub: null, state: 'idle', sentFp: '' }
+    push: { supported: false, sub: null, state: 'idle', sentFp: '', verifying: null }
   };
   var LIVE_INTERVAL = 90000;
   LIVE.push.supported = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
@@ -17190,7 +17314,11 @@
       if (popNow && !popNow.hidden) renderVotePop();
       applyLiveStatus();
       scheduleLivePoll();
-      if (LIVE.config && LIVE.config.push && LIVE.config.push.ready) syncPush(false);
+      if (LIVE.config && LIVE.config.push && LIVE.config.push.ready) {
+        syncPush(false);
+        /* v3.67.3 — 앱을 열 때마다 구독이 살아 있는지 조용히 확인(하루 1회) */
+        verifyPush();
+      }
     });
   }
 
@@ -17357,6 +17485,89 @@
       });
     }).catch(function () { return false; });
   }
+
+  /* ---------- v3.67.3 🔔 푸시 구독 자동 점검 — [테스트 알림] 없이도 스스로 다시 잇기 ----------
+   *  수아 님 요청(12-14): 앱을 열 때마다 버튼을 누르지 않아도 만료(410 Gone)·유실된 구독을 찾아
+   *  조용히 다시 등록합니다.
+   *  · 조건: 알림 권한 granted + 알림 1개 이상 켜짐 + 브라우저 구독 있음
+   *  · 하루 1회 · endpoint 가 바뀌었을 때만 GET /api/subscribe?endpoint= 로 확인(새로고침마다 토큰을 갈아엎지 않음)
+   *  · missing  → 지금 구독 그대로 POST (endpoint 유지)
+   *  · gone     → unsubscribe → subscribe → POST (새 구독으로 교체)
+   *  · 서버·저장소가 잠시 안 되는 날은 아무것도 하지 않고 다음 날 다시 (조용히) */
+  var PUSH_VERIFY_KEY = 'dk.signal.push.verify';
+  function pushAlertsOn() {
+    var p = prefsPayload();
+    return p.solo.length > 0 || p.show.length > 0 || officialOn || liveAlerts || noticeAlerts;
+  }
+  function pushVerifyLast() {
+    var v = store.get(PUSH_VERIFY_KEY, null);
+    if (!v) return null;
+    try { v = JSON.parse(v); } catch (e) { return null; }
+    return (v && typeof v === 'object') ? v : null;
+  }
+  function markPushVerified(ep) {
+    try { store.set(PUSH_VERIFY_KEY, JSON.stringify({ ep: String(ep || ''), at: Date.now() })); } catch (e) {}
+  }
+  function checkPushOnServer(ep) {
+    return fetch('./api/subscribe?endpoint=' + encodeURIComponent(ep) + '&_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return null; }); })
+      .catch(function () { return null; });
+  }
+  /* 현재 구독을 그대로 서버에 올립니다(만료 응답이면 한 번 새 구독으로 교체). */
+  function pushSaveNow(reg, sub, allowRenew) {
+    LIVE.push.sub = sub;
+    return postSubscription().then(function (res) {
+      if (res && res.renew && allowRenew) {
+        return renewPushSubscription(reg, sub).then(function (fresh) {
+          return pushSaveNow(reg, fresh, false);
+        });
+      }
+      if (res && res.ok) {
+        try { LIVE.push.sentFp = pushFingerprint(sub.toJSON()); } catch (e) {}
+        LIVE.push.state = 'subscribed';
+        markPushVerified(sub.endpoint);
+        applyLiveStatus();
+        return true;
+      }
+      LIVE.push.state = 'error';
+      applyLiveStatus();
+      return false;
+    }).catch(function () { return false; });
+  }
+  function verifyPush(force) {
+    if (LIVE.push.verifying) return LIVE.push.verifying;
+    var cfg = LIVE.config;
+    if (!LIVE.push.supported || !cfg || !cfg.push || !cfg.push.ready || !cfg.store || !cfg.store.durable) return Promise.resolve(false);
+    if (('Notification' in window) && Notification.permission !== 'granted') return Promise.resolve(false);
+    if (!pushAlertsOn()) return Promise.resolve(false);
+    var DKPS = window.DKPS;
+    var last = pushVerifyLast();
+    var run = navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (!sub || !sub.endpoint) return false;
+        if (!force && (!DKPS || !DKPS.due(last, sub.endpoint, Date.now()))) return false;
+        return checkPushOnServer(sub.endpoint).then(function (d) {
+          var status = DKPS ? DKPS.statusOf(d) : '';
+          if (!status) return false;                       /* 서버·저장소 문제 — 다음 기회에 */
+          if (status === 'registered') {                   /* 멀쩡함 — 오늘은 확인 끝 */
+            markPushVerified(sub.endpoint);
+            return true;
+          }
+          var what = DKPS ? DKPS.plan({ status: status, permission: 'granted', alerts: true, hasSub: true }) : 'reregister';
+          if (what === 'renew') {
+            return renewPushSubscription(reg, sub).then(function (fresh) { return pushSaveNow(reg, fresh, false); })
+              .catch(function () { return false; });
+          }
+          if (what === 'reregister') return pushSaveNow(reg, sub, true);
+          return false;
+        });
+      });
+    }).catch(function () { return false; });
+    LIVE.push.verifying = run.then(function (done) { LIVE.push.verifying = null; return done; });
+    return LIVE.push.verifying;
+  }
+  /* 검증·디버깅용 — 앱 화면에는 영향이 없습니다. */
+  window.DKPUSH = { verify: verifyPush, last: pushVerifyLast, mark: markPushVerified, alertsOn: pushAlertsOn };
 
   /* ---------- 전체 렌더 ---------- */
   /* ---------- 운영자 한 줄 공지 (/api/config → banner) ---------- */
@@ -18742,19 +18953,39 @@
   }
 
   /* v3.62.0 — 미니게임 2: 🛍️ DK 굿즈 오픈런 연습 (games/goods.html · 티켓팅과 같은 iframe 서브화면) */
-  function gdOpen() {
+  function gdOpen(opts) {
     var view = $('#gdView');
     if (!view) return;
     var frame = $('#gdFrame');
     if (frame && !frame.getAttribute('src')) {
       var base = document.documentElement.getAttribute('data-base');
       frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
-        '&lang=' + encodeURIComponent(lang()) + '&v=3660';
+        '&lang=' + encodeURIComponent(lang()) + '&v=3673';
     }
     view.hidden = false;
     document.body.classList.add('is-sheet');
     var back = $('#gdBack');
     if (back) { try { back.focus({ preventScroll: true }); } catch (e) {} }
+    /* v3.67.3 — 주간 한정 팝업의 [시크릿 티켓 받으러 가기] → 굿즈 화면 안 주간 한정 화면으로 바로 */
+    if (opts && opts.weekly) gdGoWeekly();
+  }
+  /* 굿즈 iframe 이 준비될 때까지 몇 번 보내고, 굿즈 화면은 첫 신호만 처리합니다(중복 입장 방지). */
+  function gdGoWeekly() {
+    var frame = $('#gdFrame');
+    if (!frame) return;
+    var sent = 0;
+    var send = function () {
+      try {
+        var w = frame.contentWindow;
+        if (w) w.postMessage({ type: 'dk-weekly-go' }, location.origin);
+      } catch (e) {}
+    };
+    send();
+    var t = setInterval(function () {
+      sent++;
+      send();
+      if (sent >= 5) clearInterval(t);
+    }, 400);
   }
   function gdClose() {
     var view = $('#gdView');
@@ -19443,6 +19674,8 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && Date.now() - LIVE.lastSync > LIVE_INTERVAL) refreshLive();
     if (!document.hidden && !livePollTimer) scheduleLivePoll();
+    /* v3.67.3 — 앱으로 다시 돌아왔을 때도 구독을 조용히 확인(하루 1회 · 중복 없음) */
+    if (!document.hidden) verifyPush();
   });
 
   /* 창 폭이 바뀌면 지난 알림 머리말도 한 줄/두 줄을 다시 정합니다 */
@@ -19524,9 +19757,9 @@
     if (id) setTimeout(function () { try { if (window.DKT) window.DKT.open(id); } catch (e) {} }, 420);
   });
   window.DKG = {
-    open: function () { switchTab('game'); gpSetView('ticket'); setTimeout(function () { gdOpen(); }, 260); },
+    open: function (opts) { switchTab('game'); gpSetView('ticket'); setTimeout(function () { gdOpen(opts); }, 260); },
     close: function () { try { gdClose(); } catch (e) {} },
-    weekPop: { target: wkPopTarget, open: openWeeklyPop, close: closeWeeklyPop, queue: queueWeeklyPop }
+    weekPop: { target: wkPopTarget, open: openWeeklyPop, close: closeWeeklyPop, queue: queueWeeklyPop, go: wkPopGo, paint: paintWeeklyPop, sync: wkPopSync, copy: wkPopCopy, state: function () { return wkPopStatus; } }
   };
 
   if (store.get(TK_SEEN_KEY, 0)) markGameSeen();

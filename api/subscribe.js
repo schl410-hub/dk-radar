@@ -160,10 +160,21 @@ module.exports = async function handler(req, res) {
     if (!endpoint) return fail(res, 400, 'endpoint 가 필요해요');
     try {
       const subs = await loadSubs();
+      const id = subId(endpoint);
       const hit = subs.filter(function (s) { return s.endpoint === endpoint; })[0];
-      return json(res, 200, { ok: true, registered: !!hit, id: hit ? hit.id : null, prefs: hit ? hit.prefs : null, total: subs.length });
+      /* v3.67.3 — 앱이 앱을 열 때 구독 상태를 스스로 점검합니다.
+       *   registered : 서버 목록에 그대로 있음
+       *   missing    : 목록에 없음(다른 기기 저장에 밀려 사라진 경우 등) → 앱이 다시 POST
+       *   gone       : 410 Gone 으로 만료 표시된 구독 → 앱이 unsubscribe→subscribe 로 교체 */
+      let gone = false;
+      try { gone = await push.isGone(id); } catch (e) { gone = false; }
+      const status = gone ? 'gone' : (hit ? 'registered' : 'missing');
+      return json(res, 200, {
+        ok: true, registered: !!hit, gone: gone, status: status, id: hit ? hit.id : id,
+        prefs: hit ? hit.prefs : null, total: subs.length, durable: store.durable()
+      });
     } catch (e) {
-      return json(res, 200, { ok: false, registered: false, error: 'storage_unavailable' });
+      return json(res, 200, { ok: false, registered: false, status: 'unknown', error: 'storage_unavailable' });
     }
   }
 

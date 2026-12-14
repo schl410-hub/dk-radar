@@ -7,7 +7,7 @@
 
   python3 tools/build-weekly-copy.py
 """
-import json, os
+import json, os, re
 
 # (id, {lang: (pushTitle, pushBody, popTitle, popBody)})
 ROWS = [
@@ -158,20 +158,43 @@ ROWS = [
 ]
 LANGS = ["ko","en","ja","zh","tw","vi","es","pt","th","id"]
 
+# v3.67.3 — 팝업 문구의 '30분' 은 19:30 푸시 시각에만 맞는 값이라
+#  앱에서는 실제 남은 시간({m})으로 채웁니다. 푸시 문구는 19:30 정각 기준 그대로.
+#  (zh 행에는 간체·번체가 섞여 있어 '分' 뒤 글자를 둘 다 받습니다.)
+MIN_WORD = {
+    "ko": "분", "en": "min", "ja": "分", "zh": "分", "tw": "分",
+    "vi": "phút", "es": "min", "pt": "min", "th": "นาที", "id": "menit",
+}
+
+
+def dyn(text, lang):
+    """'30분' 류의 고정 시간을 '{m}분' 으로 — 앱이 남은 시간으로 채우게."""
+    pat = re.compile(r"(?<!\d)30(\s?)(" + MIN_WORD[lang] + r")")
+    return pat.sub(lambda m: "{m}" + m.group(1) + m.group(2), text)
+
+
+def row_of(wid, lang):
+    """(푸시제목, 푸시본문, 팝업제목, 팝업본문) — 1주차 통일 · 팝업 문구는 {m} 로."""
+    bag = dict(ROWS)[wid][lang]
+    pt, pb, ot, ob = bag
+    if wid == "W01":
+        ot, ob = pt, pb
+    return pt, pb, dyn(ot, lang), dyn(ob, lang)
+
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = []
     out.append("/* v3.64.0 — 주간 한정 히든 주차별 19:30 알림·팝업 문구 (10개국어)")
     out.append(" *  tools/build-weekly-copy.py 가 만듭니다. 표를 고친 뒤 다시 생성하세요.")
-    out.append(" *  1주차 = 수아 님 확정 D안(푸시)·E안(팝업), 2~12주차 = 매주 다른 호기심 자극 문구. */")
+    out.append(" *  1주차 = 수아 님 확정 D안(푸시)·E안(팝업), 2~12주차 = 매주 다른 호기심 자극 문구.")
+    out.append(" *  v3.67.3 — 팝업 문구(popTitle·popBody)의 {m} 은 앱이 실제 남은 분으로 채웁니다(푸시 문구는 19:30 기준 그대로). */")
     out.append("const COPY = {")
     for wid, bag in ROWS:
         out.append("  " + json.dumps(wid) + ": {")
         for lang in LANGS:
-            pt, pb, ot, ob = bag[lang]
             # 1주차는 푸시·팝업 모두 D안으로 통일 (2026-12-13 수아 님 정정)
-            if wid == "W01":
-                ot, ob = pt, pb
+            pt, pb, ot, ob = row_of(wid, lang)
             out.append("    %s: { pt: %s, pb: %s, ot: %s, ob: %s }," % (
                 lang, json.dumps(pt, ensure_ascii=False), json.dumps(pb, ensure_ascii=False),
                 json.dumps(ot, ensure_ascii=False), json.dumps(ob, ensure_ascii=False)))
@@ -202,9 +225,7 @@ def main():
         jl.append('    %s: {' % lang)
         rows = []
         for wid, bag in ROWS:
-            pt, pb, ot, ob = bag[lang]
-            if wid == "W01":
-                ot, ob = pt, pb
+            pt, pb, ot, ob = row_of(wid, lang)
             rows.append('      %s: %s, %s: %s, %s: %s, %s: %s' % (
                 json.dumps('dkt.wk3.c.' + wid + '.pt', ensure_ascii=False), json.dumps(pt, ensure_ascii=False),
                 json.dumps('dkt.wk3.c.' + wid + '.pb', ensure_ascii=False), json.dumps(pb, ensure_ascii=False),
@@ -222,6 +243,9 @@ def main():
         assert set(bag.keys()) == set(LANGS), wid
         for lang in LANGS:
             assert len(bag[lang]) == 4 and all(bag[lang]), (wid, lang)
+            pt, pb, ot, ob = row_of(wid, lang)
+            assert '{m}' in (ot + ob), ('팝업 문구에 {m} 없음', wid, lang)
+            assert '{m}' not in (pt + pb), ('푸시 문구에 {m} 이 들어감', wid, lang)
 
 if __name__ == '__main__':
     main()

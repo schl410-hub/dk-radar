@@ -665,3 +665,13 @@ html[data-base="white"] .wk-row.is-now .wk-w { color: #7A4A00; background: rgba(
 .wk-pop-cd{margin-left:auto;display:flex;align-items:baseline;gap:2px;font-family:var(--mono,ui-monospace,monospace);
   font-size:26px;font-weight:800;letter-spacing:-.04em;color:#F4FDFD}
 .wk-pop-cd b{font-weight:800}
+.wk-pop-cd[hidden]{display:none}
+/* v3.67.3 — 오픈 뒤에는 카운트다운 대신 '⚡ 지금 오픈' 칩. 팝업 테두리도 민트로 바뀝니다. */
+.wk-pop-now{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;
+  font-size:14px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:#0C1418;
+  background:linear-gradient(135deg,#88DBE1,#F1C176);box-shadow:0 6px 18px -8px rgba(136,219,225,.9)}
+.wk-pop-now[hidden]{display:none}
+#wkPop[data-phase="open"] .wk-pop-mid{border-color:rgba(136,219,225,.55);
+  background:linear-gradient(150deg,rgba(136,219,225,.20),rgba(241,193,118,.10))}
+#wkPop[data-phase="open"] .wk-pop-pin{box-shadow:0 0 0 2px rgba(136,219,225,.55),0 0 26px -4px rgba(136,219,225,.7)}
+#wkPop[data-cd="sold"] .wk-pop-now{background:linear-gradient(135deg,#9AA6AC,#6E7B82);color:#F4FDFD}

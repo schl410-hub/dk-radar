@@ -991,6 +991,26 @@ async function main() {
   check('subscribe idempotent', sub2.json && sub2.json.created === false && sub2.json.total === 1, sub2.json && sub2.json.total);
   const got = await call(subscribe, { url: '/api/subscribe?endpoint=' + encodeURIComponent(endpoint) });
   check('subscribe GET registered', got.json && got.json.registered === true, got.json && got.json.registered);
+  /* v3.67.3 — 앱이 앱을 열 때 하는 자동 점검: status(registered·missing·gone) 로 답합니다. */
+  check('subscribe GET status=registered', got.json && got.json.status === 'registered' && got.json.gone === false,
+    got.json && (got.json.status + '/' + got.json.gone));
+  const looseEp = 'https://fcm.googleapis.com/wp/smoke-never-registered';
+  const loose = await call(subscribe, { url: '/api/subscribe?endpoint=' + encodeURIComponent(looseEp) });
+  check('subscribe GET status=missing (서버 목록에 없는 기기)',
+    loose.json && loose.json.ok === true && loose.json.registered === false && loose.json.status === 'missing',
+    loose.json && loose.json.status);
+  {
+    const pushLib0 = require('../api/_lib/push');
+    await pushLib0.markGone(pushLib0.subId(looseEp));
+    const dead = await call(subscribe, { url: '/api/subscribe?endpoint=' + encodeURIComponent(looseEp) });
+    check('subscribe GET status=gone (만료 410 표시된 구독)',
+      dead.json && dead.json.ok === true && dead.json.status === 'gone' && dead.json.gone === true,
+      dead.json && dead.json.status);
+    const okRow = await call(subscribe, { url: '/api/subscribe?endpoint=' + encodeURIComponent(endpoint) });
+    check('subscribe GET 상태는 다른 기기 판정에 영향 없음', okRow.json && okRow.json.status === 'registered', okRow.json && okRow.json.status);
+  }
+  const noEp = await call(subscribe, { url: '/api/subscribe' });
+  check('subscribe GET endpoint 없으면 400', noEp.status === 400, noEp.status);
   const badSub = await call(subscribe, { method: 'POST', url: '/api/subscribe', body: { subscription: { endpoint: 'http://insecure/x', keys: { p256dh: 'a', auth: 'b' } } } });
   check('subscribe rejects http endpoint', badSub.status === 400, badSub.status);
 
