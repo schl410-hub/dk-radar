@@ -2147,6 +2147,8 @@ function emojiClean(out, src) {
 }
 
 /* 번역 결과가 쓸 만한지 — 오류문·한국어 잔류(일본어·중국어)·이모지 오역 확인 */
+/* v3.67.11 — 받는 언어의 문자 확인: 번역기가 엉뚱한 언어로 돌려준 결과를 막습니다(예: 번체 요청에 Twi). */
+const SCRIPT_CHK = { ko: /[\uac00-\ud7a3]/, zh: /[\u4e00-\u9fff]/, tw: /[\u4e00-\u9fff]/ };
 function usable(out, to, src) {
   const t = String(out || '').trim();
   if (!t) return false;
@@ -2155,12 +2157,20 @@ function usable(out, to, src) {
   if (/\[\[\s*E\s*\d+\s*\]\]/.test(t)) return false;
   /* v3.67.10 — 원문에 없던 이모지(예: 🍀 → 🐱)가 섞인 결과는 버립니다. */
   if (!emojiClean(t, src)) return false;
+  /* v3.67.11 — 한국어·중국어(간체·번체) 결과에 그 문자가 하나도 없으면 다른 언어로 번역된 것으로 봅니다.
+   *  글자가 2자 미만이면(이모지·숫자만 등) 건드리지 않습니다. */
+  const need = SCRIPT_CHK[to];
+  if (need && !need.test(t) && t.replace(/[^\p{L}]/gu, '').length >= 2) return false;
   if ((to === 'ja' || to === 'zh' || to === 'tw') && HANGUL_CHK.test(t) && !HANGUL_CHK.test(src)) return false;
   return true;
 }
 
 /* 무료 번역 — MyMemory(1차) → Google gtx(2차). 둘 다 실패하면 null (앱은 원문만 보여 줍니다). */
 const MYMEMORY_LANG = { ko: 'ko', en: 'en', ja: 'ja', zh: 'zh-CN', tw: 'zh-TW', vi: 'vi', es: 'es', pt: 'pt', th: 'th', id: 'id' };
+/* v3.67.11 — 기계번역 엔진에 언어 코드를 그대로 넘기면 안 됩니다.
+ *  gtx 에 'tw' 를 넘겼더니 Google 이 트위(Twi·가나 언어)로 읽어 번체 중국어 팬에게
+ *  'Ɛbɛyɛ sɛ Doran ani gye paa' 처럼 다른 언어 문장이 나갔습니다(2026-12-15 확인).
+ *  번체는 zh-TW, 간체는 zh-CN 으로 보냅니다(MyMemory·gtx 공통). */
 
 function decodeEntities(s) {
   return String(s || '')
@@ -2274,6 +2284,7 @@ async function translate(text, to, from, ms) {
   let out = '';
 
   /* 1차 · MyMemory — 하루 5,000자 무료, 언어쌍을 직접 지정합니다. */
+  const gtxTo = MYMEMORY_LANG[target] || target;   /* v3.67.11 — tw → zh-TW (gtx 가 tw 를 Twi 로 읽지 않게) */
   if (source !== 'auto') {
     const pair = MYMEMORY_LANG[source] + '|' + MYMEMORY_LANG[target];
     const raw = await fetchText('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(sendSrc) +
@@ -2290,7 +2301,7 @@ async function translate(text, to, from, ms) {
   /* 2차 · Google gtx (자동 언어 감지) */
   if (!out) {
     const raw = await fetchText('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
-      encodeURIComponent(target) + '&dt=t&q=' + encodeURIComponent(sendSrc), timeout);
+      encodeURIComponent(gtxTo) + '&dt=t&q=' + encodeURIComponent(sendSrc), timeout);
     if (raw) {
       try {
         const data = JSON.parse(raw);
@@ -2306,7 +2317,7 @@ async function translate(text, to, from, ms) {
    * 그래도 안 되면 실패로 돌려 앱이 원문만 보여 주게 합니다. */
   if (!usable(out, target, src)) {
     const raw2 = await fetchText('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
-      encodeURIComponent(target) + '&dt=t&q=' + encodeURIComponent(sendSrc), timeout);
+      encodeURIComponent(gtxTo) + '&dt=t&q=' + encodeURIComponent(sendSrc), timeout);
     if (raw2) {
       try {
         const data2 = JSON.parse(raw2);
