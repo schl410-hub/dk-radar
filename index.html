@@ -630,12 +630,9 @@
           </div>
           <div class="solo-inline" id="soloInline">
             <div class="solo-list-col">
-              <div class="solo-list" id="soloList" aria-live="polite"></div>
-              <button class="si-more" id="soloMoreBtn" type="button" data-si-more="1" aria-busy="false">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span class="si-more-t" data-i18n="solo.moreBtn">더 보기</span>
-                <span class="si-more-n" data-i18n="solo.moreN">+5판</span>
-              </button>
+              <div class="solo-list" id="soloList" aria-live="polite" tabindex="-1"></div>
+              <!-- v3.67.8 — '더 보기' 누적 → 페이지 넘김(10판씩). 내용은 app.js 의 siPagerHTML 이 그립니다. -->
+              <nav class="si-pager" id="soloPager" role="navigation" aria-label="페이지 탐색" data-i18n-attr="aria-label:solo.pgNav" aria-busy="false" hidden></nav>
               <p class="si-more-end" id="soloMoreEnd" hidden></p>
               <p class="si-more-err" id="soloMoreErr" hidden></p>
             </div>

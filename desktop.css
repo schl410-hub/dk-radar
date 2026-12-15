@@ -409,8 +409,13 @@
   .si-kda-v { font-size: calc(12.2px * var(--fs)); }
   .si-chev { width: 19px; height: 19px; }
   .si-chev svg { width: 9px; height: 9px; }
-  .si-more { height: 38px; font-size: calc(12.2px * var(--fs)); margin-top: 10px; }
-  .si-more-n { font-size: calc(10.6px * var(--fs)); }
+  #soloList { scroll-margin-top: 80px; }
+  /* v3.67.8 — 페이지 넘김: PC는 번호형(‹ 1 … 4 5 6 … 12 ›) + 현재/전체 표시 */
+  .si-pager { margin-top: 11px; min-height: 46px; padding: 5px 7px; gap: 4px; }
+  .si-pg-arrow { width: 34px; height: 34px; }
+  .si-pg-arrow svg { width: 13px; height: 13px; }
+  .si-pg-nums { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 3px; min-width: 0; }
+  .si-pg-status { flex: 0 0 auto; padding: 0 3px; font-size: calc(11px * var(--fs)); }
   .si-more-end, .si-more-err { font-size: calc(11px * var(--fs)); }
   .si-item.is-open { box-shadow: 0 16px 34px -26px rgba(0, 0, 0, .9); }
 

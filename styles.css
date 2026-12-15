@@ -4036,19 +4036,39 @@ html[data-base="white"] .si-bar { background: rgba(18, 60, 52, .10); }
 @keyframes siSpin { to { transform: rotate(360deg); } }
 .si-src { margin-top: 5px; font-size: calc(8.6px * var(--fs)); color: var(--muted-2); text-align: center; }
 
-/* ---- 더 보기 ---- */
-.si-more {
-  margin-top: 8px; width: 100%; height: 35px;
-  display: flex; align-items: center; justify-content: center; gap: 5px;
-  border-radius: 10px; border: 1px dashed var(--accent-line);
-  background: var(--accent-soft); color: var(--accent);
-  font-family: inherit; font-size: calc(11.3px * var(--fs)); font-weight: 900; letter-spacing: -.01em;
+/* ---- 페이지 넘김 (v3.67.8) — '더 보기' 누적을 대신합니다 ---- */
+#soloList { scroll-margin-top: 62px; }
+.si-pager {
+  margin-top: 9px; min-height: 44px;
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 6px; border-radius: 11px;
+  border: 1px solid var(--accent-line); background: var(--accent-soft);
 }
-.si-more[hidden] { display: none; }
-.si-more:active { transform: scale(.99); }
-.si-more:disabled { opacity: .65; }
-.si-more svg { width: 12px; height: 12px; }
-.si-more-n { font-size: calc(10px * var(--fs)); font-weight: 800; color: var(--muted); letter-spacing: .02em; }
+.si-pager[hidden] { display: none; }
+.si-pg-arrow {
+  flex: none; width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 9px; border: 1px solid var(--accent-line);
+  background: var(--card); color: var(--accent);
+}
+.si-pg-arrow svg { width: 13px; height: 13px; }
+.si-pg-arrow:disabled { opacity: .34; }
+.si-pg-arrow:active:not(:disabled) { transform: scale(.96); }
+.si-pg-nums { display: none; }
+.si-pg-status {
+  flex: 1 1 auto; min-width: 0; text-align: center;
+  font-size: calc(11.4px * var(--fs)); font-weight: 900; color: var(--ink-2);
+  font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap;
+}
+.si-pg-status.is-busy { color: var(--accent); }
+.si-pg-num {
+  min-width: 27px; height: 30px; padding: 0 4px;
+  border-radius: 8px; border: 1px solid transparent; background: transparent;
+  color: var(--ink-2); font-family: inherit;
+  font-size: calc(11px * var(--fs)); font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.si-pg-num.is-on { background: var(--accent-fill); color: var(--accent-on); font-weight: 900; }
+.si-pg-gap { width: 11px; text-align: center; color: var(--muted-2); font-size: calc(10px * var(--fs)); align-self: center; }
 .si-more-end, .si-more-err { margin-top: 8px; font-size: calc(10.3px * var(--fs)); text-align: center; color: var(--muted-2); }
 .si-more-err { color: var(--lose); }
 .si-more-end[hidden], .si-more-err[hidden] { display: none; }

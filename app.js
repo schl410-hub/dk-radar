@@ -9847,7 +9847,11 @@
     host.innerHTML = html;
   }
 
-  /* ---------- 솔로랭크 인라인 상세 (최근 1판 기본 펼침 · 10명 상세 · 더 보기) ---------- */
+  /* ---------- 솔로랭크 인라인 상세 (최근 1판 기본 펼침 · 10명 상세 · 페이지 넘김) ----------
+   * v3.67.8 — '더 보기'로 끝없이 쌓던 목록을 페이지 넘김(10판씩)으로 바꿨습니다.
+   *  · 페이지 = 지금까지 받아 둔 판을 필터한 결과를 10판씩 자른 것
+   *  · 다음 페이지가 아직 안 받은 판이면 '다음'을 누를 때 한 번만 더 받아 이어집니다(로딩 표시). */
+  var SI_PER_PAGE = 10;
   var siState = {
     player: '',        /* 지금 목록을 그린 선수 */
     openId: '',        /* 선택한 판 */
@@ -9855,11 +9859,15 @@
     detail: {},        /* matchId → 상세 응답 */
     loading: {},       /* matchId → 불러오는 중 */
     err: {},           /* matchId → 오류 문구 */
-    extra: {},         /* playerKey → 더 보기로 받은 판 */
+    extra: {},         /* playerKey → 더 받아 둔 판 */
     moreStart: {},     /* playerKey → 다음 start */
     moreEnd: {},       /* playerKey → 더 없음 */
     moreBusy: false,
-    moreErr: ''
+    moreErr: '',
+    page: 1,           /* 지금 페이지(1부터) */
+    pendingPage: 0,    /* 판을 더 받은 뒤에 넘어갈 페이지 */
+    autoBudget: 4,     /* 한 번의 사용자 동작에서 스스로 채워 볼 판 수(최대 4묶음) */
+    suppressAuto: false /* 페이지를 넘긴 직후에는 첫 판을 자동으로 펼치지 않습니다 */
   };
   var SI_RUNE_MAP = null, SI_RUNE_ASKED = false;
   var SI_STYLE_MAP = null;   /* 룬 계열(정복자·결의 등) 아이콘 — 홈 인게임 카드 히어로에 씁니다 */
@@ -9900,6 +9908,9 @@
       siState.openId = '';
       siState.closed = false;
       siState.moreErr = '';
+      siState.page = 1;          /* 선수가 바뀌면 1페이지부터 */
+      siState.pendingPage = 0;
+      siState.autoBudget = 4;
     }
     /* 저장된 계정 필터가 이 선수의 계정이 아니면 '전체'로 돌아갑니다(서버 계정 정보가 온 뒤에만 판정). */
     if (acctMetaKnown(p) && state.acct !== 'all') {
@@ -9915,10 +9926,14 @@
     if (!has) {
       siState.openId = '';
       siState.closed = false;
-      for (var j = 0; j < rows.length; j++) {
-        if (rows[j].matchId) { siState.openId = rows[j].matchId; break; }
+      /* v3.67.8 — 페이지 넘김으로 목록이 바뀐 직후에는 첫 판을 임의로 펼치지 않습니다. */
+      if (!siState.suppressAuto) {
+        for (var j = 0; j < rows.length; j++) {
+          if (rows[j].matchId) { siState.openId = rows[j].matchId; break; }
+        }
       }
     }
+    siState.suppressAuto = false;
   }
 
   function siShort(n) {
@@ -10113,34 +10128,92 @@
     host.innerHTML = '<div class="si-panel" data-si-match="' + esc(m.matchId) + '">' + siBodyHTML(m) + '</div>';
   }
 
+  /* 지금까지 받아 둔 판 중 필터를 통과한 판 수로 만든 페이지 수 */
+  function siPageCount(rows) {
+    rows = rows || siFiltered();
+    return Math.max(1, Math.ceil(rows.length / SI_PER_PAGE));
+  }
+
+  /* 아직 서버에 더 받을 판이 남았는지 */
+  function siHasMore() {
+    return !siState.moreEnd[current().key];
+  }
+
+  /* 페이지 번호 — 데스크톱(>=980px)에서만 보입니다(CSS). 최대 7칸: 1 … 4 5 6 … 12 */
+  function siPageNumsHTML(page, pages) {
+    var slots = [];
+    if (pages <= 7) {
+      for (var i = 1; i <= pages; i++) slots.push(i);
+    } else {
+      slots.push(1);
+      var from = Math.max(2, page - 1), to = Math.min(pages - 1, page + 1);
+      if (from > 2) slots.push('gap');
+      for (var j = from; j <= to; j++) slots.push(j);
+      if (to < pages - 1) slots.push('gap');
+      slots.push(pages);
+    }
+    return slots.map(function (s) {
+      if (s === 'gap') return '<span class="si-pg-gap" aria-hidden="true">…</span>';
+      var on = s === page;
+      return '<button class="si-pg-num' + (on ? ' is-on' : '') + '" type="button" data-si-page="' + s + '"' +
+        ' aria-label="' + esc(T('solo.pgGo', { a: s })) + '"' + (on ? ' aria-current="page"' : '') + '>' + s + '</button>';
+    }).join('');
+  }
+
+  /* 페이지 바 — 모바일은 ‹ 3 / 12 › , 데스크톱은 ‹ 1 … 4 5 6 … 12 ›  3 / 12 한 줄 */
+  function siPagerHTML(page, pages) {
+    var busy = !!siState.moreBusy;
+    var canPrev = page > 1 && !busy;
+    var canNext = (page < pages || siHasMore()) && !busy;
+    var chev = function (dir) {
+      var d = dir === 'prev' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6';
+      return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="' + d +
+        '" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    };
+    return '<button class="si-pg-arrow" type="button" data-si-page="prev" aria-label="' + esc(T('solo.pgPrev')) + '"' +
+        (canPrev ? '' : ' disabled') + '>' + chev('prev') + '</button>' +
+      '<span class="si-pg-nums">' + siPageNumsHTML(page, pages) + '</span>' +
+      '<span class="si-pg-status' + (busy ? ' is-busy' : '') + '" aria-label="' + esc(T('solo.pgStatus', { a: page, b: pages })) + '">' +
+        (busy ? esc(T('solo.moreLoading')) : page + ' / ' + pages) + '</span>' +
+      '<button class="si-pg-arrow" type="button" data-si-page="next" aria-label="' + esc(T('solo.pgNext')) + '"' +
+        (canNext ? '' : ' disabled') + '>' + chev('next') + '</button>';
+  }
+
   function renderSoloInline() {
     var host = $('#soloList');
     if (!host) return;
     var p = current();
     siSyncPlayer();
     var rows = siFiltered();
+    var pages = siPageCount(rows);
+    /* 필터·계정을 바꿔 판이 줄면 지금 페이지가 사라질 수 있습니다 — 마지막 페이지로 당깁니다. */
+    if (siState.page > pages) siState.page = pages;
+    if (siState.page < 1) siState.page = 1;
+    var start = (siState.page - 1) * SI_PER_PAGE;
+    var pageRows = rows.slice(start, start + SI_PER_PAGE);
     var openCard = false;
-    for (var i = 0; i < rows.length; i++) if (rows[i].matchId && rows[i].matchId === siState.openId) openCard = true;
-    if (!rows.length) {
+    for (var i = 0; i < pageRows.length; i++) if (pageRows[i].matchId && pageRows[i].matchId === siState.openId) openCard = true;
+    if (!pageRows.length) {
       host.innerHTML = '<p class="empty">' + esc(T('solo.empty')) + '</p>';
     } else {
       /* v3.40.0 — 계정 배지는 모든 행에 붙입니다(어느 계정으로 치른 판인지가 필터와 연결됨). */
-      host.innerHTML = rows.map(function (m) {
+      host.innerHTML = pageRows.map(function (m) {
         return siItemHTMLCard(m);
       }).join('');
     }
+    host.setAttribute('aria-busy', siState.moreBusy ? 'true' : 'false');
     renderSiDetailPanel();
 
-    var btn = $('#soloMoreBtn'), end = $('#soloMoreEnd'), err = $('#soloMoreErr');
-    if (btn) {
-      btn.hidden = !!siState.moreEnd[p.key];
-      btn.disabled = !!siState.moreBusy;
-      btn.setAttribute('aria-busy', siState.moreBusy ? 'true' : 'false');
-      var mt = btn.querySelector('.si-more-t');
-      if (mt) mt.textContent = T(siState.moreBusy ? 'solo.moreLoading' : 'solo.moreBtn');
+    /* 페이지 바 — 한 페이지뿐이고 더 받을 판도 없으면 숨깁니다 */
+    var pager = $('#soloPager');
+    if (pager) {
+      pager.hidden = !rows.length || (pages <= 1 && !siHasMore());
+      pager.setAttribute('aria-busy', siState.moreBusy ? 'true' : 'false');
+      pager.innerHTML = pager.hidden ? '' : siPagerHTML(siState.page, pages);
     }
+    var end = $('#soloMoreEnd'), err = $('#soloMoreErr');
     if (end) {
-      end.hidden = !siState.moreEnd[p.key];
+      end.hidden = siHasMore() || !rows.length;
       end.textContent = T('solo.moreEnd', { n: siRows().length });
     }
     if (err) {
@@ -10148,6 +10221,59 @@
       err.textContent = siState.moreErr || '';
     }
     if (openCard && !siState.closed && siState.openId) siEnsureDetail(siState.openId);
+    siAutoFill();
+  }
+
+  /* 지금 페이지를 채우기 위해 아직 안 받은 판이 있으면 스스로 한 묶음 받습니다.
+   * 한 번의 사용자 동작당 autoBudget(4묶음)까지만 — 승·패 필터처럼 받아도 페이지가
+   * 안 차는 경우에 요청이 끝없이 이어지지 않게 합니다. */
+  function siAutoFill() {
+    if (!siState.autoBudget || siState.moreBusy || siState.pendingPage) return;
+    if (siState.moreEnd[current().key]) return;
+    if (siFiltered().length >= siState.page * SI_PER_PAGE) return;
+    siState.autoBudget--;
+    siMore();
+  }
+
+  /* 페이지 넘김 — 아직 안 받은 다음 페이지면 한 묶음 받은 뒤 그 페이지로 갑니다. */
+  function siGoPage(n) {
+    if (siState.moreBusy) return;
+    var pages = siPageCount();
+    if (n === 'prev') n = siState.page - 1;
+    else if (n === 'next') n = siState.page + 1;
+    n = Number(n) || 1;
+    if (n > pages) {
+      if (n === pages + 1 && siHasMore()) {
+        siState.pendingPage = n;
+        siState.moreErr = '';
+        siMore();
+      }
+      return;
+    }
+    if (n < 1 || n === siState.page) return;
+    siState.page = n;
+    /* 페이지가 바뀌면 펼친 판은 접습니다(그 판이 화면에 없으므로). */
+    siState.openId = '';
+    siState.closed = false;
+    siState.suppressAuto = true;
+    siState.autoBudget = 4;
+    renderSoloInline();
+    siScrollListTop();
+  }
+
+  /* 목록 맨 위로 부드럽게 — 상단 바에 가리지 않게 scroll-margin-top 은 styles.css 의 #soloList.
+   *  카드·이미지가 늦게 자리 잡으면 문서 높이가 바뀌어 한 번에 못 맞으므로 조금 뒤 한 번 더 맞춥니다. */
+  function siScrollListTop() {
+    var el = $('#soloList');
+    if (!el) return;
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    var go = function (smooth) {
+      try { el.scrollIntoView({ behavior: (smooth && !reduce) ? 'smooth' : 'auto', block: 'start' }); } catch (e2) {}
+    };
+    go(true);
+    try { el.focus({ preventScroll: true }); } catch (e3) {}
+    setTimeout(function () { go(true); }, 420);
   }
 
   function siEnsureDetail(id) {
@@ -10187,10 +10313,12 @@
     siState.moreBusy = true;
     siState.moreErr = '';
     renderSoloInline();
-    apiGet('./api/solo?player=' + encodeURIComponent(p.key) + '&start=' + start + '&count=5').then(function (d) {
+    /* v3.67.8 — 한 페이지(10판) 단위로 받습니다(서버 상한 MAX_COUNT=10). */
+    apiGet('./api/solo?player=' + encodeURIComponent(p.key) + '&start=' + start + '&count=' + SI_PER_PAGE).then(function (d) {
       siState.moreBusy = false;
       if (!d || !d.ok) {
         siState.moreErr = (d && d.error) || T('solo.siLoadFail');
+        siState.pendingPage = 0;   /* 실패하면 페이지는 그대로 두고 다시 시도할 수 있게 */
         if ($('#soloInline')) renderSoloInline();
         return;
       }
@@ -10198,12 +10326,25 @@
       p.matches.concat(extra).forEach(function (m) { if (m.matchId) seen[m.matchId] = true; });
       (d.matches || []).forEach(function (m) { if (m.matchId && !seen[m.matchId]) { extra.push(m); seen[m.matchId] = true; } });
       siState.extra[p.key] = extra;
-      siState.moreStart[p.key] = start + (d.count || 5);
+      siState.moreStart[p.key] = start + ((d.matches || []).length || d.count || SI_PER_PAGE);
       if (!d.hasMore || !(d.matches || []).length) siState.moreEnd[p.key] = true;
+      /* '다음'을 눌러 받은 경우 — 받은 뒤에 그 페이지로 넘어갑니다(실패하면 그대로). */
+      var jump = 0;
+      if (siState.pendingPage) {
+        jump = siState.pendingPage;
+        siState.pendingPage = 0;
+        siState.page = Math.min(jump, siPageCount());
+        siState.openId = '';
+        siState.closed = false;
+        siState.suppressAuto = true;
+        siState.autoBudget = 4;
+      }
       if ($('#soloInline')) renderSoloInline();
+      if (jump) siScrollListTop();
     }).catch(function () {
       siState.moreBusy = false;
       siState.moreErr = T('solo.siLoadFail');
+      siState.pendingPage = 0;
       if ($('#soloInline')) renderSoloInline();
     });
   }
@@ -10213,6 +10354,13 @@
     if (key && key !== state.player) selectPlayer(key);
     siState.openId = id || '';
     siState.closed = false;
+    /* v3.67.8 — 페이지 넘김: 그 판이 2페이지 뒤에 있으면 그 페이지를 열어 줍니다. */
+    var idx = -1;
+    if (id) {
+      var rows = siFiltered();
+      for (var i = 0; i < rows.length; i++) if (rows[i].matchId === id) { idx = i; break; }
+    }
+    siState.page = idx >= 0 ? Math.floor(idx / SI_PER_PAGE) + 1 : 1;
     mtState.view = 'solo';
     store.set(MT_VIEW_KEY, 'solo');
     switchTab('solo');
@@ -18016,6 +18164,10 @@
     var chip = e.target.closest('[data-filter]');
     if (chip) {
       state.filter = chip.getAttribute('data-filter');
+      siState.page = 1;          /* v3.67.8 — 필터를 바꾸면 1페이지부터 */
+      siState.openId = '';
+      siState.closed = false;
+      siState.autoBudget = 4;
       $$('#filterRow .chip').forEach(function (c) { c.classList.toggle('is-active', c === chip); });
       renderSoloInline();
       return;
@@ -18025,6 +18177,10 @@
     if (acctChip) {
       state.acct = acctChip.getAttribute('data-acct-filter') || 'all';
       store.set(SOLO_ACCT_KEY, state.acct);
+      siState.page = 1;          /* v3.67.8 — 계정을 바꾸면 1페이지부터 */
+      siState.openId = '';
+      siState.closed = false;
+      siState.autoBudget = 4;
       renderSoloInline();
       renderAcctRow(current());
       return;
@@ -18060,6 +18216,12 @@
     }
     if (e.target.closest('[data-si-more]')) {
       siMore();
+      return;
+    }
+    /* v3.67.8 — 솔로랭크 전적 페이지 넘김 */
+    var siPg = e.target.closest('[data-si-page]');
+    if (siPg) {
+      siGoPage(siPg.getAttribute('data-si-page'));
       return;
     }
     var siRetry = e.target.closest('[data-si-retry]');
