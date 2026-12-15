@@ -142,6 +142,13 @@ async function moreMatches(res, player, startParam, countParam) {
     const counts = {};
     page.forEach(function (m) { if (m.acct && m.acct.riotId) counts[m.acct.riotId] = (counts[m.acct.riotId] || 0) + 1; });
     const acctTag = acctOf(activeAccount(player) || { riotId: player.riotId, region: 'KR' });
+    /* v3.67.13 — 이 페이지에 담긴 판의 '📺 리플레이' 색인도 함께 내려 줍니다.
+     *  메인 /api/solo 의 replays 는 각 선수 최근 10판만 담아서, 11번째 이후 판은
+     *  화면에 리플레이 버튼이 뜨지 않았습니다. 이 페이지 판들만 HMGET 1회로 조회합니다. */
+    let pageReplays = {};
+    try {
+      pageReplays = await replay.mapFor(page.map(function (m) { return m.matchId; }));
+    } catch (e) { pageReplays = {}; }
     return json(res, 200, {
       ok: true,
       source: 'riot',
@@ -150,6 +157,7 @@ async function moreMatches(res, player, startParam, countParam) {
       start: start,
       count: count,
       matches: page,
+      replays: pageReplays,
       accounts: out.accounts.map(function (a) { return Object.assign({}, a, { count: counts[a.riotId] || 0 }); }),
       hasMore: out.hasMore,
       fetchedAt: new Date().toISOString()
@@ -164,6 +172,7 @@ async function moreMatches(res, player, startParam, countParam) {
       start: start,
       count: count,
       matches: [],
+      replays: {},
       hasMore: false,
       error: limited ? 'Riot API 호출 한도를 잠깐 넘었어요. 잠시 뒤에 다시 확인합니다.' : '전적을 더 받아오지 못했어요.'
     });

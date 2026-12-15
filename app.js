@@ -4412,8 +4412,13 @@
    *  없으면 '' → 영상이 없는 판에는 아무 버튼도 뜨지 않습니다(가짜 금지).
    *  접힌 카드의 줄은 <button> 안이라 <a> 를 넣을 수 없어 span + 클릭 위임으로 엽니다. */
   function replayOf(matchId) {
+    if (!matchId) return null;
     var box = (LIVE.solo && LIVE.solo.replays) || {};
-    return (matchId && box[matchId]) || null;
+    /* v3.67.13 — 2페이지 이후 판은 메인 응답(최근 10판)에 없어 siMore 가 받은 색인(SI_REPLAYS)에서,
+     *  영상 탭에서 전체 색인을 이미 받아 뒀으면 REPLAYS.data 에서 찾습니다. */
+    var more = SI_REPLAYS || {};
+    var full = (REPLAYS && REPLAYS.data) || null;
+    return box[matchId] || more[matchId] || (full && full[matchId]) || null;
   }
 
   function replayURL(matchId) {
@@ -4458,6 +4463,9 @@
    * 전적·기록의 [📺 리플레이] 와 영상 탭의 리플레이 카드가 모두 이 시트로 모입니다.
    * 영상은 유튜브 일부공개(embed) 로 앱 안에서 바로 재생하고, 하단에 '유튜브에서 열기'를 둡니다. */
   var REPLAYS = { data: null, at: 0, busy: false, filter: 'all' };
+  /* v3.67.13 — 더 보기로 받은 2페이지 이후 판의 📺 리플레이 색인.
+   *  LIVE.solo 는 주기 갱신 때 응답으로 통째로 바뀌므로(다시 최근 10판만) 여기에 남겨 둡니다. */
+  var SI_REPLAYS = {};
   var RP_CACHE_MS = 60000;
   var RP_P_COLOR = { doran: '#F6C544', kanavi: '#58ABF7', showmaker: '#88DBE1', smash: '#B18CFF', delight: '#FF8FBA' };
 
@@ -10332,6 +10340,15 @@
         siState.pendingPage = 0;   /* 실패하면 페이지는 그대로 두고 다시 시도할 수 있게 */
         if ($('#soloInline')) renderSoloInline();
         return;
+      }
+      /* v3.67.13 — 이 페이지 판들의 📺 리플레이 색인을 LIVE.solo 에 합칩니다(새로 그릴 때 바로 버튼이 뜨게).
+       *  LIVE.solo 는 주기 갱신 때 통째로 새 응답(최근 10판)으로 바뀌므로 SI_REPLAYS 에도 남겨 둡니다. */
+      if (d.replays) {
+        var rbox = LIVE.solo && LIVE.solo.replays;
+        Object.keys(d.replays).forEach(function (mid) {
+          SI_REPLAYS[mid] = d.replays[mid];
+          if (rbox) rbox[mid] = d.replays[mid];
+        });
       }
       var got = d.matches || [];
       var seen = {};
