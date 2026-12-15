@@ -7745,6 +7745,8 @@ html[data-base="white"] .up-row { background: linear-gradient(150deg, #fff, rgba
   color: var(--ink-2); word-break: keep-all;
   background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 15%, transparent), color-mix(in srgb, var(--pt) 4%, transparent));
   border: 1px dashed color-mix(in srgb, var(--pt) 42%, transparent);
+  /* v3.67.7 — 문구 안의 \n 을 줄바꿈으로: '→ X @schl0203 DM' 이 줄 중간에서 잘리지 않고 한 줄로 */
+  white-space: pre-line;
 }
 #upPop .up-fan > span[aria-hidden] { flex: none; font-size: calc(12px * var(--fs)); line-height: 1.2; }
 /* v3.67.7 — 금손 팬 박스는 이제 링크입니다(누르면 X @schl0203 DM · 새 탭). 밑줄·파란색 없이 박스 모양 그대로. */

@@ -79,9 +79,9 @@ def static_checks():
           len(re.findall(r"'up\.sub': '[^']*<b>4</b>", i18n)))
     check("i18n.js up.i4t·up.i4s 10개국어", len(re.findall(r"'up\.i4t':", i18n)) == 10 and
           len(re.findall(r"'up\.i4s':", i18n)) == 10)
-    check("버전 올림(config 3.67.7 · package 3.67.7 · sw v137)",
+    check("버전 올림(config 3.67.7 · package 3.67.7 · sw v138)",
           "const VERSION = '3.67.7';" in cfg and '"version": "3.67.7"' in pkg and
-          "const CACHE = 'dk-signal-v137';" in sw)
+          "const CACHE = 'dk-signal-v138';" in sw)
 
 
 INIT = """
