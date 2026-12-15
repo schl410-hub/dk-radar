@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.11",
+  "version": "3.67.12",
   "private": true,
-  "description": "🚀 딮기 시그널 v3.67.11 — 🍀 자동번역 이모지 오역 수정 + 번체(tw) 번역이 트위(Twi)로 나가던 언어코드 수정",
+  "description": "🚀 딮기 시그널 v3.67.12 — 📄 전적·기록 솔로랭크 페이지 경계 누락 방지(앞 2판 겹쳐 받기)",
   "engines": {
     "node": ">=20"
   },

@@ -10306,6 +10306,12 @@
     if (!siState.closed) siEnsureDetail(siState.openId);
   }
 
+  /* v3.67.12 — 경계 누락 방지: 페이지를 이어 받을 때 앞의 2판을 겹쳐 다시 받습니다.
+   *  1페이지를 띄운 뒤 서버에 새 판이 1~2판 쌓이면 통합 목록이 그만큼 밀려서
+   *  start=10 을 그대로 요청하면 경계 1판이 건너뛰어졌습니다(12.14 01:53 제이스 누락).
+   *  겹쳐 받은 판은 matchId 로 걸러 내고, 다음 오프셋은 이번에 받은 마지막 위치 다음부터 잡습니다. */
+  var SI_OVERLAP = 2;
+
   function siMore() {
     var p = current();
     if (siState.moreBusy || siState.moreEnd[p.key]) return;
@@ -10313,11 +10319,13 @@
     /* v3.40.0 — 통합 목록의 처음 길이(서버가 내린 판 수)부터 이어 받습니다. */
     var base = (p.riotMatches && p.riotMatches.length) ? p.riotMatches.length : (p.matches || []).length;
     var start = siState.moreStart[p.key] != null ? siState.moreStart[p.key] : (base + extra.length);
+    /* v3.67.12 — 새 판이 앞에 끼어 목록이 밀려도 건너뛰지 않게 앞의 2판을 겹쳐 요청합니다. */
+    var reqStart = start > 0 ? Math.max(0, start - SI_OVERLAP) : 0;
     siState.moreBusy = true;
     siState.moreErr = '';
     renderSoloInline();
     /* v3.67.8 — 한 페이지(10판) 단위로 받습니다(서버 상한 MAX_COUNT=10). */
-    apiGet('./api/solo?player=' + encodeURIComponent(p.key) + '&start=' + start + '&count=' + SI_PER_PAGE).then(function (d) {
+    apiGet('./api/solo?player=' + encodeURIComponent(p.key) + '&start=' + reqStart + '&count=' + SI_PER_PAGE).then(function (d) {
       siState.moreBusy = false;
       if (!d || !d.ok) {
         siState.moreErr = (d && d.error) || T('solo.siLoadFail');
@@ -10325,12 +10333,23 @@
         if ($('#soloInline')) renderSoloInline();
         return;
       }
+      var got = d.matches || [];
       var seen = {};
-      p.matches.concat(extra).forEach(function (m) { if (m.matchId) seen[m.matchId] = true; });
-      (d.matches || []).forEach(function (m) { if (m.matchId && !seen[m.matchId]) { extra.push(m); seen[m.matchId] = true; } });
+      ((p.matches && p.matches.length ? p.matches : (p.riotMatches || []))).concat(extra).forEach(function (m) { if (m.matchId) seen[m.matchId] = true; });
+      var added = 0;
+      got.forEach(function (m) {
+        if (m.matchId && seen[m.matchId]) return;   /* v3.67.12 — 겹쳐 받은 판·이미 받은 판은 버립니다 */
+        extra.push(m);
+        if (m.matchId) seen[m.matchId] = true;
+        added++;
+      });
       siState.extra[p.key] = extra;
-      siState.moreStart[p.key] = start + ((d.matches || []).length || d.count || SI_PER_PAGE);
-      if (!d.hasMore || !(d.matches || []).length) siState.moreEnd[p.key] = true;
+      /* v3.67.12 — 다음 오프셋은 '이번 응답의 마지막 위치 다음'입니다(겹친 구간은 다음 요청에서 또 겹칩니다).
+       *  뒤로 가지 않게(next <= start) 막고, 더 받을 판이 없으면 hasMore 를 닫아 무한 요청을 끊습니다. */
+      var len = got.length;
+      var next = reqStart + len;
+      siState.moreStart[p.key] = next > start ? next : (start + added);
+      if (!d.hasMore || !len || (!added && (len < SI_PER_PAGE || next <= start))) siState.moreEnd[p.key] = true;
       /* '다음'을 눌러 받은 경우 — 받은 뒤에 그 페이지로 넘어갑니다(실패하면 그대로). */
       var jump = 0;
       if (siState.pendingPage) {
