@@ -1352,7 +1352,8 @@ async function brief(input) {
   } catch (e) { today = 0; }
   const anniv = annivAll(player);
   /* v3.36.0 — 번역 줄: 앱 언어와 응원 언어가 다를 때만(같으면 줄 없음). 시간이 길어지면 줄을 포기합니다.
-   * 1차 Google gtx(자동 감지) → 2차 MyMemory(글에 적힌 언어쌍) — 둘 다 기존 번역 캐시를 그대로 씁니다. */
+   * v3.67.10 — 본문에서 읽은 실제 언어를 언어쌍으로 넘깁니다(그래야 MyMemory 1차가 돕니다).
+   * 1차 MyMemory(글에 적힌 언어쌍) → 2차 Google gtx(자동 감지) — 둘 다 기존 번역 캐시를 그대로 씁니다. */
   if (latest && latest.text) {
     const want = wantLang(input.lang || input.to);
     /* v3.52.0 — 번역 스마트 숨김: 작성자가 고른 언어(rec.lang)와 본문의 실제 언어가 다를 수 있어,
@@ -1360,9 +1361,13 @@ async function brief(input) {
     const actual = guessLang(latest.text) || latest.lang;
     if (want && want !== actual) {
       let txt = '';
-      const tr = await translate(latest.text, want, '', 2200);
+      /* v3.67.10 — 본문에서 읽은 실제 언어(actual)를 번역기에 넘깁니다.
+       *  예전에는 ''(자동)을 넘겨 MyMemory 경로를 건너뛰고 gtx 로 직행했고,
+       *  gtx 가 이모지를 '돼지🐱' 로 바꿔 놓았습니다. */
+      const from = actual || '';
+      const tr = await translate(latest.text, want, from, 2200);
       if (tr && tr.ok && tr.text) txt = tr.text;
-      if (!txt && latest.lang) {
+      if (!txt && latest.lang && latest.lang !== from) {
         const tr2 = await translate(latest.text, want, latest.lang, 1600);
         if (tr2 && tr2.ok && tr2.text) txt = tr2.text;
       }
@@ -2094,11 +2099,62 @@ function postFix(out, to, src) {
   }
   return t.trim();
 }
-/* 번역 결과가 쓸 만한지 — 오류문·한국어 잔류(일본어·중국어) 확인 */
+/* ---------- v3.67.10 이모지 보호 -----------------------------------------
+ *  Google gtx 는 본문에 있는 이모지를 단어나 다른 이모지로 바꿔 버립니다.
+ *  실제 사례(2026-12-15, 도란 FAN CHEER): 'Doran phải thật hạnh phúc 🍀🍀🍀'
+ *    → '도란이는 정말 행복하겠지 돼지🐱'  (🍀 세 개가 '돼지🐱' 로 바뀜)
+ *  · 번역기에 보내기 전에 이모지 덩어리를 [[E0]] 같은 토큰으로 바꿔 두고,
+ *    번역이 끝나면 원래 이모지를 글자 그대로 되돌립니다(MyMemory·gtx 둘 다 토큰을 보존합니다).
+ *  · 그래도 원문에 없던 이모지가 결과에 섞여 들어오면 그 번역은 쓰지 않습니다(usable).
+ *  · 예전에 잘못 번역된 채로 캐시에 남은 값도 캐시를 읽을 때 같은 검사를 거쳐 걸러냅니다. */
+const EMOJI_RUN_SRC = '[\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200d\\ufe0f\\u20e3]+';
+function emojiRun() { return new RegExp(EMOJI_RUN_SRC, 'gu'); }
+function emojiProtect(text) {
+  const list = [];
+  const send = String(text || '').replace(emojiRun(), function (m) {
+    list.push(m);
+    return '[[E' + (list.length - 1) + ']]';
+  });
+  return {
+    list: list,
+    send: send,
+    restore: function (out) {
+      return String(out || '').replace(/\[\[\s*E\s*(\d+)\s*\]\]/g, function (m, n) {
+        const v = list[Number(n)];
+        return v == null ? '' : v;
+      });
+    }
+  };
+}
+/* 이모지의 '기본 글자' 만 모읍니다 — 피부색·결합문자(FE0F·200D) 차이는 같은 이모지로 봅니다. */
+function emojiBase(text) {
+  const set = {};
+  const runs = String(text || '').match(emojiRun()) || [];
+  runs.forEach(function (run) {
+    const clean = run.replace(/[\ufe0f\u200d\u{1F3FB}-\u{1F3FF}]/gu, '');
+    Array.from(clean).forEach(function (ch) { set[ch] = 1; });
+  });
+  return set;
+}
+/* 번역 결과에 원문에 없던 이모지가 새로 생겼는지 */
+function emojiClean(out, src) {
+  const got = emojiBase(out);
+  const keys = Object.keys(got);
+  if (!keys.length) return true;
+  const had = emojiBase(src);
+  for (let i = 0; i < keys.length; i++) { if (!had[keys[i]]) return false; }
+  return true;
+}
+
+/* 번역 결과가 쓸 만한지 — 오류문·한국어 잔류(일본어·중국어)·이모지 오역 확인 */
 function usable(out, to, src) {
   const t = String(out || '').trim();
   if (!t) return false;
   if (TR_ERROR.test(t)) return false;
+  /* v3.67.10 — 이모지 토큰이 되돌아오지 않고 화면에 남는 경우 */
+  if (/\[\[\s*E\s*\d+\s*\]\]/.test(t)) return false;
+  /* v3.67.10 — 원문에 없던 이모지(예: 🍀 → 🐱)가 섞인 결과는 버립니다. */
+  if (!emojiClean(t, src)) return false;
   if ((to === 'ja' || to === 'zh' || to === 'tw') && HANGUL_CHK.test(t) && !HANGUL_CHK.test(src)) return false;
   return true;
 }
@@ -2207,10 +2263,14 @@ async function translate(text, to, from, ms) {
   if (fix) return { ok: true, text: fix, cached: true, fixed: true, to: target };
   try {
     const hit = await store.getJSON(key);
-    if (hit && hit.text) return { ok: true, text: hit.text, cached: true, to: target };
+    /* v3.67.10 — 예전에 이모지를 잘못 번역한 채 저장된 캐시(예: '돼지🐱')는 읽지 않고,
+     *  아래에서 새로 번역해 같은 키를 덮어씁니다. */
+    if (hit && hit.text && usable(hit.text, target, src)) return { ok: true, text: hit.text, cached: true, to: target };
   } catch (e) { /* 캐시를 못 읽으면 그냥 새로 번역 */ }
 
-  const sendSrc = glossary(src);
+  /* v3.67.10 — 번역기에 이모지를 그대로 넘기지 않습니다(토큰으로 바꿔 보내고 되돌립니다). */
+  const prot = emojiProtect(src);
+  const sendSrc = glossary(prot.send);
   let out = '';
 
   /* 1차 · MyMemory — 하루 5,000자 무료, 언어쌍을 직접 지정합니다. */
@@ -2241,6 +2301,7 @@ async function translate(text, to, from, ms) {
   }
 
   if (!out) return { ok: false, error: 'fail' };
+  out = prot.restore(out);
   /* v3.60.0 — 오류문이 섞였거나(일본어·중국어에 한국어 잔류) 결과가 이상하면 한 번 더,
    * 그래도 안 되면 실패로 돌려 앱이 원문만 보여 주게 합니다. */
   if (!usable(out, target, src)) {
@@ -2250,7 +2311,7 @@ async function translate(text, to, from, ms) {
       try {
         const data2 = JSON.parse(raw2);
         const parts2 = Array.isArray(data2 && data2[0]) ? data2[0] : [];
-        const alt = parts2.map(function (row) { return (row && row[0]) || ''; }).join('').trim();
+        const alt = prot.restore(parts2.map(function (row) { return (row && row[0]) || ''; }).join('').trim());
         if (usable(alt, target, src)) out = alt;
       } catch (e) {}
     }

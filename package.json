@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.9",
+  "version": "3.67.10",
   "private": true,
-  "description": "🚀 딮기 시그널 v3.67.9 — 🎬 영상›리플레이 안내 문구 2종 교체(10개국어 · 3AI 교차검증)",
+  "description": "🚀 딮기 시그널 v3.67.10 — 🍀 팬 응원 자동번역 이모지 오역 수정(이모지 보호 토큰 · 원문에 없는 이모지 가드)",
   "engines": {
     "node": ">=20"
   },
