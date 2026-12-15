@@ -10351,6 +10351,14 @@
         });
       }
       var got = d.matches || [];
+      /* v3.67.14 — 서버가 start 를 잘라 내면(아카이브 상한 500판) 더 받을 판이 없습니다.
+       *  그대로 두면 같은 페이지를 되풀이해 요청하게 되어 목록을 닫습니다. */
+      if (typeof d.start === 'number' && d.start !== reqStart) {
+        siState.moreEnd[p.key] = true;
+        siState.pendingPage = 0;
+        if ($('#soloInline')) renderSoloInline();
+        return;
+      }
       var seen = {};
       ((p.matches && p.matches.length ? p.matches : (p.riotMatches || []))).concat(extra).forEach(function (m) { if (m.matchId) seen[m.matchId] = true; });
       var added = 0;

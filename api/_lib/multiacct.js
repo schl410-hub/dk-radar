@@ -36,9 +36,11 @@ function idsKey(riotId) {
 
 /* 한 계정의 최근 matchId 목록 — Redis 캐시(60초)를 먼저 보고, 모자라면 Riot Match-V5 로 받습니다.
  *   need  : 이번에 필요한 개수(앞에서부터)
+ *   limit : 캐시에 담아 둘 수 있는 최대 깊이(기본 MAX_DEPTH · v3.67.14 아카이브가 얇을 때만 넓힘)
  *   반환  : { ids, exhausted } — exhausted 면 계정에 더 이상 판이 없음 */
-async function idsFor(account, puuid, need) {
-  const want = Math.max(ROUND, Math.min(MAX_DEPTH, need));
+async function idsFor(account, puuid, need, limit) {
+  const cap = Math.max(ROUND, Math.min(90, Number(limit) || MAX_DEPTH));
+  const want = Math.max(ROUND, Math.min(cap, need));
   const key = idsKey(account.riotId);
   let hit = null;
   try { hit = await store.getJSON(key); } catch (e) { hit = null; }
@@ -61,7 +63,10 @@ async function idsFor(account, puuid, need) {
  */
 async function collect(player, opts) {
   const o = opts || {};
-  const depth = Math.min(MAX_DEPTH, Math.max(ROUND, Number(o.depth) || PAGE));
+  /* v3.67.14 — 기본은 계정별 30판(MAX_DEPTH). 아카이브(dk:solo:archive)가 아직 얇은
+   * 배포 직후·시딩 전에만 maxDepth 로 조금 더 깊게 볼 수 있습니다(최대 90). */
+  const cap = Math.max(ROUND, Math.min(90, Number(o.maxDepth) || MAX_DEPTH));
+  const depth = Math.min(cap, Math.max(ROUND, Number(o.depth) || PAGE));
   const maxNew = Math.max(1, Math.min(MAX_NEW_DETAILS, Number(o.maxNew) || MAX_NEW_DETAILS));
   const summaries = o.summaries || riot.summaryCache(store);
   const puuidMap = o.puuidMap || {};
@@ -78,7 +83,7 @@ async function collect(player, opts) {
         try { row.puuid = await accountsLib.puuidFor(row.account); } catch (e) { row.error = 'no_puuid'; return; }
       }
       try {
-        const got = await idsFor(row.account, row.puuid, depth);
+        const got = await idsFor(row.account, row.puuid, depth, cap);
         row.ids = got.ids;
         row.exhausted = got.exhausted;
       } catch (e) {
@@ -192,3 +197,4 @@ function regionOf(matchId) {
 }
 
 module.exports = { krRankedAccounts, collect, idsFor, idsKey, regionOf, PAGE, ROUND, MAX_DEPTH };
+

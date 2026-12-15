@@ -30,6 +30,9 @@
  *    시간이 되면 여기서 실제로 발송합니다. 발송 직전에 'sending' 으로 표시해 두 번 나가지 않게 합니다.
  * 7) 🗳️ SLL 멸망전 투표 마감 알림(2026-12-09 하루 · v3.57.2): 23:00~23:29 에 '마감 1시간 전',
  *    23:30~23:59 에 '마감 30분 전' — dk:sll2026w:1h · :30m 키로 각 1회만, 대상은 도란 공지 구독자.
+ * 8) 🗃️ 솔로랭크 아카이브(v3.67.14): 새로 끝난 판을 선수별 Hash(dk:solo:archive:{player})에 남깁니다.
+ *    '새 경기 감지' 자리에서만 쓰고(이미 본 판은 다시 쓰지 않음), 평소 회차에는 읽지 않습니다.
+ *    쌓인 판은 /api/solo 가 깊은 페이지에서만 읽어 '더 보기'를 이어 줍니다(api/_lib/soloArchive.js).
  */
 const { json, fail, header } = require('./_lib/http');
 const store = require('./_lib/store');
@@ -54,6 +57,7 @@ const titletr = require('./_lib/titletr');
 const spoiler = require('./_lib/spoiler');
 const subsmeta = require('./_lib/subsmeta');   /* v3.65.3 구독자 수 요약(작은 키) — 목록 전체 읽기 제거 */
 const subidx = require('./_lib/subidx');      /* v3.67.4 기기별 사본 — 만료 정리 때 같이 지움 */
+const soloArchive = require('./_lib/soloArchive');   /* v3.67.14 솔로랭크 무제한 아카이브 */
 
 const STATE_KEY = 'dk:state';
 const NOTICE_KEY = 'dk:state.notices';
@@ -289,6 +293,48 @@ function dkName(lang, account) {
   return notiftext.playerName(lang, hit || { nameKo: (account && account.nameKo) || '' });
 }
 
+/* v3.67.14 — 솔로랭크 아카이브(dk:solo:archive:{player})에 새 판을 남깁니다.
+ *  · 화면의 'KR 계정 전적 통합'과 같은 기준으로 KR 랭크 계정의 판만 넣습니다.
+ *  · 이미 받은 상세(첫 판)는 그대로 쓰고, 나머지는 30일 요약 캐시를 먼저 봅니다 —
+ *    캐시에 없을 때만 Riot 상세를 받되 한 번에 4판까지만(Riot 한도 100req/2m 보호).
+ *  · 아카이브를 못 써도 알림 발송은 그대로입니다(이 함수의 실패는 삼킵니다). */
+const ARCHIVE_TTL = 2592000;      /* 30일 · 끝난 판의 요약(dk:riot:mv5) */
+const ARCHIVE_FRESH_MAX = 4;      /* 한 번의 새 경기 감지에서 새로 받는 판 상세 상한 */
+function archiveAccount(account) {
+  return !!account && (account.region || 'KR') === 'KR' && !!account.ranked;
+}
+function archiveRow(row, account) {
+  return Object.assign({}, row, {
+    acct: { role: account.role === 'alt' ? 'alt' : 'main', riotId: account.riotId },
+    region: account.region || 'KR'
+  });
+}
+async function archiveNewMatches(account, puuid, freshIds, firstRow) {
+  const rows = [];
+  if (firstRow) rows.push(archiveRow(firstRow, account));
+  const summaries = riot.summaryCache(store, ARCHIVE_TTL);
+  let fetched = 0;
+  for (let i = 1; i < freshIds.length; i++) {
+    let summary = null;
+    try { summary = await summaries.get(freshIds[i]); } catch (e) { summary = null; }
+    if (!summary) {
+      if (fetched >= ARCHIVE_FRESH_MAX) continue;
+      fetched++;
+      try {
+        const detail = await riot.matchDetail(freshIds[i], account.region || 'KR');
+        summary = detail ? riot.summarizeMatch(detail) : null;
+        if (summary) { try { await summaries.set(freshIds[i], summary); } catch (e) {} }
+      } catch (e) { summary = null; }
+    }
+    if (!summary) continue;
+    const row = riot.rowFromSummary(summary, puuid);
+    if (row) rows.push(archiveRow(row, account));
+  }
+  if (!rows.length) return 0;
+  const out = await soloArchive.append(account.key, rows);
+  return out.written;
+}
+
 async function checkSolo(state, subs, dry, accountPlan) {
   const out = { status: 'no_key', accounts: 0, players: [], pushes: [] };
   if (!riot.hasKey()) return out;
@@ -313,11 +359,13 @@ async function checkSolo(state, subs, dry, accountPlan) {
       let ids;
       try {
         if (!puuid) puuid = await accountsLib.puuidFor(acct);
-        ids = await riot.matchIds(puuid, 3, 0, { region: player.region });
+        /* v3.67.14 — 3판 → 10판. 한 번에 여러 판이 끝난 뒤(점검이 잠깐 빈 사이)에도
+         *            아카이브에 빠짐없이 쌓으려는 것입니다(같은 호출 1회 · 응답만 조금 김). */
+        ids = await riot.matchIds(puuid, 10, 0, { region: player.region });
       } catch (e) {
         if (!puuidRejected(e)) throw e;
         puuid = await accountsLib.puuidFor(acct, { fresh: true });
-        ids = await riot.matchIds(puuid, 3, 0, { region: player.region });
+        ids = await riot.matchIds(puuid, 10, 0, { region: player.region });
       }
       if (!ids.length) { rec.status = 'empty'; return rec; }
       rec.latestId = ids[0];
@@ -338,6 +386,12 @@ async function checkSolo(state, subs, dry, accountPlan) {
         const detail = await riot.matchDetail(fresh[0], player.region).catch(function () { return null; });
         const row = detail ? riot.mapMatch(detail, puuid) : null;
         rec.latest = row;
+        /* v3.67.14 — 새로 끝난 판을 선수별 아카이브(dk:solo:archive:{player})에 남깁니다.
+         *  여기가 '새 경기가 감지된 순간'이라, 이미 본 판은 다시 쓰지 않습니다(비용 0).
+         *  KR 랭크 계정만 — 화면의 'KR 계정 전적 통합' 목록과 같은 기준입니다. */
+        if (archiveAccount(player)) {
+          try { rec.archived = await archiveNewMatches(player, puuid, fresh, row); } catch (e) { rec.archived = 0; }
+        }
         state.solo[player.riotId] = { latestId: ids[0], riotId: player.riotId, updatedAt: new Date().toISOString() };
         if (row) {
           /* v3.20.0: 제목에 결과·KDA, 본문에 포지션·경기 시간 · 챔피언 아이콘/스플래시.
@@ -1096,7 +1150,7 @@ async function runCheck(opts) {
     sll: { status: sll.status, phase: sll.phase || null, pushes: sll.pushes || [] },
     weekly: { status: weeklyPush.status, week: weeklyPush.week || null, pushes: weeklyPush.pushes || [], error: weeklyPush.error || null },
     solo: { status: solo.status, accounts: solo.accounts || 0, players: (solo.players || []).map(function (p) {
-      return { key: p.key, riotId: p.riotId || '', role: p.role || 'main', status: p.status, latestId: p.latestId || null, isNew: !!p.isNew };
+      return { key: p.key, riotId: p.riotId || '', role: p.role || 'main', status: p.status, latestId: p.latestId || null, isNew: !!p.isNew, archived: p.archived || 0 };
     }), pushes: solo.pushes || [] }
   };
 

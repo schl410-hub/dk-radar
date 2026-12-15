@@ -19,13 +19,14 @@ const { buildLiveGame } = require('./_lib/ingame');
 const solodetail = require('./_lib/solodetail');
 const matchups = require('./_lib/matchups');
 const multiacct = require('./_lib/multiacct');
+const soloArchive = require('./_lib/soloArchive');
 
 const CACHE_KEY = 'dk:cache:solo';
 const CACHE_TTL = 45;      /* 초 · 같은 값을 여러 기기가 동시에 물어도 호출은 한 번 */
 const DETAIL_TTL = 2592000; /* 30일 · 끝난 판의 10명 상세는 바뀌지 않음 */
 const ROW_TTL = 2592000;    /* 30일 · '더 보기'로 받은 지난 판의 요약 행 */
 const MAX_COUNT = 10;       /* 한 번에 최대 10판까지(호출 한도 보호) */
-const MAX_START = 50;       /* 아무리 눌러도 50판까지만 */
+const MAX_START = 500;      /* v3.67.14 — 아카이브(dk:solo:archive)로 500판까지 (전에는 50판에서 멈춤) */
 const MAX_MERGED = 10;      /* v3.40.0 · KR 계정 통합 목록의 기본 길이(더 보기로 이어서) */
 
 /* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 계정(Riot ID) 단위 캐시 키를 쓰고
@@ -124,21 +125,51 @@ function acctOf(account) {
 
 /* GET /api/solo?player=doran&start=5&count=5 — '더 보기 (+5판)'
  *  v3.40.0 — 계정 하나가 아니라 선수의 KR 랭크 계정 전체를 시간순으로 합친 목록에서 이어 줍니다.
- *  (start/count 는 통합 목록의 위치 · 계정별 후보는 start+count 만큼 받아 옵니다) */
+ *  (start/count 는 통합 목록의 위치 · 계정별 후보는 start+count 만큼 받아 옵니다)
+ *  v3.67.14 — Riot 목록이 못 미치는 깊이는 dk:solo:archive:{player} 에서 이어 줍니다(최대 500판). */
 async function moreMatches(res, player, startParam, countParam) {
   const start = Math.min(MAX_START, Math.max(0, Number(startParam) || 0));
   const count = Math.min(MAX_COUNT, Math.max(1, Number(countParam) || 5));
+  const need = start + count;
   try {
     const kr = krAccountsOf(player);
     let puuidMap = {};
     try { puuidMap = await accountsLib.resolvePuuids(kr); } catch (e) { puuidMap = {}; }
+    const summaries = riot.summaryCache(store, ROW_TTL);
     const out = await multiacct.collect(player, {
-      depth: start + count,
+      depth: Math.min(multiacct.MAX_DEPTH, need),
       puuidMap: puuidMap,
-      summaries: riot.summaryCache(store, ROW_TTL),
+      summaries: summaries,
       maxNew: 12
     });
-    const page = out.rows.slice(start, start + count);
+    let page = out.rows.slice(start, start + count);
+    let hasMore = out.hasMore;
+    let fromArchive = false;
+    /* v3.67.14 — Riot 목록(계정별 30판)이 이 위치까지 못 미치면 아카이브에서 이어 줍니다.
+     *  1~2페이지(평소 조회)는 out.rows 가 넉넉해서 여기를 지나지 않습니다 — Redis 읽기 0회.
+     *  깊은 페이지에서만 ZREVRANGE 1 + HMGET 1 로 한 장을 채웁니다. */
+    if (out.rows.length < need) {
+      try {
+        const merged = await soloArchive.mergePage(player.key, out.rows, start, count);
+        if (merged.page.length) {
+          page = merged.page;
+          hasMore = merged.hasMore;
+          fromArchive = true;
+        } else if (out.hasMore) {
+          /* 아카이브가 아직 얇을 때(시딩 전·배포 직후) — Riot 에서 한 번만 더 깊게(계정별 60판까지)
+           * 받아 봅니다. 이때 새로 받는 판 상세는 6판까지로 막아 Riot 한도를 지킵니다. */
+          const deep = await multiacct.collect(player, {
+            depth: Math.min(60, need),
+            maxDepth: 60,
+            puuidMap: puuidMap,
+            summaries: summaries,
+            maxNew: 6
+          });
+          page = deep.rows.slice(start, start + count);
+          hasMore = deep.hasMore;
+        }
+      } catch (e) { /* 아카이브를 못 읽어도 Riot 목록은 그대로 돌려줍니다 */ }
+    }
     const counts = {};
     page.forEach(function (m) { if (m.acct && m.acct.riotId) counts[m.acct.riotId] = (counts[m.acct.riotId] || 0) + 1; });
     const acctTag = acctOf(activeAccount(player) || { riotId: player.riotId, region: 'KR' });
@@ -159,7 +190,8 @@ async function moreMatches(res, player, startParam, countParam) {
       matches: page,
       replays: pageReplays,
       accounts: out.accounts.map(function (a) { return Object.assign({}, a, { count: counts[a.riotId] || 0 }); }),
-      hasMore: out.hasMore,
+      hasMore: hasMore,
+      fromArchive: fromArchive,
       fetchedAt: new Date().toISOString()
     });
   } catch (e) {
@@ -294,11 +326,116 @@ async function replaysIndex(res) {
   }
 }
 
+/* ---------- v3.67.14 · 🗃️ 솔로랭크 아카이브 1회 시딩 (관리자 PIN) ----------
+ *  배포 직후 지금 Riot 에서 읽히는 최대치(선수별 최근 ~50~60판)를 dk:solo:archive:{player} 에
+ *  채워 둡니다. 그 뒤로는 1분 점검(api/check)이 새 판을 감지할 때마다 한 판씩 이어 붙입니다.
+ *  · 요약(dk:riot:mv5:{id})이 30일 캐시에 있으면 Riot 을 부릅니다.
+ *  · 없는 판만 상세를 받고, 한 번에 받는 판은 maxNew(기본 20)까지 — 남은 판 수를 remaining 으로
+ *    돌려주므로 Riot 한도(개인 키 100req/2m)에 맞춰 몇 번 나눠 부르면 됩니다.
+ *  POST { action:'archiveSeed', player?, per?, maxNew? }
+ *  POST { action:'archiveInfo', player? }   ← 쌓인 판 수·가장 오래된/최근 판
+ */
+async function archiveSeed(res, body, cors) {
+  const only = String(body.player || '').trim().toLowerCase();
+  const targets = PLAYERS.filter(function (p) { return !only || p.key === only; });
+  if (!targets.length) return json(res, 400, { ok: false, error: '없는 선수예요' }, cors);
+  const per = Math.min(100, Math.max(10, Number(body.per) || 60));
+  let budget = Math.min(40, Math.max(0, Number(body.maxNew == null ? 20 : body.maxNew) || 0));
+  const summaries = riot.summaryCache(store, ROW_TTL);
+  const out = { ok: true, per: per, maxNew: budget, players: [], remaining: 0 };
+
+  for (let t = 0; t < targets.length; t++) {
+    const player = targets[t];
+    const kr = (player.accounts || []).filter(function (a) { return (a.region || 'KR') === 'KR' && a.ranked; });
+    const rec = { player: player.key, accounts: kr.length, ids: 0, cached: 0, fetched: 0, failed: 0, archived: 0, remaining: 0 };
+
+    let puuidMap = {};
+    try { puuidMap = await accountsLib.resolvePuuids(kr); } catch (e) { puuidMap = {}; }
+    const order = [];
+    const seen = {};
+    for (let i = 0; i < kr.length; i++) {
+      const acct = kr[i];
+      let puuid = puuidMap[acct.riotId];
+      if (!puuid) {
+        try { puuid = await accountsLib.puuidFor(acct); puuidMap[acct.riotId] = puuid; } catch (e) { rec.failed++; continue; }
+      }
+      let ids = [];
+      try { ids = await riot.matchIds(puuid, per, 0, { region: 'KR' }); } catch (e) { ids = []; }
+      ids.forEach(function (id) {
+        if (!id || seen[id]) return;
+        seen[id] = true;
+        order.push({ id: id, acct: acct, puuid: puuid });
+      });
+    }
+    rec.ids = order.length;
+
+    /* 끝난 판 요약은 30일 캐시(dk:riot:mv5)를 먼저 — MGET 1회 */
+    let cached = [];
+    try { cached = await store.getJSONMany(order.map(function (o) { return 'dk:riot:mv5:' + o.id; })); } catch (e) { cached = []; }
+    const summaryOf = {};
+    const missing = [];
+    order.forEach(function (o, i) {
+      const hit = cached[i];
+      if (hit && hit.matchId) summaryOf[o.id] = hit; else missing.push(o);
+    });
+    rec.cached = order.length - missing.length;
+
+    for (let i = 0; i < missing.length; i++) {
+      if (budget <= 0) break;
+      budget--;
+      const o = missing[i];
+      try {
+        const detail = await riot.matchDetail(o.id, 'KR');
+        const summary = detail ? riot.summarizeMatch(detail) : null;
+        if (!summary) { rec.failed++; continue; }
+        summaryOf[o.id] = summary;
+        rec.fetched++;
+        try { await summaries.set(o.id, summary); } catch (e) {}
+      } catch (e) { rec.failed++; }
+    }
+
+    const rows = [];
+    order.forEach(function (o) {
+      const summary = summaryOf[o.id];
+      if (!summary) return;
+      const row = riot.rowFromSummary(summary, o.puuid);
+      if (!row) return;
+      rows.push(Object.assign({}, row, {
+        acct: { role: o.acct.role === 'alt' ? 'alt' : 'main', riotId: o.acct.riotId },
+        region: 'KR'
+      }));
+    });
+    try {
+      const w = await soloArchive.append(player.key, rows);
+      rec.archived = w.written;
+    } catch (e) { rec.error = String((e && e.message) || e).slice(0, 120); }
+    rec.remaining = order.length - rows.length;
+    out.remaining += rec.remaining;
+    try { const st = await soloArchive.stats(player.key); rec.stored = st.count; } catch (e) {}
+    out.players.push(rec);
+  }
+
+  out.fetchedAt = new Date().toISOString();
+  return json(res, 200, out, cors);
+}
+
+async function archiveInfo(res, body, cors) {
+  const only = String(body.player || '').trim().toLowerCase();
+  const targets = PLAYERS.filter(function (p) { return !only || p.key === only; });
+  const players = [];
+  for (let i = 0; i < targets.length; i++) {
+    players.push(Object.assign({ player: targets[i].key }, await soloArchive.stats(targets[i].key)));
+  }
+  return json(res, 200, { ok: true, players: players, fetchedAt: new Date().toISOString() }, cors);
+}
+
 async function replayPost(req, res) {
   const cors = corsHeaders(req);
   const body = (await readBody(req)) || {};
   if (!adminOk(req)) return json(res, 401, { ok: false, error: 'admin_pin_required' }, cors);
   const act = String(body.action || 'replay');
+  if (act === 'archiveSeed') return archiveSeed(res, body, cors);
+  if (act === 'archiveInfo') return archiveInfo(res, body, cors);
   if (act === 'replayDelete') {
     const out = await replay.remove(String(body.matchId || ''));
     return json(res, out.ok ? 200 : 400, out, cors);
