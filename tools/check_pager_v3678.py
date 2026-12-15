@@ -158,7 +158,7 @@ async def main():
             check("로컬 · '더 보기' 버튼 제거", state["moreBtn"] is False)
             check("로컬 · 페이지 바 표시", state["pagerHidden"] is False, state["pagerHidden"])
             check("로컬 · 모바일에서 번호 숨김(‹ 1 / N ›)", state["numsShown"] is False, state["numsShown"])
-            check("로컬 · 현재/전체 표시", re.match(r"^1 / \d+$", state["status"] or "") is not None, state["status"])
+            check("로컬 · 현재/전체 표시", re.match(r"^1 / \d+\+?$", state["status"] or "") is not None, state["status"])
             check("로컬 · 1페이지에서 이전 비활성", state["prevDisabled"] is True)
             check("로컬 · 360px 가로 넘침 없음", state["overflowX"] <= 0, state["overflowX"])
             await page.screenshot(path=str(OUT / "local-mobile-p1.png"), full_page=False)

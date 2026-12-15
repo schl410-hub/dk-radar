@@ -10163,8 +10163,11 @@
   /* 페이지 바 — 모바일은 ‹ 3 / 12 › , 데스크톱은 ‹ 1 … 4 5 6 … 12 ›  3 / 12 한 줄 */
   function siPagerHTML(page, pages) {
     var busy = !!siState.moreBusy;
+    var more = siHasMore();
+    /* 서버에 더 남은 판이 있으면 전체 페이지 수가 아직 확정이 아니므로 '1 / 1+' 처럼 + 를 붙입니다. */
+    var total = pages + (more ? '+' : '');
     var canPrev = page > 1 && !busy;
-    var canNext = (page < pages || siHasMore()) && !busy;
+    var canNext = (page < pages || more) && !busy;
     var chev = function (dir) {
       var d = dir === 'prev' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6';
       return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="' + d +
@@ -10173,8 +10176,8 @@
     return '<button class="si-pg-arrow" type="button" data-si-page="prev" aria-label="' + esc(T('solo.pgPrev')) + '"' +
         (canPrev ? '' : ' disabled') + '>' + chev('prev') + '</button>' +
       '<span class="si-pg-nums">' + siPageNumsHTML(page, pages) + '</span>' +
-      '<span class="si-pg-status' + (busy ? ' is-busy' : '') + '" aria-label="' + esc(T('solo.pgStatus', { a: page, b: pages })) + '">' +
-        (busy ? esc(T('solo.moreLoading')) : page + ' / ' + pages) + '</span>' +
+      '<span class="si-pg-status' + (busy ? ' is-busy' : '') + '" aria-label="' + esc(T('solo.pgStatus', { a: page, b: total })) + '">' +
+        (busy ? esc(T('solo.moreLoading')) : page + ' / ' + total) + '</span>' +
       '<button class="si-pg-arrow" type="button" data-si-page="next" aria-label="' + esc(T('solo.pgNext')) + '"' +
         (canNext ? '' : ' disabled') + '>' + chev('next') + '</button>';
   }
