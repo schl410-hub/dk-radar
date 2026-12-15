@@ -17459,6 +17459,24 @@
         var seen = {};
         sp.matches.forEach(function (m) { seen[m.d + m.t + m.champ] = true; });
         var extra = p.matches.filter(function (m) { return !seen[m.d + m.t + m.champ]; });
+        /* v3.67.12 — 새 전적이 와서 예전 판이 기본 10판 밖으로 밀려나도, 이미 화면에 있던 판은
+         * '더 받은 판'(siState.extra)에 남겨 목록에서 사라지지 않게 합니다.
+         *  (이게 빠지면 1페이지 맨 끝 판이 사라져 2페이지 경계에서 한 판이 건너뛰어 보입니다.) */
+        if (Array.isArray(p.riotMatches) && p.riotMatches.length) {
+          try {
+            var keepIds = {};
+            sp.matches.forEach(function (m) { if (m.matchId) keepIds[m.matchId] = true; });
+            var dropped = p.riotMatches.filter(function (m) { return m.matchId && !keepIds[m.matchId]; });
+            if (dropped.length && siState.extra) {
+              var exList = siState.extra[p.key] = siState.extra[p.key] || [];
+              var haveIds = {};
+              exList.concat(p.matches || []).forEach(function (m) { if (m && m.matchId) haveIds[m.matchId] = true; });
+              dropped.forEach(function (m) {
+                if (!haveIds[m.matchId]) { exList.push(m); haveIds[m.matchId] = true; }
+              });
+            }
+          } catch (e) {}
+        }
         /* 서버(Riot)가 준 최근 판은 matchId 가 있어 10명 상세를 열 수 있습니다.
          * 스냅샷에서 합쳐 둔 지난 기록과 구분하려고 따로 남깁니다(경기로그 인라인 상세용). */
         p.riotMatches = sp.matches.slice();
