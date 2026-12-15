@@ -1945,7 +1945,7 @@
 <!-- v3.66.1 ✨ 업데이트 안내 팝업 — 버전당 1회, 다른 진입 팝업(서포트·투표)이 닫힌 뒤에 이어서 뜹니다
      시안: downloads/dk-signal/v366-mockup/mockup-update-popup.png
      · 상단 배지('✨ WHAT'S NEW' — v3.67.5 부터 버전 숫자는 화면에 쓰지 않습니다. 버전은 app.js UP_VER 이 '이 안내를 봤다' 저장 키로만 씁니다)
-     · 제목 · 네 줄 바로가기 · 금손 팬 안내 1줄 · 안내 2줄 · '오늘 하루 보지 않기' + '확인' -->
+     · 제목 · 네 줄 바로가기 · 금손 팬 안내 1줄(누르면 X DM @schl0203) · 안내 2줄 · '오늘 하루 보지 않기' + '확인' -->
 <div class="lg-modal vote-pop up-pop" id="upPop" hidden>
   <div class="lg-veil" id="upPopVeil"></div>
   <div class="lg-sheet vp-sheet up-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="upPopTitle" aria-describedby="upPopSub">
@@ -1973,8 +1973,9 @@
         <span class="up-tx"><b data-i18n="up.i4t">주간 한정 시크릿 티켓 (월 20:00)</b><span data-i18n="up.i4s">매주 월요일 50석 한정 오픈 · 지금 바로 도전!</span></span>
         <span class="up-go" aria-hidden="true">›</span></button></li>
     </ul>
-    <!-- v3.67.5 — 수아 님 요청(12-15): 칭호 뱃지 그림에 금손 팬들의 도움을 구하는 한 줄 -->
-    <p class="up-fan"><span aria-hidden="true">🎨</span> <span data-i18n="up.fan">칭호 뱃지 디자인에 금손 팬분들의 도움을 기다리고 있어요!</span></p>
+    <!-- v3.67.5 — 수아 님 요청(12-15): 칭호 뱃지 그림에 금손 팬들의 도움을 구하는 한 줄
+         v3.67.7 — 이 줄을 누르면 X(@schl0203) DM 으로 바로 이동합니다(새 탭 · rel=noopener). -->
+    <a class="up-fan" id="upFanDm" href="https://x.com/schl0203" target="_blank" rel="noopener"><span aria-hidden="true">🎨</span> <span data-i18n="up.fan">칭호 뱃지 디자인에 금손 팬분들의 도움을 기다리고 있어요! → X @schl0203 DM</span></a>
     <p class="up-note"><em aria-hidden="true">•</em> <span data-i18n="up.note1">이 안내는 버전이 바뀔 때 1번만 떠요</span><br><em aria-hidden="true">•</em> <span data-i18n="up.note2">투표·공지 팝업이 떠 있으면 닫은 뒤에 이어서 떠요</span></p>
     <div class="up-actions">
       <button class="up-hide" id="upPopHide" type="button" data-i18n="up.hide">오늘 하루 보지 않기</button>

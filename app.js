@@ -8603,7 +8603,7 @@
    * · v3.67.5 — 버전 숫자는 화면에 쓰지 않고 저장 키로만 씁니다(배지는 '✨ WHAT'S NEW'). */
   var UP_KEY = 'dk.signal.update.seen';
   var UP_HIDE_KEY = 'dk.signal.update.hideUntil';
-  var UP_VER = '3.67.5';
+  var UP_VER = '3.67.7';
   /* v3.62.1 — 수아 님 지시(12-12): 굿즈 오픈런·주간 한정을 완성해 다시 열 때 함께 띄우려고
    * 지금은 업데이트 안내 팝업을 내려 둡니다. 다시 켤 때 이 값만 true 로. */
   var UP_POP_ON = true;
@@ -9513,6 +9513,11 @@
     renderVideoView();
     renderFanTube();
     renderReplayPane();
+    /* v3.67.7 — 수아 님 제보(12-15): 기기에 '영상 › 리플레이'가 저장된 채로 앱을 새로 열면
+     * renderReplayPane() 만 돌아 REPLAYS.data 가 null 인 빈 칸으로 남았습니다.
+     * 그 화면이면 색인을 한 번 받아 옵니다. (loadReplays 안에 busy·data·캐시 가드가 있어
+     *  여러 번 불려도 요청이 겹치지 않고, 실패해도 다시 부르지 않도록 data 가 있을 때만 건너뜁니다.) */
+    if (videoViewName(state.videoView) === 'replay' && !REPLAYS.data) loadReplays(false);
     var more = $('#videoMore');
     if (more) more.href = CHANNELS.dkYoutube;
     var search = $('#videoSearch');

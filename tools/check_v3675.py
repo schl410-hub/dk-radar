@@ -59,22 +59,29 @@ def static_checks():
           "WHAT&#39;S NEW" in block or "WHAT'S NEW" in block, "up-badge")
     check("① #upPop 에 #upPopVer(버전 자리)가 남아 있지 않다", 'id="upPopVer"' not in block)
     check("② 정적 부제가 '새로 달라진 기능 4가지'", "새로 달라진 기능 <b>4</b>가지" in block)
-    check("⑤ 금손 팬 안내 줄(.up-fan · up.fan 키) 있음", 'class="up-fan"' in block and 'data-i18n="up.fan"' in block)
-    check("app.js UP_VER = 3.67.5 (저장 키로만 쓰임)", "var UP_VER = '3.67.5';" in app)
+    check("⑤ 금손 팬 안내 줄(.up-fan) 이 X DM 링크다 — <a href=https://x.com/schl0203 target=_blank rel=noopener>",
+          'class="up-fan" id="upFanDm" href="https://x.com/schl0203" target="_blank" rel="noopener"' in block
+          and '<a class="up-fan"' in block and '<p class="up-fan"' not in block)
+    check("⑤ 금손 팬 안내 줄에 <span data-i18n=\"up.fan\"> 가 남아 있다", 'data-i18n="up.fan"' in block)
+    check("app.js UP_VER = 3.67.7 (저장 키로만 쓰임)", "var UP_VER = '3.67.7';" in app)
     check("renderUpdateVer 는 화면에 버전을 쓰지 않는다",
           "el.textContent = 'v' + UP_VER" not in app and "removeChild(el)" in app)
     for lang in LANGS:
         pass
     check("i18n.js 에 up.fan 이 10개국어 모두 있음",
           len(re.findall(r"'up\.fan':", i18n)) == 10, len(re.findall(r"'up\.fan':", i18n)))
+    fan_strings = re.findall(r"'up\.fan': '([^']*)'", i18n)
+    check("up.fan 10개국어 모두 X DM @schl0203 안내 포함",
+          len(fan_strings) == 10 and all('@schl0203' in s and 'DM' in s for s in fan_strings),
+          [s for s in fan_strings if '@schl0203' not in s or 'DM' not in s])
     check("i18n.js up.sub 이 10개국어 모두 4가지",
           len(re.findall(r"'up\.sub': '[^']*<b>4</b>", i18n)) == 10,
           len(re.findall(r"'up\.sub': '[^']*<b>4</b>", i18n)))
     check("i18n.js up.i4t·up.i4s 10개국어", len(re.findall(r"'up\.i4t':", i18n)) == 10 and
           len(re.findall(r"'up\.i4s':", i18n)) == 10)
-    check("버전 올림(config 3.67.5 · package 3.67.5 · sw v135)",
-          "const VERSION = '3.67.5';" in cfg and '"version": "3.67.5"' in pkg and
-          "const CACHE = 'dk-signal-v135';" in sw)
+    check("버전 올림(config 3.67.7 · package 3.67.7 · sw v137)",
+          "const VERSION = '3.67.7';" in cfg and '"version": "3.67.7"' in pkg and
+          "const CACHE = 'dk-signal-v137';" in sw)
 
 
 INIT = """
@@ -103,6 +110,10 @@ MEASURE = """
     sheetScroll: sheet.scrollHeight, sheetClient: sheet.clientHeight,
     sheetHeight: Math.round(sheet.getBoundingClientRect().height),
     fan: (pop.querySelector('.up-fan') || {}).innerText || '',
+    fanTag: (pop.querySelector('.up-fan') || {}).tagName || '',
+    fanHref: (pop.querySelector('.up-fan') || {}).getAttribute ? (pop.querySelector('.up-fan') || {}).getAttribute('href') : '',
+    fanTarget: (pop.querySelector('.up-fan') || {}).getAttribute ? (pop.querySelector('.up-fan') || {}).getAttribute('target') : '',
+    fanRel: (pop.querySelector('.up-fan') || {}).getAttribute ? (pop.querySelector('.up-fan') || {}).getAttribute('rel') : '',
     rows: rows.map(function (r) {
       const b = r.querySelector('.up-tx b'), s = r.querySelector('.up-tx span');
       return {
@@ -205,6 +216,11 @@ async def main():
                                             [(r["t"][:12], r["bOver"], r["sOver"], r["rOver"]) for r in m["rows"]]))
                 check("%s · 한국어·깨진 태그 없음" % lang, not korean and all("<b>" not in t and "&amp;" not in t for t in texts), korean[:3])
                 check("%s · 금손 팬 안내 줄" % lang, len(m["fan"].strip()) > 8, m["fan"])
+                check("%s · 금손 팬 줄이 X DM 링크(A · 새 탭)" % lang,
+                      m["fanTag"] == "A" and m["fanHref"] == "https://x.com/schl0203"
+                      and m["fanTarget"] == "_blank" and "noopener" in (m["fanRel"] or ""),
+                      "%s %s %s %s" % (m["fanTag"], m["fanHref"], m["fanTarget"], m["fanRel"]))
+                check("%s · 금손 팬 줄에 @schl0203 DM 안내" % lang, "@schl0203" in m["fan"], m["fan"])
                 check("%s · 네 줄 모두 문구 있음" % lang, all(r["t"] and r["s"] for r in m["rows"]),
                       [(r["t"][:10], r["s"][:10]) for r in m["rows"]])
 

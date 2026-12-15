@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.6",
+  "version": "3.67.7",
   "private": true,
-  "description": "🚀 딮기 시그널 v3.67.6 — 🎬 솔랭 전적 카드에 시안 C-2 민트 리플레이 바(▶ + 경기 시간) · 작은 태그 제거 · 10개국어",
+  "description": "🚀 딮기 시그널 v3.67.7 — 🌐 업데이트 팝업 10개국어 교차검증 반영 · 금손 팬 줄 = X DM @schl0203 링크",
   "engines": {
     "node": ">=20"
   },

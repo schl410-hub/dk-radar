@@ -7747,6 +7747,11 @@ html[data-base="white"] .up-row { background: linear-gradient(150deg, #fff, rgba
   border: 1px dashed color-mix(in srgb, var(--pt) 42%, transparent);
 }
 #upPop .up-fan > span[aria-hidden] { flex: none; font-size: calc(12px * var(--fs)); line-height: 1.2; }
+/* v3.67.7 — 금손 팬 박스는 이제 링크입니다(누르면 X @schl0203 DM · 새 탭). 밑줄·파란색 없이 박스 모양 그대로. */
+a.up-fan, a.up-fan:visited { text-decoration: none; color: var(--ink-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a.up-fan:active { transform: scale(.995); }
+a.up-fan:focus-visible { outline: 2px solid color-mix(in srgb, var(--pt) 70%, transparent); outline-offset: 2px; }
+html[data-base="white"] a.up-fan, html[data-base="white"] a.up-fan:visited { color: #0B3B36; }
 html[data-base="white"] #upPop .up-fan {
   color: #0B3B36; border-color: rgba(14, 140, 155, .38);
   background: linear-gradient(150deg, rgba(136, 219, 225, .24), rgba(136, 219, 225, .07));
