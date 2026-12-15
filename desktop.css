@@ -800,8 +800,11 @@
   #soloList::-webkit-scrollbar-thumb { background: rgba(136, 219, 225, .22); border-radius: 999px; }
 
   /* --- 오른쪽 무대: 상단 고정 헤더에 가리지 않게 60px 아래에 붙습니다 --- */
-  .si-stage { position: sticky; top: 60px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .si-stage > .si-panel { position: static; top: auto; }
+  /* 무대(영상 + 10명 상세)는 화면 높이에 맞춰 두고, 길면 안에서 스크롤합니다.
+   *  → 페이지를 내려도 상세 머리가 상단 고정 헤더에 가리지 않고, 목록·상세가 한 화면에 들어옵니다.
+   *  (main 에 zoom:1.2 가 걸려 있어 vh 값이 1.2배로 그려집니다 — 220px 여유는 그 보정값) */
+  .si-stage { position: sticky; top: 60px; display: flex; flex-direction: column; gap: 12px; min-width: 0; max-height: calc(100vh - 220px); }
+  .si-stage > .si-panel { position: static; top: auto; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .si-panel { padding: 13px 15px 14px; }
   .si-prow { padding: 5px 8px; }
 
