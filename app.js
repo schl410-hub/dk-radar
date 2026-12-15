@@ -4057,9 +4057,11 @@
   }
 
   /* 한 주 안의 이벤트를 겹치지 않게 레인에 배치합니다 (최대 6줄 — 넘으면 아래 목록에서). */
-  function calWeekBars(week, events) {
+  function calWeekBars(week, events, maxLanes) {
     var lanes = [];
     var placed = [];
+    var hidden = 0;
+    var cap = maxLanes || 6;
     events.forEach(function (ev) {
       var s = ev.startDate > week[0] ? ev.startDate : week[0];
       var e = ev.endDate < week[6] ? ev.endDate : week[6];
@@ -4075,11 +4077,13 @@
         if (free) { lane = i; break; }
       }
       if (lane < 0) { lane = lanes.length; lanes.push([]); }
-      if (lane > 5) return; /* 6줄을 넘는 주는 아래 목록에서 */
+      /* v3.67.15 — PC 는 한 주에 maxLanes 줄까지만 그리고 나머지는 '+N' 으로 알립니다
+       * (그 날짜를 누르면 아래 카드에 전부 나옵니다). 모바일은 예전처럼 최대 6줄. */
+      if (lane >= cap) { hidden++; return; }
       lanes[lane].push([cs, ce]);
       placed.push({ ev: ev, cs: cs, ce: ce, lane: lane });
     });
-    return { placed: placed, rows: Math.min(6, lanes.length) };
+    return { placed: placed, rows: Math.min(cap, lanes.length), hidden: hidden };
   }
 
   function renderCalendar() {
@@ -4114,7 +4118,7 @@
       var week = [];
       for (var d = 0; d < 7; d++) week.push(new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + w * 7 + d));
       if (w === 5 && week[0].getMonth() !== m) break;
-      var bars = calWeekBars(week, events);
+      var bars = calWeekBars(week, events, window.matchMedia && window.matchMedia('(min-width: 1024px)').matches ? 2 : 6);
       /* 모바일은 배지 두 줄 높이를 항상 확보해 셀이 납작해지거나 배지가 잘리지 않게 합니다. */
       var minLanes = (window.matchMedia && window.matchMedia('(max-width: 600px)').matches) ? 2 : 0;
       var rows = 1 + Math.max(minLanes, bars.rows);
@@ -4134,7 +4138,10 @@
           (openR ? ' ~' + esc(calMd(b.ev.endDate)) : '');
         return '<span class="cal-bar cat-' + b.ev.cat + '" style="grid-area:' + (2 + b.lane) + ' / ' + (b.cs + 1) + ' / span 1 / span ' + (b.ce - b.cs + 1) + ';">' + label + '</span>';
       }).join('');
-      html += '<div class="cal-week">' + cells + barHTML + '</div>';
+      /* '+N' 은 PC(2줄 압축)에서만 — 모바일 달력은 예전 그대로입니다. */
+      var moreBadge = (bars.hidden && window.matchMedia && window.matchMedia('(min-width: 1024px)').matches)
+        ? '<span class="cal-more" aria-hidden="true">+' + bars.hidden + '</span>' : '';
+      html += '<div class="cal-week">' + cells + barHTML + moreBadge + '</div>';
     }
     if (grid) grid.innerHTML = html;
 
@@ -4449,9 +4456,11 @@
     var r = replayOf(m.matchId);
     if (!r) return '';
     var dur = m.dur || (r.durationSec ? rpDur(r.durationSec) : '');
-    var label = T('solo.watchReplay');
-    return '<button class="si-replay-bar" type="button" data-replay="' + esc(m.matchId) + '"' +
-      ' aria-label="' + esc(label) + '">' +
+    /* v3.67.15 — PC 에서 이 판의 풀영상이 오른쪽 패널에 열려 있으면 바가 '풀영상 닫기' 활성 상태가 됩니다. */
+    var on = !!(siVid.open && siVid.match === m.matchId && siIsPC());
+    var label = T(on ? 'solo.watchReplayClose' : 'solo.watchReplay');
+    return '<button class="si-replay-bar' + (on ? ' is-on' : '') + '" type="button" data-replay="' + esc(m.matchId) + '"' +
+      ' aria-pressed="' + on + '" aria-label="' + esc(label) + '">' +
       '<span class="sr-play" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M1 0.6 9 5 1 9.4Z" fill="currentColor"/></svg></span>' +
       '<span class="sr-txt">' + esc(label) + '</span>' +
       (dur ? '<span class="sr-dur">' + esc(dur) + '</span>' : '') +
@@ -4625,6 +4634,196 @@
       return;
     }
     openReplaySheet(r);
+  }
+
+  /* =========================================================================
+     v3.67.15 · PC 전적·기록 오른쪽 패널 '풀영상' 플레이어 (사용자 확정 2번 방식)
+     - 왼쪽 판 카드의 [솔랭 풀영상 보기] 를 누르면 새 탭/시트 대신 오른쪽 패널 맨 위
+       (10명 상세 바로 위)에 유튜브 플레이어 카드가 펼쳐집니다.
+     - 평소엔 16:9 + 경기 요약을 나란히(컴팩트). ▶ 재생(IFrame API onStateChange === PLAYING)
+       이나 [크게 보기] 를 누르면 오른쪽 칸 가로를 꽉 채우고, [작게 보기]/[접기 ✕] 로 되돌립니다.
+     - 모바일(<1024px)은 지금처럼 인앱 바텀시트(openReplaySheet)를 그대로 씁니다(동작 변화 없음).
+     ========================================================================= */
+  var siVid = {
+    open: false,      /* 오른쪽 패널에 플레이어 카드가 펼쳐졌는지 */
+    match: '',        /* 어느 판의 영상인지 */
+    videoId: '',
+    wide: false,      /* 가로 꽉 차게 */
+    userShrunk: false,/* 사용자가 직접 '작게'를 눌렀는지 — 그러면 재생해도 다시 커지지 않음 */
+    player: null,     /* YT.Player */
+    node: null,       /* 패널 사이에 옮겨 다니는 실제 iframe */
+    makeTimer: 0
+  };
+  var siYt = { busy: false, cbs: [] };
+
+  function siIsPC() {
+    return !!(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+  }
+
+  /* 유튜브 IFrame API — 처음 한 번만 불러오고, 준비되면 대기한 콜백을 모두 깨웁니다. */
+  function siYtAPI(cb) {
+    if (window.YT && window.YT.Player) { cb(window.YT); return; }
+    siYt.cbs.push(cb);
+    if (siYt.busy) return;
+    siYt.busy = true;
+    var prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      siYt.busy = false;
+      if (typeof prev === 'function') { try { prev(); } catch (e) {} }
+      var list = siYt.cbs.slice();
+      siYt.cbs.length = 0;
+      list.forEach(function (fn) { try { fn(window.YT); } catch (e) {} });
+    };
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    s.onerror = function () { siYt.busy = false; var l = siYt.cbs.slice(); siYt.cbs.length = 0;
+      l.forEach(function (fn) { try { fn(null); } catch (e) {} }); };
+    document.head.appendChild(s);
+  }
+
+  function siVidReset() {
+    siVid.open = false;
+    siVid.match = '';
+    siVid.videoId = '';
+    siVid.wide = false;
+    siVid.userShrunk = false;
+    if (siVid.makeTimer) { clearTimeout(siVid.makeTimer); siVid.makeTimer = 0; }
+    try { if (siVid.player && siVid.player.destroy) siVid.player.destroy(); } catch (e) {}
+    siVid.player = null;
+    siVid.node = null;
+  }
+
+  function siVidClose() {
+    siVidReset();
+    if ($('#soloInline')) renderSoloInline();
+  }
+
+  function siVidOpen(matchId) {
+    var r = replayOf(matchId);
+    if (!r || !matchId) return;
+    if (siVid.open && siVid.match === matchId) { siVidClose(); return; }
+    siVidReset();
+    siVid.open = true;
+    siVid.match = matchId;
+    siVid.videoId = r.videoId || (r.url ? String(r.url).split('v=')[1] || '' : '');
+    /* 영상과 오른쪽 10명 상세가 같은 판을 보게 맞춥니다. */
+    siState.openId = matchId;
+    siState.closed = false;
+    siEnsureDetail(matchId);
+    if ($('#soloInline')) renderSoloInline();
+    siVidScroll();
+  }
+
+  /* 패널이 화면 밖이면 영상 카드가 보이게 부드럽게 — 상단 고정 헤더에 가리지 않게 여유를 둡니다. */
+  function siVidScroll() {
+    var host = $('#soloDetail');
+    if (!host || !host.scrollIntoView) return;
+    try {
+      var box = host.getBoundingClientRect();
+      if (box.top < 90 || box.top > window.innerHeight - 180) {
+        host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (e) {}
+  }
+
+  function siVidSetWide(on) {
+    siVid.wide = !!on;
+    var card = $('#siVid');
+    if (card) card.classList.toggle('is-wide', siVid.wide);
+    var btn = $('[data-vid-size]');
+    if (btn) {
+      btn.textContent = T(siVid.wide ? 'solo.vidSmall' : 'solo.vidWide');
+      btn.setAttribute('aria-pressed', String(siVid.wide));
+    }
+  }
+
+  function siVidHTML(m) {
+    var r = replayOf(m.matchId);
+    if (!r) return '';
+    var when = ((m.d || '') + ' ' + (m.t || '')).trim();
+    var dur = m.dur || (r.durationSec ? rpDur(r.durationSec) : '');
+    var yt = r.url || ('https://www.youtube.com/watch?v=' + r.videoId);
+    var rows = [
+      { k: T('solo.vidResult'), v: T(m.win ? 'result.win' : 'result.lose'), cls: m.win ? 'win' : 'lose' },
+      { k: T('solo.vidKda'), v: m.kda || '-' },
+      { k: T('solo.vidChamp'), v: champText(m.champ) + (m.role ? ' · ' + roleText(m.role) : '') },
+      { k: T('solo.vidWhen'), v: when + (dur ? ' · ' + dur : '') }
+    ];
+    return '<section class="si-vid' + (siVid.wide ? ' is-wide' : '') + '" id="siVid" data-vmatch="' + esc(m.matchId) + '" aria-label="' + esc(T('solo.vidTitle')) + '">' +
+        '<div class="si-vid-head">' +
+          '<span class="si-vid-k"><i class="si-vid-ico" aria-hidden="true">▶</i><b>' + esc(T('solo.vidTitle')) + '</b>' +
+            '<em>' + esc(champText(m.champ) + (dur ? ' · ' + dur : '')) + '</em></span>' +
+          '<span class="si-vid-tools">' +
+            '<a class="si-vid-tool is-yt" href="' + esc(yt) + '" target="_blank" rel="noopener">' + esc(T('solo.vidYt')) + '</a>' +
+            '<button class="si-vid-tool" type="button" data-vid-size aria-pressed="' + siVid.wide + '">' +
+              esc(T(siVid.wide ? 'solo.vidSmall' : 'solo.vidWide')) + '</button>' +
+            '<button class="si-vid-x" type="button" data-vid-close aria-label="' + esc(T('solo.watchReplayClose')) + '">✕</button>' +
+          '</span>' +
+        '</div>' +
+        '<div class="si-vid-body">' +
+          '<div class="si-vid-frame" id="siVidFrame"></div>' +
+          '<ul class="si-vid-sum">' + rows.map(function (x) {
+            return '<li><em>' + esc(x.k) + '</em><b' + (x.cls ? ' class="' + x.cls + '"' : '') + '>' + esc(x.v) + '</b></li>';
+          }).join('') + '</ul>' +
+        '</div>' +
+        '<p class="si-vid-hint">' + esc(T('solo.vidHint')) + '</p>' +
+      '</section>';
+  }
+
+  /* 플레이어를 패널 안에 붙입니다. 이미 만든 iframe 은 재렌더 때 잠깐 떼었다가 그대로 다시 붙여
+   * 재생이 끊기지 않게 합니다(10명 상세를 불러오면 패널이 다시 그려지기 때문). */
+  function siVidAttach() {
+    var frame = $('#siVidFrame');
+    if (!frame) return;
+    if (siVid.node) { frame.appendChild(siVid.node); return; }
+    var holder = document.createElement('div');
+    holder.className = 'si-vid-embed';
+    holder.id = 'siVidEmbed';
+    frame.appendChild(holder);
+    var vid = siVid.videoId;
+    if (!vid) return;
+
+    /* API 가 늦거나 막히면 4초 뒤 평범한 iframe 으로 대체(그때는 [크게 보기] 로만 펼칩니다). */
+    siVid.makeTimer = setTimeout(function () {
+      if (siVid.node || !siVid.open) return;
+      var ph = $('#siVidEmbed');
+      if (!ph) return;
+      var f = document.createElement('iframe');
+      f.src = vpSrc('video', vid) + '&autoplay=0';
+      f.title = 'YouTube player';
+      f.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      f.setAttribute('allowfullscreen', '');
+      f.className = 'si-vid-iframe';
+      ph.parentNode.replaceChild(f, ph);
+      siVid.node = f;
+    }, 4000);
+
+    siYtAPI(function (YT) {
+      if (!YT || !siVid.open || siVid.node) return;
+      var ph = $('#siVidEmbed');
+      if (!ph) { if (siVid.makeTimer) { clearTimeout(siVid.makeTimer); siVid.makeTimer = 0; } return; }
+      try {
+        siVid.player = new YT.Player(ph, {
+          videoId: vid,
+          playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
+          events: {
+            onReady: function () {
+              if (siVid.makeTimer) { clearTimeout(siVid.makeTimer); siVid.makeTimer = 0; }
+              try { siVid.node = siVid.player.getIframe(); } catch (e) {}
+              if (siVid.node) siVid.node.classList.add('si-vid-iframe');
+            },
+            onStateChange: function (ev) {
+              /* 1 = PLAYING — 재생이 시작되면 가로 꽉 차게 (사용자가 '작게'를 누른 뒤에는 그대로) */
+              if (ev && ev.data === 1 && !siVid.userShrunk && !siVid.wide) siVidSetWide(true);
+            }
+          }
+        });
+      } catch (e) {
+        siVid.player = null;
+      }
+    });
   }
 
   /* 인게임 시트(모달) */
@@ -10128,12 +10327,20 @@
   function renderSiDetailPanel() {
     var host = $('#soloDetail');
     if (!host) return;
+    /* v3.67.15 — 풀영상 플레이어 iframe 은 재렌더 때 잠깐 떼어 두었다가 새 패널에 그대로 다시 붙입니다. */
+    if (siVid.node && siVid.node.parentNode) siVid.node.parentNode.removeChild(siVid.node);
     var m = siState.closed ? null : siFind(siState.openId);
+    /* 영상은 오른쪽 10명 상세 위에 붙으므로, 상세를 ｫ접은ｻ 상태여도 영상은 그대로 보입니다. */
+    var vMatch = (siVid.open && siIsPC()) ? (siFind(siVid.match) || m) : null;
+    var vid = (vMatch && replayOf(vMatch.matchId)) ? siVidHTML(vMatch) : '';
+    var body;
     if (!m) {
-      host.innerHTML = '<div class="si-panel-empty"><p>' + esc(T('solo.siPickHint')) + '</p></div>';
-      return;
+      body = '<div class="si-panel-empty"><p>' + esc(T('solo.siPickHint')) + '</p></div>';
+    } else {
+      body = '<div class="si-panel" data-si-match="' + esc(m.matchId) + '">' + siBodyHTML(m) + '</div>';
     }
-    host.innerHTML = '<div class="si-panel" data-si-match="' + esc(m.matchId) + '">' + siBodyHTML(m) + '</div>';
+    host.innerHTML = '<div class="si-stage' + (vid ? ' has-vid' : '') + '">' + vid + body + '</div>';
+    if (vid) siVidAttach();
   }
 
   /* 지금까지 받아 둔 판 중 필터를 통과한 판 수로 만든 페이지 수 */
@@ -10202,6 +10409,18 @@
     if (siState.page < 1) siState.page = 1;
     var start = (siState.page - 1) * SI_PER_PAGE;
     var pageRows = rows.slice(start, start + SI_PER_PAGE);
+    /* v3.67.15 — PC 는 오른쪽 패널이 비지 않게, 지금 페이지에 선택된 판이 없으면
+     * 그 페이지 1번째 판을 자동으로 선택합니다(진입 직후 · 페이지를 넘긴 직후 모두).
+     * 모바일은 예전처럼 아코디언 동작 그대로라 이 규칙을 타지 않습니다. */
+    if (siIsPC() && pageRows.length && !siState.closed) {
+      var onPage = false;
+      for (var k = 0; k < pageRows.length; k++) {
+        if (pageRows[k].matchId && pageRows[k].matchId === siState.openId) { onPage = true; break; }
+      }
+      if (!onPage && pageRows[0].matchId) siState.openId = pageRows[0].matchId;
+    }
+    /* 영상이 열려 있는데 오른쪽 상세가 다른 판으로 바뀌었으면 플레이어는 접습니다. */
+    if (siVid.open && (!siIsPC() || (siState.openId && siVid.match !== siState.openId))) siVidReset();
     var openCard = false;
     for (var i = 0; i < pageRows.length; i++) if (pageRows[i].matchId && pageRows[i].matchId === siState.openId) openCard = true;
     if (!pageRows.length) {
@@ -13768,6 +13987,9 @@
     if (empty) {
       empty.hidden = !(BD.loaded && !BD.items.length && !BD.err);
       empty.textContent = T('bd.empty');
+      /* v3.67.15 — 글 0건이면 PC 에서 '이렇게 남겨 보세요' 예시 6칸을 함께 보여 줍니다(모바일은 CSS 로 숨김). */
+      var bdEx = $('#bdEx');
+      if (bdEx) bdEx.hidden = empty.hidden;
     }
     var msg = $('#bdMsg');
     if (msg) {
@@ -18265,14 +18487,25 @@
     var rpClose = e.target.closest('#rpSheetX, #rpSheetClose, #rpSheetVeil');
     if (rpClose) { closeReplaySheet(); return; }
 
-    /* 📺 솔랭 리플레이(v3.65.0) — 접힌 카드의 칩은 <button> 안이라 위임으로 엽니다. */
+    /* 📺 솔랭 리플레이(v3.65.0) — 접힌 카드의 칩은 <button> 안이라 위임으로 엽니다.
+     *  v3.67.15 — PC 는 오른쪽 패널 안 플레이어(2번 방식), 모바일은 기존 인앱 바텀시트. */
     var replayChip = e.target.closest('[data-replay]');
     if (replayChip) {
       e.preventDefault();
       e.stopPropagation();
-      openReplay(replayChip.getAttribute('data-replay'));
+      var replayMid = replayChip.getAttribute('data-replay');
+      if (siIsPC()) siVidOpen(replayMid);
+      else openReplay(replayMid);
       return;
     }
+    /* v3.67.15 — PC 풀영상 카드: 크게/작게 · 접기 */
+    var vidSizeBtn = e.target.closest('[data-vid-size]');
+    if (vidSizeBtn) {
+      siVidSetWide(!siVid.wide);
+      siVid.userShrunk = !siVid.wide;
+      return;
+    }
+    if (e.target.closest('[data-vid-close]')) { siVidClose(); return; }
     /* 솔로랭크 인라인 상세: 판 펼치기/접기 · 더 보기 · 다시 시도 · 홈에서 그 판 열기 */
     var siToggleBtn = e.target.closest('[data-si-toggle]');
     if (siToggleBtn) {

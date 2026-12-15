@@ -664,3 +664,235 @@
   .rc-shelf2 { column-gap: 14px; }
   .rc-shelf .rc-spines { gap: 16px; }
 }
+
+/* =========================================================================
+   v3.67.15 — PC 화면 통합안 (A 12컬럼 셸 · B 우측 여백 정리 · C 컴팩트 밀도)
+   - 시안 downloads/dk-signal/pc-layout-mockup/ (A_home·A_records·B_board·C_*)의
+     장점만 합쳤습니다. 모든 규칙은 ≥1024px 안에만 있어 모바일은 그대로입니다.
+   - 6탭(홈·캘린더·팬 응원·영상·전적·기록·게임)의 안쪽 폭을 하나로 맞춰
+     탭마다 좌우 여백이 달라 보이던 문제(1378 / 1152 / 1200 / 840)를 없앱니다.
+   ========================================================================= */
+@media (min-width: 1024px) {
+  /* ---------- 0) 공통 셸: 모든 탭이 같은 폭 ---------- */
+  /* 뒤에 실리는 home.css·titles.css 규칙을 이기도록 body 를 붙여 특정도를 올립니다. */
+  body #panel-official, body #panel-solo, body #panel-records, body #recordsPane { max-width: none; margin-left: 0; margin-right: 0; }
+  /* v362/titles.css 가 #panel-game 을 1000px 로 좁혀 두었습니다 — 6탭 공통 폭으로 되돌립니다. */
+  body #panel-game { max-width: none; margin: 0; }
+  #panel-game .gm-wrap { max-width: none; margin: 0; }
+
+  /* ---------- 1) 홈: A안 4 : 5 : 3 (좌 MY PICK · 중 5인 보드 · 우 카드) ----------
+   *  home.css 가 desktop.css 뒤에 실려서, 같은 .hm 규칙을 이기도록 #homeGrid 로 특정도를 올립니다. */
+  #homeGrid.hm { grid-template-columns: minmax(0, 372px) minmax(0, 1fr) minmax(0, 276px); gap: 16px; }
+
+  /* ---------- 2) 캘린더: C안 — 한 주 2줄 + '+N', 한 달이 한 화면에 ---------- */
+  #panel-official .cal-card { margin: 10px 0 0; padding: 12px 10px 10px; }
+  .cal-week { position: relative; grid-template-rows: 22px; grid-auto-rows: 22px; gap: 0 4px; }
+  .cal-grid { gap: 4px; }
+  .cal-cell { border-radius: 8px; }
+  .cal-num { font-size: calc(10.4px * var(--fs)); }
+  .cal-bar {
+    font-size: calc(8.6px * var(--fs)); line-height: 17px; padding: 0 7px;
+    border-radius: 5px; letter-spacing: -.02em;
+  }
+  .cal-more {
+    position: absolute; right: 4px; top: 3px; z-index: 3; pointer-events: none;
+    font-size: calc(8.4px * var(--fs)); font-weight: 900; letter-spacing: -.02em;
+    color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+    border-radius: 999px; padding: 1px 5px;
+  }
+  /* 날짜를 누르면 아래 카드에 그날 일정이 전부 나오므로, 달력은 요약만 보여 줍니다 */
+
+  /* ---------- 3) 영상: C안 — 선수 방송국 5명을 5열 한 줄로(2+2+1 고립 제거) ---------- */
+  #videoPaneLive .station-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  #videoPaneLive .station-list > .st-row,
+  #videoPaneLive .station-list > .st-row:nth-child(5) {
+    grid-column: auto; justify-self: stretch; width: auto;
+    flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px;
+    padding: 11px 12px 12px;
+  }
+  #videoPaneLive .st-row .st-id { min-width: 0; }
+  #videoPaneLive .st-row .st-links { width: 100%; flex-wrap: nowrap; gap: 6px; }
+  #videoPaneLive .st-row .link-chip { flex: 1 1 0; justify-content: center; min-width: 0; }
+
+  /* ---------- 4) 팬 응원: B안 — 알약 바를 콘텐츠 폭에 맞추고, 0건일 때 예시 카드로 채움 ---------- */
+  .fc-pills, .fc-pickbar, .fc-pillhint { max-width: none; }
+  .bd-ex:not([hidden]) { display: block; }
+  .bd-ex { margin: 4px 0 2px; }
+  .bd-ex-t {
+    display: block; padding: 2px 2px 8px;
+    font-size: calc(11px * var(--fs)); font-weight: 900; letter-spacing: -.01em; color: var(--muted);
+  }
+  .bd-ex-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .bd-ex-c {
+    display: flex; align-items: center; min-height: 62px; padding: 10px 12px;
+    border-radius: 12px; border: 1px dashed var(--line); background: rgba(255, 255, 255, .022);
+    font-size: calc(10.4px * var(--fs)); font-weight: 700; line-height: 1.5; color: var(--ink-2);
+    letter-spacing: -.01em; word-break: keep-all;
+  }
+  html[data-base="white"] .bd-ex-c { background: rgba(255, 255, 255, .55); }
+
+  /* ---------- 5) 게임: C안 — 내부 700px 캡을 풀고 두 게임을 좌우로 ---------- */
+  #panel-game .gm-wrap {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px; align-items: start; padding: 14px 0 6px;
+  }
+  #panel-game .gm-wrap > .gm-main { height: 100%; display: flex; flex-direction: column; }
+  #panel-game .gm-wrap > .gm-main .gm-body { flex: 1 1 auto; display: flex; flex-direction: column; }
+  #panel-game .gm-wrap > .gm-main .gm-play { margin-top: auto; }
+  #panel-game .gm-wrap > .dkf-gm-in,
+  #panel-game .gm-wrap > .gm-foot { grid-column: 1 / -1; }
+  /* 카드가 넓어진 만큼 썸네일도 키워 두 게임이 화면 높이를 채우게 */
+  #panel-game .gm-thumb { height: 250px; }
+}
+
+/* 글 0건 예시 카드는 PC 에서만 (모바일 레이아웃은 그대로) */
+.bd-ex { display: none; }
+
+/* 아주 넓은 화면(1600px+) — 홈 좌우 열만 조금 넓게 */
+@media (min-width: 1600px) {
+  #homeGrid.hm { grid-template-columns: minmax(0, 392px) minmax(0, 1fr) minmax(0, 300px); }
+}
+
+/* =========================================================================
+   v3.67.15 — 전적·기록: 머리 압축 + 4:8 2단 + 오른쪽 풀영상 플레이어
+   ========================================================================= */
+@media (min-width: 1024px) {
+  /* --- 머리: 제목 줄과 스위치 줄을 2줄로, 요약 카드 버튼은 오른쪽 --- */
+  #panel-solo { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; align-items: start; }
+  #panel-solo > .ml-head { display: contents; }
+  #panel-solo .ml-head-l { grid-column: 1; grid-row: 1; padding: 12px 2px 0; }
+  #panel-solo .ml-head-l .panel-title { font-size: calc(20px * var(--fs)); }
+  #panel-solo .ml-head-l .panel-sub { margin-top: 3px; }
+  #panel-solo > #summaryBtn2 { grid-column: 2; grid-row: 1 / span 2; justify-self: end; align-self: start; margin-top: 10px; }
+  #panel-solo > .match-switch { grid-column: 1; grid-row: 2; justify-self: start; width: auto; margin: 8px 0 0; }
+  #panel-solo > .match-switch .vs-btn { padding: 8px 14px; flex: 0 0 auto; white-space: nowrap; }
+  #panel-solo > #soloPane,
+  #panel-solo > #officialPane,
+  #panel-solo > #recordsPane { grid-column: 1 / -1; }
+
+  /* 선수 알약 줄은 스위치 아래 한 줄로 — 좌우 여백을 없애 목록과 선을 맞춥니다 */
+  #pillsSolo { margin: 8px 0 0; }
+
+  /* --- 카드: 계정·기준·메타·링크를 한 줄에 모아 머리를 줄입니다 --- */
+  #soloInlineCard {
+    display: flex; flex-wrap: wrap; align-items: center;
+    column-gap: 10px; row-gap: 5px; padding: 12px 14px 14px;
+    scroll-margin-top: 64px;
+  }
+  #soloInlineCard > .card-head { flex: 1 0 100%; padding: 0 4px 6px; }
+  #soloInlineCard > .card-head .card-title { margin-top: 0; font-size: calc(16.4px * var(--fs)); }
+  #soloInlineCard > .acct-row,
+  #soloInlineCard > #soloScope,
+  #soloInlineCard > #soloMeta2,
+  #soloInlineCard > #soloNote,
+  #soloInlineCard > #soloLive { margin: 0; }
+  #soloInlineCard > #soloLinks { margin: 0; }
+  #soloInlineCard > #filterRow { margin: 4px 0 0 auto; }
+  #soloInlineCard > .solo-inline { flex: 1 0 100%; margin-top: 10px; }
+  #soloInlineCard > .table-more { flex: 1 0 100%; margin: 10px 4px 0; }
+
+  /* --- 4:8 2단 — 왼쪽 목록은 카드 안에서 스크롤, 오른쪽은 고정 --- */
+  .solo-inline { grid-template-columns: 340px minmax(0, 1fr); column-gap: 16px; margin-top: 4px; }
+  #soloList { max-height: 560px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; }
+  /* 목록 안에서 스크롤해도 판 카드가 눌리지 않게(flex-shrink 로 리플레이 바가 잘리던 문제) */
+  #soloList > .si-item { flex: 0 0 auto; }
+  #soloList::-webkit-scrollbar { width: 6px; }
+  #soloList::-webkit-scrollbar-thumb { background: rgba(136, 219, 225, .22); border-radius: 999px; }
+
+  /* --- 오른쪽 무대: 상단 고정 헤더에 가리지 않게 60px 아래에 붙습니다 --- */
+  .si-stage { position: sticky; top: 60px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .si-stage > .si-panel { position: static; top: auto; }
+  .si-panel { padding: 13px 15px 14px; }
+  .si-prow { padding: 5px 8px; }
+
+  /* ---------- 📺 풀영상 플레이어 카드 (2번 방식) ---------- */
+  .si-vid {
+    border-radius: 16px; padding: 11px 13px 12px;
+    border: 1px solid var(--accent-line);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--pt) 7%, transparent), color-mix(in srgb, var(--pt) 1%, transparent) 46%), var(--card);
+    box-shadow: var(--card-shadow), var(--card-inset);
+  }
+  html[data-base="white"] .si-vid { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-fill) 7%, transparent), rgba(255, 255, 255, .6) 46%), var(--card); }
+  .si-vid-head { display: flex; align-items: center; gap: 10px; }
+  .si-vid-k { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .si-vid-k b { font-size: calc(12.4px * var(--fs)); font-weight: 900; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+  .si-vid-k em {
+    font-style: normal; font-size: calc(10.2px * var(--fs)); font-weight: 700; color: var(--muted-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .si-vid-ico {
+    flex: none; width: 19px; height: 19px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-style: normal; font-size: calc(7.6px * var(--fs)); line-height: 1; color: var(--accent-on);
+    background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+  }
+  .si-vid-tools { margin-left: auto; flex: none; display: flex; align-items: center; gap: 5px; }
+  .si-vid-tool {
+    display: inline-flex; align-items: center; height: 27px; padding: 0 10px;
+    border-radius: 8px; cursor: pointer; text-decoration: none; white-space: nowrap;
+    font-family: inherit; font-size: calc(10.2px * var(--fs)); font-weight: 800; letter-spacing: -.01em;
+    color: var(--ink-2); background: rgba(255, 255, 255, .045); border: 1px solid var(--line);
+  }
+  .si-vid-tool:hover { background: rgba(255, 255, 255, .08); }
+  .si-vid-tool.is-yt { color: #FF6B6B; background: rgba(255, 61, 61, .10); border-color: rgba(255, 61, 61, .40); }
+  html[data-base="white"] .si-vid-tool { background: rgba(255, 255, 255, .6); }
+  html[data-base="white"] .si-vid-tool.is-yt { color: #C81010; background: rgba(255, 61, 61, .07); }
+  .si-vid-x {
+    width: 27px; height: 27px; border-radius: 8px; cursor: pointer; font-family: inherit;
+    font-size: calc(11px * var(--fs)); line-height: 1; color: var(--muted);
+    background: rgba(255, 255, 255, .04); border: 1px solid var(--line);
+  }
+  .si-vid-x:hover { color: var(--ink); }
+
+  .si-vid-body { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 12px; margin-top: 10px; align-items: start; }
+  .si-vid-frame {
+    position: relative; aspect-ratio: 16 / 9; border-radius: 11px; overflow: hidden;
+    background: #0A1116; border: 1px solid var(--line-soft);
+  }
+  .si-vid-frame iframe,
+  .si-vid-frame > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .si-vid-sum { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .si-vid-sum li {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    padding-bottom: 6px; border-bottom: 1px dashed var(--line-soft);
+  }
+  .si-vid-sum li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .si-vid-sum em {
+    font-style: normal; font-size: calc(9px * var(--fs)); font-weight: 900; letter-spacing: .08em;
+    color: var(--muted-2); white-space: nowrap;
+  }
+  .si-vid-sum b {
+    font-size: calc(11.6px * var(--fs)); font-weight: 900; letter-spacing: -.01em; color: var(--ink);
+    text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .si-vid-sum b.win { color: var(--accent); }
+  .si-vid-sum b.lose { color: #FF8593; }
+  html[data-base="white"] .si-vid-sum b.lose { color: #C8323F; }
+  .si-vid-hint { margin: 9px 2px 0; font-size: calc(9.4px * var(--fs)); font-weight: 700; color: var(--muted-2); letter-spacing: -.01em; }
+
+  /* ▶ 재생 / [크게 보기] → 오른쪽 칸 가로 꽉 차게 */
+  .si-vid.is-wide .si-vid-body { grid-template-columns: minmax(0, 1fr); }
+  .si-vid.is-wide .si-vid-sum { flex-direction: row; flex-wrap: wrap; gap: 6px 18px; }
+  .si-vid.is-wide .si-vid-sum li { flex: 0 1 auto; border-bottom: 0; padding-bottom: 0; gap: 6px; }
+  .si-vid.is-wide .si-vid-hint { display: none; }
+}
+
+/* 좁은 데스크톱(1024~1199)에서는 영상 요약을 아래로 내려 16:9 를 지킵니다 */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .si-vid-body { grid-template-columns: minmax(0, 1fr); }
+  .si-vid-sum { flex-direction: row; flex-wrap: wrap; gap: 6px 14px; }
+  .si-vid-sum li { flex: 0 1 auto; border-bottom: 0; padding-bottom: 0; }
+}
+
+/* 전적·기록 — 풀영상이 이 판에 열려 있을 때 왼쪽 바는 '풀영상 닫기' 활성 상태 */
+@media (min-width: 1024px) {
+  .si-replay-bar.is-on {
+    background: linear-gradient(180deg, rgba(136, 219, 225, .34) 0%, rgba(136, 219, 225, .24) 100%);
+    border-top-color: rgba(136, 219, 225, .78);
+    color: #BFF3F6;
+  }
+  html[data-base="white"] .si-replay-bar.is-on {
+    background: linear-gradient(180deg, rgba(136, 219, 225, .52) 0%, rgba(136, 219, 225, .34) 100%);
+    color: #0A4C52;
+  }
+}

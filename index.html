@@ -923,6 +923,19 @@
 
           <ul class="bd-list" id="bdList"></ul>
           <p class="fc-empty bd-empty" id="bdEmpty" hidden></p>
+          <!-- v3.67.15 — 글 0건일 때만 PC 에서 보이는 '이렇게 남겨 보세요' 예시 6칸.
+               정적 안내 문구일 뿐 가짜 글·가짜 숫자가 아닙니다(모바일은 CSS 로 숨김). -->
+          <div class="bd-ex" id="bdEx" hidden>
+            <b class="bd-ex-t" data-i18n="bd.exTitle">이렇게 남겨 보세요</b>
+            <div class="bd-ex-grid">
+              <span class="bd-ex-c" data-i18n="bd.ex1">💌 「오늘 2세트 바론 스틸, 진짜 미쳤다」 — 경기 직후 짧은 감상</span>
+              <span class="bd-ex-c" data-i18n="bd.ex2">🎵 「이 곡 들으면서 도란 경기 봤어요」 — 플레이리스트에 담을 노래</span>
+              <span class="bd-ex-c" data-i18n="bd.ex3">💬 「처음 뵙겠습니다, 응원 왔어요」 — 첫 응원 인사</span>
+              <span class="bd-ex-c" data-i18n="bd.ex4">🎉 「생일 축하해요!」 — 생일·데뷔일 축하</span>
+              <span class="bd-ex-c" data-i18n="bd.ex5">📣 「오늘 방송 몇 시예요?」 — 방송·일정 질문</span>
+              <span class="bd-ex-c" data-i18n="bd.ex6">🍀 「내일도 화이팅!」 — 짧은 한 줄 응원</span>
+            </div>
+          </div>
           <p class="fc-msg" id="bdMsg" role="status" aria-live="polite" hidden></p>
           <button class="more-btn" id="bdMore" type="button" hidden></button>
           <p class="note" data-i18n="bd.note">해외 팬 글은 원문 아래에 번역이 기본으로 펼쳐져요 · 🌐 번역으로 접고 펼칠 수 있어요</p>
