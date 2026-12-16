@@ -797,11 +797,12 @@
   .solo-inline { grid-template-columns: 392px minmax(0, 1fr); column-gap: 16px; margin-top: 4px; }
 
   /* --- 오른쪽 무대: 상단 고정 헤더에 가리지 않게 60px 아래에 붙습니다 --- */
-  /* 무대(영상 + 10명 상세)는 화면 높이에 맞춰 두고, 길면 안에서 스크롤합니다.
-   *  → 페이지를 내려도 상세 머리가 상단 고정 헤더에 가리지 않고, 목록·상세가 한 화면에 들어옵니다.
-   *  (main 에 zoom:1.2 가 걸려 있어 vh 값이 1.2배로 그려집니다 — 220px 여유는 그 보정값) */
-  .si-stage { position: sticky; top: 60px; display: flex; flex-direction: column; gap: 12px; min-width: 0; max-height: calc(100vh - 220px); }
-  .si-stage > .si-panel { position: static; top: auto; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* v3.67.17 — 수아 님 "스크롤 없이 다 보이게"에 맞춰 오른쪽 상세의 안쪽 스크롤 박스도 걷어냅니다.
+   *  v3.67.15 후속은 무대를 calc(100vh - 220px)로 잘라 상세 안에 스크롤을 만들었는데,
+   *  왼쪽 목록을 10판 전부 펼치면 오른쪽만 짧아져 아래가 텅 비고 10명 중 뒷줄은 안쪽 스크롤로 숨었습니다.
+   *  → 상세는 제 높이만큼(10명 전부) 그대로 펼치고, 목록과 높이를 맞춥니다. top: 60px 는 그대로. */
+  .si-stage { position: sticky; top: 60px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .si-stage > .si-panel { position: static; top: auto; }
   .si-panel { padding: 13px 15px 14px; }
   .si-prow { padding: 5px 8px; }
 
