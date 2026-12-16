@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.18",
+  "version": "3.67.19",
   "private": true,
-  "description": "🚀 딮기 시그널 v3.67.18 — 💌 진행 중인 투표 진입 팝업에 도란 예선 1등 감사 인사 사진·문구 반영 · broadcast 푸시 image(https) 지원 · sw 캐시 v150",
+  "description": "🚀 딮기 시그널 v3.67.19 — 📨 전체 푸시(broadcast)를 30명 배치 병렬 발송으로 개선(순차 발송이 Vercel 60초를 넘겨 뒤쪽 구독자 누락) · 응답에 tookMs 추가",
   "engines": {
     "node": ">=20"
   },

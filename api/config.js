@@ -48,7 +48,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.18';
+const VERSION = '3.67.19';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote-final';
@@ -699,15 +699,26 @@ async function handlePost(req, res, cors, originAllowed) {
         targets: subs.length, sent: 0, preview: payload
       });
     }
+    /* v3.67.19 — 1명씩 await 하던 순차 발송은 844명이면 Vercel 60초 제한을 넘겨
+     * 뒤쪽(모바일 포함) 구독자가 통째로 못 받았습니다. 30명씩 묶어 Promise.allSettled 로
+     * 병렬 발송하고(api/check.js 의 병렬 발송과 같은 방향), 집계·만료 정리·기록 값은 예전과 같습니다. */
+    const startedAt = Date.now();
+    const BATCH = 30;
     const sent = [];
     const gone = [];
     let errors = 0;
-    for (const sub of subs) {
-      const r = await push.send(sub, payload);
-      if (r.status === 'sent') sent.push(sub.id);
-      else if (r.status === 'gone') gone.push(sub.id);
-      else errors++;
+    for (let i = 0; i < subs.length; i += BATCH) {
+      const batch = subs.slice(i, i + BATCH);
+      const results = await Promise.allSettled(batch.map(function (sub) { return push.send(sub, payload); }));
+      for (let k = 0; k < results.length; k++) {
+        const settled = results[k];
+        const r = settled && settled.status === 'fulfilled' ? settled.value : null;
+        if (r && r.status === 'sent') sent.push(batch[k].id);
+        else if (r && r.status === 'gone') gone.push(batch[k].id);
+        else errors++;
+      }
     }
+    const tookMs = Date.now() - startedAt;
     if (gone.length && store.durable()) {
       const left = subs.filter(function (s) { return gone.indexOf(s.id) === -1; });
       try { await store.setJSON(SUBS_KEY, left); } catch (e) {}
@@ -737,7 +748,7 @@ async function handlePost(req, res, cors, originAllowed) {
     } catch (e) {}
     return send(200, {
       ok: true, action: 'broadcast', dryRun: false,
-      targets: subs.length, sent: sent.length, gone: gone.length, errors: errors
+      targets: subs.length, sent: sent.length, gone: gone.length, errors: errors, tookMs: tookMs
     });
   }
 
