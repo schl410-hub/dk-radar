@@ -3114,6 +3114,9 @@ html[data-base="white"] .sc-stage { background: rgba(18, 60, 52, .05); }
 .vp-cand { display: flex; align-items: center; gap: 4px; font-size: calc(10px * var(--fs)); font-weight: 700; color: var(--ink-2); }
 .vp-cand .vote-dk { font-style: normal; font-size: calc(9px * var(--fs)); font-weight: 900; color: var(--accent-on); background: var(--accent-fill); border-radius: 4px; padding: 1px 4px; }
 .vp-cand i { font-style: normal; font-size: calc(8.6px * var(--fs)); color: var(--muted-2); }
+/* v3.67.18 — 예선 1등 감사 인사 사진: 얼굴과 말풍선이 잘리지 않게 위쪽 20% 기준으로 채웁니다 */
+.vp-photo { display: block; width: 100%; aspect-ratio: 323 / 289; margin: 3px 0 1px; border-radius: 11px; overflow: hidden; background: var(--bar-bg); }
+.vp-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .vp-when { font-size: calc(8.6px * var(--fs)); color: var(--muted); }
 .vp-rule { font-size: calc(8.6px * var(--fs)); line-height: 1.45; color: var(--muted-2); }
 .vp-go {

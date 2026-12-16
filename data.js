@@ -992,6 +992,19 @@ const VOTES = [
       ja: '大賞 本戦投票',
       zh: '大奖 决赛投票', tw: '大獎 決賽投票', 'vi': 'Bình chọn chung kết Grand Prize',
       es: 'Votación final del Gran Premio', pt: 'Votação final do Grande Prêmio', th: 'โหวตรอบชิง Grand Prize', id: 'Voting final Grand Prize'},
+    /* 2026-12-16 수아 님 확정 — 예선 1등 감사 인사 사진이 들어간 '진행 중인 투표' 진입 팝업
+     *  (popTitle: 진입 팝업에서만 쓰는 제목 · popPhoto: 팝업 카드의 사진) */
+    popTitle: {
+      ko: '대상 본선 투표 · 예선 1등 감사 인사',
+      en: 'Grand Prize final vote · 1st-place thank-you',
+      ja: '大賞 本戦投票 · 予選1位 お礼のあいさつ',
+      zh: '大奖 决赛投票 · 预选第1名 感谢问候', tw: '大獎 決賽投票 · 預選第1名 感謝問候',
+      vi: 'Bình chọn chung kết Grand Prize · Lời cảm ơn hạng 1 vòng loại',
+      es: 'Votación final del Gran Premio · Agradecimiento por el 1.er puesto',
+      pt: 'Votação final do Grande Prêmio · Agradecimento pelo 1.º lugar',
+      th: 'โหวตรอบชิง Grand Prize · คำขอบคุณอันดับ 1 รอบคัดเลือก',
+      id: 'Voting final Grand Prize · Ucapan terima kasih juara 1 babak penyisihan'},
+    popPhoto: 'assets/bstage-final-doran.jpg',
     calLabel: {
       ko: 'b.stage 대상 본선 마감 · 도란',
       en: 'b.stage Grand Prize final ends · Doran',

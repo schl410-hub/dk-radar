@@ -8725,9 +8725,12 @@
       '<span class="vp-top"><span class="vp-event' + (v.bstage ? ' is-bstage' : '') + '">' + esc(L(v.event)) + '</span>' +
         (v.pinned ? '<span class="vp-new">' + esc(T('vote.new')) + '</span>' : '') +
         '<span class="vp-dday">' + esc(dd) + '</span></span>' +
-      '<span class="vp-name-row"><span class="vp-name">' + esc(L(v.title)) + '</span>' + mark + '</span>' +
+      '<span class="vp-name-row"><span class="vp-name">' + esc(L(v.popTitle || v.title)) + '</span>' + mark + '</span>' +
       '<span class="vp-cand">' + (v.dk ? '<em class="vote-dk">DK</em>' : '') + esc(L(v.candidate)) +
         (L(v.candidateNote) ? '<i>' + esc(L(v.candidateNote)) + '</i>' : '') + '</span>' +
+      /* v3.67.18 — 예선 1등 감사 인사 사진 (진입 팝업의 b.stage 카드) */
+      (v.popPhoto ? '<span class="vp-photo"><img src="' + esc(v.popPhoto) + '" alt="' +
+        esc(L(v.candidate) + ' ' + T('votePop.photoAlt')) + '" decoding="async"></span>' : '') +
       (bs ? voteRankHTML() : '') +
       '<span class="vp-when">' +
         (dday ? voteLeftHTML(v) + '<i> · </i>' : '') + esc(period) +
@@ -8746,7 +8749,9 @@
     var count = $('#votePopCount');
     var open = openVotes();
     if (list) list.innerHTML = open.map(votePopItemHTML).join('');
-    if (sub) sub.textContent = T('votePop.sub', { n: open.length });
+    /* v3.67.18 — 도란 감사 인사 사진이 있는 투표 하나만 열려 있으면 그 안내 문구를 보여 줍니다. */
+    if (sub) sub.textContent = (open.length === 1 && open[0].popPhoto)
+      ? T('votePop.thanksSub') : T('votePop.sub', { n: open.length });
     if (count) { count.textContent = open.length; count.hidden = !open.length; }
   }
 

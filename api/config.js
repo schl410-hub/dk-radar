@@ -23,7 +23,7 @@
  *         { action: 'setBanner', text, enabled }      한 줄 공지 저장 (dk:banner)
  *         { action: 'setBstageVote', rank, pct, votes, updatedAt, totalVotes }
  *                                                    b.stage 본선 순위 수기 저장 (dk:bstage-vote-final)
- *         { action: 'broadcast', title, body }        전체 구독자에게 알림 발송
+ *         { action: 'broadcast', title, body, image }  전체 구독자에게 알림 발송 (image: 선택, https 주소만)
  *         { action: 'schedulePush', at, title, body }  예약 발송 등록 (dk:push-schedule)
  *         { action: 'cancelPush', id }                 예약 발송 취소
  *         { action: 'statsBackfill', entries, dry }    최근 7일 구독자 기록의 빈 날짜(null)만 채우기 (dk:stats:daily)
@@ -48,7 +48,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.17';
+const VERSION = '3.67.18';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote-final';
@@ -106,6 +106,12 @@ function adminOk(req) {
 
 function cleanText(value, max) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/* v3.67.18 — 알림 큰 사진(image) 주소는 https 만 받습니다(빈 값·다른 형식이면 사진 없이 보냄). */
+function cleanImage(value) {
+  const s = String(value == null ? '' : value).trim();
+  return (/^https:\/\/[^\s"'<>]+$/i.test(s) && s.length <= 600) ? s : '';
 }
 
 /* 선수 PUUID — solo.js·check.js 와 같은 계정 단위 캐시(api/_lib/accounts.js)를 그대로 씁니다. */
@@ -645,6 +651,7 @@ async function handlePost(req, res, cors, originAllowed) {
   if (action === 'broadcast') {
     const title = cleanText(body.title, PUSH_TITLE_MAX);
     const text = cleanText(body.body, PUSH_BODY_MAX);
+    const image = cleanImage(body.image);
     if (!title || !text) {
       return send(400, { ok: false, error: 'empty', message: '제목과 내용을 모두 입력해 주세요.' });
     }
@@ -684,6 +691,7 @@ async function handlePost(req, res, cors, originAllowed) {
       url: './',
       kind: 'broadcast'
     };
+    if (image) payload.image = image;
     const dryRun = body.dry === true || body.dry === 1 || process.env.PUSH_DRY_RUN === '1' || !push.ready();
     if (dryRun) {
       return send(200, {
