@@ -684,23 +684,22 @@
    *  home.css 가 desktop.css 뒤에 실려서, 같은 .hm 규칙을 이기도록 #homeGrid 로 특정도를 올립니다. */
   #homeGrid.hm { grid-template-columns: minmax(0, 372px) minmax(0, 1fr) minmax(0, 276px); gap: 16px; }
 
-  /* ---------- 2) 캘린더: C안 — 한 주 2줄 + '+N', 한 달이 한 화면에 ---------- */
+  /* ---------- 2) 캘린더: PC 도 한 주의 일정을 6줄까지 그대로 (v3.67.16 복원) ---------- */
+  /* v3.67.16 — 수아 님 "캘린더 이상해" · "두세번확인하게 하지마" →
+   *  v3.67.15 가 PC 달력을 22px 줄 · 8.6px 글씨 · '+N' 배지로 눌러 둔 것을 걷어냅니다.
+   *  모바일 기본값(28px 줄 · 2줄 말줄임 배지) 위에, 넓어진 PC 칸에 맞게 글씨만 한 단계 키웁니다. */
   #panel-official .cal-card { margin: 10px 0 0; padding: 12px 10px 10px; }
-  .cal-week { position: relative; grid-template-rows: 22px; grid-auto-rows: 22px; gap: 0 4px; }
+  .cal-week { grid-template-rows: 30px; grid-auto-rows: 28px; gap: 0 4px; }
   .cal-grid { gap: 4px; }
   .cal-cell { border-radius: 8px; }
-  .cal-num { font-size: calc(10.4px * var(--fs)); }
+  .cal-num { font-size: calc(12px * var(--fs)); }
   .cal-bar {
-    font-size: calc(8.6px * var(--fs)); line-height: 17px; padding: 0 7px;
-    border-radius: 5px; letter-spacing: -.02em;
+    max-height: 26px; padding: 2px 6px;
+    font-size: calc(10px * var(--fs)); line-height: 11px; letter-spacing: -.03em;
+    border-radius: 6px;
   }
-  .cal-more {
-    position: absolute; right: 4px; top: 3px; z-index: 3; pointer-events: none;
-    font-size: calc(8.4px * var(--fs)); font-weight: 900; letter-spacing: -.02em;
-    color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
-    border-radius: 999px; padding: 1px 5px;
-  }
-  /* 날짜를 누르면 아래 카드에 그날 일정이 전부 나오므로, 달력은 요약만 보여 줍니다 */
+  .cal-bar.cat-cast { font-size: calc(9.6px * var(--fs)); }
+  /* 날짜를 누르면 아래 카드에 그날 일정이 전부 나옵니다 */
 
   /* ---------- 3) 영상: C안 — 선수 방송국 5명을 5열 한 줄로(2+2+1 고립 제거) ---------- */
   #videoPaneLive .station-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
@@ -791,13 +790,11 @@
   #soloInlineCard > .solo-inline { flex: 1 0 100%; margin-top: 10px; }
   #soloInlineCard > .table-more { flex: 1 0 100%; margin: 10px 4px 0; }
 
-  /* --- 4:8 2단 — 왼쪽 목록은 카드 안에서 스크롤, 오른쪽은 고정 --- */
-  .solo-inline { grid-template-columns: 340px minmax(0, 1fr); column-gap: 16px; margin-top: 4px; }
-  #soloList { max-height: 560px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; }
-  /* 목록 안에서 스크롤해도 판 카드가 눌리지 않게(flex-shrink 로 리플레이 바가 잘리던 문제) */
-  #soloList > .si-item { flex: 0 0 auto; }
-  #soloList::-webkit-scrollbar { width: 6px; }
-  #soloList::-webkit-scrollbar-thumb { background: rgba(136, 219, 225, .22); border-radius: 999px; }
+  /* --- 4:8 2단 — 왼쪽 목록은 넓게(392px), 오른쪽 상세는 고정 --- */
+  /* v3.67.16 — 수아 님 "왜 이거 갑자기 줄어들었어?" → 340px·560px 스크롤 박스를 되돌립니다.
+   *  왼쪽 목록은 예전 392px(위 389행과 같은 값)로 넓히고, max-height 스크롤 박스를 없애
+   *  10판이 잘리지 않고 그대로 펼쳐집니다. 오른쪽 .si-stage 는 sticky 라 목록이 길어도 따라옵니다. */
+  .solo-inline { grid-template-columns: 392px minmax(0, 1fr); column-gap: 16px; margin-top: 4px; }
 
   /* --- 오른쪽 무대: 상단 고정 헤더에 가리지 않게 60px 아래에 붙습니다 --- */
   /* 무대(영상 + 10명 상세)는 화면 높이에 맞춰 두고, 길면 안에서 스크롤합니다.

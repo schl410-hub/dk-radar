@@ -4077,8 +4077,8 @@
         if (free) { lane = i; break; }
       }
       if (lane < 0) { lane = lanes.length; lanes.push([]); }
-      /* v3.67.15 — PC 는 한 주에 maxLanes 줄까지만 그리고 나머지는 '+N' 으로 알립니다
-       * (그 날짜를 누르면 아래 카드에 전부 나옵니다). 모바일은 예전처럼 최대 6줄. */
+      /* v3.67.15 — 한 주의 줄 수는 calWeekBars 가 정합니다(기본 6줄 · v3.67.16 에서 PC 도 6줄로 복원).
+       *  넘치는 일정은 그 날짜를 누르면 아래 카드에 전부 나옵니다. */
       if (lane >= cap) { hidden++; return; }
       lanes[lane].push([cs, ce]);
       placed.push({ ev: ev, cs: cs, ce: ce, lane: lane });
@@ -4118,7 +4118,7 @@
       var week = [];
       for (var d = 0; d < 7; d++) week.push(new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + w * 7 + d));
       if (w === 5 && week[0].getMonth() !== m) break;
-      var bars = calWeekBars(week, events, window.matchMedia && window.matchMedia('(min-width: 1024px)').matches ? 2 : 6);
+      var bars = calWeekBars(week, events);
       /* 모바일은 배지 두 줄 높이를 항상 확보해 셀이 납작해지거나 배지가 잘리지 않게 합니다. */
       var minLanes = (window.matchMedia && window.matchMedia('(max-width: 600px)').matches) ? 2 : 0;
       var rows = 1 + Math.max(minLanes, bars.rows);
@@ -4138,10 +4138,10 @@
           (openR ? ' ~' + esc(calMd(b.ev.endDate)) : '');
         return '<span class="cal-bar cat-' + b.ev.cat + '" style="grid-area:' + (2 + b.lane) + ' / ' + (b.cs + 1) + ' / span 1 / span ' + (b.ce - b.cs + 1) + ';">' + label + '</span>';
       }).join('');
-      /* '+N' 은 PC(2줄 압축)에서만 — 모바일 달력은 예전 그대로입니다. */
-      var moreBadge = (bars.hidden && window.matchMedia && window.matchMedia('(min-width: 1024px)').matches)
-        ? '<span class="cal-more" aria-hidden="true">+' + bars.hidden + '</span>' : '';
-      html += '<div class="cal-week">' + cells + barHTML + moreBadge + '</div>';
+      /* v3.67.16 — '+N' 배지는 걷어냈습니다. PC 도 모바일처럼 그 주의 일정을 최대 6줄까지
+       * 모두 그립니다(v3.67.15 의 PC 2줄 압축 때문에 12월 장기 일정 2개가 2줄을 다 먹어
+       * 경기·투표가 '+6' 뒤로 숨던 문제). */
+      html += '<div class="cal-week">' + cells + barHTML + '</div>';
     }
     if (grid) grid.innerHTML = html;
 
