@@ -84,7 +84,7 @@ async function send(sub, payload) {
   }
   if (!ready()) return { status: 'not_configured' };
   try {
-    await webpush.sendNotification(target, body, { TTL: 900, urgency: 'high' });
+    await webpush.sendNotification(target, body, { TTL: 86400, urgency: 'high' });
     return { status: 'sent' };
   } catch (e) {
     const code = e && e.statusCode ? e.statusCode : 0;
@@ -99,7 +99,7 @@ async function send(sub, payload) {
 /* 전송 없이 암호화 요청만 만들어 보는 검증용 */
 function requestDetails(sub, payload) {
   if (!ready()) return null;
-  return webpush.generateRequestDetails(normSubscription(sub), JSON.stringify(payload || {}), { TTL: 900, urgency: 'high' });
+  return webpush.generateRequestDetails(normSubscription(sub), JSON.stringify(payload || {}), { TTL: 86400, urgency: 'high' });
 }
 
 module.exports = { ready, publicKey, send, requestDetails, normSubscription, subId, goneKey, markGone, isGone, GONE_TTL_SEC };

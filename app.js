@@ -511,6 +511,10 @@
         var name = row[3 + i];
         if (name) CHAMP_INDEX[code][name] = row;
       });
+      /* v3.67.20 — Riot 내부 ID(예: 'MonkeyKing')는 영문 이름('Wukong')과 달라 표에서 못 찾습니다.
+       * 객체 key 도 영문 칸에 함께 색인해 '오공' 처럼 화면 언어 이름으로 나오게 합니다. (이미 있으면 그대로 둠) */
+      var key = normChamp(id);
+      if (key && !CHAMP_INDEX.en[key]) CHAMP_INDEX.en[key] = row;
     });
     return CHAMP_INDEX;
   }
