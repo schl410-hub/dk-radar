@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.20",
+  "version": "3.67.21",
   "private": true,
-  "description": "🚀 딮기 시그널 v3.67.19 — 📨 전체 푸시(broadcast)를 30명 배치 병렬 발송으로 개선(순차 발송이 Vercel 60초를 넘겨 뒤쪽 구독자 누락) · 응답에 tookMs 추가",
+  "description": "🚀 딮기 시그널 v3.67.21 — 🔔 알림 설정 하단 문구가 실제 켜진 선수를 모두 세어 5명이면 ‘5인 솔랭’ 표시(예전엔 MY PICK 한 명만) · 🧩 pros.js에 루시드 부계정(KRX Lucid#0128) 추가 · sw 캐시 v152",
   "engines": {
     "node": ">=20"
   },

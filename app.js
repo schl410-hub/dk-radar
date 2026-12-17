@@ -9911,10 +9911,18 @@
   }
 
   function notifyStatusText() {
-    var p = current();
-    if (isPushOn(p.key) && officialOn && liveAlerts) return T('notify.statusBoth', { name: pName(p) }) + ' · ' + T('notify.statusLive');
-    if (isPushOn(p.key) && (officialOn || liveAlerts)) return T('notify.statusBoth', { name: pName(p) });
-    if (isPushOn(p.key)) return T('notify.statusSolo', { name: pName(p) });
+    /* v3.67.21 — 예전엔 MY PICK 한 명(current())만 봐서 5명 모두 켜져 있어도 '{한 명} 솔랭'만 떴습니다.
+     * 이제 실제로 푸시가 켜진 선수를 모두 세어 5명이면 '5인 솔랭', 1~4명이면 '도란·쇼메이커 솔랭'으로 적습니다. */
+    var on = PLAYERS.filter(function (p) { return isPushOn(p.key); });
+    if (on.length) {
+      var all = on.length === PLAYERS.length;
+      var names = on.map(pName).join('·');
+      var both = all ? T('notify.statusAllBoth') : T('notify.statusBoth', { name: names });
+      var solo = all ? T('notify.statusAllSolo') : T('notify.statusSolo', { name: names });
+      if (officialOn && liveAlerts) return both + ' · ' + T('notify.statusLive');
+      if (officialOn || liveAlerts) return both;
+      return solo;
+    }
     if (officialOn) return T('notify.statusOfficial');
     if (liveAlerts) return T('notify.statusLive');
     return T('notify.statusNone');

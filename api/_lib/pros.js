@@ -20,6 +20,7 @@
  *       2026-12-06 v3.39.0 — 2027 LCK 1군(타 팀 24명) + 주력 부계정 5개 + LCK CL 20계정을 추가했습니다.
  *       조사 원문: downloads/dk-signal/pros-update-2026-12-06.md (op.gg 프로 배지 · jjang.gg · forfeit · ko.lol)
  *       근거가 엇갈리는 4명(표식·듀로 새 ID·빈첸조·노아)은 오탐을 막기 위해 넣지 않았습니다.
+ *       2026-12-17 — DRX 정글 루시드 부계정 KRX Lucid#0128 추가(OP.GG·JJANG.GG 프로 배지 확인).
  */
 const { PLAYERS } = require('./players');
 
@@ -78,6 +79,9 @@ const PROS = [
   { slug: 'quantum',   nameKo: '퀀텀',     name: 'Quantum',   team: 'BNK',  role: 'UTILITY',  riotId: 'BFX Quantum#KR 1' },
   { slug: 'haetae',    nameKo: '해태',     name: 'Haetae',    team: 'DRX',  role: 'TOP',      riotId: '해 태#KRX' },
   { slug: 'lucid',     nameKo: '루시드',   name: 'Lucid',     team: 'DRX',  role: 'JUNGLE',   riotId: '너무재미있겠다#KR1' },
+  /* 2026-12-17 — 루시드 주력 부계정. OP.GG·JJANG.GG 프로 배지로 확인(KRX Lucid#0128).
+   * 쇼메이커 솔랭 정글(리신)에서 이 계정이 빠져 '프로' 배지가 안 떴습니다. */
+  { slug: 'lucid',     nameKo: '루시드',   name: 'Lucid',     team: 'DRX',  role: 'JUNGLE',   riotId: 'KRX Lucid#0128' },
   { slug: 'scout',     nameKo: '스카웃',   name: 'Scout',     team: 'DRX',  role: 'MIDDLE',   riotId: '미북이#KR1' },
   { slug: 'viper',     nameKo: '바이퍼',   name: 'Viper',     team: 'DRX',  role: 'BOTTOM',   riotId: 'Blue#KR33' },
 
