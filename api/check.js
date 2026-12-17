@@ -689,6 +689,25 @@ async function checkIngame(state, subs, dry, accountPlan) {
  *    2) 같은 선수의 라이브 알림은 마지막 발송(lastNotifiedAt) 기준 30분 동안 다시 보내지 않습니다. */
 const LIVE_COOLDOWN_MS = 30 * 60 * 1000;
 
+/* v3.67.25 — 방송 시작 알림은 '방송이 켜진 순간'에 단 1건.
+ *  이제 같은 순간에 세 갈래가 라이브를 확인할 수 있습니다.
+ *    ① 1분 크론(Vercel)  ② PC 워처(집 PC · 10초)  ③ 클라우드 워처(GitHub Actions · 12초)
+ *  셋 다 dk:state 를 읽어 OFF→ON 을 보고 동시에 보내면 같은 알림이 2~3번 갑니다.
+ *  그래서 '발송 직전'에 선수별 자물쇠(SET dk:live:lock:{player} 1 EX 120 NX)를 걸고,
+ *  이미 잠겨 있으면 그 회차는 보내지 않습니다(다른 갈래가 보내는 중).
+ *   · 방송이 켜지는 순간에만 1회 실행되므로 평소 Upstash 명령은 0개(비용 0원).
+ *   · dry(미리보기)는 자물쇠를 걸지 않습니다.  · 저장소 오류는 '잠금 없음'으로 보고 그냥 보냅니다(알림 누락 방지). */
+const LIVE_LOCK_PREFIX = 'dk:live:lock:';
+const LIVE_LOCK_TTL_SEC = 120;
+
+async function claimLiveLock(key) {
+  try {
+    return await store.setNX(LIVE_LOCK_PREFIX + key, String(Date.now()), LIVE_LOCK_TTL_SEC);
+  } catch (e) {
+    return true;
+  }
+}
+
 async function checkLive(state, subs, dry) {
   const out = { status: 'checked', players: [], pushes: [] };
   let data;
@@ -717,6 +736,11 @@ async function checkLive(state, subs, dry) {
       const lastAt = prev.lastNotifiedAt ? Date.parse(prev.lastNotifiedAt) : 0;
       if (lastAt && (Date.now() - lastAt) < LIVE_COOLDOWN_MS) {
         rec.skipped = 'cooldown';   /* 30분 안에 같은 선수 알림을 보냈음 */
+      } else if (!dry && !(await claimLiveLock(player.key))) {
+        /* v3.67.25 — 다른 갈래(크론·PC 워처·클라우드 워처)가 같은 순간에 이 방송 시작을 잡았습니다.
+         * 그쪽이 보내고 있으므로 여기서는 보내지 않습니다 → 중복 푸시 0건. */
+        rec.skipped = 'lock';
+        rec.lockedBy = 'other-run';
       } else {
         const platform = (cur.platform || prev.platform) === 'soop' ? 'SOOP' : 'CHZZK';
         /* v3.55.0 — SOOP 방송 제목(한국어 원문)을 구독자 언어로. 실패하면 비어 있고, 그때는 원문 그대로 나갑니다. */
@@ -750,6 +774,9 @@ async function checkLive(state, subs, dry) {
       : { live: false, checkedAt: now };
     if (prev.lastNotifiedAt) next.lastNotifiedAt = prev.lastNotifiedAt;
     if (rec.notified) next.lastNotifiedAt = now;
+    /* 자물쇠에 막혀 건너뛴 회차 — 다른 갈래가 방금 보냈으므로 쿨다운 시각을 같이 맞춰 둡니다.
+     *  (두 갈래가 dk:state 를 서로 덮어써도 30분 쿨다운이 사라지지 않게) */
+    if (rec.skipped === 'lock') next.lastNotifiedAt = now;
     if (unknown) next.unconfirmedAt = now;
     state.live[player.key] = next;
     out.players.push(rec);
@@ -757,6 +784,7 @@ async function checkLive(state, subs, dry) {
 
   state.live.initialized = true;
   out.liveCount = out.players.filter(function (p) { return p.live; }).length;
+  out.locked = out.players.filter(function (p) { return p.skipped === 'lock'; }).map(function (p) { return p.key; });
   return out;
 }
 
@@ -1144,7 +1172,7 @@ async function runCheck(opts) {
     test: testResult,
     scheduled: { status: scheduled.status || (scheduled.pushes && scheduled.pushes.length ? 'sent' : 'none'), sent: scheduled.pushes ? scheduled.pushes.filter(function (p) { return (p.sent || 0) > 0; }).length : 0, pushes: scheduled.pushes || [], error: scheduled.error || null },
     official: { status: official.status, next: official.next || null, pushes: official.pushes || [] },
-    live: { status: live.status, liveCount: live.liveCount || 0, players: live.players || [], pushes: live.pushes || [] },
+    live: { status: live.status, liveCount: live.liveCount || 0, locked: live.locked || [], players: live.players || [], pushes: live.pushes || [] },
     ingame: { status: ingame.status, accounts: ingame.accounts || 0, inGameCount: ingame.inGameCount || 0, players: ingame.players || [], pushes: ingame.pushes || [] },
     notices: { status: notices.status, seeded: notices.seeded || 0, newCount: notices.newCount || 0, players: notices.players || [], pushes: notices.pushes || [] },
     sll: { status: sll.status, phase: sll.phase || null, pushes: sll.pushes || [] },
@@ -1154,11 +1182,33 @@ async function runCheck(opts) {
     }), pushes: solo.pushes || [] }
   };
 
+  /* LIVE_FAST_PATCH (v3.67.25, 2026-12-18) — 부분 점검(?only=…)은 전체 상태를 덮어쓰지 않습니다.
+   *  라이브 감시 워처가 '방송이 켜진 순간'에만 ?only=live 를 부르는데, 그때 dk:state 를 통째로 되쓰면
+   *  같은 순간에 돈 1분 크론의 솔랭·공식 진행이 사라질 수 있었습니다(잃어버린 갱신 → 중복 알림 위험).
+   *   · 쓰기 직전에 dk:state 를 다시 읽어 '이번 회차에 실제로 확인한 칸'만 갈아 끼웁니다.
+   *   · dk:lastcheck(관리자 화면의 '최근 점검')는 전체 점검일 때만 씁니다 — 부분 점검이
+   *     official/solo/ingame 을 'skipped' 로 덮어써 관리자 카드가 어긋나지 않게. */
+  let toSave = state;
+  if (onlyList.length) {
+    try {
+      const fresh = await store.getJSON(STATE_KEY);
+      if (fresh && typeof fresh === 'object') {
+        toSave = Object.assign({}, fresh);
+        if (!toSave.version) toSave.version = state.version || 3;
+        if (want('official')) toSave.official = state.official;
+        if (want('solo')) toSave.solo = state.solo;
+        if (want('live')) toSave.live = state.live;
+        if (want('ingame')) toSave.ingame = state.ingame;
+      }
+    } catch (e) { toSave = state; }
+  }
+
   try {
-    await store.setJSON('dk:lastcheck', summary, 604800);
-    await store.setJSON(STATE_KEY, state);
+    if (!onlyList.length) await store.setJSON('dk:lastcheck', summary, 604800);
+    await store.setJSON(STATE_KEY, toSave);
   } catch (e) { summary.storeError = String(e && e.message ? e.message : e); }
 
+  summary.partial = onlyList.length > 0;
   return summary;
 }
 

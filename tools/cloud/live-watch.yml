@@ -1,0 +1,68 @@
+# ⚠️ 이 파일이 실제로 도는 자리는  .github/workflows/live-watch.yml  입니다.
+#    Pickle 의 GitHub 연결에는 'Workflows' 권한이 없어 워크플로 파일을 직접 올릴 수 없습니다.
+#    → GitHub 웹에서 이 내용을 그대로 복사해  .github/workflows/live-watch.yml  로 한 번만 만들어 주세요.
+#      (저장소 → Add file → Create new file → 파일 이름에 .github/workflows/live-watch.yml 입력 → 붙여넣기 → Commit)
+name: live-watch
+# 🔴 라방 즉시 알림 감시 — 숲(SOOP) 전용 · 클라우드 · 24시간 · 추가 요금 0원  (v3.67.25)
+#
+#  · 12초마다 5인의 숲(SOOP) 방송국만 확인하고(치지직은 호출하지 않습니다),
+#    방송이 꺼짐→켜짐으로 바뀐 순간에만  https://dk-signal.vercel.app/api/check?only=live  를 1회 호출합니다.
+#    → Upstash 사용량은 사실상 0 입니다.
+#  · 한 번 실행이 5시간 50분 동안 돌고, 20분마다 예약되는 다음 실행이 대기열에서 이어받습니다.
+#  · 공개 저장소의 표준 러너는 무료입니다(분 한도 없음).
+#  · 같은 순간에 1분 크론·집 PC 감시가 같이 잡아도 서버의 SET NX 자물쇠가 중복 발송을 막습니다.
+#
+#  준비(한 번만)
+#    1) 저장소 → Settings → Secrets and variables → Actions → New repository secret
+#       Name: CHECK_SECRET   /   Secret: Vercel 의 CHECK_SECRET 값
+#    2) Actions 탭 → live-watch → Run workflow 로 한 번 켜서 로그 확인
+#       (Secret 이 아직 없으면 이 워크플로우는 실패하지 않고 안내만 남기고 조용히 끝납니다 — 실패 메일 없음)
+#
+#  참고
+#    · 저장소에 60일 동안 아무 커밋이 없으면 GitHub 이 예약 실행을 스스로 멈춥니다.
+#      Actions 탭에서 'Enable workflow' 를 누르면 다시 켜집니다(그동안은 1분 크론이 백업).
+#    · PC 감시(dk-live-watcher)를 같이 켜 두어도 됩니다 — 서버 자물쇠가 알림을 1건으로 막습니다.
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'   # 다음 감시를 대기열에 넣습니다(앞 실행이 끝나면 이어서 시작)
+  workflow_dispatch: {}
+
+concurrency:
+  group: live-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      # ★ CHECK_SECRET 이 없을 때 실패 메일이 가지 않도록 — 안내만 남기고 이번 실행은 건너뜁니다.
+      - name: 열쇠(CHECK_SECRET) 확인
+        env:
+          DK_CHECK_TOKEN: ${{ secrets.CHECK_SECRET }}
+        run: |
+          if [ -z "${DK_CHECK_TOKEN}" ]; then
+            echo "[안내] 저장소 Secret CHECK_SECRET 이 아직 없습니다 — 이번 실행은 조용히 건너뜁니다(실패 아님)."
+            echo "        Settings → Secrets and variables → Actions → New repository secret"
+            echo "        Name: CHECK_SECRET  /  Secret: Vercel 의 CHECK_SECRET 값"
+            echo "::notice title=CHECK_SECRET 없음::Secret 을 추가하면 숲(SOOP) 12초 라방 감시가 켜집니다."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          else
+            echo "[O] CHECK_SECRET 확인 — 숲(SOOP) 12초 라방 감시를 시작합니다."
+          fi
+
+      - name: 라방 감시 (숲(SOOP) 전용 · 5시간 50분)
+        if: env.SKIP != '1'
+        env:
+          DK_CHECK_TOKEN: ${{ secrets.CHECK_SECRET }}
+          DK_INTERVAL_SEC: '12'
+          DK_CONFIRM_WAIT_SEC: '1.5'
+          DK_MINUTES: '350'
+          PYTHONUNBUFFERED: '1'
+        run: python3 tools/live_watch.py --minutes 350
