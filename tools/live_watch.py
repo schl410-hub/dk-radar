@@ -26,6 +26,7 @@ import os
 import re
 import ssl
 import sys
+import threading
 import time
 import traceback
 import http.client
@@ -64,10 +65,22 @@ class HTTPError(IOError):
 
 
 class KeepAlive(object):
-    """같은 호스트 연결을 재사용합니다(12초마다 TLS 를 새로 잡지 않게)."""
+    """같은 호스트 연결을 재사용합니다(12초마다 TLS 를 새로 잡지 않게).
+
+    5인을 **동시에** 조회하므로 연결 보관함은 스레드마다 따로 둡니다.
+    (하나를 같이 쓰면 두 스레드가 같은 소켓에 요청을 섞어 보내 엉뚱한 응답을 받습니다.)
+    """
 
     def __init__(self):
-        self.conns = {}
+        self._local = threading.local()
+
+    @property
+    def conns(self):
+        d = getattr(self._local, "conns", None)
+        if d is None:
+            d = {}
+            self._local.conns = d
+        return d
 
     def get(self, url, headers=None):
         m = re.match(r"(https?)://([^/]+)(/.*)?$", url)
