@@ -938,22 +938,35 @@ async function main() {
     ['gumayusi2', 'bdd2', 'perfect2', 'zeka2', 'viper2'].every(function (s) { return !!bySlug[s]; }) &&
       bySlug.gumayusi2.riotId === 'thsorre#2830' && bySlug.viper2.riotId === 'Bot01#KR1',
     prosLib.PROS.filter(function (p) { return /2$/.test(p.slug); }).map(function (p) { return p.riotId; }).join(','));
-  check('pros → LCK CL 20계정 등록',
-    ['lazyfeel', 'juhan', 'berr', 'nonnein', 'junu', 'hwichan', 'ophelia', 'crow', 'guardian', 'pyeonsik', 'loki']
-      .every(function (s) { return !!bySlug[s]; }) && bySlug.lazyfeel.riotId === 'LazyFeel#KR7',
+  check('pros → LCK CL 42계정 등록(v3.67.22 — 2027 CL 22개 추가)',
+    ['lazyfeel', 'juhan', 'berr', 'nonnein', 'flip', 'hwichan', 'ophelia', 'crow', 'guardian', 'pyeonsik', 'loki',
+      'rahel', 'bible', 'jaehyuk', 'solid', 'aether', 'solbon', 'cypher', 'akaje', 'soft', 'carim', 'jinbeom', 'luon',
+      'idea', 'ivory', 'lucy', 'pollu', 'kemish', 'jackal', 'way', 'hailstone', 'panther', 'dooly']
+      .every(function (s) { return !!bySlug[s]; }) && bySlug.lazyfeel.riotId === 'LazyFeel#KR7' &&
+      prosLib.PROS.filter(function (p) { return / CL$/.test(p.team); }).length === 42,
     prosLib.PROS.length);
-  /* v3.40.0 — 2군은 2군 팀명(… CL)과 한글 이름으로 (수아 님 2026-12-07) */
+  /* v3.40.0 — 2군은 2군 팀명(… CL)과 한글 이름으로 (수아 님 2026-12-07)
+   * v3.67.22 — '주누'(REDYE#2008)는 실제 소유자 '플립'(DNS Flip#2008)으로 정정, 2027 CL 22명 추가. */
   const clRows = [
+    ['rahel', 'DK CL', '라헬'], ['bible', 'DK CL', '바이블'], ['jaehyuk', 'DK CL', '재혁'], ['solid', 'DK CL', '솔리드'],
+    ['crow', 'T1 CL', '크로우'], ['painter', 'T1 CL', '페인터'], ['eclipse', 'T1 CL', '이클립스'], ['guardian', 'T1 CL', '가디언'],
+    ['aether', 'T1 CL', '에테르'], ['solbon', 'T1 CL', '솔본'], ['cypher', 'T1 CL', '사이퍼'],
     ['lazyfeel', 'DRX CL', '레이지필'], ['juhan', 'DRX CL', '주한'], ['alive', 'DRX CL', '얼라이브'], ['minous', 'DRX CL', '미노스'],
-    ['berr', 'BNK CL', '베르'], ['lancer', 'BNK CL', '랜서'], ['nonnein', 'BRO CL', '논네인'], ['pullbae', 'BRO CL', '풀배'],
-    ['junu', 'DNS CL', '주누'], ['hwichan', 'KT CL', '휘찬'], ['youngjae', 'KT CL', '영재'], ['fenrir', 'KT CL', '펜리르'],
-    ['ophelia', 'GEN CL', '오펠리아'], ['toye', 'GEN CL', '토예'], ['crow', 'T1 CL', '크로우'], ['painter', 'T1 CL', '페인터'],
-    ['eclipse', 'T1 CL', '이클립스'], ['guardian', 'T1 CL', '가디언'], ['pyeonsik', 'HLE CL', '편식'], ['loki', 'HLE CL', '로키']
+    ['akaje', 'DRX CL', '아카제'],
+    ['flip', 'DNS CL', '플립'], ['soft', 'DNS CL', '소프트'], ['carim', 'DNS CL', '카림'], ['jinbeom', 'DNS CL', '진범'],
+    ['luon', 'DNS CL', '루온'],
+    ['nonnein', 'BRO CL', '논네인'], ['pullbae', 'BRO CL', '풀배'], ['idea', 'BRO CL', '아이디어'],
+    ['berr', 'BNK CL', '베르'], ['lancer', 'BNK CL', '랜서'], ['ivory', 'BNK CL', '아이보리'],
+    ['lucy', 'NS CL', '루시'], ['pollu', 'NS CL', '폴루'], ['kemish', 'NS CL', '케미시'],
+    ['pyeonsik', 'HLE CL', '편식'], ['loki', 'HLE CL', '로키'], ['jackal', 'HLE CL', '재칼'], ['way', 'HLE CL', '웨이'],
+    ['hailstone', 'HLE CL', '헤일스톤'], ['panther', 'HLE CL', '팬서'],
+    ['hwichan', 'KT CL', '휘찬'], ['youngjae', 'KT CL', '영재'], ['fenrir', 'KT CL', '펜리르'],
+    ['ophelia', 'GEN CL', '오펠리아'], ['toye', 'GEN CL', '토예'], ['dooly', 'GEN CL', '둘리']
   ];
-  check('pros → CL 20명 팀명 … CL · 1군 팀명과 구분', clRows.length === 20 && clRows.every(function (r) {
+  check('pros → CL 42명 팀명 … CL · 1군 팀명과 구분', clRows.length === 42 && clRows.every(function (r) {
     return bySlug[r[0]] && bySlug[r[0]].team === r[1] && / CL$/.test(bySlug[r[0]].team);
   }), clRows.map(function (r) { return r[0] + ':' + (bySlug[r[0]] && bySlug[r[0]].team); }).join(','));
-  check('pros → CL 20명 한글 이름', clRows.every(function (r) {
+  check('pros → CL 42명 한글 이름', clRows.every(function (r) {
     return bySlug[r[0]] && bySlug[r[0]].nameKo === r[2];
   }), clRows.map(function (r) { return r[0] + ':' + (bySlug[r[0]] && bySlug[r[0]].nameKo); }).join(','));
   check('pros → 샤벨은 1군 GEN 유지(2027 주전 정글 · 2군 아님)', bySlug.sharvel && bySlug.sharvel.team === 'GEN',
@@ -962,10 +975,15 @@ async function main() {
     return !/ CL$/.test(p.team) && ['DRX', 'T1', 'GEN', 'HLE', 'KT', 'BNK', 'BRO', 'DNS'].indexOf(p.team) > -1;
   }).every(function (p) { return !/^(DRX|T1|GEN|HLE|KT|BNK|BRO|DNS) CL$/.test(p.team); }), null);
 
-  check('pros → 미확인 4명은 넣지 않음(표식·빈첸조·노아·듀로 새 ID)',
-    !bySlug.pyosik2 && !bySlug.vincenzo && !bySlug.noah && !prosLib.proForRiotId('NS Pyosik', 'KR2') &&
-      !prosLib.proForRiotId('적토성산', 'kr4') && !prosLib.proForRiotId('노 아', 'ark'),
-    prosLib.PROS.map(function (p) { return p.slug; }).filter(function (s) { return /pyosik|vincenzo|noah/.test(s); }).join(','));
+  check('pros → 2026-12-17 점검 반영(죽은 ID 4개 교체 · 빈첸조 추가 · 코치 구분 · 노아는 미확인이라 제외)',
+    bySlug.duro.riotId === 'KRX DURO#0204' && bySlug.pyosik.riotId === 'Pyosik#KR3' &&
+      bySlug.haetae.riotId === 'KRX 해태#KR02' && bySlug.zeus.riotId === 'Zeus#IlI' &&
+      bySlug.vincenzo.team === 'BNK' && bySlug.vincenzo.role === 'JUNGLE' &&
+      bySlug.life.team === 'HLE 코치' && bySlug.life.role === 'COACH' &&
+      bySlug.lucid2.riotId === 'KRX Lucid#0128' && bySlug.lucid.riotId === '너무재미있겠다#KR1' &&
+      !bySlug.junu && !bySlug.noah && !prosLib.proForRiotId('NS Pyosik', 'KR2') &&
+      !prosLib.proForRiotId('Duro', 'Gen') && !prosLib.proForRiotId('노 아', 'ark'),
+    prosLib.PROS.map(function (p) { return p.slug; }).filter(function (s) { return /pyosik|vincenzo|noah|junu/.test(s); }).join(','));
   check('pros → Riot ID 중복 없음', (function () {
     const seen = {};
     for (let i = 0; i < prosLib.PROS.length; i++) {
