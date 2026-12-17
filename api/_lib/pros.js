@@ -20,12 +20,14 @@
  *       2026-12-06 v3.39.0 — 2027 LCK 1군(타 팀 24명) + 주력 부계정 5개 + LCK CL 20계정을 추가했습니다.
  *       조사 원문: downloads/dk-signal/pros-update-2026-12-06.md (op.gg 프로 배지 · jjang.gg · forfeit · ko.lol)
  *       근거가 엇갈리는 4명(표식·듀로 새 ID·빈첸조·노아)은 오탐을 막기 위해 넣지 않았습니다.
- *       2026-12-17 — DRX 정글 루시드 부계정 KRX Lucid#0128 추가(OP.GG·JJANG.GG 프로 배지 확인).
+ *       2026-12-17 — KRX 정글 루시드 부계정 KRX Lucid#0128 추가(OP.GG·JJANG.GG 프로 배지 확인).
  *       2026-12-17 v3.67.22 — 1군 죽은 ID 4개 교체(듀로·표식·해태·제우스) · BNK 1군 빈첸조 추가 ·
  *       '주누'(REDYE#2008)를 실제 소유자 '플립'(DNS Flip#2008)으로 정정 · 라이프를 'HLE 코치'로 구분 ·
  *       2027 LCK CL 2군 계정 22개 추가(OP.GG 실시간 티어 변동의 팀·선수 라벨로 3박자 확인).
  *       조사 원문: handoffs/🔍-프로-선수-솔랭-계정-명단-전수-점검/findings.md
  *       3군(아카데미)은 공개 로스터·계정 근거가 없어 넣지 않았습니다(추측 금지).
+ *       2026-12-17 v3.67.23 — 구단 표기가 KRX 로 바뀌어 팀 표기를 1군 'KRX' · 2군 'KRX CL' 로 통일했습니다
+ *       (이전 표기 DRX · DRX CL). 기록실의 과거 경력 팀명 'DRX (DragonX)' 는 그대로 둡니다.
  */
 const { PLAYERS } = require('./players');
 
@@ -43,8 +45,8 @@ const PROS = [
   { slug: 'canyon',    nameKo: '캐니언',   name: 'Canyon',    team: 'HLE',   role: 'JUNGLE',    riotId: 'JUGKlNG#kr' },
   { slug: 'ruler',     nameKo: '룰러',     name: 'Ruler',     team: 'GEN',   role: 'BOTTOM',    riotId: '강 철#샤 넬' },
   { slug: 'sharvel',   nameKo: '샤벨',     name: 'Sharvel',   team: 'GEN',   role: 'JUNGLE',    riotId: 'Sharvel#1102' },
-  /* 2026-12-17 — 구 Duro#Gen 은 404. OP.GG 팀 라벨([Duro] Kiwoom DRX)로 확인한 새 ID. */
-  { slug: 'duro',      nameKo: '듀로',     name: 'Duro',      team: 'DRX',   role: 'UTILITY',   riotId: 'KRX DURO#0204' },
+  /* 2026-12-17 — 구 Duro#Gen 은 404. OP.GG 팀·선수 라벨([Duro])로 확인한 새 ID. */
+  { slug: 'duro',      nameKo: '듀로',     name: 'Duro',      team: 'KRX',   role: 'UTILITY',   riotId: 'KRX DURO#0204' },
   { slug: 'gumayusi',  nameKo: '구마유시', name: 'Gumayusi',  team: 'HLE',   role: 'BOTTOM',    riotId: 'HLE Gumayusi#0298' },
   /* 2026-12-17 — 구 Athene#lll 은 지금 Lv20·프로 배지 없음(다른 사용자). Zeus#IlI 로 교체(전적 377승327패 일치). */
   { slug: 'zeus',      nameKo: '제우스',   name: 'Zeus',      team: 'T1',    role: 'TOP',       riotId: 'Zeus#IlI' },
@@ -86,16 +88,16 @@ const PROS = [
   { slug: 'thanatos',  nameKo: '타나토스', name: 'Thanatos',  team: 'BNK',  role: 'TOP',      riotId: 'BFX Thanatos#TOP' },
   { slug: 'vicla',     nameKo: '빅라',     name: 'VicLa',     team: 'BNK',  role: 'MIDDLE',   riotId: '대광 #God' },
   { slug: 'quantum',   nameKo: '퀀텀',     name: 'Quantum',   team: 'BNK',  role: 'UTILITY',  riotId: 'BFX Quantum#KR 1' },
-  /* 2026-12-17 — 구 '해 태#KRX' 는 404(태그가 #KR02 로 바뀜). Kiwoom DRX [Haetae] 라벨 확인. */
-  { slug: 'haetae',    nameKo: '해태',     name: 'Haetae',    team: 'DRX',  role: 'TOP',      riotId: 'KRX 해태#KR02' },
+  /* 2026-12-17 — 구 '해 태#KRX' 는 404(태그가 #KR02 로 바뀜). OP.GG 팀·선수 라벨([Haetae]) 확인. */
+  { slug: 'haetae',    nameKo: '해태',     name: 'Haetae',    team: 'KRX',  role: 'TOP',      riotId: 'KRX 해태#KR02' },
   /* 2026-12-17 — 2027 BNK FEARX 1군 정글. 12-06엔 소유 미확인이었으나 오늘 팀 라벨까지 확인(챌린저 1,979LP). */
   { slug: 'vincenzo',  nameKo: '빈첸조',   name: 'Vincenzo',  team: 'BNK',  role: 'JUNGLE',   riotId: '적토성산#kr4' },
-  { slug: 'lucid',     nameKo: '루시드',   name: 'Lucid',     team: 'DRX',  role: 'JUNGLE',   riotId: '너무재미있겠다#KR1' },
+  { slug: 'lucid',     nameKo: '루시드',   name: 'Lucid',     team: 'KRX',  role: 'JUNGLE',   riotId: '너무재미있겠다#KR1' },
   /* 2026-12-17 — 루시드 주력 부계정. OP.GG·JJANG.GG 프로 배지로 확인(KRX Lucid#0128).
    * 쇼메이커 솔랭 정글(리신)에서 이 계정이 빠져 '프로' 배지가 안 떴습니다. */
-  { slug: 'lucid2',    nameKo: '루시드',   name: 'Lucid',     team: 'DRX',  role: 'JUNGLE',   riotId: 'KRX Lucid#0128' },
-  { slug: 'scout',     nameKo: '스카웃',   name: 'Scout',     team: 'DRX',  role: 'MIDDLE',   riotId: '미북이#KR1' },
-  { slug: 'viper',     nameKo: '바이퍼',   name: 'Viper',     team: 'DRX',  role: 'BOTTOM',   riotId: 'Blue#KR33' },
+  { slug: 'lucid2',    nameKo: '루시드',   name: 'Lucid',     team: 'KRX',  role: 'JUNGLE',   riotId: 'KRX Lucid#0128' },
+  { slug: 'scout',     nameKo: '스카웃',   name: 'Scout',     team: 'KRX',  role: 'MIDDLE',   riotId: '미북이#KR1' },
+  { slug: 'viper',     nameKo: '바이퍼',   name: 'Viper',     team: 'KRX',  role: 'BOTTOM',   riotId: 'Blue#KR33' },
 
   /* ===== v3.39.0 · 주력 부계정 5개 (모두 op.gg 프로 배지 확인) =====
    * 기존 본계정 행은 404 가 아니라 살아 있으므로 지우지 않고 함께 감시합니다(같은 판 적중률 목적). */
@@ -103,11 +105,11 @@ const PROS = [
   { slug: 'bdd2',      nameKo: '비디디',   name: 'Bdd',       team: 'KT',   role: 'MIDDLE',   riotId: '파피몬#1111' },
   { slug: 'perfect2',  nameKo: '퍼펙트',   name: 'PerfecT',   team: 'KT',   role: 'TOP',      riotId: '돌이요#흙이요' },
   { slug: 'zeka2',     nameKo: '제카',     name: 'Zeka',      team: 'HLE',  role: 'MIDDLE',   riotId: 'Kiruru#kr7' },
-  { slug: 'viper2',    nameKo: '바이퍼',   name: 'Viper',     team: 'DRX',  role: 'BOTTOM',   riotId: 'Bot01#KR1' },
+  { slug: 'viper2',    nameKo: '바이퍼',   name: 'Viper',     team: 'KRX',  role: 'BOTTOM',   riotId: 'Bot01#KR1' },
 
   /* ===== v3.39.0 · LCK CL(2군) 확인된 계정 (수아 님: "프로라 뜨면 다 띄워주면 좋을것같아") =====
    * 출처: op.gg 프로 관전 목록(2026-12-06) + 2026-12-17 OP.GG 실시간 티어 변동의 팀·선수 라벨.
-   * 2026-12-07 수아 님 — 1군과 헷갈리지 않게 팀을 '2군 팀명 + CL' 로 표기하고(DRX CL · T1 CL …),
+   * 2026-12-07 수아 님 — 1군과 헷갈리지 않게 팀을 '2군 팀명 + CL' 로 표기하고(KRX CL · T1 CL …),
    *   한글 이름을 한국 팬들이 부르는 표기로 채웠습니다(레이지필 · 주한 · 얼라이브 …).
    *   샤벨(Sharvel#1102)은 2027 GEN 1군 주전 정글(구단 공식 11-24 · Canyon 대체)이라 team 'GEN' 그대로입니다.
    * 2026-12-17 v3.67.22 — 2027 LCK CL 계정 22개 추가(계정·팀·선수를 OP.GG 한 화면에서 동시 확인).
@@ -131,12 +133,12 @@ const PROS = [
   { slug: 'solbon',    nameKo: '솔본',   name: 'Solbon',    team: 'T1 CL',   role: 'MIDDLE',   riotId: 'T1 Solbon#KR6' },
   { slug: 'cypher',    nameKo: '사이퍼', name: 'Cypher',    team: 'T1 CL',   role: '',         riotId: 'Cypher#2144' },
 
-  /* ── Kiwoom DRX Challengers ─────────────────────────────────── */
-  { slug: 'lazyfeel',  nameKo: '레이지필', name: 'LazyFeel',  team: 'DRX CL',  role: 'BOTTOM',   riotId: 'LazyFeel#KR7' },
-  { slug: 'juhan',     nameKo: '주한',   name: 'Juhan',     team: 'DRX CL',  role: '',         riotId: 'Juhana#1111' },
-  { slug: 'alive',     nameKo: '얼라이브', name: 'Alive',     team: 'DRX CL',  role: '',         riotId: 'Alive#ALE' },
-  { slug: 'minous',    nameKo: '미노스', name: 'Minous',    team: 'DRX CL',  role: '',         riotId: 'Minous#KR3' },
-  { slug: 'akaje',     nameKo: '아카제', name: 'AKaJe',     team: 'DRX CL',  role: 'MIDDLE',   riotId: 'KRX 리마인#까엉TV' },
+  /* ── KRX Challengers ────────────────────────────────────────── */
+  { slug: 'lazyfeel',  nameKo: '레이지필', name: 'LazyFeel',  team: 'KRX CL',  role: 'BOTTOM',   riotId: 'LazyFeel#KR7' },
+  { slug: 'juhan',     nameKo: '주한',   name: 'Juhan',     team: 'KRX CL',  role: '',         riotId: 'Juhana#1111' },
+  { slug: 'alive',     nameKo: '얼라이브', name: 'Alive',     team: 'KRX CL',  role: '',         riotId: 'Alive#ALE' },
+  { slug: 'minous',    nameKo: '미노스', name: 'Minous',    team: 'KRX CL',  role: '',         riotId: 'Minous#KR3' },
+  { slug: 'akaje',     nameKo: '아카제', name: 'AKaJe',     team: 'KRX CL',  role: 'MIDDLE',   riotId: 'KRX 리마인#까엉TV' },
 
   /* ── DN SOOPers Challengers ─────────────────────────────────── */
   /* 2026-12-17 — 구 'junu'(REDYE#2008)는 소유자가 Junu가 아니라 Flip 으로 확인(DN SOOPers Challengers [Flip]). */

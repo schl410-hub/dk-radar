@@ -931,9 +931,9 @@ async function main() {
   prosLib.PROS.forEach(function (p) { bySlug[p.slug] = p; });
   check('pros → 2027 1군 24명 추가(클라우드·데프트·스카웃 등)',
     ['cloud', 'deft', 'scout', 'viper', 'career', 'calix', 'quantum', 'haetae'].every(function (s) { return !!bySlug[s]; }) &&
-      bySlug.cloud.riotId === 'GEN 구름#KR3' && bySlug.deft.team === 'NS' && bySlug.scout.team === 'DRX',
+      bySlug.cloud.riotId === 'GEN 구름#KR3' && bySlug.deft.team === 'NS' && bySlug.scout.team === 'KRX',
     prosLib.PROS.length);
-  check('pros → 듀로 team DRX 로 수정', bySlug.duro && bySlug.duro.team === 'DRX', bySlug.duro && bySlug.duro.team);
+  check('pros → 듀로 team KRX 로 수정(v3.67.23 구단 표기 변경)', bySlug.duro && bySlug.duro.team === 'KRX', bySlug.duro && bySlug.duro.team);
   check('pros → 주력 부계정 5개 등록',
     ['gumayusi2', 'bdd2', 'perfect2', 'zeka2', 'viper2'].every(function (s) { return !!bySlug[s]; }) &&
       bySlug.gumayusi2.riotId === 'thsorre#2830' && bySlug.viper2.riotId === 'Bot01#KR1',
@@ -946,13 +946,14 @@ async function main() {
       prosLib.PROS.filter(function (p) { return / CL$/.test(p.team); }).length === 42,
     prosLib.PROS.length);
   /* v3.40.0 — 2군은 2군 팀명(… CL)과 한글 이름으로 (수아 님 2026-12-07)
-   * v3.67.22 — '주누'(REDYE#2008)는 실제 소유자 '플립'(DNS Flip#2008)으로 정정, 2027 CL 22명 추가. */
+   * v3.67.22 — '주누'(REDYE#2008)는 실제 소유자 '플립'(DNS Flip#2008)으로 정정, 2027 CL 22명 추가.
+   * v3.67.23 — 구단 표기가 KRX 로 바뀌어 2군 표기도 'KRX CL' 로 통일. */
   const clRows = [
     ['rahel', 'DK CL', '라헬'], ['bible', 'DK CL', '바이블'], ['jaehyuk', 'DK CL', '재혁'], ['solid', 'DK CL', '솔리드'],
     ['crow', 'T1 CL', '크로우'], ['painter', 'T1 CL', '페인터'], ['eclipse', 'T1 CL', '이클립스'], ['guardian', 'T1 CL', '가디언'],
     ['aether', 'T1 CL', '에테르'], ['solbon', 'T1 CL', '솔본'], ['cypher', 'T1 CL', '사이퍼'],
-    ['lazyfeel', 'DRX CL', '레이지필'], ['juhan', 'DRX CL', '주한'], ['alive', 'DRX CL', '얼라이브'], ['minous', 'DRX CL', '미노스'],
-    ['akaje', 'DRX CL', '아카제'],
+    ['lazyfeel', 'KRX CL', '레이지필'], ['juhan', 'KRX CL', '주한'], ['alive', 'KRX CL', '얼라이브'], ['minous', 'KRX CL', '미노스'],
+    ['akaje', 'KRX CL', '아카제'],
     ['flip', 'DNS CL', '플립'], ['soft', 'DNS CL', '소프트'], ['carim', 'DNS CL', '카림'], ['jinbeom', 'DNS CL', '진범'],
     ['luon', 'DNS CL', '루온'],
     ['nonnein', 'BRO CL', '논네인'], ['pullbae', 'BRO CL', '풀배'], ['idea', 'BRO CL', '아이디어'],
@@ -972,8 +973,8 @@ async function main() {
   check('pros → 샤벨은 1군 GEN 유지(2027 주전 정글 · 2군 아님)', bySlug.sharvel && bySlug.sharvel.team === 'GEN',
     bySlug.sharvel && bySlug.sharvel.team);
   check('pros → 1군 팀은 … CL 이 아님', prosLib.PROS.filter(function (p) {
-    return !/ CL$/.test(p.team) && ['DRX', 'T1', 'GEN', 'HLE', 'KT', 'BNK', 'BRO', 'DNS'].indexOf(p.team) > -1;
-  }).every(function (p) { return !/^(DRX|T1|GEN|HLE|KT|BNK|BRO|DNS) CL$/.test(p.team); }), null);
+    return !/ CL$/.test(p.team) && ['KRX', 'T1', 'GEN', 'HLE', 'KT', 'BNK', 'BRO', 'DNS'].indexOf(p.team) > -1;
+  }).every(function (p) { return !/^(KRX|T1|GEN|HLE|KT|BNK|BRO|DNS) CL$/.test(p.team); }), null);
 
   check('pros → 2026-12-17 점검 반영(죽은 ID 4개 교체 · 빈첸조 추가 · 코치 구분 · 노아는 미확인이라 제외)',
     bySlug.duro.riotId === 'KRX DURO#0204' && bySlug.pyosik.riotId === 'Pyosik#KR3' &&
