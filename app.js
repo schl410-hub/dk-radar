@@ -1226,7 +1226,7 @@
    * 값(이름·기간·링크·포스터)은 data.js `SUPPORTS`, 문구는 i18n.js `sup.*`(10개국어). */
   var SUP_POP_KEY = 'dk.signal.supPop.hide';      /* 예전 한 건짜리 키 — 오늘 하루 전체 숨김으로 계속 동작 */
   var SUP_HIDE_KEY = 'dk.signal.supPop.hide.';    /* 서포트별 '오늘 하루 보지 않기' */
-  var SUP_SEEN_KEY = 'dk.signal.supPop.seen.';    /* v3.63.4 — 한 번 닫으면 다시 안 뜨게(서포트별) */
+  var SUP_SEEN_KEY = 'dk.signal.supPop.seen.';    /* v3.63.4 영구 차단 — v3.67.24 부터 쓰지 않음(기존 값은 시작할 때 한 번 지움) */
   var supSeen = {};          /* 이번 화면에서 이미 띄운 서포트 id */
   var supActiveId = '';      /* 지금 팝업에 열려 있는 서포트 id */
   var supChain = false;      /* 이 팝업을 닫으면 다음 서포트(2/2)로 이어서 띄울지 — 진입 안내에서만 true */
@@ -8671,21 +8671,12 @@
 
   /* ---------- 진행 중인 투표 팝업 ---------- */
   var VOTE_POP_KEY = 'dk.signal.votePop.hide';
-  /* v3.63.4 — 한 번 닫은 투표 팝업은 다시 뜨지 않게 (투표 id + 마감일 단위로 이 기기에 저장).
-   *  예전 '오늘 하루 보지 않기'(VOTE_POP_KEY)는 그대로 함께 존중합니다. */
-  var VOTE_SEEN_KEY = 'dk.signal.votePop.seen';
-  function voteSeenList() {
-    try { var a = JSON.parse(store.get(VOTE_SEEN_KEY, '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; }
-  }
-  function voteSeenKeyOf(v) { return String(v && v.id || '') + '@' + String(v && v.deadline || '').slice(0, 10); }
-  function voteSeenMark() {
-    var list = voteSeenList();
-    openVotes().forEach(function (v) {
-      var k = voteSeenKeyOf(v);
-      if (k && list.indexOf(k) < 0) list.push(k);
-    });
-    store.set(VOTE_SEEN_KEY, JSON.stringify(list.slice(-40)));
-  }
+  /* v3.67.24 — 수아 님 지시(12-18): 진입 팝업은 '오늘 하루 보지 않기'로만 기억합니다.
+   *  · 예전 v3.63.4 의 영구 차단(`dk.signal.votePop.seen` = 투표 id@마감일)은 없앴습니다.
+   *    한 번 닫으면 사진·안내가 새로 붙은 투표도 영영 안 떠서(12-11~16 에 닫은 기기는
+   *    도란 감사 인사 사진 팝업이 안 뜸) 이게 지금 팝업이 안 뜨던 원인이었습니다.
+   *  · 이제 ✕·닫기·바깥을 눌러도 오늘 날짜만 저장되어, 같은 날 새로고침에는 안 뜨고
+   *    다음 날 앱을 열면 다시 한 번 뜹니다(마감 전까지). */
 
   function votePopMd(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
@@ -8759,11 +8750,15 @@
     if (count) { count.textContent = open.length; count.hidden = !open.length; }
   }
 
-  function openVotePop() {
+  /* chain — 진입 안내 순서(서포트 → 투표 → 업데이트)로 떠서, 닫으면 다음 안내가 이어서 뜹니다.
+   *  홈·캘린더에서 직접 연 경우엔 false 라 뒤에 다른 팝업을 이어서 띄우지 않습니다. */
+  var voteChain = false;
+  function openVotePop(chain) {
     if (!openVotes().length) return;
     var modal = $('#votePop');
     if (!modal) return;
     renderVotePop();
+    voteChain = !!chain;
     modal.hidden = false;
     document.body.classList.add('is-sheet');
     popPing('vote', 'open');
@@ -8772,44 +8767,26 @@
   }
   function closeVotePop() {
     var modal = $('#votePop');
+    var chain = voteChain;
     if (modal) modal.hidden = true;
     document.body.classList.remove('is-sheet');
-    /* v3.63.4 — 닫은 투표는 이 기기에 기억해 새로고침해도 다시 뜨지 않습니다.
-     *  (예전처럼 뒤에 업데이트 안내를 이어서 띄우지 않습니다 — 진입 팝업은 한 번에 하나) */
-    try { voteSeenMark(); } catch (e) {}
-    markEntryClosed();
+    /* v3.67.24 — 닫으면 '오늘 하루 보지 않기'만 (내일 다시 안내) */
+    store.set(VOTE_POP_KEY, ymd(new Date()));
+    voteChain = false;
+    if (chain) entryChain('up', 700);
   }
   function hideVotePopToday() {
-    var d = new Date();
-    store.set(VOTE_POP_KEY, d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));
+    store.set(VOTE_POP_KEY, ymd(new Date()));
     popPing('vote', 'hide');
     closeVotePop();
   }
-  /* ---------- 진입 팝업 순서 (v3.26.1) ----------
-   * ① 쇼메이커 9주년 서포트(1/2) → ② 스매쉬 2주년 서포트(2/2) → ③ 진행 중인 투표 팝업.
-   * 서포트를 모두 '오늘 하루 보지 않기'로 숨겼으면 투표 팝업이 바로 뜨고,
-   * 투표 팝업을 보지 않기로 했으면 서포트만 순서대로 뜨고 끝납니다. */
+  /* ---------- 진입 팝업 순서 (v3.26.1 · v3.67.24) ----------
+   * ① 팬 서포트 안내 → ② 진행 중인 투표 팝업 → ③ 업데이트 안내.
+   *  뜰 안내를 하나씩 띄우고, 닫으면 다음 안내가 이어서 뜹니다(한 번에 하나만).
+   *  각 팝업은 닫은 날짜만 기억해 '오늘 하루 보지 않기'처럼 동작합니다. */
   function votePopAllowed() {
-    var votes = openVotes();
-    if (!votes.length) return false;
-    var d = new Date();
-    var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    if (store.get(VOTE_POP_KEY, '') === today) return false;
-    var seen = voteSeenList();
-    return votes.some(function (v) { return seen.indexOf(voteSeenKeyOf(v)) < 0; });
-  }
-  /* 서포트 안내가 모두 끝난 뒤(또는 뜰 서포트가 없을 때) 투표 팝업을 띄웁니다. */
-  function queueVotePop(delay) {
-    if (!votePopAllowed()) return;
-    setTimeout(function () {
-      if (document.hidden) return;
-      if (!votePopAllowed()) return;
-      var vote = $('#votePop');
-      if (vote && !vote.hidden) return;
-      var sup = $('#supPop');
-      if (sup && !sup.hidden) return;      /* 서포트 안내가 열려 있으면 그게 닫힐 때 이어서 */
-      openVotePop();
-    }, delay || 400);
+    if (!openVotes().length) return false;
+    return store.get(VOTE_POP_KEY, '') !== ymd(new Date());
   }
   /* ---------- v3.58.0 ✨ 업데이트 안내 팝업 (버전당 1회) ----------
    * · 저장 키: dk.signal.update.seen = '3.67.5' — 같은 버전에서는 다시 뜨지 않습니다.
@@ -8933,12 +8910,30 @@
     }, 260);
   }
 
-  /* v3.63.4 — 진입 팝업은 하루에 한 번, 한 번에 하나만.
-   *  닫는 순간 '오늘은 닫았다'를 저장해 새로고침·재방문에도 다시 뜨지 않고,
-   *  서포트/투표는 이벤트 단위로도 기억해 다음 날에도 같은 안내가 반복되지 않습니다. */
+  /* v3.63.4 — 진입 팝업은 한 번에 하나만.
+   *  v3.67.24 — '하루 1개' 대신 각 팝업이 닫은 날짜만 기억합니다(오늘 하루 보지 않기).
+   *  남은 키는 주간 한정 팝업·업데이트 팝업이 씁니다. */
   var ENTRY_KEY = 'dk.signal.entryPop.closed';
+  /* v3.67.24 — 진입 팝업 1일 1개 규칙은 없앴습니다(각 팝업이 스스로 '오늘 하루'만 기억).
+   *  주간 한정 팝업·업데이트 팝업이 쓰는 키는 그대로 남겨 둡니다. */
   function entryClosedToday() { return store.get(ENTRY_KEY, '') === ymd(new Date()); }
   function markEntryClosed() { try { store.set(ENTRY_KEY, ymd(new Date())); } catch (e) {} }
+
+  /* v3.67.24 — 예전 '영구 차단' 저장값(투표 팝업·서포트 팝업)은 더 이상 쓰지 않습니다.
+   *  기존 기기에 남아 있어도 무시하고, 한 번만 지워 둡니다(수아 님 지시 12-18). */
+  var POP_SEEN_PURGE_KEY = 'dk.signal.popSeenPurged';
+  function purgeOldPopSeen() {
+    if (store.get(POP_SEEN_PURGE_KEY, '') === '2') return;
+    try {
+      var drop = ['dk.signal.votePop.seen'];
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('dk.signal.supPop.seen') === 0) drop.push(k);
+      }
+      drop.forEach(function (key) { store.del(key); });
+    } catch (e) {}
+    store.set(POP_SEEN_PURGE_KEY, '2');
+  }
   /* ---------- v3.64.0 🔒 주간 한정 히든 팝업 ----------
    *  v3.67.3 — 수아 님 지적(12-14) 반영:
    *   ① 19:30~19:59 안내의 카운트다운이 00:00 이 되면 새로고침 없이 팝업 안에서 바로
@@ -9153,15 +9148,34 @@
   try { if (window.I18N && window.I18N.onChange) window.I18N.onChange(wkPopRepaint); } catch (e) {}
 
   /* 앱 진입 — 서포트 → 투표 → 업데이트 안내 순, 오늘 이미 닫았으면 아무것도 띄우지 않습니다. */
+  /* 진입 팝업을 순서대로 하나씩 — 닫으면 다음 안내로 이어집니다(최대 3개). */
+  var entryHops = 0;
+  function entryChain(step, delay) {
+    if (entryHops >= 3) return;
+    setTimeout(function () {
+      if (document.hidden) return;
+      var v = $('#votePop'), s = $('#supPop'), u = $('#upPop');
+      if ((v && !v.hidden) || (s && !s.hidden) || (u && !u.hidden)) return;
+      if (step === 'sup') {
+        var id = nextSupId();
+        if (id) { entryHops++; openSupportPop(id, true); return; }
+        entryChain('vote', 0);
+      } else if (step === 'vote') {
+        if (votePopAllowed()) { entryHops++; openVotePop(true); return; }
+        entryChain('up', 0);
+      } else if (!updatePopSeen()) {
+        entryHops++;
+        openUpdatePop();
+      }
+    }, delay || 0);
+  }
   function initEntryPopups() {
     /* v3.64.0 — 월 19:30~19:59 사이에 앱을 열었으면 '오픈 30분 전' 안내를,
      *  v3.67.3 — 20:00~24:00 사이에 열었으면 '지금 오픈' 안내를 먼저 띄웁니다.
-     *  다른 진입 팝업과 겹치지 않게, 이 안내를 띄운 날은 나머지 진입 팝업을 건너뜁니다(하루 1개 규칙 그대로). */
+     *  다른 진입 팝업과 겹치지 않게, 이 안내를 띄운 날은 나머지 진입 팝업을 건너뜁니다. */
+    purgeOldPopSeen();
     if (queueWeeklyPop(700, 4)) return;
-    if (entryClosedToday()) return;
-    if (nextSupId()) { queueSupportPop(900); return; }
-    if (votePopAllowed()) { queueVotePop(900); return; }
-    queueUpdatePop(900);
+    entryChain('sup', 900);
   }
 
   /* ---------- 🎁 팬 서포트 안내 (서포트마다 따로 뜨는 단독 팝업 · 1/2 → 2/2) ---------- */
@@ -9173,7 +9187,9 @@
   }
   function supPopAllowed(id) {
     if (!id || supSeen[id] || supHiddenToday(id)) return false;
-    return !store.get(SUP_SEEN_KEY + id, '');
+    /* v3.67.24 — 예전 영구 차단(`dk.signal.supPop.seen.{id}`)은 더 이상 보지 않습니다.
+     *  이제 닫으면 '오늘 하루 보지 않기'(SUP_HIDE_KEY + id = 오늘 날짜)만 남습니다. */
+    return true;
   }
   /* 아직 안 띄운 서포트 중 순서상 첫 번째 — 팝업은 언제나 모금이 빨리 시작한 서포트부터 */
   function nextSupId() {
@@ -9255,18 +9271,21 @@
     /* v3.63.4 — 한 번 닫은 서포트 안내는 이 기기에 기억해 다시 뜨지 않습니다.
      *  진입 팝업은 한 번에 하나만 — 닫을 때 다른 팝업을 이어서 띄우지 않습니다. */
     if (supActiveId) {
-      try { store.set(SUP_SEEN_KEY + supActiveId, '1'); } catch (e) {}
+      /* v3.67.24 — 닫으면 '오늘 하루 보지 않기'만 남깁니다(내일 다시 안내).
+       *  예전 영구 차단(SUP_SEEN_KEY)은 메시지북 모집 안내가 다시 안 뜨던 원인이라 없앴습니다. */
+      try { store.set(SUP_HIDE_KEY + supActiveId, ymd(new Date())); } catch (e) {}
     }
     /* 진입 안내로 떴을 때만 '오늘 진입 팝업 닫음' — 홈·캘린더에서 직접 열어 본 경우는
      * 나중에 진입 팝업(투표·업데이트 안내)을 볼 기회를 남겨 둡니다. */
-    if (supChain) markEntryClosed();
+    var chain = supChain;
     supActiveId = '';
     supChain = false;
+    /* v3.67.24 — 진입 안내로 떴을 때만 다음 순서(투표 팝업)가 이어서 뜹니다. */
+    if (chain) entryChain('vote', 700);
   }
   function hideSupportPopToday() {
     if (supActiveId) {
       store.set(SUP_HIDE_KEY + supActiveId, ymd(new Date()));
-      store.set(SUP_SEEN_KEY + supActiveId, '1');
       popPing(supActiveId, 'hide');
     }
     closeSupportPop();
