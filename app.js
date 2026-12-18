@@ -284,18 +284,14 @@
      나머지 계정은 [계정 N ▾] 를 눌렀을 때만 펼쳐 보여 줍니다.
      ========================================================================= */
   function acctRoleText(role) { return T(role === 'alt' ? 'acct.alt' : 'acct.main'); }
-  function acctName(a) { return a ? acctRoleText(a.role) + (a.riotId ? ' · ' + a.riotId : '') : ''; }
+  function acctName(a) { return a ? (a.riotId || acctRoleText(a.role)) : ''; }
   function acctIsLive(a) { return !!(a && (a.live || a.inGame)); }
   function acctTagHTML(a, cls) {
     if (!a) return '';
     var alt = a.role === 'alt';
     return '<span class="acct-tag' + (acctIsLive(a) ? ' is-live' : '') + (alt ? ' is-alt' : '') + (cls ? ' ' + cls : '') + '">' +
       (acctIsLive(a) ? '<i class="acct-dot" aria-hidden="true"></i>' : '') +
-      (alt
-        ? '<b class="acct-role">' + esc(acctRoleText('alt')) + '</b>' +
-          (a.riotId ? '<span class="acct-sep" aria-hidden="true">·</span>' +
-            '<span class="acct-id">' + esc(a.riotId) + '</span>' : '')
-        : esc(acctName(a))) +
+      '<span class="acct-id">' + esc(a.riotId || acctRoleText(alt ? 'alt' : 'main')) + '</span>' +
       '</span>';
   }
   function acctByRiotId(p, id) {
@@ -1191,10 +1187,10 @@
         st = '<i class="d-live"></i>' + esc(T('home.rowLive', { platform: platformText(lv.platform) })) +
           (lv.startedAt ? '<span class="hr-dim">· ' + esc(clockOf(new Date(lv.startedAt))) + '</span>' : '');
       } else if (ig) {
-        /* 게임 중이면 어떤 모드인지(솔랭·자유랭·칼바람·아레나) 바로 보이게 — 부계정이면 '부계정' 표시 */
+        /* 게임 중이면 어떤 모드인지(솔랭·자유랭·칼바람·아레나) 바로 보이게 — 부계정은 Riot ID 표시 */
         var igA = (ig.acct && (acctByRiotId(p, ig.acct.riotId) || ig.acct)) || acctNow(p);
         st = '<i class="d-live"></i>' + esc(liveBadgeText(ig)) +
-          (igA && igA.role === 'alt' ? '<span class="hr-acct">' + esc(acctRoleText('alt')) + '</span>' : '');
+          (igA && igA.role === 'alt' ? '<span class="hr-acct">' + esc(igA.riotId || acctRoleText('alt')) + '</span>' : '');
       } else if (nt) {
         var t = castDayTimeText(nt, today);
         st = '<i class="d-note"></i>' + esc(T('home.rowNotice')) +
@@ -2768,8 +2764,6 @@
   function nfTitle(e) {
     var p = nfPlayerOf(e);
     var name = p ? pName(p) : '';
-    /* 부계정으로 뛴 판은 이름 옆에 '(부계정)' 을 붙입니다 — 예: 스매쉬(부계정) · 빅토르 · 솔로랭크 게임 시작 */
-    if (name && e.acct && e.acct.role === 'alt') name = T('nf.igNameAlt', { name: name });
     if (e.kind === 'ingame') {
       if (name && e.champ) {
         var mode = nfModeText(e);
@@ -10082,8 +10076,7 @@
         ' type="button" role="tab" aria-selected="' + on + '" data-acct-filter="' + esc(a.riotId) + '"' +
         ' aria-label="' + esc(T('acct.filterItemAria', { id: a.riotId, n: a.count })) + '">' +
         (acctIsLive(a) ? '<i class="acct-dot" aria-hidden="true"></i>' : '') +
-        '<b class="acct-role">' + esc(acctRoleText(alt ? 'alt' : 'main')) + '</b>' +
-        '<span class="acct-sep" aria-hidden="true">·</span><span class="acct-id">' + esc(a.riotId) + '</span>' +
+        '<span class="acct-id">' + esc(a.riotId) + '</span>' +
         '<em class="acct-n">' + a.count + '</em></button>';
     }).join('');
     html += '</span>';
