@@ -222,18 +222,21 @@ function championName(id) { return CHAMPION_BY_ID[id] || ""; }
 function spellName(id) { return SPELL_BY_ID[id] || ""; }
 
 /* ───────── 푸시 알림 이미지 (v3.20.0) ─────────
- * 웹 푸시에 챔피언 썸네일(icon)과 16:9 스플래시(image)를 함께 보냅니다.
- *  - 썸네일: 버전이 붙은 /cdn/{ver}/img/champion/{Key}.png
- *  - 스플래시: Data Dragon 은 스플래시만 버전 없는 /cdn/img/champion/splash/{Key}_0.jpg 에 있습니다. */
+/* 웹 푸시에 챔피언 썸네일(icon)과 16:9 스플래시(image)를 함께 보냅니다.
+ *  - v3.67.28: 우리 서버(assets/champ/)에 경량화해 내장한 아이콘(72px PNG)·배너(600px JPG)를 써서
+ *    Riot 외부 서버 지연을 없앱니다. 내장 목록에 없는 신챔프만 Data Dragon 으로 폴백합니다. */
 const DD_VERSION = '16.23.1';
 const DD_ROOT = 'https://ddragon.leagueoflegends.com/cdn';
+const BUNDLED_CHAMPS = new Set(Object.values(CHAMPION_BY_ID));
 
 function championIcon(key) {
   if (!key) return '';
+  if (BUNDLED_CHAMPS.has(key)) return './assets/champ/icon/' + encodeURIComponent(key) + '.png';
   return DD_ROOT + '/' + DD_VERSION + '/img/champion/' + encodeURIComponent(key) + '.png';
 }
 function championSplash(key) {
   if (!key) return '';
+  if (BUNDLED_CHAMPS.has(key)) return './assets/champ/splash/' + encodeURIComponent(key) + '.jpg';
   return DD_ROOT + '/img/champion/splash/' + encodeURIComponent(key) + '_0.jpg';
 }
 
