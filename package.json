@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.25",
+  "version": "3.67.26",
   "private": true,
-  "description": "🚀 딮기 시그널 v3.67.25 — 🏃 라방 알림 10초(SOOP 전용 PC 워처 + GitHub Actions 클라우드 워처) · 방송 시작 알림은 SET NX 자물쇠로 크론·PC·클라우드가 동시에 잡아도 1건만 · ?only=live 는 dk:state 다른 칸을 덮어쓰지 않음 · sw 캐시 v156 · (이전) v3.67.24 — 🔔 진입 팝업 영구 차단 제거: 투표 팝업(dk.signal.votePop.seen)과 서포트 팝업(dk.signal.supPop.seen.{id})을 닫으면 '오늘 하루 보지 않기'만 기억(다음 날 다시 한 번) · 기존 기기의 영구 차단 값은 시작할 때 한 번 지움 · 진입 안내는 서포트 → 투표 → 업데이트 순서로 하나씩, 닫으면 다음 안내가 이어짐 · sw 캐시 v155",
+  "description": "🔔 딮기 시그널 v3.67.26 — 모바일 방송 알림 누락 정본 동기화 수정: 푸시 구독 점검(verifyPush)은 truth=1 로 정본(dk:subs) 기준 확인 · 정본에 빠진 기기는 force 로 사본 스킵을 건너뛰고 다시 저장 · [테스트 알림] 성공 시 정본 재동기화 · 검증 기록 키 v2 · sw 캐시 v157 · (이전) 🏃 라방 알림 10초(SOOP 전용 PC 워처 + GitHub Actions 클라우드 워처) · 방송 시작 알림은 SET NX 자물쇠로 크론·PC·클라우드가 동시에 잡아도 1건만 · ?only=live 는 dk:state 다른 칸을 덮어쓰지 않음 · sw 캐시 v156 · (이전) v3.67.24 — 🔔 진입 팝업 영구 차단 제거: 투표 팝업(dk.signal.votePop.seen)과 서포트 팝업(dk.signal.supPop.seen.{id})을 닫으면 '오늘 하루 보지 않기'만 기억(다음 날 다시 한 번) · 기존 기기의 영구 차단 값은 시작할 때 한 번 지움 · 진입 안내는 서포트 → 투표 → 업데이트 순서로 하나씩, 닫으면 다음 안내가 이어짐 · sw 캐시 v155",
   "engines": {
     "node": ">=20"
   },

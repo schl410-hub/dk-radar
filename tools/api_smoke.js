@@ -2960,6 +2960,89 @@ async function main() {
     check('v3.67.4 전체 발송 만료 정리도 사본·요약까지 맞춤',
       /subidx\.delMany\(gone\)/.test(cfgSrc2) && /subsmeta\.META_KEY, subsmeta\.of\(left\)/.test(cfgSrc2), null);
   }
+  /* --- v3.67.26 🔔 푸시 구독 정본(dk:subs) 동기화 — truth=1 점검 · force 재저장 · 앱 소스 --- */
+  {
+    const subscribe3 = require('../api/subscribe');
+    const pushLib3 = require('../api/_lib/push');
+    const ep3 = 'https://push.example.com/truth-' + crypto.randomBytes(6).toString('hex');
+    const id3 = pushLib3.subId(ep3);
+    const makeBody3 = function (extra) {
+      const b = {
+        subscription: { endpoint: ep3, keys: { p256dh: 'BKtruthP256Key', auth: 'truthAuthKey' } },
+        prefs: { solo: ['doran'], official: true, live: true, notice: true },
+        lang: 'ko', ua: 'truth-ua'
+      };
+      if (extra) Object.assign(b, extra);
+      return b;
+    };
+    const dropFromCanon = function () {
+      const list = JSON.parse((kv.get('dk:subs') || {}).value || '[]');
+      kv.set('dk:subs', { value: JSON.stringify(list.filter(function (s) { return s.id !== id3; })), exp: 0 });
+    };
+    const inCanon = function () {
+      const list = JSON.parse((kv.get('dk:subs') || {}).value || '[]');
+      return list.some(function (s) { return s.id === id3; });
+    };
+    const idxHas3 = function () {
+      const obj = JSON.parse((kv.get('dk:sub:idx') || {}).value || '{}');
+      return Object.keys(obj).some(function (k) { return JSON.stringify(obj[k]).indexOf('BKtruthP256Key') > -1; });
+    };
+    const save3 = await call(subscribe3, { method: 'POST', url: '/api/subscribe', body: makeBody3() });
+    check('v3.67.26 구독 저장', save3.json && save3.json.ok === true && save3.json.created === true && inCanon() && idxHas3(),
+      JSON.stringify(save3.json));
+
+    /* 정본에서만 몰래 빼고 사본(dk:sub:idx)은 그대로 남긴 상태 — v3.67.25 까지 놓치던 경우 */
+    dropFromCanon();
+    const plainAgain = await call(subscribe3, { method: 'POST', url: '/api/subscribe', body: makeBody3() });
+    check('v3.67.26 force 없이 같은 내용 재전송 → 사본에 막혀 unchanged(정본 누락 그대로)',
+      plainAgain.json && plainAgain.json.unchanged === true && !inCanon(), JSON.stringify(plainAgain.json));
+
+    kvLog.length = 0;
+    const forced = await call(subscribe3, { method: 'POST', url: '/api/subscribe', body: makeBody3({ force: true }) });
+    check('v3.67.26 force:true → 사본 스킵을 건너뛰고 정본을 읽어 다시 저장',
+      forced.json && forced.json.ok === true && forced.json.created === true && inCanon() &&
+        kvLog.indexOf('GET dk:subs') > -1, JSON.stringify(forced.json));
+
+    /* 다시 정본에서 빼 둔 뒤 truth=1 점검 — 사본만 보고 registered 로 속지 않고 missing + 사본 정리 */
+    dropFromCanon();
+    const fakeOk = await call(subscribe3, { url: '/api/subscribe?endpoint=' + encodeURIComponent(ep3) });
+    check('v3.67.26 truth 없는 기존 점검은 사본만 봐 registered(빠른 길 유지)',
+      fakeOk.json && fakeOk.json.registered === true && kvLog.length >= 0 && fakeOk.json.status === 'registered',
+      JSON.stringify(fakeOk.json));
+    kvLog.length = 0;
+    const truthMiss = await call(subscribe3, { url: '/api/subscribe?endpoint=' + encodeURIComponent(ep3) + '&truth=1' });
+    check('v3.67.26 truth=1 은 정본(dk:subs)을 읽어 빠진 기기를 missing 으로',
+      truthMiss.json && truthMiss.json.registered === false && truthMiss.json.status === 'missing' &&
+        kvLog.indexOf('GET dk:subs') > -1, JSON.stringify(truthMiss.json));
+    check('v3.67.26 정본에 없는 기기의 사본 삭제', !idxHas3(), null);
+    const truthMiss2 = await call(subscribe3, { url: '/api/subscribe?endpoint=' + encodeURIComponent(ep3) + '&truth=1' });
+    check('v3.67.26 사본이 지워진 뒤에도 truth=1 은 missing', truthMiss2.json && truthMiss2.json.status === 'missing',
+      JSON.stringify(truthMiss2.json));
+
+    const save4 = await call(subscribe3, { method: 'POST', url: '/api/subscribe', body: makeBody3() });
+    check('v3.67.26 정리 뒤 일반 POST 로도 다시 저장됨', save4.json && save4.json.ok === true && inCanon(), JSON.stringify(save4.json));
+    const truthOk = await call(subscribe3, { url: '/api/subscribe?endpoint=' + encodeURIComponent(ep3) + '&truth=1' });
+    check('v3.67.26 truth=1 정본 확인 registered + 사본 다시 채움',
+      truthOk.json && truthOk.json.status === 'registered' && truthOk.json.registered === true && idxHas3(),
+      JSON.stringify(truthOk.json));
+
+    /* 앱 소스 — 정본 점검 · force · 검증 키 v2 */
+    const appSrc3 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    check('v3.67.26 앱: checkPushOnServer 가 truth=1 로 정본 확인',
+      /api\/subscribe\?endpoint=' \+ encodeURIComponent\(ep\) \+ '&truth=1&_='/.test(appSrc3), null);
+    check('v3.67.26 앱: postSubscription(force) 가 force:true 전송 · pushSaveNow 가 force 전달',
+      /function postSubscription\(force\)/.test(appSrc3) && /body\.force = true/.test(appSrc3) &&
+      /function pushSaveNow\(reg, sub, allowRenew, force\)/.test(appSrc3) && /postSubscription\(force\)/.test(appSrc3) &&
+      /pushSaveNow\(reg, sub, true, true\)/.test(appSrc3), null);
+    check('v3.67.26 앱: 테스트 알림 성공 시 postSubscription(true) 정본 재동기화',
+      /if \(d && d\.ok\)\s*\{[^}]*postSubscription\(true\)/.test(appSrc3), null);
+    check('v3.67.26 앱: PUSH_VERIFY_KEY v2', /PUSH_VERIFY_KEY = 'dk\.signal\.push\.verify\.v2'/.test(appSrc3), null);
+    const swSrc3 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    check('v3.67.26 sw 캐시 v157', /const CACHE = 'dk-signal-v157'/.test(swSrc3), null);
+
+    const clean3 = await call(subscribe3, { method: 'DELETE', url: '/api/subscribe', body: { endpoint: ep3 } });
+    check('v3.67.26 테스트 기기 정리', clean3.json && clean3.json.removed === true, JSON.stringify(clean3.json));
+  }
   /* --- v3.67.4 🧾 Upstash 2차 최적화 ② — FAN CHEER 집계만 CDN 10초 · 주간 한정 5초 폴링 · sw v134 --- */
   {
     const cheerFn2 = require('../api/cheer');

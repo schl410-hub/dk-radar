@@ -178,10 +178,26 @@ module.exports = async function handler(req, res) {
     if (!endpoint) return fail(res, 400, 'endpoint 가 필요해요');
     try {
       const id = subId(endpoint);
+      /* v3.67.26 — truth=1: 기기별 사본(dk:sub:idx)을 믿지 않고 정본 목록(dk:subs)에서
+       *  실제로 있는지 확인합니다. 앱은 하루 1회 점검(verifyPush)에서만 이 길로 옵니다.
+       *  정본에 없으면 사본을 지워 다음 사본 조회도 '없음'으로 맞추고 missing 을 돌려줍니다. */
+      const truth = url.searchParams.get('truth') === '1';
+      let row = null;
+      let total = 0;
+      if (truth) {
+        const subs = await loadSubs();
+        total = subs.length;
+        const hit = subs.filter(function (s) { return s.id === id; })[0] || null;
+        if (hit) {
+          row = subidx.rowOf(hit);
+          await subidx.put(id, hit);   /* 사본이 없었거나 낡았으면 정본 값으로 다시 채움 */
+        } else {
+          await subidx.del(id);        /* 사본만 남은 유령 기기 정리 */
+        }
+      } else {
       /* v3.67.4 — 목록(0.6MB) 대신 그 기기의 요약 한 칸(약 0.6KB)만 읽습니다.
        *  칸이 없으면(이번 배포 직후·새 기기) 목록으로 확인하고, 찾으면 해시·요약을 다시 채워 둡니다. */
-      let row = await subidx.get(id);
-      let total = 0;
+      row = await subidx.get(id);
       if (row) {
         total = await subsTotal();
       } else if (await subidx.isFull()) {
@@ -197,6 +213,7 @@ module.exports = async function handler(req, res) {
         }
         /* 목록으로 확인한 김에 사본도 한 번에 채워 둡니다(다음부터는 목록을 읽지 않음). */
         await subidx.rebuild(subs);
+      }
       }
       /* v3.67.3 — 앱이 앱을 열 때 구독 상태를 스스로 점검합니다.
        *   registered : 서버 목록에 그대로 있음
@@ -273,7 +290,10 @@ module.exports = async function handler(req, res) {
    *  구독자 목록(0.6MB)을 읽어 비교했습니다. 이제 그 기기의 사본(약 0.6KB)만 읽어
    *  같으면 목록을 읽지도 쓰지도 않고 끝냅니다.
    *  (사본은 목록을 저장할 때 같이 맞추므로, 다르면 아래 목록 경로로 내려가 정확히 맞춥니다.) */
-  const fast = await subidx.get(id);
+  /* v3.67.26 — force:true 면 사본의 '변화 없음' 빠른 스킵을 건너뛰고 정본(dk:subs)을 직접
+   *  읽어 없으면 추가·저장합니다(정본에서 빠진 기기를 앱이 되살릴 때). */
+  const force = body.force === true;
+  const fast = force ? null : await subidx.get(id);
   if (fast) {
     const uaFast = String(body.ua || fast.ua || '').slice(0, 180);
     const langFast = lang || fast.lang || '';
@@ -336,6 +356,8 @@ module.exports = async function handler(req, res) {
     const alsoUa = String(body.ua || existing.ua || '').slice(0, 180);
     const alsoLang = lang || existing.lang || '';
     if (sameRow(existing, sub, prefs, alsoLang, alsoUa)) {
+      /* v3.67.26 — force 로 정본을 확인한 김에 사본도 정본 값으로 맞춥니다. */
+      if (force) { try { await subidx.put(id, existing); } catch (e) {} }
       return json(res, 200, {
         ok: true, id: id, created: false, unchanged: true, prefs: existing.prefs,
         lang: existing.lang || '', total: subs.length, durable: store.durable(),

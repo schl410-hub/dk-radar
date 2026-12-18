@@ -173,7 +173,7 @@ def open_app(page, permission='granted'):
       try{
         if(!localStorage.getItem('__e2e_push_ready')){
           localStorage.setItem('__e2e_push_ready','1');
-          localStorage.removeItem('dk.signal.push.verify');
+          localStorage.removeItem('dk.signal.push.verify.v2');
           localStorage.setItem('dk.signal.entryPop.closed','2026-12-14');
           localStorage.setItem('dk.signal.update.seen','3.67.0');
         }
@@ -205,10 +205,12 @@ def main():
             ck('GET 에 이 기기의 endpoint 를 실어 보냄',
                urllib.parse.parse_qs(urllib.parse.urlsplit(q1).query).get('endpoint', [''])[0] == OLD_EP, r1.gets[:1])
             ck('missing 이면 새 구독을 만들지 않고 그대로 다시 등록(POST)', fx['sub'] == 0 and fx['unsub'] == 0, fx)
+            ck('v3.67.26 점검 GET 에 truth=1 (정본 확인)', urllib.parse.parse_qs(urllib.parse.urlsplit(q1).query).get('truth', [''])[0] == '1', r1.gets[:1])
             ck('재등록 POST 가 나감 (앱 열 때 1 + 점검 1)', len(r1.posts) >= 2 and any((po.get('subscription') or {}).get('endpoint') == OLD_EP for po in r1.posts),
                len(r1.posts))
-            ck('확인한 endpoint·시각을 기기에 남김', pg1.evaluate("() => { try { return JSON.parse(localStorage.getItem('dk.signal.push.verify')).ep; } catch(e) { return String(e); } }") == OLD_EP,
-               pg1.evaluate("() => localStorage.getItem('dk.signal.push.verify')"))
+            ck('v3.67.26 missing 재등록 POST 에 force:true', any(po.get('force') is True for po in r1.posts), len(r1.posts))
+            ck('확인한 endpoint·시각을 기기에 남김', pg1.evaluate("() => { try { return JSON.parse(localStorage.getItem('dk.signal.push.verify.v2')).ep; } catch(e) { return String(e); } }") == OLD_EP,
+               pg1.evaluate("() => localStorage.getItem('dk.signal.push.verify.v2')"))
             ck('조용히 처리 — 화면에 안내 배너 없음', pg1.evaluate("() => { const n = document.getElementById('liveNote'); return n ? (n.hidden || !n.textContent.trim()) : true; }"))
             ck('JS 오류 0', len(errs) == 0, errs[:3])
             c1.close()
@@ -221,8 +223,8 @@ def main():
             ck('만료를 확인하고 기존 구독을 버림', fx['unsub'] >= 1, fx)
             ck('새 구독을 받음', fx['sub'] >= 1 and fx['ep'] == NEW_EP, fx)
             ck('새 endpoint 로 다시 등록', any((po.get('subscription') or {}).get('endpoint') == NEW_EP for po in r2.posts), [ (po.get('subscription') or {}).get('endpoint') for po in r2.posts ])
-            ck('새 endpoint 를 확인 기록으로 남김', pg2.evaluate("() => { try { return JSON.parse(localStorage.getItem('dk.signal.push.verify')).ep; } catch(e) { return String(e); } }") == NEW_EP,
-               pg2.evaluate("() => localStorage.getItem('dk.signal.push.verify')"))
+            ck('새 endpoint 를 확인 기록으로 남김', pg2.evaluate("() => { try { return JSON.parse(localStorage.getItem('dk.signal.push.verify.v2')).ep; } catch(e) { return String(e); } }") == NEW_EP,
+               pg2.evaluate("() => localStorage.getItem('dk.signal.push.verify.v2')"))
             ck('알림 설정(prefs)을 함께 보냄', any('prefs' in po for po in r2.posts), len(r2.posts))
             c2.close()
 
@@ -234,7 +236,7 @@ def main():
             ck('상태 확인은 함 (GET 1회)', len(r3.gets) == 1, len(r3.gets))
             ck('새 구독을 만들지 않음', fx['sub'] == 0 and fx['unsub'] == 0, fx)
             ck('앱을 열 때의 등록 1회 말고는 더 보내지 않음', len(r3.posts) == 1, len(r3.posts))
-            ck('확인 시각을 남김', pg3.evaluate("() => { try { return !!JSON.parse(localStorage.getItem('dk.signal.push.verify')).at; } catch(e) { return false; } }"))
+            ck('확인 시각을 남김', pg3.evaluate("() => { try { return !!JSON.parse(localStorage.getItem('dk.signal.push.verify.v2')).at; } catch(e) { return false; } }"))
 
             print('\n[4] 같은 날 새로고침 — 다시 확인하지 않음 (하루 1회)')
             pg3.reload(wait_until='domcontentloaded')
@@ -245,7 +247,7 @@ def main():
             print('\n[5] 다음 날 다시 열면 한 번 더 확인')
             c5, pg5 = ctx_new(); pg5.route('**/api/**', r3.handler)
             open_app(pg5)
-            pg5.evaluate("() => { const v = JSON.parse(localStorage.getItem('dk.signal.push.verify')); v.at = v.at - 25 * 3600 * 1000; localStorage.setItem('dk.signal.push.verify', JSON.stringify(v)); }")
+            pg5.evaluate("() => { const v = JSON.parse(localStorage.getItem('dk.signal.push.verify.v2')); v.at = v.at - 25 * 3600 * 1000; localStorage.setItem('dk.signal.push.verify.v2', JSON.stringify(v)); }")
             before = len(r3.gets)
             pg5.evaluate("() => window.DKPUSH.verify()")
             pg5.wait_for_timeout(1200)
@@ -274,7 +276,7 @@ def main():
                 localStorage.setItem('dk.signal.update.seen','3.67.0');
               }catch(e){}
             """)
-            pg7.add_init_script("try{ localStorage.removeItem('dk.signal.push.verify'); }catch(e){}")
+            pg7.add_init_script("try{ localStorage.removeItem('dk.signal.push.verify.v2'); }catch(e){}")
             open_app(pg7)
             pg7.evaluate("() => window.DKPUSH.verify()")
             pg7.wait_for_timeout(800)

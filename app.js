@@ -17866,12 +17866,15 @@
     };
   }
 
-  function postSubscription() {
+  function postSubscription(force) {
     if (!LIVE.push.sub) return Promise.resolve({ ok: false, renew: false });
+    /* v3.67.26 — force:true 면 서버가 사본 빠른 스킵을 건너뛰고 정본(dk:subs)에 확실히 저장 */
+    var body = { subscription: LIVE.push.sub.toJSON(), prefs: prefsPayload(), lang: lang(), ua: navigator.userAgent };
+    if (force === true) body.force = true;
     return fetch('./api/subscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ subscription: LIVE.push.sub.toJSON(), prefs: prefsPayload(), lang: lang(), ua: navigator.userAgent })
+      body: JSON.stringify(body)
     }).then(function (r) {
       /* 서버가 renew:true 를 주면 그 구독은 410 Gone 으로 이미 사라진 것입니다. */
       return r.json().catch(function () { return null; }).then(function (d) {
@@ -17994,7 +17997,7 @@
    *  · missing  → 지금 구독 그대로 POST (endpoint 유지)
    *  · gone     → unsubscribe → subscribe → POST (새 구독으로 교체)
    *  · 서버·저장소가 잠시 안 되는 날은 아무것도 하지 않고 다음 날 다시 (조용히) */
-  var PUSH_VERIFY_KEY = 'dk.signal.push.verify';
+  var PUSH_VERIFY_KEY = 'dk.signal.push.verify.v2';   /* v3.67.26 — 이번 배포 기기는 1회 정본 검증을 바로 */
   function pushAlertsOn() {
     var p = prefsPayload();
     return p.solo.length > 0 || p.show.length > 0 || officialOn || liveAlerts || noticeAlerts;
@@ -18009,17 +18012,18 @@
     try { store.set(PUSH_VERIFY_KEY, JSON.stringify({ ep: String(ep || ''), at: Date.now() })); } catch (e) {}
   }
   function checkPushOnServer(ep) {
-    return fetch('./api/subscribe?endpoint=' + encodeURIComponent(ep) + '&_=' + Date.now(), { cache: 'no-store' })
+    /* v3.67.26 — truth=1: 사본이 아니라 정본(dk:subs) 기준으로 확인 */
+    return fetch('./api/subscribe?endpoint=' + encodeURIComponent(ep) + '&truth=1&_=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .catch(function () { return null; });
   }
   /* 현재 구독을 그대로 서버에 올립니다(만료 응답이면 한 번 새 구독으로 교체). */
-  function pushSaveNow(reg, sub, allowRenew) {
+  function pushSaveNow(reg, sub, allowRenew, force) {
     LIVE.push.sub = sub;
-    return postSubscription().then(function (res) {
+    return postSubscription(force).then(function (res) {
       if (res && res.renew && allowRenew) {
         return renewPushSubscription(reg, sub).then(function (fresh) {
-          return pushSaveNow(reg, fresh, false);
+          return pushSaveNow(reg, fresh, false, force);
         });
       }
       if (res && res.ok) {
@@ -18055,10 +18059,11 @@
           }
           var what = DKPS ? DKPS.plan({ status: status, permission: 'granted', alerts: true, hasSub: true }) : 'reregister';
           if (what === 'renew') {
-            return renewPushSubscription(reg, sub).then(function (fresh) { return pushSaveNow(reg, fresh, false); })
+            return renewPushSubscription(reg, sub).then(function (fresh) { return pushSaveNow(reg, fresh, false, true); })
               .catch(function () { return false; });
           }
-          if (what === 'reregister') return pushSaveNow(reg, sub, true);
+          /* v3.67.26 — 정본에서 빠진 구독 복구는 force 로 사본 스킵을 건너뛰고 확실히 저장 */
+          if (what === 'reregister') return pushSaveNow(reg, sub, true, true);
           return false;
         });
       });
@@ -18930,7 +18935,11 @@
       body: JSON.stringify(payload)
     }).then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (d) {
-        if (d && d.ok) return d;
+        if (d && d.ok) {
+          /* v3.67.26 — 테스트가 됐으면 이 기기가 정본(dk:subs)에 있는지도 바로 다시 맞춥니다 */
+          postSubscription(true);
+          return d;
+        }
         /* 만료(410) 구독 → 새 구독으로 한 번만 다시 시도합니다. */
         if (d && !retried && (d.renew === true || d.status === 'gone')) {
           setNote(T('banner.pushRenewNote'));
