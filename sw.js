@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v158';
+const CACHE = 'dk-signal-v159';
 const ASSETS = [
   './',
   './index.html',
@@ -202,6 +202,18 @@ const PUSH_TEXT = {
   id: { title: 'DK SIGNAL', body: 'Ada kabar baru.', action: 'Lihat jadwal' }
 };
 
+/* v3.67.28 — 모바일 백그라운드에서 외부 챔피언 이미지(icon·image) 내려받기가 늦어지면
+ *  showNotification 이 타임아웃으로 씹힐 수 있어, 1.8초 안에 응답 온 이미지만 씁니다. */
+function swProbeImage(url, timeoutMs) {
+  if (!url || typeof url !== 'string') return Promise.resolve(false);
+  if (url.indexOf('./') === 0 || url.indexOf('/') === 0) return Promise.resolve(true);
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = setTimeout(() => { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, timeoutMs || 1800);
+  return fetch(url, { mode: 'no-cors', signal: ctrl ? ctrl.signal : undefined })
+    .then(() => { clearTimeout(timer); return true; })
+    .catch(() => { clearTimeout(timer); return false; });
+}
+
 self.addEventListener('push', (event) => {
   let payload = {};
   try { if (event.data) payload = event.data.json() || {}; } catch (e) {}
@@ -210,25 +222,9 @@ self.addEventListener('push', (event) => {
   const title = String(payload.title || txt.title);
   const body = String(payload.body || txt.body);
 
-  const options = {
-    body: body,
-    /* v3.20.0: 서버가 챔피언 썸네일(icon)과 16:9 스플래시(image)를 같이 보내면 그 이미지를 씁니다.
-     * (없는 알림은 지금까지처럼 앱 아이콘) */
-    icon: payload.icon || './icons/icon-192.png',
-    badge: './icons/badge-96.png',
-    tag: payload.tag || 'dk-signal',
-    renotify: true,
-    lang: lang,
-    /* 갤럭시·안드로이드: 소리는 silent:false, 진동은 vibrate 패턴으로 지정합니다.
-     * 아이폰은 두 값을 무시하므로 아래 iOS 최소 옵션 폴백은 그대로 둡니다. */
-    silent: false,
-    vibrate: [200, 100, 200],
-    data: { url: payload.url || './', kind: payload.kind || '' }
-  };
-  if (payload.image) options.image = payload.image;
-  if (payload.kind === 'official') {
-    options.actions = [{ action: 'open', title: txt.action }];
-  }
+  const rawIcon = payload.icon || '';
+  const rawImage = payload.image || '';
+
   /* v3.24.0 지난 알림함: 앱을 열어 둔 기기에는 받은 알림을 바로 보내 🔔 배지·목록에 바로 반영합니다. */
   const tellClients = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     list.forEach((client) => {
@@ -244,18 +240,36 @@ self.addEventListener('push', (event) => {
       } catch (e) {}
     });
   }).catch(() => {});
-  event.waitUntil(
-    Promise.all([
-      tellClients,
-      self.registration.showNotification(title, options).catch(() =>
-        self.registration.showNotification(title, {
-          body: body,
-          tag: options.tag,
-          data: options.data
-        }).catch(() => {})
-      )
-    ])
-  );
+
+  const showNotif = Promise.all([
+    swProbeImage(rawIcon, 1800),
+    swProbeImage(rawImage, 1800)
+  ]).then(([iconOk, imageOk]) => {
+    const options = {
+      body: body,
+      icon: (iconOk && rawIcon) ? rawIcon : './icons/icon-192.png',
+      badge: './icons/badge-96.png',
+      tag: payload.tag || 'dk-signal',
+      renotify: true,
+      lang: lang,
+      silent: false,
+      vibrate: [200, 100, 200],
+      data: { url: payload.url || './', kind: payload.kind || '' }
+    };
+    if (imageOk && rawImage) options.image = rawImage;
+    if (payload.kind === 'official') {
+      options.actions = [{ action: 'open', title: txt.action }];
+    }
+    return self.registration.showNotification(title, options).catch(() =>
+      self.registration.showNotification(title, {
+        body: body,
+        tag: options.tag,
+        data: options.data
+      }).catch(() => {})
+    );
+  });
+
+  event.waitUntil(Promise.all([tellClients, showNotif]));
 });
 
 self.addEventListener('notificationclick', (event) => {
