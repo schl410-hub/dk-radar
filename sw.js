@@ -1,5 +1,6 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v159';
+const CACHE = 'dk-signal-v160';
+const IMG_CACHE = 'dk-push-img-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -203,15 +204,29 @@ const PUSH_TEXT = {
 };
 
 /* v3.67.28 — 모바일 백그라운드에서 외부 챔피언 이미지(icon·image) 내려받기가 늦어지면
- *  showNotification 이 타임아웃으로 씹힐 수 있어, 1.8초 안에 응답 온 이미지만 씁니다. */
+ *  showNotification 이 타임아웃으로 씹힐 수 있어, 폰 캐시(dk-push-img-v1)를 먼저 확인하고
+ *  없으면 2.2초 안에 받은 이미지만 캐시에 저장해 씁니다(요금 0원). */
 function swProbeImage(url, timeoutMs) {
   if (!url || typeof url !== 'string') return Promise.resolve(false);
   if (url.indexOf('./') === 0 || url.indexOf('/') === 0) return Promise.resolve(true);
-  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = setTimeout(() => { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, timeoutMs || 1800);
-  return fetch(url, { mode: 'no-cors', signal: ctrl ? ctrl.signal : undefined })
-    .then(() => { clearTimeout(timer); return true; })
-    .catch(() => { clearTimeout(timer); return false; });
+  const checkCache = (typeof caches !== 'undefined')
+    ? caches.open(IMG_CACHE).then((c) => c.match(url).then((hit) => ({ cache: c, hit: !!hit }))).catch(() => ({ cache: null, hit: false }))
+    : Promise.resolve({ cache: null, hit: false });
+
+  return checkCache.then(({ cache, hit }) => {
+    if (hit) return true;
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = setTimeout(() => { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, timeoutMs || 2200);
+    return fetch(url, { mode: 'no-cors', signal: ctrl ? ctrl.signal : undefined })
+      .then((res) => {
+        clearTimeout(timer);
+        if (cache && res) {
+          try { cache.put(url, res.clone()).catch(() => {}); } catch (e) {}
+        }
+        return true;
+      })
+      .catch(() => { clearTimeout(timer); return false; });
+  });
 }
 
 self.addEventListener('push', (event) => {
@@ -242,8 +257,8 @@ self.addEventListener('push', (event) => {
   }).catch(() => {});
 
   const showNotif = Promise.all([
-    swProbeImage(rawIcon, 1800),
-    swProbeImage(rawImage, 1800)
+    swProbeImage(rawIcon, 2200),
+    swProbeImage(rawImage, 2200)
   ]).then(([iconOk, imageOk]) => {
     const options = {
       body: body,
