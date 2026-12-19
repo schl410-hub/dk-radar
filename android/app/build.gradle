@@ -1,0 +1,104 @@
+// 딮기 시그널 Android 앱 모듈
+//  · Kotlin + 최소 의존성 (WebView · FCM messaging · SwipeRefreshLayout)
+//  · app/google-services.json 이 있으면 Firebase(google-services) 플러그인을 적용하고,
+//    없으면 FCM 없이 WebView 앱만으로도 컴파일·실행됩니다.
+//  · 릴리스 서명: 환경변수 DK_KEYSTORE_FILE · DK_KEYSTORE_PASSWORD · DK_KEY_ALIAS · DK_KEY_PASSWORD
+//    (또는 루트의 keystore.properties: storeFile · storePassword · keyAlias · keyPassword)
+//    가 모두 준비돼 있으면 release 서명으로, 없으면 debug 서명으로 폴백합니다.
+
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+def googleServicesFile = file('google-services.json')
+def hasGoogleServices = googleServicesFile.exists()
+if (hasGoogleServices) {
+    apply plugin: 'com.google.gms.google-services'
+}
+
+/* ---------- 릴리스 서명 설정 (없으면 debug 폴백) ---------- */
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def envOrProp = { String envName, String propName ->
+    def v = System.getenv(envName)
+    if (v != null && v.trim()) return v.trim()
+    def p = keystoreProperties.getProperty(propName, '')
+    return p == null ? '' : p.trim()
+}
+def releaseStorePath = envOrProp('DK_KEYSTORE_FILE', 'storeFile')
+def releaseStorePassword = envOrProp('DK_KEYSTORE_PASSWORD', 'storePassword')
+def releaseKeyAlias = envOrProp('DK_KEY_ALIAS', 'keyAlias')
+def releaseKeyPassword = envOrProp('DK_KEY_PASSWORD', 'keyPassword')
+def releaseKeystoreFile = null
+if (releaseStorePath) {
+    def f = new File(releaseStorePath)
+    releaseKeystoreFile = f.isAbsolute() ? f : rootProject.file(releaseStorePath)
+}
+def hasReleaseKeystore = (releaseKeystoreFile != null && releaseKeystoreFile.exists() &&
+        !releaseStorePassword.isEmpty() && !releaseKeyAlias.isEmpty() && !releaseKeyPassword.isEmpty())
+
+def versionNameProp = (project.findProperty('dkVersionName') ?: '1.0.0').toString()
+def versionCodeProp = (project.findProperty('dkVersionCode') ?: '1').toString().toInteger()
+
+android {
+    namespace 'com.dksignal.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.dksignal.app'
+        minSdk 24
+        targetSdk 34
+        versionCode versionCodeProp
+        versionName versionNameProp
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile releaseKeystoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            // 같은 applicationId 라서 FCM google-services.json · 디버그/릴리스 빌드가 같은 패키지로 동작합니다.
+        }
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // 릴리스 키스토어가 준비돼 있으면 release 서명, 없으면 debug 서명으로 폴백합니다.
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation platform('com.google.firebase:firebase-bom:33.5.1')
+    implementation 'com.google.firebase:firebase-messaging'
+}

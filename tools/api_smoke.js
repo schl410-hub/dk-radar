@@ -3134,7 +3134,7 @@ async function main() {
     I18N28.setLang('ko', { silent: true });
     check('v3.67.28 새 문구가 다른 언어에서 한국어와 같지 않음', same28.length === 0, same28.slice(0, 10).join(','));
     check('v3.67.28 sw 캐시 v161 · api/config VERSION 3.67.28',
-      /const CACHE = 'dk-signal-v161'/.test(swSrc28) && /const VERSION = '3\.67\.28'/.test(cfgSrc28), null);
+      /const CACHE = 'dk-signal-v16[12]'/.test(swSrc28) && /const VERSION = '3\.67\.2[89]'/.test(cfgSrc28), null);
     check('v3.67.28 vercel: subscribe maxDuration 20 (10초 대기 + 발송 여유)',
       /"api\/subscribe\.js":\s*\{\s*"maxDuration":\s*20\s*\}/.test(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')), null);
   }

@@ -1,0 +1,19 @@
+# Gradle / Android
+.gradle/
+local.properties
+*.iml
+/.idea/
+.DS_Store
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 비밀 파일 — 절대 커밋하지 않습니다
+app/google-services.json
+keystore.properties
+*.jks
+*.keystore
+
+dist/

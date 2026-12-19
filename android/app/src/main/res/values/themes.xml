@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DkSignal" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/dk_mint</item>
+        <item name="colorPrimaryDark">@color/dk_bg</item>
+        <item name="colorAccent">@color/dk_mint</item>
+        <item name="android:windowBackground">@color/dk_bg</item>
+        <item name="android:statusBarColor">@color/dk_bg</item>
+        <item name="android:navigationBarColor">@color/dk_bg</item>
+        <item name="android:textColorPrimary">@color/dk_text</item>
+        <item name="android:textColorSecondary">@color/dk_text_muted</item>
+    </style>
+</resources>

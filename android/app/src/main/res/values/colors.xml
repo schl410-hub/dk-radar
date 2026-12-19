@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DK SIGNAL 아이콘·앱 배경 (#07171C) 과 공식 민트 (#88DBE1) -->
+    <color name="dk_bg">#07171C</color>
+    <color name="dk_bg_soft">#0C2028</color>
+    <color name="dk_mint">#88DBE1</color>
+    <color name="dk_text">#FFFFFF</color>
+    <color name="dk_text_muted">#B8C7CC</color>
+    <color name="ic_launcher_background">#0A131C</color>
+</resources>

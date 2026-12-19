@@ -1,0 +1,17 @@
+// 루트 빌드 스크립트 — 딮기 시그널 Android (WebView + FCM 네이티브 푸시)
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.5.2'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'
+        // app/google-services.json 이 있을 때만 app/build.gradle 이 적용합니다.
+        classpath 'com.google.gms:google-services:4.4.2'
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}

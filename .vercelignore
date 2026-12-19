@@ -1,0 +1,5 @@
+# Vercel 웹 배포에는 넣지 않는 파일 (v3.67.29)
+#  · android/ : 딮기 시그널 Android 앱(APK) 프로젝트 — 웹 배포와 무관
+#  · .github/ : GitHub Actions 워크플로 (build-apk.yml · live-watch.yml)
+android/
+.github/
