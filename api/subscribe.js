@@ -1,4 +1,7 @@
 /* POST /api/subscribe — 기기의 웹 푸시 구독 + 알림 설정(선수별 솔랭·방송 / DK 공식 경기 / 라이브 방송) 저장
+ *   v3.67.29 — 안드로이드 네이티브 앱(APK) 구독도 같은 목록(dk:subs)에 저장합니다.
+ *     POST { fcmToken, prefs, lang, ua }  또는  { subscription: { endpoint: 'fcm://<token>' }, … }
+ *     → endpoint: 'fcm://<token>', platform: 'android-fcm', fcmToken. prefs·언어·점검·만료 정리는 웹 구독과 100% 같습니다.
  *
  *   prefs.solo  : 솔로랭크·인게임 알림을 받을 선수 키 배열 (v3.20.0 부터 선수별 🔔 그대로)
  *   prefs.show  : 라이브 방송·방송국 공지 알림을 받을 선수 키 배열 (없으면 = 모든 선수, 예전 기기 호환)
@@ -40,9 +43,10 @@ async function sendTestPush(res, body) {
   if (!push.ready()) {
     return json(res, 503, {
       ok: false, error: 'push_not_configured',
-      message: '서버에 VAPID 키가 없어 테스트 알림을 보낼 수 없어요.'
+      message: '서버에 VAPID 키(또는 FCM 서비스 계정)가 없어 테스트 알림을 보낼 수 없어요.'
     });
   }
+  /* 웹 푸시 구독(subscription) · 안드로이드 FCM 토큰(fcmToken / endpoint fcm://…) 둘 다 받습니다. */
   const sub = push.normSubscription(body.subscription || body);
   if (!sub) return fail(res, 400, '푸시 구독 정보(endpoint · keys)가 올바르지 않아요');
 
@@ -88,14 +92,24 @@ async function sendTestPush(res, body) {
       title: payload.title, dryRun: result.status === 'dry_run', broadcast: false
     });
   }
-  /* 만료(410) 구독이면 30일 기억해 두고 renew:true 를 함께 돌려줍니다.
-   * 앱은 이 값을 보고 브라우저에 남은 구독을 버리고 새 구독으로 한 번만 다시 보냅니다. */
+  /* v3.67.29 — 안드로이드 FCM 구독인데 서버에 FIREBASE_SERVICE_ACCOUNT_JSON 이 아직 없을 때 */
+  if (result.status === 'not_configured') {
+    return json(res, 503, {
+      ok: false, error: 'push_not_configured', status: result.status,
+      message: sub.fcmToken
+        ? '서버에 FCM 서비스 계정 키(FIREBASE_SERVICE_ACCOUNT_JSON)가 없어 앱 알림을 보낼 수 없어요.'
+        : '서버에 VAPID 키가 없어 테스트 알림을 보낼 수 없어요.'
+    });
+  }
+  /* 만료(410 · FCM UNREGISTERED) 구독이면 30일 기억해 두고 renew:true 를 함께 돌려줍니다.
+   * 웹 앱은 브라우저에 남은 구독을 버리고 새 구독을 한 번만 다시 받습니다.
+   * 안드로이드 앱은 FCM 토큰을 새로 받아 다시 등록합니다. */
   const gone = result.status === 'gone';
   if (gone) await push.markGone(push.subId(sub.endpoint));
   return json(res, 502, {
     ok: false, error: 'push_failed', status: result.status, code: result.code || 0, renew: gone,
     message: gone
-      ? '이 기기의 푸시 구독이 만료됐어요. 알림을 다시 켜 주세요.'
+      ? (sub.fcmToken ? '이 기기의 앱 알림 토큰이 만료됐어요. 알림을 다시 켜 주세요.' : '이 기기의 푸시 구독이 만료됐어요. 알림을 다시 켜 주세요.')
       : '테스트 알림을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'
   });
 }
@@ -158,9 +172,18 @@ async function saveSubsFor(subs, row) {
  *  · 앱은 이제 설정이 바뀔 때만 POST 하지만, 새로 연 기기·예전 앱은 같은 값을 다시 올릴 수 있습니다.
  *  · keys·prefs·lang·ua 가 모두 같을 때만 '변화 없음'으로 봅니다. */
 function sameRow(existing, sub, prefs, lang, ua) {
-  if (!existing || !existing.keys || !sub || !sub.keys) return false;
-  if (String(existing.keys.p256dh || '') !== String(sub.keys.p256dh || '')) return false;
-  if (String(existing.keys.auth || '') !== String(sub.keys.auth || '')) return false;
+  if (!existing || !sub) return false;
+  /* v3.67.29 — 안드로이드 FCM 행은 keys 대신 fcmToken(endpoint fcm://…)으로 비교합니다. */
+  const existingFcm = String(existing.fcmToken || (/^fcm:\/\//i.test(String(existing.endpoint || '')) ? String(existing.endpoint).replace(/^fcm:\/\//i, '') : ''));
+  if (sub.fcmToken || existingFcm) {
+    if (!sub.fcmToken) return false;
+    if (existingFcm !== String(sub.fcmToken)) return false;
+    if (String(existing.endpoint || '') !== String(sub.endpoint || '')) return false;
+  } else {
+    if (!existing.keys || !sub.keys) return false;
+    if (String(existing.keys.p256dh || '') !== String(sub.keys.p256dh || '')) return false;
+    if (String(existing.keys.auth || '') !== String(sub.keys.auth || '')) return false;
+  }
   if (String(existing.lang || '') !== String(lang || '')) return false;
   if (String(existing.ua || '') !== String(ua || '')) return false;
   try {
@@ -240,7 +263,9 @@ module.exports = async function handler(req, res) {
   /* 테스트 알림은 저장소·구독 목록과 무관하게 이 기기 한 대에만 보냅니다 */
   if (req.method === 'POST' && body.action === 'test') return sendTestPush(res, body);
 
-  const endpoint = body.endpoint || (body.subscription && body.subscription.endpoint) || url.searchParams.get('endpoint') || '';
+  const endpoint = body.endpoint || (body.subscription && body.subscription.endpoint)
+    || (body.fcmToken ? 'fcm://' + String(body.fcmToken).trim() : '')
+    || url.searchParams.get('endpoint') || '';
 
   /* 구독 정보는 인스턴스가 바뀌어도 남아야 하므로 저장소가 필수입니다.
    * (로컬 개발·검증에서만 DK_ALLOW_MEMORY_STORE=1 로 메모리 저장을 허용) */
@@ -310,7 +335,7 @@ module.exports = async function handler(req, res) {
       return json(res, 200, {
         ok: true, id: id, created: false, unchanged: true, prefs: fast.prefs,
         lang: fast.lang || '', total: await subsTotal(), durable: store.durable(),
-        pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+        pushReady: push.ready()
       });
     }
   }
@@ -328,7 +353,7 @@ module.exports = async function handler(req, res) {
     return json(res, 200, {
       ok: true, renew: true, expired: true, id: id, created: false, prefs: prefs,
       total: kept.length, durable: store.durable(),
-      pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+      pushReady: push.ready()
     });
   }
 
@@ -362,7 +387,7 @@ module.exports = async function handler(req, res) {
       return json(res, 200, {
         ok: true, id: id, created: false, unchanged: true, prefs: existing.prefs,
         lang: existing.lang || '', total: subs.length, durable: store.durable(),
-        pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+        pushReady: push.ready()
       });
     }
   }
@@ -371,11 +396,16 @@ module.exports = async function handler(req, res) {
     existing.prefs = prefs;
     existing.updatedAt = now;
     existing.ua = String(body.ua || existing.ua || '').slice(0, 180);
+    /* v3.67.29 — 안드로이드 FCM 행 표시를 확실히 남깁니다(예전 행 호환). */
+    if (sub.fcmToken) { existing.platform = 'android-fcm'; existing.fcmToken = sub.fcmToken; }
     /* 언어는 새로 왔을 때만 바꿉니다 (예전 클라이언트가 지우지 않게) */
     if (lang) existing.lang = lang;
   } else {
     if (subs.length >= MAX_SUBS) return fail(res, 507, '구독이 너무 많아요');
-    const row = { id: id, endpoint: sub.endpoint, keys: sub.keys, prefs: prefs, ua: String(body.ua || (inherit && inherit.ua) || '').slice(0, 180), createdAt: now, updatedAt: now };
+    const row = { id: id, endpoint: sub.endpoint, prefs: prefs, ua: String(body.ua || (inherit && inherit.ua) || '').slice(0, 180), createdAt: now, updatedAt: now };
+    /* v3.67.29 — 웹 푸시 행은 keys, 안드로이드 앱 행은 fcmToken·platform 을 저장합니다. */
+    if (sub.fcmToken) { row.platform = 'android-fcm'; row.fcmToken = sub.fcmToken; }
+    else { row.keys = sub.keys; }
     if (lang) row.lang = lang;
     subs.push(row);
   }
@@ -396,5 +426,5 @@ module.exports = async function handler(req, res) {
    *  다음에 앱을 열 때 목록(0.6MB)을 읽지 않고 '변화 없음'으로 끝낼 수 있게. */
   const savedRow = subs.filter(function (s) { return s.id === id; })[0] || null;
   if (savedRow) await subidx.put(id, savedRow);
-  return json(res, 200, { ok: true, id: id, created: !existing, prefs: prefs, lang: lang || (existing && existing.lang) || '', total: subs.length, durable: store.durable(), pushReady: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) });
+  return json(res, 200, { ok: true, id: id, created: !existing, prefs: prefs, lang: lang || (existing && existing.lang) || '', total: subs.length, durable: store.durable(), pushReady: push.ready() });
 };

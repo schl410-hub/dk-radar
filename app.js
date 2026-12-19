@@ -17368,7 +17368,105 @@
     push: { supported: false, sub: null, state: 'idle', sentFp: '', verifying: null }
   };
   var LIVE_INTERVAL = 90000;
-  LIVE.push.supported = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+  /* ---------- v3.67.29 📱 안드로이드 네이티브 앱(APK) FCM 브리지 ----------
+   * work/dk-signal-android WebView 가 window.DKAndroid 를 주입합니다.
+   *  · DKAndroid.getFcmToken()                  → 캐시된 FCM 토큰(없으면 '')
+   *  · DKAndroid.requestFcmToken(refresh)        → 토큰 요청, 준비되면 window.onDkFcmToken(token) 호출
+   *  · DKAndroid.notificationPermission()        → 'granted' | 'denied' | 'default'
+   *  · DKAndroid.requestNotificationPermission() → Android 13+ POST_NOTIFICATIONS 요청
+   *                                                 결과는 window.onDkNativePermission(state) 로도 옵니다
+   * 네이티브 앱에서는 웹 PushManager 대신 FCM 토큰을 endpoint 'fcm://<token>' 으로 /api/subscribe 에
+   * { fcmToken, prefs, lang, ua } 로 등록합니다. prefs·언어·자동 점검·진단 박스는 웹과 똑같이 동작합니다. */
+  var DK_NATIVE = (function () {
+    try {
+      if (!window.DKAndroid) return false;
+      if (typeof window.DKAndroid.getFcmToken === 'function') return true;
+      return typeof window.DKAndroid.isNativeApp === 'function' && !!window.DKAndroid.isNativeApp();
+    } catch (e) { return false; }
+  })();
+  var NATIVE_PUSH = { token: '', waiters: [], permWaiters: [], perm: '' };
+
+  function nativePerm() {
+    if (!DK_NATIVE) return 'denied';
+    try {
+      var p = String(window.DKAndroid.notificationPermission() || '');
+      if (p === 'granted' || p === 'denied' || p === 'default') return p;
+    } catch (e) {}
+    return 'default';
+  }
+  function nativeToken() {
+    if (!DK_NATIVE) return '';
+    if (NATIVE_PUSH.token) return NATIVE_PUSH.token;
+    try {
+      var t = window.DKAndroid.getFcmToken();
+      if (t) NATIVE_PUSH.token = String(t);
+    } catch (e) {}
+    return NATIVE_PUSH.token;
+  }
+  function nativeSub(token) {
+    var t = String(token || '');
+    if (!t) return null;
+    return {
+      endpoint: 'fcm://' + t, fcmToken: t, native: true,
+      toJSON: function () { return { endpoint: 'fcm://' + t, fcmToken: t }; }
+    };
+  }
+  window.onDkFcmToken = function (token) {
+    var t = token ? String(token) : '';
+    if (!t) return;
+    NATIVE_PUSH.token = t;
+    var list = NATIVE_PUSH.waiters; NATIVE_PUSH.waiters = [];
+    for (var i = 0; i < list.length; i++) { try { list[i](t); } catch (e) {} }
+    /* 토큰이 늦게 도착했으면 그때 서버 등록·점검을 한 번 맞춥니다. */
+    if (LIVE && LIVE.config && LIVE.config.push && LIVE.config.push.ready && !window.__DK_PREVIEW__) {
+      try { syncPush(false); verifyPush(); } catch (e) {}
+    }
+  };
+  window.onDkNativePermission = function (state) {
+    var p = String(state || '');
+    NATIVE_PUSH.perm = (p === 'granted' || p === 'denied' || p === 'default') ? p : 'default';
+    var list = NATIVE_PUSH.permWaiters; NATIVE_PUSH.permWaiters = [];
+    for (var i = 0; i < list.length; i++) { try { list[i](NATIVE_PUSH.perm); } catch (e) {} }
+    if (NATIVE_PUSH.perm === 'granted' && LIVE && LIVE.config) { try { syncPush(true); } catch (e) {} }
+    if (typeof alertSheetOpen === 'function' && alertSheetOpen()) schedulePushDiagRefresh(300);
+  };
+  function nativeRequestToken(refresh) {
+    return new Promise(function (resolve) {
+      if (!DK_NATIVE) { resolve(''); return; }
+      if (!refresh) {
+        var have = nativeToken();
+        if (have) { resolve(have); return; }
+      }
+      var done = false;
+      var finish = function (t) { if (done) return; done = true; clearTimeout(timer); resolve(String(t || '')); };
+      var timer = setTimeout(function () { finish(nativeToken()); }, 8000);
+      NATIVE_PUSH.waiters.push(finish);
+      try { window.DKAndroid.requestFcmToken(!!refresh); } catch (e) { finish(nativeToken()); }
+    });
+  }
+  function nativeRequestPermission() {
+    if (!DK_NATIVE) return Promise.resolve('denied');
+    if (nativePerm() === 'granted') return Promise.resolve('granted');
+    return new Promise(function (resolve) {
+      var done = false;
+      var finish = function (p) {
+        if (done) return; done = true; clearInterval(timer); clearTimeout(late);
+        resolve(p === 'granted' ? 'granted' : (p === 'denied' ? 'denied' : nativePerm()));
+      };
+      NATIVE_PUSH.permWaiters.push(finish);
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries++;
+        var p = nativePerm();
+        if (p === 'granted' || tries >= 40) finish(p);
+      }, 400);
+      var late = setTimeout(function () { finish(nativePerm()); }, 16000);
+      try { window.DKAndroid.requestNotificationPermission(); } catch (e) { finish(nativePerm()); }
+    });
+  }
+
+  LIVE.push.native = DK_NATIVE;
+  LIVE.push.supported = DK_NATIVE || (('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window));
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -17867,6 +17965,12 @@
   }
 
   function postSubscription(force) {
+    /* v3.67.29 — 안드로이드 네이티브 앱: 웹 구독 대신 FCM 토큰으로 등록합니다. */
+    if (DK_NATIVE) {
+      var nt = nativeToken();
+      if (!nt) return Promise.resolve({ ok: false, renew: false });
+      return nativePostSubscription(nativeSub(nt), force);
+    }
     if (!LIVE.push.sub) return Promise.resolve({ ok: false, renew: false });
     /* v3.67.26 — force:true 면 서버가 사본 빠른 스킵을 건너뛰고 정본(dk:subs)에 확실히 저장 */
     var body = { subscription: LIVE.push.sub.toJSON(), prefs: prefsPayload(), lang: lang(), ua: navigator.userAgent };
@@ -17925,7 +18029,93 @@
     });
   }
 
+  /* ---------- v3.67.29 안드로이드 네이티브 앱(FCM) 구독 저장·동기화 ---------- */
+  function nativePostSubscription(sub, force) {
+    if (!sub || !sub.fcmToken) return Promise.resolve({ ok: false, renew: false });
+    var body = {
+      fcmToken: sub.fcmToken, endpoint: sub.endpoint, platform: 'android-fcm',
+      prefs: prefsPayload(), lang: lang(), ua: (navigator.userAgent || '') + ' DKAndroid'
+    };
+    if (force === true) body.force = true;
+    return fetch('./api/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) {
+        return { ok: r.ok && !!(d && d.ok !== false), renew: !!(d && d.renew === true), data: d || null };
+      });
+    }).catch(function () { return { ok: false, renew: false, data: null }; });
+  }
+  function nativeRemoveSubscription(sub) {
+    var t = sub || LIVE.push.sub;
+    if (!t) return Promise.resolve(false);
+    return fetch('./api/subscribe', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint: t.endpoint, fcmToken: t.fcmToken })
+    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+  function nativeSave(sub, allowRenew, force) {
+    if (!sub || !sub.fcmToken) return Promise.resolve(false);
+    LIVE.push.sub = sub;
+    LIVE.push.state = 'subscribed';
+    var fp = pushFingerprint({ endpoint: sub.endpoint, keys: null });
+    if (!force && LIVE.push.sentFp === fp) { applyLiveStatus(); return Promise.resolve(true); }
+    return nativePostSubscription(sub, force).then(function (res) {
+      if (res.renew && allowRenew) {
+        /* 만료(UNREGISTERED) 토큰 → FCM 토큰을 새로 받아 다시 등록합니다. */
+        return nativeRequestToken(true).then(function (t) {
+          if (!t) { LIVE.push.state = 'error'; applyLiveStatus(); return false; }
+          return nativeSave(nativeSub(t), false, true);
+        });
+      }
+      if (res.ok) {
+        LIVE.push.sentFp = fp;
+        LIVE.push.state = 'subscribed';
+        markPushVerified(sub.endpoint);
+        applyLiveStatus();
+        return true;
+      }
+      LIVE.push.state = 'error';
+      applyLiveStatus();
+      return false;
+    }).catch(function () { return false; });
+  }
+  function nativeSyncPush(interactive) {
+    var cfg = LIVE.config;
+    if (!DK_NATIVE || !cfg || !cfg.push || !cfg.push.ready || !cfg.store || !cfg.store.durable) return Promise.resolve(false);
+    var any = pushAlertsOn();
+    return nativeRequestToken(false).then(function (token) {
+      if (!token) { LIVE.push.state = any ? 'error' : 'idle'; applyLiveStatus(); return false; }
+      var sub = nativeSub(token);
+      LIVE.push.sub = sub;
+      if (!any) {
+        /* 알림을 모두 끈 기기: 서버 목록에서 지우는 것도 이번 방문에 1회만 */
+        if (LIVE.push.sentFp === 'del:' + sub.endpoint) { LIVE.push.state = 'unsubscribed'; applyLiveStatus(); return true; }
+        return nativeRemoveSubscription(sub).then(function (done) {
+          if (done) LIVE.push.sentFp = 'del:' + sub.endpoint;
+          LIVE.push.state = 'unsubscribed';
+          applyLiveStatus();
+          return true;
+        });
+      }
+      var perm = nativePerm();
+      if (perm === 'granted') return nativeSave(sub, true);
+      if (interactive) {
+        return nativeRequestPermission().then(function (p) {
+          if (p !== 'granted') { LIVE.push.state = p === 'denied' ? 'denied' : 'idle'; applyLiveStatus(); return false; }
+          return nativeSave(sub, true);
+        });
+      }
+      LIVE.push.state = perm === 'denied' ? 'denied' : 'idle';
+      applyLiveStatus();
+      return false;
+    });
+  }
+
   function syncPush(interactive, retried) {
+    if (DK_NATIVE) return nativeSyncPush(interactive);
     var cfg = LIVE.config;
     if (!LIVE.push.supported || !cfg || !cfg.push || !cfg.push.ready || !cfg.store || !cfg.store.durable) return Promise.resolve(false);
     var any = prefsPayload().solo.length > 0 || prefsPayload().show.length > 0 || officialOn || liveAlerts || noticeAlerts;
@@ -18019,6 +18209,7 @@
   }
   /* 현재 구독을 그대로 서버에 올립니다(만료 응답이면 한 번 새 구독으로 교체). */
   function pushSaveNow(reg, sub, allowRenew, force) {
+    if (DK_NATIVE) return nativeSave(sub || nativeSub(nativeToken()), allowRenew, force);
     LIVE.push.sub = sub;
     return postSubscription(force).then(function (res) {
       if (res && res.renew && allowRenew) {
@@ -18041,10 +18232,36 @@
   function verifyPush(force) {
     if (LIVE.push.verifying) return LIVE.push.verifying;
     var cfg = LIVE.config;
+    var DKPS = window.DKPS;
+    /* v3.67.29 — 안드로이드 네이티브 앱(FCM): fcm://<token> 으로 하루 1회 서버 정본 확인·재등록 */
+    if (DK_NATIVE) {
+      if (!cfg || !cfg.push || !cfg.push.ready || !cfg.store || !cfg.store.durable) return Promise.resolve(false);
+      if (nativePerm() !== 'granted') return Promise.resolve(false);
+      if (!pushAlertsOn()) return Promise.resolve(false);
+      var lastN = pushVerifyLast();
+      var runN = nativeRequestToken(false).then(function (token) {
+        if (!token) return false;
+        var subN = nativeSub(token);
+        LIVE.push.sub = subN;
+        if (!force && (!DKPS || !DKPS.due(lastN, subN.endpoint, Date.now()))) return false;
+        return checkPushOnServer(subN.endpoint).then(function (d) {
+          var status = DKPS ? DKPS.statusOf(d) : '';
+          if (!status) return false;
+          if (status === 'registered') { markPushVerified(subN.endpoint); return true; }
+          var what = DKPS ? DKPS.plan({ status: status, permission: 'granted', alerts: true, hasSub: true }) : 'reregister';
+          if (what === 'renew') {
+            return nativeRequestToken(true).then(function (t) { return t ? nativeSave(nativeSub(t), false, true) : false; });
+          }
+          if (what === 'reregister') return nativeSave(subN, true, true);
+          return false;
+        });
+      }).catch(function () { return false; });
+      LIVE.push.verifying = runN.then(function (done) { LIVE.push.verifying = null; return done; });
+      return LIVE.push.verifying;
+    }
     if (!LIVE.push.supported || !cfg || !cfg.push || !cfg.push.ready || !cfg.store || !cfg.store.durable) return Promise.resolve(false);
     if (('Notification' in window) && Notification.permission !== 'granted') return Promise.resolve(false);
     if (!pushAlertsOn()) return Promise.resolve(false);
-    var DKPS = window.DKPS;
     var last = pushVerifyLast();
     var run = navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription().then(function (sub) {
@@ -18072,7 +18289,7 @@
     return LIVE.push.verifying;
   }
   /* 검증·디버깅용 — 앱 화면에는 영향이 없습니다. */
-  window.DKPUSH = { verify: verifyPush, last: pushVerifyLast, mark: markPushVerified, alertsOn: pushAlertsOn };
+  window.DKPUSH = { verify: verifyPush, last: pushVerifyLast, mark: markPushVerified, alertsOn: pushAlertsOn, native: DK_NATIVE };
 
   /* ---------- v3.67.28 🔔 알림 진단 — 서버 명단(dk:subs) 등록 상태 박스 · 앱 닫고 10초 뒤 테스트 ----------
    *  수아 님 확정 시안(downloads/dk-push-diag-mockup.png):
@@ -18193,7 +18410,9 @@
     if (!PDIAG.busy) { PDIAG.state = 'loading'; renderPushDiag(); }
     return currentSubscription().then(function (sub) {
       if (seq !== PDIAG.seq) return null;
-      var perm = ('Notification' in window) ? Notification.permission : 'denied';
+      var perm = DK_NATIVE
+        ? (nativePerm() === 'default' ? 'denied' : nativePerm())
+        : (('Notification' in window) ? Notification.permission : 'denied');
       /* 브라우저 구독 전 · 권한 꺼짐 · 미지원은 서버에 묻기 전에 바로 판정 */
       var pre = window.DKPS ? window.DKPS.diagState({ unsupported: !LIVE.push.supported, permission: perm, hasSub: !!sub }) : '';
       if (pre === 'off' || pre === 'denied' || pre === 'nosub') {
@@ -18231,6 +18450,35 @@
       if (!ok) setNote(T('diag.fixFail'), true);
       return refreshPushDiag();
     };
+    /* v3.67.29 — 안드로이드 네이티브 앱(FCM): 토큰 새로 받기 · 시스템 알림 권한 요청 · force 재등록 */
+    if (DK_NATIVE) {
+      var runN;
+      if (st === 'gone') {
+        /* 만료(UNREGISTERED) 토큰 → FCM 토큰을 새로 받아 다시 등록 */
+        runN = nativeRequestToken(true).then(function (t) {
+          if (!t) return false;
+          return nativeRequestPermission().then(function (p) {
+            if (p !== 'granted') return false;
+            return nativeSave(nativeSub(t), false, true);
+          });
+        });
+      } else if (st === 'nosub') {
+        runN = nativeRequestPermission().then(function (p) {
+          if (p !== 'granted') return false;
+          return nativeRequestToken(false).then(function (t) {
+            return t ? nativeSave(nativeSub(t), true, true) : false;
+          });
+        });
+      } else {
+        /* missing → 지금 FCM 토큰 그대로 정본에 force 저장 */
+        runN = nativeRequestToken(false).then(function (t) {
+          if (!t) return false;
+          return nativeSave(nativeSub(t), true, true);
+        });
+      }
+      runN.then(function (ok) { return finish(!!ok); }).catch(function () { return finish(false); });
+      return;
+    }
     var run = navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription().then(function (sub) {
         if (st === 'gone' && sub) {
@@ -19136,6 +19384,21 @@
         /* 만료(410) 구독 → 새 구독으로 한 번만 다시 시도합니다. */
         if (d && !retried && (d.renew === true || d.status === 'gone')) {
           setNote(T('banner.pushRenewNote'));
+          /* v3.67.29 — 안드로이드 네이티브 앱: FCM 토큰을 새로 받아 다시 등록한 뒤 한 번 더 보냅니다. */
+          if (DK_NATIVE) {
+            return nativeRequestToken(true).then(function (t) {
+              if (!t) { setNote(T('banner.serverTestFail'), true); return null; }
+              var freshN = nativeSub(t);
+              LIVE.push.sub = freshN;
+              return nativeSave(freshN, false, true).then(function (ok) {
+                if (!ok) { setNote(T('banner.serverTestFail'), true); return null; }
+                return serverTestPush(target, freshN, true, wait).then(function (again) {
+                  if (again) setNote(T(longWait ? 'banner.pushRenewedNote10' : 'banner.pushRenewedNote'));
+                  return again;
+                });
+              });
+            }).catch(function () { setNote(T('banner.serverTestFail'), true); return null; });
+          }
           var drop = (sub && typeof sub.unsubscribe === 'function')
             ? Promise.resolve(sub.unsubscribe()).catch(function () { return false; })
             : Promise.resolve(false);
@@ -19167,6 +19430,13 @@
 
   /* 이미 있는 구독을 가져옵니다 (없으면 null). */
   function currentSubscription() {
+    if (DK_NATIVE) {
+      if (LIVE.push.sub) return Promise.resolve(LIVE.push.sub);
+      return nativeRequestToken(false).then(function (t) {
+        LIVE.push.sub = t ? nativeSub(t) : null;
+        return LIVE.push.sub;
+      });
+    }
     if (LIVE.push.sub) return Promise.resolve(LIVE.push.sub);
     if (!LIVE.push.supported || !('serviceWorker' in navigator)) return Promise.resolve(null);
     return navigator.serviceWorker.ready.then(function (reg) {
@@ -19185,6 +19455,25 @@
       showBanner(T('banner.noneTitle'), T('banner.noneBody'));
       setNote(T('banner.noneNote'), true);
       return;
+    }
+    /* v3.67.29 — 안드로이드 네이티브 앱(FCM): 시스템 알림 권한 확인 뒤 서버 경유 테스트만 사용합니다. */
+    if (DK_NATIVE) {
+      var serverReadyN = canUseApi() && !!(LIVE.config && LIVE.config.push && LIVE.config.push.ready);
+      if (serverReadyN) {
+        var permN = nativePerm() === 'granted' ? Promise.resolve('granted') : nativeRequestPermission();
+        permN.then(function (p) {
+          if (p !== 'granted') { setNote(T('banner.serverTestFail'), true); return null; }
+          return currentSubscription().then(function (subN) {
+            if (subN) return serverTestPush(target, subN, false, wait);
+            return syncPush(true).then(function () {
+              if (LIVE.push.sub) return serverTestPush(target, LIVE.push.sub, false, wait);
+              setNote(T('banner.serverTestFail'), true);
+              return null;
+            });
+          });
+        }).catch(function () { setNote(T('banner.serverTestFail'), true); });
+        return;
+      }
     }
     var env = envInfo();
     var opts = notifyOptions(target.body);
@@ -19281,6 +19570,8 @@
   var INSTALL_HIDE_KEY = 'dk.signal.install.hide';
 
   function isStandalone() {
+    /* v3.67.29 — 안드로이드 네이티브 앱(APK) 안에서는 이미 설치된 앱이므로 PWA 설치 안내를 숨깁니다. */
+    if (DK_NATIVE) return true;
     try {
       if (window.matchMedia) {
         if (window.matchMedia('(display-mode: standalone)').matches) return true;

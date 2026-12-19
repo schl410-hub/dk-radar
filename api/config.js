@@ -48,7 +48,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.28';
+const VERSION = '3.67.29';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote-final';
@@ -357,7 +357,9 @@ module.exports = async function handler(req, res) {
     official: { source: 'lolesports' },
     solo: { source: process.env.RIOT_API_KEY ? 'riot' : 'snapshot' },
     push: {
-      ready: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
+      /* v3.67.29 — 웹 푸시(VAPID) 또는 안드로이드 앱 FCM 서비스 계정이 있으면 ready */
+      ready: push.ready(),
+      fcm: push.fcmReady(),
       publicKey: push.publicKey() || ''
     },
     store: {
