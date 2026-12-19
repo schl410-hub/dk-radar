@@ -49,10 +49,12 @@ object DkNotifications {
             lightColor = 0xFF88DBE1.toInt()
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setShowBadge(true)
-            audioAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
+            setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
         }
         mgr.createNotificationChannel(channel)
     }
