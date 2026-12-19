@@ -1,0 +1,164 @@
+name: build-apk
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'apk-v*' ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build type (auto = release when signing secrets exist, else debug)'
+        required: false
+        default: auto
+        type: choice
+        options: [ auto, debug, release ]
+      create_release:
+        description: 'Create/update a GitHub Release and attach dk-signal.apk'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore (if secret present)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -e
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/dk-signal-release.jks"
+            echo "has_keystore=1" >> "${GITHUB_OUTPUT}"
+            echo "Release keystore ready — release build will be signed."
+          else
+            echo "has_keystore=0" >> "${GITHUB_OUTPUT}"
+            echo "::notice::ANDROID_KEYSTORE_BASE64 secret is not set — release build falls back to the debug signing key."
+          fi
+
+      - name: Write google-services.json (if secret present)
+        working-directory: android
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -e
+          if [ -n "${GOOGLE_SERVICES_JSON_B64}" ]; then
+            if [ "${GOOGLE_SERVICES_JSON_B64:0:1}" = "{" ]; then
+              printf '%s' "${GOOGLE_SERVICES_JSON_B64}" > app/google-services.json
+            else
+              echo "${GOOGLE_SERVICES_JSON_B64}" | base64 -d > app/google-services.json
+            fi
+            echo "app/google-services.json written — FCM enabled."
+          else
+            echo "::notice::GOOGLE_SERVICES_JSON_BASE64 secret is not set — building without FCM (WebView only)."
+          fi
+
+      - name: Resolve build type
+        id: bt
+        run: |
+          set -e
+          REQ="${{ github.event.inputs.build_type || 'auto' }}"
+          HAS_KS="${{ steps.signing.outputs.has_keystore }}"
+          if [ "${REQ}" = "release" ] || { [ "${REQ}" = "auto" ] && [ "${HAS_KS}" = "1" ]; }; then
+            echo "type=release" >> "${GITHUB_OUTPUT}"
+          else
+            echo "type=debug" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Resolve version
+        id: ver
+        run: |
+          set -e
+          VER="1.0.0"
+          if [[ "${GITHUB_REF}" == refs/tags/apk-v* ]]; then
+            VER="${GITHUB_REF_NAME#apk-v}"
+          fi
+          echo "name=${VER}" >> "${GITHUB_OUTPUT}"
+          echo "code=${{ github.run_number }}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build APK
+        working-directory: android
+        env:
+          DK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DK_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DK_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          HAS_KEYSTORE: ${{ steps.signing.outputs.has_keystore }}
+          BUILD_TYPE: ${{ steps.bt.outputs.type }}
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: |
+          set -e
+          if [ "${HAS_KEYSTORE}" = "1" ]; then
+            export DK_KEYSTORE_FILE="${RUNNER_TEMP}/dk-signal-release.jks"
+          fi
+          if [ "${BUILD_TYPE}" = "release" ]; then
+            ./gradlew --no-daemon --stacktrace assembleRelease -PdkVersionName="${VERSION_NAME}" -PdkVersionCode="${VERSION_CODE}"
+          else
+            ./gradlew --no-daemon --stacktrace assembleDebug -PdkVersionName="${VERSION_NAME}" -PdkVersionCode="${VERSION_CODE}"
+          fi
+
+      - name: Collect APK
+        working-directory: android
+        env:
+          BUILD_TYPE: ${{ steps.bt.outputs.type }}
+        run: |
+          set -e
+          mkdir -p dist
+          if [ "${BUILD_TYPE}" = "release" ]; then
+            cp app/build/outputs/apk/release/app-release.apk dist/dk-signal.apk 2>/dev/null || cp app/build/outputs/apk/release/*.apk dist/dk-signal.apk
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk dist/dk-signal.apk
+          fi
+          ls -la dist
+          sha256sum dist/dk-signal.apk | tee dist/dk-signal.apk.sha256
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dk-signal-apk-${{ steps.bt.outputs.type }}
+          path: android/dist/dk-signal.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/apk-v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.create_release == 'true')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_TYPE: ${{ steps.bt.outputs.type }}
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+        run: |
+          set -e
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="apk-${{ github.run_number }}"
+          fi
+          NOTES="딮기 시그널 Android APK · ${BUILD_TYPE} build · version ${VERSION_NAME}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" android/dist/dk-signal.apk --clobber
+          else
+            gh release create "${TAG}" android/dist/dk-signal.apk --target "${GITHUB_SHA}" --title "딮기 시그널 Android APK ${TAG}" --notes "${NOTES}"
+          fi
