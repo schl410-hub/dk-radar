@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -49,12 +48,6 @@ object DkNotifications {
             lightColor = 0xFF88DBE1.toInt()
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setShowBadge(true)
-            setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
         }
         mgr.createNotificationChannel(channel)
     }
