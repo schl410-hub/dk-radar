@@ -1953,12 +1953,9 @@ async function main() {
   const testNoSub = await call(subscribe, { method: 'POST', url: '/api/subscribe', body: { action: 'test' } });
   check('test push needs subscription', testNoSub.status === 400, testNoSub.status);
 
-  const testSlow = await call(subscribe, {
-    method: 'POST', url: '/api/subscribe',
-    body: { action: 'test', delayMs: 9000,
-            subscription: { endpoint: 'https://fcm.googleapis.com/wp/smoke-test-clamp', keys: { p256dh: p256dh, auth: auth } } }
-  });
-  check('test push clamps delay to 5s', testSlow.json && testSlow.json.delayMs === 5000, testSlow.json && testSlow.json.delayMs);
+  /* v3.67.28 — delayMs 상한을 15000 으로 올렸습니다(TEST_DELAY_MAX). 예전 5초 제한 검사는 아래 10초 테스트로 대신합니다. */
+  const subSrc28a = fs.readFileSync(path.join(root, 'api/subscribe.js'), 'utf8');
+  check('v3.67.28 TEST_DELAY_MAX 15000 상향', /const TEST_DELAY_MAX = 15000;/.test(subSrc28a), null);
 
   const testAgain = await call(subscribe, {
     method: 'POST', url: '/api/subscribe', body: { action: 'test', subscription: testSub, delayMs: 0 }
@@ -1976,6 +1973,22 @@ async function main() {
     testNoVapid.status + ' ' + (testNoVapid.json && testNoVapid.json.error));
   process.env.VAPID_PUBLIC_KEY = vapid.publicKey;
   process.env.VAPID_PRIVATE_KEY = vapid.privateKey;
+
+  /* --- v3.67.28 🔔 [앱 닫고 10초 뒤 테스트] — delayMs 10000 이 잘리지 않고 그대로 기다렸다 발송 --- */
+  {
+    const t10Start = Date.now();
+    const test10 = await call(subscribe, {
+      method: 'POST', url: '/api/subscribe',
+      body: { action: 'test', delayMs: 10000, title: '10초 뒤 테스트', body: '10초 뒤에 도착해요.',
+              subscription: { endpoint: 'https://fcm.googleapis.com/wp/smoke-test-10s', keys: { p256dh: p256dh, auth: auth } } }
+    });
+    const t10Elapsed = Date.now() - t10Start;
+    check('v3.67.28 delayMs 10000 이 잘리지 않고 적용(delayMs 10000 · 실제 10초 대기)',
+      test10.json && test10.json.ok === true && test10.json.sent === true && test10.json.delayMs === 10000 && t10Elapsed >= 9800,
+      (test10.json && test10.json.delayMs) + ' / ' + t10Elapsed + 'ms');
+    check('v3.67.28 10초 테스트도 이 기기 1대 전용(broadcast:false · dryRun)',
+      test10.json && test10.json.broadcast === false && test10.json.dryRun === true, JSON.stringify(test10.json));
+  }
 
   /* --- 7-2. 만료(410 Gone) 구독 자동 재구독 (v3.38.1) ---
    * 서버: 테스트 발송이 410 이면 그 구독 id 를 30일 기억(dk:push:gone)하고 renew:true 로 답합니다.
@@ -3042,6 +3055,88 @@ async function main() {
 
     const clean3 = await call(subscribe3, { method: 'DELETE', url: '/api/subscribe', body: { endpoint: ep3 } });
     check('v3.67.26 테스트 기기 정리', clean3.json && clean3.json.removed === true, JSON.stringify(clean3.json));
+  }
+  /* --- v3.67.28 🔔 알림 진단 UI · 앱 닫고 10초 뒤 테스트 --- */
+  {
+    const appSrc28 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const htmlSrc28 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const cssSrc28 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const i18nSrc28 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const swSrc28 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const cfgSrc28 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+
+    check('v3.67.28 index: 10초 테스트 버튼 주위 안내 · 진단 박스 마크업',
+      /id="test10Btn"[^>]*data-i18n="notify\.test10"/.test(htmlSrc28) &&
+        /id="test10Hint"[^>]*data-i18n="notify\.test10Hint"/.test(htmlSrc28) &&
+        /id="pushDiag"/.test(htmlSrc28) && /id="pushDiagTitle"/.test(htmlSrc28) &&
+        /id="pushDiagFix"/.test(htmlSrc28) && /id="pushDiagFixHint"/.test(htmlSrc28) &&
+        /id="pushDiagAct"[^>]*hidden/.test(htmlSrc28), null);
+    check('v3.67.28 app: 시트를 열 때마다 서버 정본(truth=1) 진단 박스 조회',
+      /function openAlertSheet\(\)[\s\S]*?refreshPushDiag\(\);/.test(appSrc28) &&
+        /function refreshPushDiag\(\)/.test(appSrc28) && /checkPushOnServer\(sub\.endpoint\)/.test(appSrc28) &&
+        /function renderPushDiag\(\)/.test(appSrc28), null);
+    check('v3.67.28 app: registered/missing/gone/nosub 상태 + [지금 다시 등록] 배선',
+      /DKPS\.diagState\(/.test(appSrc28) && /setAttribute\('data-mode'/.test(appSrc28) &&
+        /function pushDiagFixNow\(\)/.test(appSrc28) && /pushSaveNow\(reg, sub, true, true\)/.test(appSrc28) &&
+        /renewPushSubscription\(reg, sub\)/.test(appSrc28) && /syncPush\(true\)\.then/.test(appSrc28), null);
+    check('v3.67.28 app: [앱 닫고 10초 뒤 테스트] 는 delayMs 10000 · 3초 버튼은 3000 유지',
+      /\$\('#test10Btn'\)/.test(appSrc28) && /sendTest\(10000\)/.test(appSrc28) && /sendTest\(3000\)/.test(appSrc28) &&
+        /Number\(delayMs\) >= 10000 \? 10000 : 3000/.test(appSrc28), null);
+    check('v3.67.28 app: 10초 테스트 안내·완료·재연결 문구 키 사용',
+      /banner\.test10Note/.test(appSrc28) && /banner\.test10Done/.test(appSrc28) &&
+        /banner\.test10Title/.test(appSrc28) && /banner\.pushRenewedNote10/.test(appSrc28), null);
+    check('v3.67.28 css: 2열 버튼 · 민트/경고 진단 박스 · 다크·화이트 테마 · hidden 처리',
+      /\.ping-btns\s*\{[^}]*grid-template-columns:\s*repeat\(2/.test(cssSrc28) &&
+        /\.pdiag\[data-mode="ok"\]/.test(cssSrc28) && /\.pdiag\[data-mode="warn"\]/.test(cssSrc28) &&
+        /html\[data-base="white"\] \.pdiag\[data-mode="ok"\]/.test(cssSrc28) &&
+        /\.pdiag\[hidden\]\s*\{\s*display:\s*none/.test(cssSrc28), null);
+
+    /* 10개국어 27키 검증 */
+    const i18nBox28 = {
+      window: {},
+      navigator: { language: 'ko-KR', languages: ['ko-KR'] },
+      document: { documentElement: { setAttribute: function () {} }, title: '', querySelector: function () { return null; } },
+      console
+    };
+    vm.createContext(i18nBox28);
+    vm.runInContext(i18nSrc28, i18nBox28, { filename: 'i18n.js' });
+    const I18N28 = i18nBox28.window.I18N;
+    const LANGS28 = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+    const KEYS28 = ['notify.test10', 'notify.test10Hint', 'banner.test10Title', 'banner.test10Note', 'banner.test10Done',
+      'banner.pushRenewedNote10', 'diag.loading', 'diag.okTitle', 'diag.warnTitle', 'diag.noSub', 'diag.noAlerts',
+      'diag.permDenied', 'diag.errorTitle', 'diag.errorSub', 'diag.fix', 'diag.fixing', 'diag.fixHint', 'diag.fixFail',
+      'diag.soloAll', 'diag.soloNames', 'diag.official', 'diag.live', 'diag.notice', 'diag.sumAll', 'diag.sumNone',
+      'diag.sumSpoiler', 'diag.checked'];
+    const miss28 = [];
+    LANGS28.forEach(function (c) {
+      const have = I18N28.keys(c);
+      KEYS28.forEach(function (k) { if (have.indexOf(k) < 0) miss28.push(c + ':' + k); });
+    });
+    check('v3.67.28 알림 진단·10초 테스트 문구 27키 × 10개국어 존재', miss28.length === 0, miss28.slice(0, 10).join(','));
+    const bad28 = [];
+    const koT28 = {};
+    LANGS28.forEach(function (c) {
+      I18N28.setLang(c, { silent: true });
+      KEYS28.forEach(function (k) {
+        const v = I18N28.t(k, { time: 'x', names: 'Doran' });
+        if (c === 'ko') koT28[k] = v;
+        if (!v || v === k) bad28.push(c + ':' + k + ':empty');
+        else if (c !== 'ko' && /[\uAC00-\uD7A3]/.test(v)) bad28.push(c + ':' + k + ':hangul');
+        else if (/\{[a-z]+\}/.test(v)) bad28.push(c + ':' + k + ':var');
+      });
+    });
+    check('v3.67.28 새 문구 비어 있지 않고 · 다른 언어에 한국어·미치환 변수 없음', bad28.length === 0, bad28.slice(0, 10).join(','));
+    const same28 = [];
+    LANGS28.filter(function (c) { return c !== 'ko'; }).forEach(function (c) {
+      I18N28.setLang(c, { silent: true });
+      KEYS28.forEach(function (k) { if (I18N28.t(k, { time: 'x', names: 'Doran' }) === koT28[k]) same28.push(c + ':' + k); });
+    });
+    I18N28.setLang('ko', { silent: true });
+    check('v3.67.28 새 문구가 다른 언어에서 한국어와 같지 않음', same28.length === 0, same28.slice(0, 10).join(','));
+    check('v3.67.28 sw 캐시 v161 · api/config VERSION 3.67.28',
+      /const CACHE = 'dk-signal-v161'/.test(swSrc28) && /const VERSION = '3\.67\.28'/.test(cfgSrc28), null);
+    check('v3.67.28 vercel: subscribe maxDuration 20 (10초 대기 + 발송 여유)',
+      /"api\/subscribe\.js":\s*\{\s*"maxDuration":\s*20\s*\}/.test(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')), null);
   }
   /* --- v3.67.4 🧾 Upstash 2차 최적화 ② — FAN CHEER 집계만 CDN 10초 · 주간 한정 5초 폴링 · sw v134 --- */
   {

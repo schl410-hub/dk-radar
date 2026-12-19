@@ -1592,9 +1592,28 @@
       <button class="toggle" data-notice-toggle type="button" role="switch" aria-checked="true" data-i18n-attr="aria-label:notify.noticeToggleOn" aria-label="방송국 공지 알림 끄기"><span></span></button>
     </div>
     <div class="ping-foot">
-      <button class="test-btn" id="testBtn" type="button" data-i18n="notify.test">테스트 알림 보내기</button>
-      <span class="ping-hint" id="testNote">도란 솔랭 · 경기 알림 켜짐</span>
+      <div class="ping-btns">
+        <button class="test-btn" id="testBtn" type="button" data-i18n="notify.test">테스트 알림 보내기</button>
+        <!-- v3.67.28 — 앱을 닫고 화면을 꺼도 도착하는지 보는 10초 지연 테스트 (내 폰 1대 전용) -->
+        <button class="test-btn test-btn-10" id="test10Btn" type="button" data-i18n="notify.test10">앱 닫고 10초 뒤 테스트</button>
+      </div>
+      <p class="ping-10hint" id="test10Hint" data-i18n="notify.test10Hint">10초 뒤 테스트는 누른 뒤 앱을 닫고 화면을 꺼도 내 폰 1대에만 발송돼요</p>
     </div>
+    <!-- v3.67.28 🔔 알림 진단 — 알림 설정 시트를 열 때마다 서버 정본 명단(dk:subs) 등록 상태를 확인해 보여 줍니다 -->
+    <div class="pdiag" id="pushDiag" data-mode="checking" role="status" aria-live="polite" hidden>
+      <div class="pdiag-main">
+        <span class="pdiag-ico" id="pushDiagIco" aria-hidden="true">…</span>
+        <div class="pdiag-txt">
+          <b class="pdiag-title" id="pushDiagTitle">서버 명단(dk:subs) 등록 상태 확인 중…</b>
+          <p class="pdiag-sub" id="pushDiagSub" hidden></p>
+        </div>
+      </div>
+      <div class="pdiag-act" id="pushDiagAct" hidden>
+        <button class="pdiag-fix" id="pushDiagFix" type="button" data-i18n="diag.fix">지금 다시 등록</button>
+        <span class="pdiag-fixhint" id="pushDiagFixHint"></span>
+      </div>
+    </div>
+    <span class="ping-hint" id="testNote">도란 솔랭 · 경기 알림 켜짐</span>
     <p class="notify-note" id="pushStatus">서버 연결 확인 중…</p>
     <p class="notify-note" id="notifyNote">지금은 앱을 열어 둔 동안 자동으로 새 전적을 확인해요. 서버 푸시를 켜면 앱을 닫아도 알림이 옵니다.</p>
     <!-- 갤럭시 알림 도움말: 접었다 펼 수 있는 도움말 (10개국어 · details/summary) -->

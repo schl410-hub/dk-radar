@@ -58,6 +58,17 @@ ok('ok:false (저장소 장애) → 빈 값', DKPS.statusOf({ ok: false, error: 
 ok('응답이 없으면 빈 값', DKPS.statusOf(null) === '' && DKPS.statusOf(undefined) === '');
 ok('알 수 없는 status → registered 로 오해하지 않음', DKPS.statusOf({ ok: true, status: 'unknown' }) === '');
 
+console.log('\n[5] 서버 명단 진단 박스 상태 (v3.67.28)');
+ok('미지원 브라우저 → off (박스 숨김)', DKPS.diagState({ unsupported: true, permission: 'granted', hasSub: true, res: { ok: true, registered: true, status: 'registered' } }) === 'off');
+ok('권한 꺼짐 → denied', DKPS.diagState({ permission: 'denied', hasSub: true, res: { ok: true, registered: true, status: 'registered' } }) === 'denied');
+ok('구독 없음 → nosub', DKPS.diagState({ permission: 'granted', hasSub: false, res: null }) === 'nosub');
+ok('registered → registered (✓ 민트 박스)', DKPS.diagState({ permission: 'granted', hasSub: true, res: { ok: true, registered: true, status: 'registered' } }) === 'registered');
+ok('missing → missing (경고 박스 · 다시 등록)', DKPS.diagState({ permission: 'granted', hasSub: true, res: { ok: true, registered: false, status: 'missing' } }) === 'missing');
+ok('gone → gone (경고 박스 · 새 구독 교체)', DKPS.diagState({ permission: 'granted', hasSub: true, res: { ok: true, registered: true, gone: true, status: 'gone' } }) === 'gone');
+ok('저장소 장애(ok:false) → error', DKPS.diagState({ permission: 'granted', hasSub: true, res: { ok: false } }) === 'error');
+ok('응답 없음 → error', DKPS.diagState({ permission: 'granted', hasSub: true, res: null }) === 'error');
+ok('권한 정보가 없으면 거부로 오해하지 않음', DKPS.diagState({ hasSub: true, res: { ok: true, status: 'registered' } }) === 'registered');
+
 console.log('\n== push verify ==');
 console.log(pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

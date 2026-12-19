@@ -60,5 +60,25 @@
     return '';
   }
 
-  return { VERIFY_MS: VERIFY_MS, plan: plan, due: due, statusOf: statusOf };
+  /* v3.67.28 — 알림 설정 시트의 [서버 명단(dk:subs) 등록 상태] 박스가 보여 줄 상태
+   *   'registered' : 정본 명단에 있음 (초록/민트 박스 · prefs 요약과 함께)
+   *   'missing'    : 명단에서 빠짐 → [지금 다시 등록] = 지금 구독 그대로 POST
+   *   'gone'       : 만료(410) → [지금 다시 등록] = unsubscribe → subscribe → POST
+   *   'nosub'      : 브라우저에 구독이 아직 없음 (알림을 켜면 새로 구독)
+   *   'denied'     : 브라우저 알림 권한이 꺼짐 (사이트 설정에서 허용해야 함)
+   *   'error'      : 서버·저장소를 확인하지 못함
+   *   'off'        : 이 브라우저는 푸시를 지원하지 않음 (박스 숨김) */
+  function diagState(o) {
+    var s = o || {};
+    if (s.unsupported === true) return 'off';
+    if (String(s.permission || '') === 'denied') return 'denied';
+    if (!s.hasSub) return 'nosub';
+    var status = statusOf(s.res);
+    if (status === 'registered') return 'registered';
+    if (status === 'gone') return 'gone';
+    if (status === 'missing') return 'missing';
+    return 'error';
+  }
+
+  return { VERIFY_MS: VERIFY_MS, plan: plan, due: due, statusOf: statusOf, diagState: diagState };
 });

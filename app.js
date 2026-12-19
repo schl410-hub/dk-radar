@@ -2576,6 +2576,8 @@
     document.body.classList.add('is-sheet');
     var close = $('#alertSheetClose');
     if (close) close.focus();
+    /* v3.67.28 — 시트를 열 때마다 서버 정본 명단(dk:subs) 등록 상태를 새로 확인해 박스에 그립니다. */
+    if (typeof refreshPushDiag === 'function') refreshPushDiag();
   }
   function closeAlertSheet() {
     var host = $('#alertSheet');
@@ -9921,6 +9923,8 @@
       sum.textContent = n ? T('notify.summaryOn', { n: n }) : T('notify.summaryOff');
     }
     setNote('');
+    /* v3.67.28 — 알림 설정 시트를 열어 둔 채 언어·설정이 바뀌면 서버 명단 박스 문구도 다시 그립니다(마지막 응답 기준 · 요청 없음) */
+    if (typeof alertSheetOpen === 'function' && alertSheetOpen()) renderPushDiag();
   }
 
   function notifyStatusText() {
@@ -17676,6 +17680,9 @@
       var pushOn = LIVE.config && LIVE.config.push && LIVE.config.push.ready && LIVE.config.store && LIVE.config.store.durable;
       notifyNote.textContent = pushOn ? T('notify.noteOn') : T('notify.noteOff');
     }
+
+    /* v3.67.28 — 알림 설정 시트가 열려 있으면 구독 상태가 바뀔 때(토글·재등록·정본 재동기화) 서버 명단 박스를 잠시 뒤 다시 조회합니다. */
+    if (typeof alertSheetOpen === 'function' && alertSheetOpen()) schedulePushDiagRefresh();
   }
 
   function mergeSolo(data) {
@@ -18066,6 +18073,192 @@
   }
   /* 검증·디버깅용 — 앱 화면에는 영향이 없습니다. */
   window.DKPUSH = { verify: verifyPush, last: pushVerifyLast, mark: markPushVerified, alertsOn: pushAlertsOn };
+
+  /* ---------- v3.67.28 🔔 알림 진단 — 서버 명단(dk:subs) 등록 상태 박스 · 앱 닫고 10초 뒤 테스트 ----------
+   *  수아 님 확정 시안(downloads/dk-push-diag-mockup.png):
+   *   알림 설정 시트 하단에 [테스트 알림 보내기](3초) 옆 [앱 닫고 10초 뒤 테스트](10초 지연)를 두고,
+   *   시트를 열 때마다 GET /api/subscribe?endpoint=…&truth=1 로 정본 명단(dk:subs)을 확인해 보여 줍니다.
+   *   registered → 민트 박스(✓ 등록 확인됨 + 서버에 저장된 켜진 알림 요약 + 마지막 확인 시각)
+   *   missing    → 경고 박스 + [지금 다시 등록] → 지금 구독 그대로 force:true POST
+   *   gone(410)  → 경고 박스 + [지금 다시 등록] → unsubscribe → subscribe → POST
+   *   nosub      → 경고 박스 + [지금 다시 등록] → 권한 요청·새 구독 → POST
+   *  알림을 하나도 안 켠 기기에는 [지금 다시 등록] 대신 안내만 보여 줍니다. */
+  var PDIAG = { state: 'loading', data: null, at: 0, busy: false, seq: 0, timer: null, retry: null };
+
+  function alertSheetOpen() {
+    var host = $('#alertSheet');
+    return !!(host && !host.hidden);
+  }
+
+  /* 시트가 열려 있을 때만 · 토글·재등록처럼 구독 상태가 바뀐 뒤 한 번만 다시 조회(연타 합침) */
+  function schedulePushDiagRefresh(ms) {
+    if (!alertSheetOpen()) return;
+    if (PDIAG.timer) clearTimeout(PDIAG.timer);
+    PDIAG.timer = setTimeout(function () {
+      PDIAG.timer = null;
+      if (alertSheetOpen()) refreshPushDiag();
+    }, ms || 900);
+  }
+
+  /* 서버에 저장된 이 기기의 알림 설정(prefs) → 한 줄 요약 */
+  function pushDiagPrefsText(prefs) {
+    var p = prefs || {};
+    var solo = Array.isArray(p.solo) ? p.solo : [];
+    var on = PLAYERS.filter(function (pl) { return solo.indexOf(pl.key) > -1; });
+    var allSolo = on.length === PLAYERS.length;
+    var official = p.official !== false;
+    var live = p.live !== false;
+    var notice = p.notice !== false;
+    var sum;
+    if (allSolo && official && live && notice) {
+      sum = T('diag.sumAll');
+    } else {
+      var parts = [];
+      if (on.length) parts.push(allSolo ? T('diag.soloAll') : T('diag.soloNames', { names: on.map(pName).join(' · ') }));
+      if (official) parts.push(T('diag.official'));
+      if (live) parts.push(T('diag.live'));
+      if (notice) parts.push(T('diag.notice'));
+      sum = parts.length ? parts.join(' · ') + ' ON' : T('diag.sumNone');
+    }
+    if (p.spoilerBlock === true) sum += ' · ' + T('diag.sumSpoiler');
+    return sum;
+  }
+
+  function renderPushDiag() {
+    var box = $('#pushDiag');
+    if (!box) return;
+    var st = PDIAG.state;
+    if (st === 'off') { box.hidden = true; return; }
+    box.hidden = false;
+    var mode = 'checking';
+    var titleKey = 'diag.loading';
+    var subText = '';
+    var showAct = false;
+    if (st === 'registered') {
+      mode = 'ok';
+      titleKey = 'diag.okTitle';
+      subText = pushDiagPrefsText(PDIAG.data && PDIAG.data.prefs) + ' (' + T('diag.checked', { time: relTime(PDIAG.at) }) + ')';
+    } else if (st === 'missing' || st === 'gone' || st === 'nosub') {
+      mode = 'warn';
+      titleKey = 'diag.warnTitle';
+      if (st === 'nosub') subText = T('diag.noSub');
+      showAct = true;
+      if (!pushAlertsOn()) { subText = T('diag.noAlerts'); showAct = false; }
+    } else if (st === 'denied') {
+      mode = 'warn';
+      titleKey = 'diag.warnTitle';
+      subText = T('diag.permDenied');
+    } else if (st === 'error') {
+      mode = 'warn';
+      titleKey = 'diag.errorTitle';
+      subText = T('diag.errorSub');
+    }
+    box.setAttribute('data-mode', mode);
+    var ico = $('#pushDiagIco');
+    if (ico) ico.textContent = mode === 'ok' ? '✓' : (mode === 'warn' ? '!' : '…');
+    var title = $('#pushDiagTitle');
+    if (title) title.textContent = T(titleKey);
+    var sub = $('#pushDiagSub');
+    if (sub) { sub.textContent = subText; sub.hidden = !subText; }
+    var act = $('#pushDiagAct');
+    if (act) act.hidden = !showAct;
+    if (showAct) {
+      var fix = $('#pushDiagFix');
+      if (fix) { fix.disabled = !!PDIAG.busy; fix.textContent = T(PDIAG.busy ? 'diag.fixing' : 'diag.fix'); }
+      var hint = $('#pushDiagFixHint');
+      if (hint) hint.textContent = T('diag.fixHint');
+    }
+  }
+
+  /* 시트를 열 때마다 · 다시 등록 뒤 · 토글을 바꾼 뒤 → 서버 정본(dk:subs)에 이 기기가 있는지 조회 */
+  function refreshPushDiag() {
+    var box = $('#pushDiag');
+    if (!box) return Promise.resolve(null);
+    if (PDIAG.timer) { clearTimeout(PDIAG.timer); PDIAG.timer = null; }
+    if (PDIAG.retry) { clearTimeout(PDIAG.retry); PDIAG.retry = null; }
+    if (window.__DK_PREVIEW__) { PDIAG.state = 'off'; renderPushDiag(); return Promise.resolve(null); }
+    var cfg = LIVE.config;
+    /* 서버 푸시 자체가 아직 없는 환경(저장소·VAPID 없음)이면 박스 대신 기존 안내(pushStatus)만 보여 줍니다. */
+    if (cfg && (!cfg.push || !cfg.push.ready || !cfg.store || !cfg.store.durable)) {
+      PDIAG.state = 'off'; PDIAG.data = null; PDIAG.at = 0; renderPushDiag();
+      return Promise.resolve(null);
+    }
+    if (!cfg) {
+      /* 설정을 아직 못 불러온 순간이면 잠깐 뒤 한 번 더 */
+      PDIAG.state = 'loading'; renderPushDiag();
+      PDIAG.retry = setTimeout(function () { PDIAG.retry = null; if (alertSheetOpen()) refreshPushDiag(); }, 1200);
+      return Promise.resolve(null);
+    }
+    var seq = ++PDIAG.seq;
+    if (!PDIAG.busy) { PDIAG.state = 'loading'; renderPushDiag(); }
+    return currentSubscription().then(function (sub) {
+      if (seq !== PDIAG.seq) return null;
+      var perm = ('Notification' in window) ? Notification.permission : 'denied';
+      /* 브라우저 구독 전 · 권한 꺼짐 · 미지원은 서버에 묻기 전에 바로 판정 */
+      var pre = window.DKPS ? window.DKPS.diagState({ unsupported: !LIVE.push.supported, permission: perm, hasSub: !!sub }) : '';
+      if (pre === 'off' || pre === 'denied' || pre === 'nosub') {
+        PDIAG.state = pre; PDIAG.data = null; PDIAG.at = Date.now(); renderPushDiag();
+        return null;
+      }
+      return checkPushOnServer(sub.endpoint).then(function (d) {
+        if (seq !== PDIAG.seq) return null;
+        var st = window.DKPS ? window.DKPS.diagState({ permission: perm, hasSub: true, res: d }) : 'error';
+        PDIAG.state = st;
+        PDIAG.data = d || null;
+        PDIAG.at = Date.now();
+        renderPushDiag();
+        return d;
+      });
+    }).catch(function () {
+      if (seq !== PDIAG.seq) return null;
+      PDIAG.state = 'error'; PDIAG.data = null; PDIAG.at = Date.now(); renderPushDiag();
+      return null;
+    });
+  }
+
+  /* [지금 다시 등록] — gone 이면 새 구독으로 교체, missing 이면 지금 구독 그대로 정본에 force 저장,
+   * 구독이 아직 없으면 권한 요청·새 구독 → 저장. 끝나면 상태 박스를 다시 조회해 갱신합니다. */
+  function pushDiagFixNow() {
+    if (PDIAG.busy) return;
+    var st = PDIAG.state;
+    if (st !== 'missing' && st !== 'gone' && st !== 'nosub') return;
+    if (!pushAlertsOn()) { setNote(T('diag.noAlerts'), true); return; }
+    PDIAG.busy = true;
+    setNote('');
+    renderPushDiag();
+    var finish = function (ok) {
+      PDIAG.busy = false;
+      if (!ok) setNote(T('diag.fixFail'), true);
+      return refreshPushDiag();
+    };
+    var run = navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (st === 'gone' && sub) {
+          /* 만료(410) 구독 → 버리고 새 구독으로 교체한 뒤 서버에 저장 */
+          return renewPushSubscription(reg, sub).then(function (fresh) {
+            return pushSaveNow(reg, fresh, false, true);
+          });
+        }
+        if (!sub) {
+          /* 아직 구독 전 → 권한 요청·새 구독 → 서버 저장 */
+          return syncPush(true).then(function () {
+            return LIVE.push.state === 'subscribed' && !!LIVE.push.sub;
+          });
+        }
+        /* missing → 지금 구독 그대로 정본 대조(force)로 다시 저장. 그새 만료됐으면 renew 로 이어집니다. */
+        return pushSaveNow(reg, sub, true, true);
+      });
+    }).catch(function () { return false; });
+    run.then(function (ok) { return finish(!!ok); });
+  }
+
+  if (window.DKPUSH) {
+    window.DKPUSH.diag = {
+      refresh: refreshPushDiag,
+      fix: pushDiagFixNow,
+      state: function () { return { state: PDIAG.state, busy: PDIAG.busy, at: PDIAG.at, data: PDIAG.data }; }
+    };
+  }
 
   /* ---------- 전체 렌더 ---------- */
   /* ---------- 운영자 한 줄 공지 (/api/config → banner) ---------- */
@@ -18911,17 +19104,21 @@
      아이폰은 앱을 보고 있으면 배너가 묻히기 때문에, 3초 동안 홈·잠금화면으로 나갈 수 있게 합니다.
      서버가 '만료된 구독(410 Gone)'이라고 하면, 실패 문구만 띄우지 않고 이 기기의 구독을
      한 번 새로 받아(LIVE.push.sub 교체 · 서버에 다시 저장) 테스트 알림을 한 번 더 보냅니다. */
-  function serverTestPush(target, sub, retried) {
+  function serverTestPush(target, sub, retried, delayMs) {
+    /* v3.67.28 — delayMs 10000 이면 [앱 닫고 10초 뒤 테스트] (서버 최대 15초까지 허용 · 내 폰 1대에만) */
+    var wait = Number(delayMs) >= 10000 ? 10000 : 3000;
+    var longWait = wait >= 10000;
     var payload = {
       action: 'test',
       subscription: sub.toJSON(),
       title: target.title,
       body: target.body,
       lang: lang(),
-      delayMs: 3000
+      delayMs: wait
     };
-    setNote(T('banner.serverTestNote'));
-    showBanner(T('banner.serverTestTitle'), T('banner.serverTestNote'));
+    var noteKey = longWait ? 'banner.test10Note' : 'banner.serverTestNote';
+    setNote(T(noteKey));
+    showBanner(T(longWait ? 'banner.test10Title' : 'banner.serverTestTitle'), T(noteKey));
     return fetch('./api/subscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -18930,7 +19127,10 @@
       .then(function (d) {
         if (d && d.ok) {
           /* v3.67.26 — 테스트가 됐으면 이 기기가 정본(dk:subs)에 있는지도 바로 다시 맞춥니다 */
-          postSubscription(true);
+          if (longWait) setNote(T('banner.test10Done'));
+          var resync = postSubscription(true);
+          /* v3.67.28 — 알림 설정 시트를 열어 두었으면 서버 명단 박스도 재동기화 뒤 다시 맞춥니다 */
+          if (alertSheetOpen()) resync.then(function () { if (alertSheetOpen()) refreshPushDiag(); });
           return d;
         }
         /* 만료(410) 구독 → 새 구독으로 한 번만 다시 시도합니다. */
@@ -18947,8 +19147,8 @@
               setNote(T('banner.serverTestFail'), true);
               return null;
             }
-            return serverTestPush(target, LIVE.push.sub, true).then(function (again) {
-              if (again) setNote(T('banner.pushRenewedNote'));
+            return serverTestPush(target, LIVE.push.sub, true, wait).then(function (again) {
+              if (again) setNote(T(longWait ? 'banner.pushRenewedNote10' : 'banner.pushRenewedNote'));
               return again;
             });
           }).catch(function () {
@@ -18977,7 +19177,9 @@
     }).catch(function () { return null; });
   }
 
-  function sendTest() {
+  function sendTest(delayMs) {
+    /* v3.67.28 — delayMs 10000: 앱을 닫고 화면을 꺼도 도착하는지 보는 10초 지연 테스트 */
+    var wait = Number(delayMs) >= 10000 ? 10000 : 3000;
     var target = alertTarget();
     if (!target) {
       showBanner(T('banner.noneTitle'), T('banner.noneBody'));
@@ -19035,10 +19237,10 @@
     var serverReady = canUseApi() && !!(LIVE.config && LIVE.config.push && LIVE.config.push.ready);
     if (serverReady) {
       currentSubscription().then(function (sub) {
-        if (sub) return serverTestPush(target, sub);
+        if (sub) return serverTestPush(target, sub, false, wait);
         /* 아직 구독 전이면 권한 요청 → 구독 → 테스트까지 이어서 */
         return syncPush(true).then(function () {
-          if (LIVE.push.sub) return serverTestPush(target, LIVE.push.sub);
+          if (LIVE.push.sub) return serverTestPush(target, LIVE.push.sub, false, wait);
           var perm = Notification.permission;
           if (perm === 'default') {
             return Promise.resolve(Notification.requestPermission()).catch(function () { return 'denied'; })
@@ -19063,7 +19265,12 @@
   }
 
   var testBtn = $('#testBtn');
-  if (testBtn) testBtn.addEventListener('click', sendTest);
+  if (testBtn) testBtn.addEventListener('click', function () { sendTest(3000); });
+  /* v3.67.28 — 앱을 닫고 화면을 꺼도 내 폰 1대에 도착하는지 보는 10초 지연 테스트 · 서버 명단 박스 [지금 다시 등록] */
+  var test10Btn = $('#test10Btn');
+  if (test10Btn) test10Btn.addEventListener('click', function () { sendTest(10000); });
+  var pushDiagFixBtn = $('#pushDiagFix');
+  if (pushDiagFixBtn) pushDiagFixBtn.addEventListener('click', pushDiagFixNow);
 
   /* ---------- PWA 설치 가이드 ----------
    * beforeinstallprompt 는 크롬 계열 안드로이드에서만 옵니다.

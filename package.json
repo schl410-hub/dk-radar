@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.27",
+  "version": "3.67.28",
   "private": true,
-  "description": "🏷️ 딮기 시그널 v3.67.27 — 계정 표시 간소화(Riot ID만 표시): 전적·기록 계정 칩/상단 배지/경기 행 배지의 '본계 ·'/'부계 ·' 라벨 제거, 홈 5인 보드 '부계' 배지→Riot ID(MIDKING#asd) 표시, 알림 목록 '(부계정)' 제거 · sw 캐시 v158 · (이전) v3.67.26 — 모바일 방송 알림 누락 정본 동기화 수정",
+  "description": "🔔 딮기 시그널 v3.67.28 — 알림 진단 UI·앱 닫고 10초 뒤 테스트: 알림 설정 시트에 [앱 닫고 10초 뒤 테스트](delayMs 10000 · 내 폰 1대 전용 · 서버 TEST_DELAY_MAX 15000) + 시트를 열 때마다 GET /api/subscribe?truth=1 로 정본 명단(dk:subs) 등록 상태 박스(✓ 등록 확인됨 + 켜진 알림 요약 · ! 빠짐 → [지금 다시 등록] gone 은 새 구독 교체 · missing 은 force 재등록) · 10개국어 27키 · sw 캐시 v161 · (이전) v3.67.27 — 계정 표시 간소화(Riot ID만 표시)",
   "engines": {
     "node": ">=20"
   },

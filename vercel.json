@@ -24,7 +24,7 @@
       "maxDuration": 20
     },
     "api/subscribe.js": {
-      "maxDuration": 15
+      "maxDuration": 20
     },
     "api/config.js": {
       "maxDuration": 60

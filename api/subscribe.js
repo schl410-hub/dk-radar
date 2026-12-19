@@ -4,9 +4,9 @@
  *   prefs.show  : 라이브 방송·방송국 공지 알림을 받을 선수 키 배열 (없으면 = 모든 선수, 예전 기기 호환)
  *   prefs.live  : 라이브 방송 알림 전체 켜기/끄기
  *   prefs.notice: 방송국 공지 알림 전체 켜기/끄기
- * POST /api/subscribe  {action:'test'} — 요청한 기기 1대에만 테스트 알림(서버 경유, iOS 대응)
+ * POST /api/subscribe  {action:'test'} — 요청한 기기 1대에만 테스트 알림(서버 경유, iOS 대응 · delayMs 최대 15초 · v3.67.28)
  * DELETE /api/subscribe — 구독 해지
- * GET /api/subscribe?endpoint=... — 이 기기가 서버에 등록돼 있는지 확인
+ * GET /api/subscribe?endpoint=... — 이 기기가 서버에 등록돼 있는지 확인 (status · prefs 요약 포함)
  */
 const { json, fail, readBody } = require('./_lib/http');
 const store = require('./_lib/store');
@@ -22,9 +22,10 @@ const ALLOWED_SOLO = PLAYERS.map(function (p) { return p.key; });
 /* v3.67.4 — 기기 1대 요약 사본(dk:sub:idx)은 api/_lib/subidx.js 로 옮겼습니다.
  *  (POST·GET·DELETE·만료 정리가 같은 규칙을 쓰도록 한 곳에 모음) */
 /* 테스트 알림: 저장된 구독 전체가 아니라 "요청을 보낸 그 기기 한 대"에만 보냅니다.
- * iOS 는 앱을 보고 있을 때 배너가 묻히므로 기본 3초 뒤에 보내고, 최대 5초까지만 기다립니다. */
+ * iOS 는 앱을 보고 있을 때 배너가 묻히므로 기본 3초 뒤에 보내고,
+ * v3.67.28 — 앱을 닫고 화면을 꺼도 도착하는지 보는 [앱 닫고 10초 뒤 테스트]를 위해 최대 15초까지 기다립니다. */
 const TEST_DELAY_MS = 3000;
-const TEST_DELAY_MAX = 5000;
+const TEST_DELAY_MAX = 15000;
 const TEST_GAP_SEC = 15;
 const TEST_TEXT_MAX = 120;
 const TEST_LANGS = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
