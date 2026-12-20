@@ -36,7 +36,7 @@ const MAX_MERGED = 10;      /* v3.40.0 · KR 계정 통합 목록의 기본 길�
 const ARAM_CACHE_KEY = 'dk:cache:solo:aram';
 const ARAM_CACHE_TTL = 120;        /* 초 · 응답 캐시 (Riot·Upstash 한도 보호) */
 const ARAM_IDS_TTL_ACTIVE = 600;   /* 초 · 최근 칼바람 판이 있던 계정의 matchId 목록 캐시(10분) */
-const ARAM_IDS_TTL_IDLE = 3600;    /* 초 · 칼바람 판이 없던 계정의 matchId 목록 캐시(1시간) */
+const ARAM_IDS_TTL_IDLE = 1800;    /* 초 · 칼바람 판이 없던 계정의 matchId 목록 캐시(30분) */
 const ARAM_QUEUE_ID = 450;         /* Riot Match-V5 queue=450 (칼바람 나락) */
 const ARAM_PER_ACCOUNT = 5;        /* 계정별로 조회하는 최근 판 수 */
 const ARAM_MAX_MERGED = 10;        /* 선수당 응답에 싣는 최대 판 수 */
@@ -342,7 +342,7 @@ async function replaysIndex(res) {
 
 /* ---------- v3.67.39 · ❄️ 칼바람 나락(ARAM) 최근 경기 목록 (GET /api/solo?aram=1) ----------
  *  집 PC 녹화 봇이 솔랭과 함께 칼바람 나락 리플레이 후보를 고를 때 씁니다.
- *    - 5인의 KR 계정(15개)마다 Riot Match-V5 /ids?queue=450 로 최근 경기 ID 를 받고(계정별 10분·1시간 캐시),
+ *    - 5인의 KR 계정(15개)마다 Riot Match-V5 /ids?queue=450 로 최근 경기 ID 를 받고(계정별 10분·30분 캐시),
  *      판 요약은 솔랭과 같은 30일 캐시(dk:riot:mv5:{matchId})를 먼저 읽습니다.
  *    - 한 번의 갱신에서 Riot 호출을 계정 matchId 1회 + 판 상세 1회로 묶습니다. 오래된 계정부터
  *      하나씩 성기게 채우므로, 120초 응답 캐시와 합치면 Riot 한도(100req/2m)에서 2분에 최대 2회입니다.
