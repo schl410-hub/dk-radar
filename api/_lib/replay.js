@@ -1,6 +1,6 @@
-/* 솔랭 리플레이 · 유튜브 영상 색인 (v3.65.0)
+/* 솔랭 · 칼바람 리플레이 · 유튜브 영상 색인 (v3.65.0 · v3.67.39 mode/kda)
  *
- * 수아 님 집 Windows PC 의 '자동 녹화 봇'(work/dk-replay-bot)이 밤사이 5인 솔랭 리플레이를
+ * 수아 님 집 Windows PC 의 '자동 녹화 봇'(work/dk-replay-bot)이 밤사이 5인 솔랭·칼바람 나락 리플레이를
  * 녹화해 유튜브(일부공개)에 올리고, 그 videoId 를 이 색인에 등록합니다.
  * 화면(전적·기록 > 솔로랭크)은 이 색인에 실제로 있는 판에만 '📺 리플레이' 칩을 그립니다.
  *  → 영상이 없는 판에는 아무 버튼도 생기지 않습니다(가짜 금지).
@@ -8,7 +8,9 @@
  * 저장: Upstash Redis 해시 1개
  *   key   dk:replays            field matchId(예 KR_8501026055)   value JSON 1줄
  *   JSON  { m: matchId, v: videoId(11자), p: 선수 key, c: 챔피언(영문 key), t: 제목,
- *           d: 길이(초), y: 'unlisted'|'public'|'private', at: 등록 시각(ISO) }
+ *           d: 길이(초), y: 'unlisted'|'public'|'private', at: 등록 시각(ISO),
+ *           mo: 'solo'|'aram' (없으면 'solo' — v3.67.39 이전 38편 호환), kd: 'K/D/A' (선택) }
+ *   → parse() 는 화면·API 가 쓰는 { ...entry, mode: 'solo'|'aram', kda: 'K/D/A' } 를 돌려줍니다.
  *
  * 함수(Vercel Hobby 12개 한도)를 늘리지 않으려고 /api/solo 안에서 씁니다.
  *   GET  /api/solo?replays=1        → 전체 색인(봇이 '이미 올린 판'을 걸러낼 때)
@@ -45,6 +47,18 @@ function clean(str, max) {
   return String(str == null ? '' : str).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
 }
 
+/* v3.67.39 — 리플레이 모드('solo' 솔로랭크 · 'aram' 칼바람 나락) 와 KDA.
+ *  mode 가 없는 예전 38편은 'solo' 로 호환합니다. */
+function normMode(v) {
+  return String(v == null ? '' : v).trim().toLowerCase() === 'aram' ? 'aram' : 'solo';
+}
+
+/* 'K/D/A' (5/2/19) — 형식이 맞을 때만 저장, 아니면 빈 문자열 */
+function normKda(v) {
+  const s = String(v == null ? '' : v).trim();
+  return /^\d{1,3}\/\d{1,3}\/\d{1,3}$/.test(s) ? s : '';
+}
+
 /* 저장 값(JSON 1줄) → 화면·API 가 쓰는 항목 */
 function parse(field, raw) {
   if (!raw) return null;
@@ -60,7 +74,9 @@ function parse(field, raw) {
     title: clean(o.t, 140),
     durationSec: Number(o.d) > 0 ? Number(o.d) : 0,
     privacy: clean(o.y || 'unlisted', 10),
-    uploadedAt: clean(o.at, 32)
+    uploadedAt: clean(o.at, 32),
+    mode: normMode(o.mo != null ? o.mo : o.mode),
+    kda: normKda(o.kd != null ? o.kd : o.kda)
   };
 }
 
@@ -108,7 +124,10 @@ async function register(input) {
     t: clean(body.title, 140),
     d: Number(body.durationSec) > 0 ? Math.round(Number(body.durationSec)) : 0,
     y: /^(public|private|unlisted)$/.test(String(body.privacy || '')) ? String(body.privacy) : 'unlisted',
-    at: new Date().toISOString()
+    at: new Date().toISOString(),
+    /* v3.67.39 — 칼바람 나락(mode:'aram') 과 KDA(선택). 없으면 솔로랭크('solo') · kda 없음 */
+    mo: normMode(body.mode),
+    kd: normKda(body.kda)
   };
   await store.hset(KEY, matchId, JSON.stringify(entry));
 
@@ -133,5 +152,6 @@ function remove(matchId) {
 module.exports = {
   KEY, LOG_KEY, MATCH_RE, VIDEO_RE,
   isMatchId, isVideoId, gameIdOf, playerKeys, urlOf,
+  normMode, normKda,
   mapFor, all, register, remove
 };

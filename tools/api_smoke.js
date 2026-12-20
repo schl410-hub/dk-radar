@@ -198,6 +198,8 @@ function startMockRedis() {
 /* ---------------- 가짜 Riot API ---------------- */
 const riotState = {
   matchIds: {},          /* puuid -> [{id, ...}] */
+  aramIds: {},           /* v3.67.39 puuid -> [{id, ...}] (queue=450 칼바람 나락) */
+  aramIdCalls: 0,        /* v3.67.39 queue=450 목록 호출 횟수 */
   inGame: {},            /* puuid -> bool */
   games: {},             /* puuid -> Spectator-V5 응답 (양 팀 참가자) */
   spectatorCalls: {},    /* puuid -> Spectator 호출 횟수 (멀티 계정 감지 검증용) */
@@ -246,7 +248,7 @@ function mockMatch(id, puuid, opts) {
       gameEndTimestamp: end,
       gameDuration: o.duration || 1452,
       gameVersion: '16.23.1.5123',
-      queueId: 420,
+      queueId: o.queueId || 420,
       teams: [
         { teamId: 100, win: true, bans: [{ championId: 150 }, { championId: 254 }, { championId: 61 }, { championId: 89 }, { championId: 497 }],
           objectives: { baron: { kills: 1 }, dragon: { kills: 3 }, tower: { kills: 8 } } },
@@ -345,6 +347,11 @@ function startMockRiot() {
         if (riotState.fail[puuid]) return send(riotState.fail[puuid], { status: { status_code: riotState.fail[puuid], message: 'rate limited' } });
         const start = Number(url.searchParams.get('start') || 0);
         const count = Number(url.searchParams.get('count') || 5);
+        /* v3.67.39 — 칼바람 나락(queue=450)은 aramIds 에서 돌려줍니다. */
+        if (url.searchParams.get('queue') === '450') {
+          riotState.aramIdCalls++;
+          return send(200, (riotState.aramIds[puuid] || []).slice(start, start + count).map(function (r) { return r.id; }));
+        }
         return send(200, idsFor(puuid).slice(start, start + count).map(function (r) { return r.id; }));
       }
       if ((m = /^\/lol\/match\/v5\/matches\/([^/]+)$/.exec(url.pathname))) {
@@ -354,6 +361,9 @@ function startMockRiot() {
         let found = null;
         Object.keys(riotState.matchIds).forEach(function (k) {
           (riotState.matchIds[k] || []).forEach(function (r) { if (r.id === id) found = r; });
+        });
+        Object.keys(riotState.aramIds).forEach(function (k) {
+          (riotState.aramIds[k] || []).forEach(function (r) { if (!found && r.id === id) found = r; });
         });
         if (!found) return send(404, { status: { status_code: 404 } });
         return send(200, mockMatch(id, found.puuid, found));
@@ -666,6 +676,45 @@ async function main() {
   const moreBad = await call(solo, { url: '/api/solo?player=nobody&start=0&count=5' });
   check('solo more 없는 선수 → 400', moreBad.status === 400, moreBad.status);
   riotState.matchIds['puuid:어리고싶다'] = keepDoran;
+
+  /* --- 4-0c. ❄️ 칼바람 나락 목록 (v3.67.39 · GET /api/solo?aram=1 · 120초 캐시) --- */
+  delete process.env.RIOT_API_KEY;
+  const arNoKey = await call(solo, { url: '/api/solo?aram=1' });
+  check('aram no key → ok:false/no_key · players []',
+    arNoKey.json && arNoKey.json.ok === false && arNoKey.json.status === 'no_key' && Array.isArray(arNoKey.json.players) && arNoKey.json.players.length === 0,
+    arNoKey.json && arNoKey.json.status);
+  process.env.RIOT_API_KEY = 'RGAPI-test-key';
+  delete riotState.aramIds;
+  riotState.aramIds = {
+    'puuid:어리고싶다': [{ id: 'KR_ARAM1', puuid: 'puuid:어리고싶다', champ: '아지르', kills: 5, deaths: 2, assists: 19, win: true, queueId: 450, duration: 742, agoMinutes: 15 }],
+    'puuid:Black': [{ id: 'KR_ARAM2', puuid: 'puuid:Black', champ: '리신', kills: 4, deaths: 5, assists: 21, win: false, queueId: 450, duration: 655, agoMinutes: 40 }]
+  };
+  riotState.aramIdCalls = 0;
+  const arLive = await call(solo, { url: '/api/solo?aram=1&refresh=1' });
+  const aj = arLive.json || {};
+  const arPlayers = aj.players || [];
+  const dAram = arPlayers.filter(function (p) { return p.key === 'doran'; })[0] || {};
+  const kAram = arPlayers.filter(function (p) { return p.key === 'kanavi'; })[0] || {};
+  const dRow = (dAram.matches || [])[0] || {};
+  const kRow = (kAram.matches || [])[0] || {};
+  check('aram live → 5 players · queueId 450 · queueKey aram',
+    aj.ok === true && aj.queueId === 450 && aj.queueKey === 'aram' && arPlayers.length === 5, (aj.status || '') + ' ' + arPlayers.length);
+  check('aram live → doran row · mode/queue/KDA/champ/dur',
+    (dAram.matches || []).length === 1 && dRow.matchId === 'KR_ARAM1' && dRow.mode === 'aram' && dRow.queueKey === 'aram' &&
+    dRow.queueId === 450 && dRow.kda === '5/2/19' && dRow.champ === '아지르' && dRow.dur === '12:22' && dRow.win === true &&
+    dRow.acct && dRow.acct.riotId === '어리고싶다#KR1', JSON.stringify(dRow));
+  check('aram live → kanavi row · 다른 계정(Black#294) · KDA 4/5/21',
+    (kAram.matches || []).length === 1 && kRow.kda === '4/5/21' && kRow.acct && kRow.acct.riotId === 'Black#294' && kRow.win === false,
+    JSON.stringify(kRow));
+  check('aram live → Riot queue=450 호출됨', riotState.aramIdCalls > 0, riotState.aramIdCalls);
+  const arCache = await call(solo, { url: '/api/solo?aram=1' });
+  check('aram 120초 캐시 → 두 번째는 servedFrom cache', arCache.json && arCache.json.servedFrom === 'cache' && arCache.json.players.length === 5,
+    arCache.json && arCache.json.servedFrom);
+  const soloAfterAram = await call(solo, { url: '/api/solo?refresh=1' });
+  check('aram 은 기본 /api/solo 솔랭 응답을 오염시키지 않음',
+    (soloAfterAram.json.players || []).every(function (p) {
+      return (p.matches || []).every(function (m) { return String(m.matchId).indexOf('ARAM') < 0; });
+    }) && soloAfterAram.json.source === 'riot', soloAfterAram.json.source);
 
   /* --- 4-1. 인게임 레이더(Spectator-V5) · 내전/프로 매치업 --- */
   const filler = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -4453,8 +4502,8 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.36 버전 표기(3.67.38 · sw v171)', pkg32.version === '3.67.38' &&
-      /const CACHE = 'dk-signal-v171'/.test(swSrc32) && /const VERSION = '3\.67\.38'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.36 버전 표기(3.67.39 · sw v172)', pkg32.version === '3.67.39' &&
+      /const CACHE = 'dk-signal-v172'/.test(swSrc32) && /const VERSION = '3\.67\.39'/.test(cfgSrc32), pkg32.version);
   }
 
   /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
@@ -4534,8 +4583,8 @@ async function main() {
     check('v3.67.36 앱 업데이트 팝업 문구 24키 × 10개국어 + 최신 버전 치환', miss36.length === 0, miss36.slice(0, 10).join(','));
     check('v3.67.36 스타일: 화이트 테마 보정 · 700px 이하 압축', /html\[data-base="white"\] #apkUpPop \.apk-nv-card/.test(cssSrc36) &&
       /html\[data-base="white"\] #apkUpPop \.apk-nv-tx b/.test(cssSrc36) && /@media \(max-height: 700px\)[\s\S]*?#apkUpPop \.apk-ver/.test(cssSrc36), null);
-    check('v3.67.36 버전 표기(3.67.38 · sw v171)', pkg36.version === '3.67.38' &&
-      /const CACHE = 'dk-signal-v171'/.test(swSrc36) && /const VERSION = '3\.67\.38'/.test(cfgSrc36), pkg36.version);
+    check('v3.67.36 버전 표기(3.67.39 · sw v172)', pkg36.version === '3.67.39' &&
+      /const CACHE = 'dk-signal-v172'/.test(swSrc36) && /const VERSION = '3\.67\.39'/.test(cfgSrc36), pkg36.version);
   }
 
   /* --- v3.67.37 📱 안드로이드 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop) --- */
@@ -4580,8 +4629,8 @@ async function main() {
     check('v3.67.37 스타일: 시안(#apkLaunchPop) · 화이트 테마 보정 · 700px 이하 압축',
       /#apkLaunchPop \.up-sheet/.test(cssSrc37) && /html\[data-base="white"\] #apkLaunchPop \.apk-nv-card/.test(cssSrc37) &&
       /@media \(max-height: 700px\)[\s\S]*?#apkLaunchPop \.up-note/.test(cssSrc37), null);
-    check('v3.67.37 버전 표기(3.67.38 · sw v171)', pkg37.version === '3.67.38' &&
-      /const CACHE = 'dk-signal-v171'/.test(swSrc37) && /const VERSION = '3\.67\.38'/.test(cfgSrc37), pkg37.version);
+    check('v3.67.37 버전 표기(3.67.39 · sw v172)', pkg37.version === '3.67.39' &&
+      /const CACHE = 'dk-signal-v172'/.test(swSrc37) && /const VERSION = '3\.67\.39'/.test(cfgSrc37), pkg37.version);
   }
 
   /* --- v3.67.38 🎮 게임 디벨롭(오늘의 시나리오·내 최고 기록 고스트·돌발 상황 토글) + 💬 팬 응원 3단 통합 --- */
@@ -4685,8 +4734,91 @@ async function main() {
           });
         });
       })(), null);
-    check('v3.67.38 버전 표기(3.67.38 · sw v171)', pkg38.version === '3.67.38' &&
-      /const CACHE = 'dk-signal-v171'/.test(swSrc38) && /const VERSION = '3\.67\.38'/.test(cfgSrc38), pkg38.version);
+    check('v3.67.38 버전 표기(3.67.39 · sw v172)', pkg38.version === '3.67.39' &&
+      /const CACHE = 'dk-signal-v172'/.test(swSrc38) && /const VERSION = '3\.67\.39'/.test(cfgSrc38), pkg38.version);
+  }
+
+  /* --- v3.67.39 ❄️ 칼바람 나락(ARAM) 리플레이 표시 + GET /api/solo?aram=1 + 색인 mode/kda --- */
+  {
+    const appSrc39 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const htmlSrc39 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const cssSrc39 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const i18nSrc39 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const cfgSrc39 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    const swSrc39 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const pkg39 = require('../package.json');
+
+    check('v3.67.39 html: 헤더 솔랭 · 칼바람 리플레이 · 모드 칩 줄(#rpModes)이 선수 칩 줄 위',
+      /SOLO RANKED · ARAM · REPLAYS/.test(htmlSrc39) &&
+      /id="rpTitle" data-i18n="video.replayTitle">솔랭 · 칼바람 리플레이</.test(htmlSrc39) &&
+      /id="rpModes"/.test(htmlSrc39) && htmlSrc39.indexOf('id="rpModes"') < htmlSrc39.indexOf('id="rpFilters"') &&
+      /class="rp-filters rp-modes"/.test(htmlSrc39), null);
+    check('v3.67.39 앱: 모드 필터·배지(❄️ 칼바람/솔로랭크)·KDA 알약·줄바꿈 제목',
+      /function replayModeOf\(x\)/.test(appSrc39) && /data-rp-mode=/.test(appSrc39) &&
+      /function rpKdaHTML\(kda\)/.test(appSrc39) && /class="rp-mode is-aram"/.test(appSrc39) &&
+      /video\.replayBadgeAram/.test(appSrc39) && /video\.replayModeAram/.test(appSrc39) &&
+      /class="rp-item"[^\n]*data-mode=/.test(appSrc39), null);
+    const i18nBox39 = { window: {}, navigator: { language: 'ko-KR', languages: ['ko-KR'] },
+      document: { documentElement: { setAttribute: function () {} }, title: '', querySelector: function () { return null; } }, console };
+    vm.createContext(i18nBox39);
+    vm.runInContext(i18nSrc39, i18nBox39, { filename: 'i18n.js' });
+    const I18N39 = i18nBox39.window.I18N;
+    const KEYS39 = ['video.replayTitle', 'video.replaySub', 'video.replayEmpty', 'video.replayModesAria',
+      'video.replayModeSolo', 'video.replayModeAram', 'video.replayBadgeAram', 'video.replayBadgeSolo'];
+    const miss39 = [];
+    ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'].forEach(function (c) {
+      const have = I18N39.keys(c);
+      KEYS39.forEach(function (k) { if (have.indexOf(k) < 0) miss39.push(c + ':' + k); });
+      I18N39.setLang(c, { silent: true });
+      KEYS39.forEach(function (k) {
+        const v = String(I18N39.t(k) || '');
+        if (!v || v === k) miss39.push(c + ':' + k + ':empty');
+        else if (c !== 'ko' && /[\uAC00-\uD7A3]/.test(v)) miss39.push(c + ':' + k + ':hangul');
+      });
+      if (c === 'ko' && I18N39.t('video.replayTitle').indexOf('칼바람') < 0) miss39.push('ko:title-aram');
+    });
+    I18N39.setLang('ko', { silent: true });
+    check('v3.67.39 문구 8키 × 10개국어 · 한국어 잔존 0 · 새 제목 반영', miss39.length === 0, miss39.slice(0, 10).join(','));
+    check('v3.67.39 스타일: 모드 칩·얼음파랑 배지·KDA·줄바꿈 제목·화이트 테마 보정',
+      /\.rp-modes \{/.test(cssSrc39) && /\.rp-chip\.is-aram/.test(cssSrc39) && /\.rp-thumb \.rp-mode\.is-aram/.test(cssSrc39) &&
+      /\.rp-thumb \.rp-kda/.test(cssSrc39) && /\.rp-item \.rp-tt \{[^}]*word-break: keep-all/.test(cssSrc39) &&
+      /html\[data-base="white"\] \.rp-thumb \.rp-mode\.is-aram/.test(cssSrc39), null);
+
+    /* 리플레이 색인 mode/kda — 모드 없는 예전 항목은 solo 로 호환 */
+    const PIN39 = '98cbd8bfd02876a7aabefc23e9cf760528b125688f06290512bef47d40c1fc45';
+    const regAram = await call(solo, { method: 'POST', url: '/api/solo', headers: { 'x-admin-pin': PIN39 },
+      body: { action: 'replay', matchId: 'KR_8599000001', videoId: 'ARAMvid0001', player: 'doran', champion: 'Azir',
+        title: '[DK SIGNAL] 도란(Doran) 아지르 칼바람 2026.12.21', durationSec: 742, mode: 'aram', kda: '5/2/19' } });
+    check('v3.67.39 색인 등록: mode aram + kda 저장',
+      regAram.status === 200 && regAram.json && regAram.json.ok && regAram.json.entry.mode === 'aram' && regAram.json.entry.kda === '5/2/19',
+      regAram.json && JSON.stringify(regAram.json.entry));
+    const regLegacy = await call(solo, { method: 'POST', url: '/api/solo', headers: { 'x-admin-pin': PIN39 },
+      body: { action: 'replay', matchId: 'KR_8599000002', videoId: 'SOLOvid0002', player: 'kanavi', champion: 'LeeSin',
+        title: '[DK SIGNAL] 카나비(Kanavi) 리 신 솔랭 2026.12.20', durationSec: 900 } });
+    check('v3.67.39 색인 등록: mode 없으면 solo · kda 빈 값',
+      regLegacy.status === 200 && regLegacy.json && regLegacy.json.ok && regLegacy.json.entry.mode === 'solo' && regLegacy.json.entry.kda === '',
+      regLegacy.json && JSON.stringify(regLegacy.json.entry));
+    const regBadKda = await call(solo, { method: 'POST', url: '/api/solo', headers: { 'x-admin-pin': PIN39 },
+      body: { action: 'replay', matchId: 'KR_8599000003', videoId: 'ARAMvid0003', player: 'showmaker', champion: 'Swain',
+        mode: 'aram', kda: 'not-kda' } });
+    check('v3.67.39 색인 등록: 잘못된 kda → 빈 값',
+      regBadKda.status === 200 && regBadKda.json && regBadKda.json.entry.kda === '' && regBadKda.json.entry.mode === 'aram',
+      regBadKda.json && JSON.stringify(regBadKda.json.entry));
+    const idx39 = await call(solo, { url: '/api/solo?replays=1' });
+    const aramIdx = (idx39.json.replays || {})['KR_8599000001'] || {};
+    const soloIdx = (idx39.json.replays || {})['KR_8599000002'] || {};
+    check('v3.67.39 색인 조회: 항목마다 mode·kda 포함', aramIdx.mode === 'aram' && aramIdx.kda === '5/2/19' && soloIdx.mode === 'solo' && soloIdx.kda === '',
+      JSON.stringify({ a: aramIdx.mode, ak: aramIdx.kda, s: soloIdx.mode }));
+    /* 예전 형식( mode·kda 필드 없음) 한 건을 직접 넣어 기본 solo 로 읽히는지 확인 */
+    const rawOld = JSON.stringify({ m: 'KR_8599000004', v: 'OLDvid00004', p: 'smash', c: 'Ashe', t: '[DK SIGNAL] 스매쉬(Smash)', d: 600, y: 'unlisted', at: '2026-12-17T00:00:00.000Z' });
+    await fetch('http://127.0.0.1:' + redis.port, { method: 'POST', headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify(['HSET', 'dk:replays', 'KR_8599000004', rawOld]) });
+    const idxOld = await call(solo, { url: '/api/solo?replays=1' });
+    const oldIdx = (idxOld.json.replays || {})['KR_8599000004'] || {};
+    check('v3.67.39 예전 항목(mode 없음) → 기본 solo · kda 없음', oldIdx.mode === 'solo' && oldIdx.kda === '', JSON.stringify({ m: oldIdx.mode, k: oldIdx.kda }));
+
+    check('v3.67.39 버전 표기(3.67.39 · sw v172)', pkg39.version === '3.67.39' &&
+      /const CACHE = 'dk-signal-v172'/.test(swSrc39) && /const VERSION = '3\.67\.39'/.test(cfgSrc39), pkg39.version);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

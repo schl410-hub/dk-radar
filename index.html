@@ -570,20 +570,22 @@
         <p class="fan-src" data-i18n="video.fanSource">출처: @DplusKia-Insight · 팬이 만든 비공식 채널로 디플러스 기아 구단과 무관합니다. 영상·링크는 내려받지 않고 원본 유튜브 링크로 연결해요.</p>
       </section>
       </div>
-      <!-- v3.66.0 — 📺 리플레이: 녹화 봇이 올린 5인 솔로랭크 영상. 누르면 앱 안 바텀시트로 바로 재생 -->
+      <!-- v3.66.0 — 📺 리플레이: 녹화 봇이 올린 5인 솔로랭크·칼바람 나락 영상. 누르면 앱 안 바텀시트로 바로 재생 -->
       <div class="vid-pane" id="videoPaneReplay" hidden>
         <section class="card rp-card" aria-labelledby="rpTitle">
           <div class="card-head">
             <div>
-              <div class="eyebrow">SOLO QUEUE · REPLAYS</div>
-              <h3 class="card-title" id="rpTitle" data-i18n="video.replayTitle">솔랭 리플레이</h3>
+              <div class="eyebrow">SOLO RANKED · ARAM · REPLAYS</div>
+              <h3 class="card-title" id="rpTitle" data-i18n="video.replayTitle">솔랭 · 칼바람 리플레이</h3>
             </div>
             <span class="rp-count" id="rpCount"></span>
           </div>
-          <p class="vc-sub" data-i18n="video.replaySub">12월 9일(26.24) 패치 이후 5인 솔로랭크부터 순차로 올라오고 있어요. 누르면 앱 안에서 바로 재생되고, 새 경기가 열리면 자동으로 추가돼요.</p>
+          <p class="vc-sub" data-i18n="video.replaySub">솔로랭크와 칼바람 나락 리플레이를 한곳에 모았어요. 누르면 앱 안에서 바로 재생되고, 새 경기가 열리면 자동으로 추가돼요.</p>
+          <!-- v3.67.39 — 모드 필터 칩 줄(전체 · 솔랭 · ❄️ 칼바람), 기존 선수 칩 줄 위 -->
+          <div class="rp-filters rp-modes" id="rpModes" role="tablist" data-i18n-attr="aria-label:video.replayModesAria" aria-label="모드별로 보기"></div>
           <div class="rp-filters" id="rpFilters" role="tablist" data-i18n-attr="aria-label:video.replayFilterAria" aria-label="선수별로 보기"></div>
           <div class="rp-grid" id="rpGrid"></div>
-          <p class="rp-empty" id="rpEmpty" hidden data-i18n="video.replayEmpty">12월 9일(26.24) 패치 이후 경기부터 올라와요. 선수가 새로 솔랭을 돌리면 여기에 바로 추가됩니다.</p>
+          <p class="rp-empty" id="rpEmpty" hidden data-i18n="video.replayEmpty">아직 올라온 리플레이가 없어요. 선수가 새로 솔로랭크나 칼바람 나락을 하면 여기에 바로 추가됩니다.</p>
         </section>
       </div>
       <footer class="foot"><p data-i18n="foot.video">공식 경기 영상은 LoL Esports 공개 일정과 LCK 유튜브에서 받아옵니다.</p></footer>

@@ -4649,12 +4649,17 @@
   /* ---------- v3.66.0 · 📺 솔랭 리플레이 인앱 바텀시트 ----------
    * 전적·기록의 [📺 리플레이] 와 영상 탭의 리플레이 카드가 모두 이 시트로 모입니다.
    * 영상은 유튜브 일부공개(embed) 로 앱 안에서 바로 재생하고, 하단에 '유튜브에서 열기'를 둡니다. */
-  var REPLAYS = { data: null, at: 0, busy: false, filter: 'all' };
+  var REPLAYS = { data: null, at: 0, busy: false, filter: 'all', modeFilter: 'all' };
   /* v3.67.13 — 더 보기로 받은 2페이지 이후 판의 📺 리플레이 색인.
    *  LIVE.solo 는 주기 갱신 때 응답으로 통째로 바뀌므로(다시 최근 10판만) 여기에 남겨 둡니다. */
   var SI_REPLAYS = {};
   var RP_CACHE_MS = 60000;
   var RP_P_COLOR = { doran: '#F6C544', kanavi: '#58ABF7', showmaker: '#88DBE1', smash: '#B18CFF', delight: '#FF8FBA' };
+  /* v3.67.39 — 카드 제목에서 선수 이름을 5인 고유 컬러로 묶어 보여 주기 위한 표기 */
+  var RP_P_FULL = { doran: '도란(Doran)', kanavi: '카나비(Kanavi)', showmaker: '쇼메이커(ShowMaker)', smash: '스매쉬(Smash)', delight: '딜라이트(Delight)' };
+
+  /* v3.67.39 — ❄️ 칼바람 나락(mode:'aram') vs 솔로랭크(mode:'solo' · mode 없는 예전 38편은 solo) */
+  function replayModeOf(x) { return x && x.mode === 'aram' ? 'aram' : 'solo'; }
 
   function replayAll() {
     var d = REPLAYS.data;
@@ -4710,6 +4715,30 @@
     img.src = yt;
   }
   try { window.rpThumbFallback = rpThumbFallback; } catch (e) {}
+  /* v3.67.39 — 카드 썸네일 좌하단 KDA 알약(5/2/19) · 모드 배지(❄️ 칼바람 / 솔로랭크) · 실제 YouTube 제목 */
+  function rpKdaHTML(kda) {
+    var s = String(kda || '').trim();
+    if (!s) return '';
+    var p = s.split('/');
+    if (p.length < 3) return '<em class="rp-kda"><span class="lbl">KDA</span><span class="si-kda-v">' + esc(s) + '</span></em>';
+    return '<em class="rp-kda"><span class="lbl">KDA</span><span class="si-kda-v"><b>' + esc(p[0]) + '</b><i>/</i><em>' + esc(p[1]) + '</em><i>/</i><b>' + esc(p[2]) + '</b></span></em>';
+  }
+  function rpTitleHTML(x) {
+    var h = esc(x.title || '');
+    if (h.indexOf('[DK SIGNAL]') === 0) h = '<span class="rp-brand">[DK SIGNAL]</span>' + h.slice('[DK SIGNAL]'.length);
+    var pfull = x.player && RP_P_FULL[x.player];
+    if (pfull && h.indexOf(pfull) >= 0) h = h.replace(pfull, '<span class="rp-who">' + pfull + '</span>');
+    /* '리 신' 처럼 여러 낱말 챔피언 이름은 줄바꿈으로 끊기지 않게 묶습니다.
+     * YouTube 제목은 늘 한국어라, 화면 언어와 무관하게 한국어 챔피언 이름으로 찾습니다. */
+    var koChamp = '';
+    if (x.champion) {
+      var idx = champIndex();
+      var crow = idx.ko[x.champion] || idx.en[normChamp(x.champion)] || idx.en[x.champion] || null;
+      koChamp = crow ? String(crow[0] || '') : '';
+    }
+    if (koChamp && /\s/.test(koChamp) && h.indexOf(koChamp) >= 0) h = h.replace(koChamp, '<span class="nw">' + koChamp + '</span>');
+    return h;
+  }
   function rpCardHTML(x) {
     var who = x.player ? playerNameByKey(x.player) : '';
     var champ = x.champion ? champText(x.champion) : '';
@@ -4718,19 +4747,25 @@
     if (x.uploadedAt) meta.push(dkDate(x.uploadedAt));
     if (x.durationSec) meta.push(rpDur(x.durationSec));
     var pc = x.player && RP_P_COLOR[x.player] ? ' style="--pc:' + RP_P_COLOR[x.player] + '"' : '';
+    var isAram = replayModeOf(x) === 'aram';
     var ytThumb = 'https://i.ytimg.com/vi/' + x.videoId + '/hqdefault.jpg';
     var splash = x.champion ? igChampSplash(x.champion) : '';
     var thumb = splash
       ? '<img loading="lazy" src="' + esc(splash) + '" alt="" data-yt="' + esc(ytThumb) + '" onerror="rpThumbFallback(this)">'
       : '<img loading="lazy" src="' + esc(ytThumb) + '" alt="">';
-    return '<button class="rp-item" type="button" data-rp="' + esc(x.videoId) + '"' + pc +
-        ' aria-label="' + esc(title + ' · YouTube') + '">' +
-      '<span class="rp-thumb">' + thumb +
-        '<i class="rp-play" aria-hidden="true">▶</i>' +
+    var badge = isAram
+      ? '<em class="rp-mode is-aram"><span class="sf" aria-hidden="true">❄️</span>' + esc(T('video.replayBadgeAram')) + '</em>'
+      : '<em class="rp-mode is-solo">' + esc(T('video.replayBadgeSolo')) + '</em>';
+    var ttHTML = x.title ? rpTitleHTML(x)
+      : (who ? '<span class="rp-who">' + esc(who) + '</span> · ' + esc(champ || T('video.replayTitle')) : esc(title));
+    return '<button class="rp-item" type="button" data-rp="' + esc(x.videoId) + '" data-mode="' + (isAram ? 'aram' : 'solo') + '"' + pc +
+        ' aria-label="' + esc((x.title || title) + ' · YouTube') + '">' +
+      '<span class="rp-thumb">' + thumb + badge +
+        '<i class="rp-play" aria-hidden="true">▶</i>' + rpKdaHTML(x.kda) +
         (x.durationSec ? '<em class="rp-dur">' + esc(rpDur(x.durationSec)) + '</em>' : '') +
       '</span>' +
       '<span class="rp-body">' +
-        '<b class="rp-tt">' + (who ? '<span class="rp-who">' + esc(who) + '</span> · ' + esc(champ || T('video.replayTitle')) : esc(title)) + '</b>' +
+        '<b class="rp-tt">' + ttHTML + '</b>' +
         '<span class="rp-meta">' + esc(meta.join(' · ')) + '</span>' +
       '</span></button>';
   }
@@ -4739,6 +4774,22 @@
     var grid = $('#rpGrid');
     if (!grid) return;
     var all = replayAll();
+    var nAram = 0;
+    all.forEach(function (x) { if (replayModeOf(x) === 'aram') nAram++; });
+    /* v3.67.39 — 모드 필터 칩 줄(전체 N · 솔랭 N · ❄️ 칼바람 N) · 선수 칩 줄 위 */
+    var modes = $('#rpModes');
+    if (modes) {
+      var mopts = [
+        { k: 'all', label: T('video.replayAll'), n: all.length, cls: '' },
+        { k: 'solo', label: T('video.replayModeSolo'), n: all.length - nAram, cls: '' },
+        { k: 'aram', label: '❄️ ' + T('video.replayModeAram'), n: nAram, cls: ' is-aram' }
+      ];
+      modes.innerHTML = mopts.map(function (o) {
+        var on = REPLAYS.modeFilter === o.k;
+        return '<button class="rp-chip' + o.cls + (on ? ' is-on' : '') + '" type="button" role="tab" aria-selected="' + on +
+          '" data-rp-mode="' + o.k + '">' + esc(o.label) + '<span class="rp-n">' + o.n + '</span></button>';
+      }).join('');
+    }
     var chips = $('#rpFilters');
     if (chips) {
       var opts = [{ k: 'all', label: T('video.replayAll') }];
@@ -4751,7 +4802,10 @@
           (o.k !== 'all' ? '<i aria-hidden="true"></i>' : '') + esc(o.label) + '</button>';
       }).join('');
     }
-    var list = REPLAYS.filter === 'all' ? all : all.filter(function (x) { return x.player === REPLAYS.filter; });
+    var list = all.filter(function (x) {
+      if (REPLAYS.modeFilter !== 'all' && replayModeOf(x) !== REPLAYS.modeFilter) return false;
+      return REPLAYS.filter === 'all' || x.player === REPLAYS.filter;
+    });
     grid.innerHTML = list.map(rpCardHTML).join('');
     var cnt = $('#rpCount');
     if (cnt) cnt.textContent = list.length ? T('video.replayCount', { n: list.length }) : '';
@@ -19678,6 +19732,12 @@
     if (rpCard) {
       var rpE = replayByVideoId(rpCard.getAttribute('data-rp'));
       if (rpE) { openReplaySheet(rpE); return; }
+    }
+    var rpMode = e.target.closest('[data-rp-mode]');
+    if (rpMode) {
+      REPLAYS.modeFilter = rpMode.getAttribute('data-rp-mode') || 'all';
+      renderReplayPane();
+      return;
     }
     var rpChip = e.target.closest('[data-rp-p]');
     if (rpChip) {

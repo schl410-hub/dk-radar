@@ -9035,6 +9035,81 @@ html[data-base="white"] .ann.cpw { color: #0C7E8B; background: rgba(14, 140, 155
 }
 .rp-empty[hidden] { display: none; }
 
+/* =====================================================================
+   v3.67.39 · ❄️ 칼바람 나락 리플레이 표시 — 모드 필터 칩 · 모드 배지 · KDA · 줄바꿈 제목
+   (시안 work/dk-aram-replay-mockup/ 그대로)
+   ===================================================================== */
+/* 모드 필터 칩 줄 (전체 · 솔랭 · ❄️ 칼바람) — 기존 선수 칩 줄 위 */
+.rp-modes { margin-top: 11px; }
+.rp-modes + .rp-filters { margin-top: 6px; }
+.rp-chip .rp-n {
+  font-family: var(--mono); font-size: calc(8.6px * var(--fs)); font-weight: 800;
+  letter-spacing: -.02em; opacity: .72; margin-left: 1px; font-variant-numeric: tabular-nums;
+}
+.rp-chip.is-aram { color: #C4ECFF; border-color: rgba(140, 205, 255, .42); background: rgba(72, 162, 255, .12); }
+.rp-chip.is-aram.is-on {
+  color: #E8FBFF; border-color: rgba(150, 210, 255, .68);
+  background: linear-gradient(140deg, rgba(72, 162, 255, .36), rgba(72, 162, 255, .14));
+}
+/* 모드 줄의 활성 칩은 채움형으로 — 선수 줄(테두리형)과 한눈에 구분 */
+.rp-modes .rp-chip.is-on {
+  background: var(--accent-fill); color: var(--accent-on); border-color: transparent;
+  box-shadow: 0 6px 14px -10px var(--accent);
+}
+
+/* 카드 — 모드 배지 · KDA · 잘림 없는 2줄 제목 */
+.rp-thumb .rp-mode {
+  position: absolute; left: 5px; top: 5px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 3px;
+  height: 18px; padding: 0 6px; border-radius: 999px;
+  font-style: normal; font-size: calc(8.8px * var(--fs)); font-weight: 900;
+  letter-spacing: -.01em; line-height: 1; white-space: nowrap;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.rp-thumb .rp-mode.is-aram {
+  color: #E9FCFF;
+  background: linear-gradient(180deg, rgba(33, 101, 166, .84) 0%, rgba(9, 42, 74, .86) 100%);
+  border: 1px solid rgba(160, 220, 255, .62);
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .85), inset 0 0 10px rgba(120, 190, 255, .22);
+}
+.rp-thumb .rp-mode.is-solo {
+  color: #C9DCE4; background: rgba(4, 11, 17, .62); border: 1px solid rgba(255, 255, 255, .16);
+}
+.rp-thumb .rp-mode .sf { font-family: 'Noto Color Emoji', 'Pretendard', sans-serif; font-size: calc(9.4px * var(--fs)); line-height: 1; }
+.rp-thumb .rp-kda {
+  position: absolute; left: 5px; bottom: 5px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 5px; border-radius: 5px;
+  background: rgba(0, 0, 0, .68); color: #EAF6F8;
+  font-style: normal; font-family: var(--mono); font-size: calc(8.8px * var(--fs));
+  font-weight: 800; line-height: 1.35; font-variant-numeric: tabular-nums;
+}
+.rp-thumb .rp-kda .lbl { color: #A6BEC6; font-size: calc(7.6px * var(--fs)); letter-spacing: .02em; margin-right: 1px; }
+.rp-thumb .rp-kda .si-kda-v { font-size: inherit; display: inline-flex; align-items: center; gap: 0; }
+.rp-thumb .rp-kda .si-kda-v b { color: var(--accent); }
+.rp-thumb .rp-kda .si-kda-v em { color: #FF6B7A; font-style: normal; }
+.rp-thumb .rp-kda .si-kda-v i { color: #8AA1AC; font-style: normal; font-weight: 700; }
+
+/* 제목: 실제 YouTube 제목을 자르지 않고 줄바꿈 (한글은 어절 단위) */
+.rp-item .rp-tt {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  line-height: 1.32; word-break: keep-all; overflow-wrap: break-word;
+  font-size: calc(10.4px * var(--fs));
+}
+.rp-item .rp-tt .nw, .rp-item .rp-tt .rp-who { white-space: nowrap; }
+.rp-item .rp-tt .rp-brand {
+  color: var(--muted-2); font-family: var(--mono); font-size: calc(8.4px * var(--fs));
+  font-weight: 800; letter-spacing: -.02em; margin-right: 2px; white-space: nowrap;
+}
+.rp-item .rp-body { flex: 1 1 auto; }
+.rp-item .rp-meta { margin-top: auto; }
+
+/* 화이트 테마에서도 읽히게 */
+html[data-base="white"] .rp-chip.is-aram { color: #0C4C74; border-color: rgba(30, 110, 178, .34); background: rgba(72, 162, 255, .14); }
+html[data-base="white"] .rp-thumb .rp-mode.is-aram { color: #FFFFFF; background: linear-gradient(180deg, rgba(24, 96, 158, .92), rgba(8, 44, 78, .94)); border-color: rgba(10, 74, 130, .55); }
+html[data-base="white"] .rp-thumb .rp-mode.is-solo { color: #FFFFFF; background: rgba(6, 18, 28, .66); border-color: rgba(255, 255, 255, .22); }
+html[data-base="white"] .rp-item .rp-tt .rp-brand { color: var(--muted); }
+
 /* ---------- 인앱 바텀시트 플레이어 ---------- */
 .rp-sheet { position: fixed; inset: 0; z-index: 96; display: flex; align-items: flex-end; justify-content: center; }
 .rp-sheet[hidden] { display: none; }

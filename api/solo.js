@@ -29,6 +29,17 @@ const MAX_COUNT = 10;       /* 한 번에 최대 10판까지(호출 한도 보�
 const MAX_START = 500;      /* v3.67.14 — 아카이브(dk:solo:archive)로 500판까지 (전에는 50판에서 멈춤) */
 const MAX_MERGED = 10;      /* v3.40.0 · KR 계정 통합 목록의 기본 길이(더 보기로 이어서) */
 
+/* v3.67.39 — ❄️ 칼바람 나락(ARAM) 리플레이 녹화 봇 후보 목록 (GET /api/solo?aram=1)
+ *  기본 솔로랭크 응답과 완전히 다른 길이라 기본 경로의 캐시·호출 수는 건드리지 않습니다. */
+const ARAM_CACHE_KEY = 'dk:cache:solo:aram';
+const ARAM_CACHE_TTL = 120;     /* 초 · 응답 캐시 (Riot·Upstash 한도 보호) */
+const ARAM_IDS_TTL = 600;       /* 초 · 계정별 최근 칼바람 matchId 목록 캐시 */
+const ARAM_QUEUE_ID = 450;      /* Riot Match-V5 queue=450 (칼바람 나락) */
+const ARAM_PER_ACCOUNT = 5;     /* 계정별로 조회하는 최근 판 수 */
+const ARAM_MAX_MERGED = 10;     /* 선수당 응답에 싣는 최대 판 수 */
+const ARAM_MAX_NEW = 6;         /* 한 번의 갱신에서 새로 받는 판 상세 상한 (Riot 한도 보호) */
+const ARAM_CONCURRENCY = 3;
+
 /* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 계정(Riot ID) 단위 캐시 키를 쓰고
  * (api/_lib/accounts.js), 키를 바꾸면 새로 조회합니다. 선수 5인의 KR 계정 15개는 MGET 한 번으로 읽습니다. */
 
@@ -326,6 +337,173 @@ async function replaysIndex(res) {
   }
 }
 
+/* ---------- v3.67.39 · ❄️ 칼바람 나락(ARAM) 최근 경기 목록 (GET /api/solo?aram=1) ----------
+ *  집 PC 녹화 봇이 솔랭과 함께 칼바람 나락 리플레이 후보를 고를 때 씁니다.
+ *    - 5인의 KR 계정(15개)마다 Riot Match-V5 /ids?queue=450 로 최근 경기 ID 를 받고(계정별 10분 캐시),
+ *      판 요약은 솔랭과 같은 30일 캐시(dk:riot:mv5:{matchId})를 먼저 읽습니다. 없는 판만 상세를 받습니다(요청당 6판).
+ *    - 응답 자체는 120초 캐시 → Riot·Upstash 호출은 2분에 한 번입니다.
+ *    - 응답 모양: { ok:true, source:'riot', queueId:450, queueKey:'aram', players:[{ key, nameKo, riotId, acct,
+ *                  matches:[{ matchId, d, t, ts, champ, champId, role, roleKey, win, kda, dur, perfect,
+ *                              acct, region, queueId:450, queueKey:'aram', mode:'aram' }] }] }
+ *  기본 GET /api/solo(솔로랭크)의 응답·캐시·Riot 호출 수에는 관여하지 않습니다. */
+function aramIdsKey(riotId) {
+  return 'dk:riot:aram:ids:' + accountsLib.KEY_FP + ':' + String(riotId || '');
+}
+
+async function aramAccountIds(account, puuid, hit) {
+  if (hit && hit.at && Array.isArray(hit.ids) && (Date.now() - Date.parse(hit.at) < ARAM_IDS_TTL * 1000)) {
+    return hit.ids;
+  }
+  const ids = await riot.matchIds(puuid, ARAM_PER_ACCOUNT, 0, { queueId: String(ARAM_QUEUE_ID), region: 'KR' });
+  try {
+    await store.setJSON(aramIdsKey(account.riotId), { ids: ids, at: new Date().toISOString() }, ARAM_IDS_TTL);
+  } catch (e) {}
+  return ids;
+}
+
+async function aramList(res, refresh) {
+  if (!riot.hasKey()) {
+    return json(res, 200, {
+      ok: false, source: 'snapshot', status: 'no_key', queueId: ARAM_QUEUE_ID, queueKey: 'aram',
+      players: [], fetchedAt: new Date().toISOString(), serverTime: new Date().toISOString(),
+      message: 'RIOT_API_KEY 가 없어서 칼바람 나락 경기를 불러올 수 없어요.'
+    });
+  }
+  if (!refresh) {
+    try {
+      const cached = await store.getJSON(ARAM_CACHE_KEY);
+      if (cached && cached.serverTime && (Date.now() - Date.parse(cached.serverTime) < ARAM_CACHE_TTL * 1000)) {
+        return json(res, 200, Object.assign({}, cached, { servedFrom: 'cache' }));
+      }
+    } catch (e) {}
+  }
+
+  const krRows = [];
+  PLAYERS.forEach(function (p) {
+    krAccountsOf(p).forEach(function (a) { krRows.push({ playerKey: p.key, account: a }); });
+  });
+  let puuidMap = {};
+  try { puuidMap = await accountsLib.resolvePuuids(krRows.map(function (r) { return r.account; })); } catch (e) { puuidMap = {}; }
+  let idHits = [];
+  try { idHits = await store.getJSONMany(krRows.map(function (r) { return aramIdsKey(r.account.riotId); })); } catch (e) { idHits = []; }
+
+  const acctRows = krRows.map(function (r, i) {
+    return { playerKey: r.playerKey, account: r.account, puuid: puuidMap[r.account.riotId] || '', hit: idHits[i], ids: [], error: '' };
+  });
+  for (let i = 0; i < acctRows.length; i += ARAM_CONCURRENCY) {
+    await Promise.all(acctRows.slice(i, i + ARAM_CONCURRENCY).map(async function (row) {
+      if (!row.puuid) {
+        try { row.puuid = await accountsLib.puuidFor(row.account); } catch (e) { row.error = 'no_puuid'; return; }
+      }
+      try {
+        row.ids = await aramAccountIds(row.account, row.puuid, row.hit);
+      } catch (e) {
+        row.error = e && e.status === 429 ? 'rate_limited' : 'error';
+        /* 한도·오류가 나도 예전에 받아 둔 목록이 있으면 그걸로 버팁니다. */
+        if (row.hit && Array.isArray(row.hit.ids)) row.ids = row.hit.ids;
+      }
+    }));
+  }
+
+  const puuidToRow = {};
+  acctRows.forEach(function (row) { if (row.puuid) puuidToRow[row.puuid] = row; });
+
+  /* 선수별 matchId 합치기 (같은 판이 여러 계정 목록에 잡혀도 한 번만) */
+  const bags = {};
+  PLAYERS.forEach(function (p) { bags[p.key] = { ids: [], seen: {} }; });
+  acctRows.forEach(function (row) {
+    const bag = bags[row.playerKey];
+    if (!bag) return;
+    row.ids.forEach(function (id) {
+      if (!id || bag.seen[id]) return;
+      bag.seen[id] = true;
+      bag.ids.push(id);
+    });
+  });
+  const allIds = [];
+  PLAYERS.forEach(function (p) { bags[p.key].ids.forEach(function (id) { allIds.push(id); }); });
+
+  /* 판 요약 — 솔랭과 같은 30일 캐시(MGET 1회). 없는 판만 요청당 ARAM_MAX_NEW 판까지 상세를 받습니다. */
+  let cachedSummaries = [];
+  try { cachedSummaries = await store.getJSONMany(allIds.map(function (id) { return 'dk:riot:mv5:' + id; })); } catch (e) { cachedSummaries = []; }
+  const summaryOf = {};
+  const missing = [];
+  const missingSeen = {};
+  allIds.forEach(function (id, i) {
+    const hit = cachedSummaries[i];
+    if (hit && hit.matchId) summaryOf[id] = hit;
+    else if (!missingSeen[id]) { missingSeen[id] = true; missing.push(id); }
+  });
+  const summaries = riot.summaryCache(store, ROW_TTL);
+  let fetchedNew = 0;
+  for (let i = 0; i < missing.length && fetchedNew < ARAM_MAX_NEW; i += ARAM_CONCURRENCY) {
+    const chunk = missing.slice(i, i + ARAM_CONCURRENCY);
+    await Promise.all(chunk.map(async function (id) {
+      if (fetchedNew >= ARAM_MAX_NEW) return;
+      fetchedNew++;
+      try {
+        const detail = await riot.matchDetail(id, 'KR');
+        const summary = detail ? riot.summarizeMatch(detail) : null;
+        if (!summary) return;
+        summaryOf[id] = summary;
+        try { await summaries.set(id, summary); } catch (e) {}
+      } catch (e) { /* 실패한 판은 다음 갱신에 다시 */ }
+    }));
+  }
+
+  const players = PLAYERS.map(function (p) {
+    const bag = bags[p.key];
+    const rows = [];
+    bag.ids.forEach(function (id) {
+      const summary = summaryOf[id];
+      if (!summary || !Array.isArray(summary.participants)) return;
+      let mePuuid = '';
+      for (let i = 0; i < summary.participants.length; i++) {
+        const pu = summary.participants[i].puuid;
+        if (puuidToRow[pu] && puuidToRow[pu].playerKey === p.key) { mePuuid = pu; break; }
+      }
+      if (!mePuuid) return;
+      const row = riot.rowFromSummary(summary, mePuuid);
+      if (!row) return;
+      const acct = puuidToRow[mePuuid].account;
+      row.acct = { role: acct.role === 'alt' ? 'alt' : 'main', riotId: acct.riotId, region: 'KR' };
+      row.region = 'KR';
+      row.queueId = ARAM_QUEUE_ID;
+      row.queueKey = 'aram';
+      row.mode = 'aram';
+      rows.push(row);
+    });
+    rows.sort(function (a, b) {
+      if (b.ts !== a.ts) return (b.ts || 0) - (a.ts || 0);
+      return String(b.matchId).localeCompare(String(a.matchId));
+    });
+    const act = activeAccount(p) || { riotId: p.riotId, role: 'main' };
+    return {
+      key: p.key,
+      nameKo: p.nameKo,
+      riotId: act.riotId,
+      acct: acctOf(act),
+      matches: rows.slice(0, ARAM_MAX_MERGED)
+    };
+  });
+
+  const failed = acctRows.filter(function (row) { return !!row.error; }).length;
+  const out = {
+    ok: true,
+    source: 'riot',
+    status: failed === 0 ? 'live' : (failed === acctRows.length ? 'error' : 'partial'),
+    queueId: ARAM_QUEUE_ID,
+    queueKey: 'aram',
+    accounts: acctRows.length,
+    accountErrors: failed,
+    players: players,
+    fetchedAt: new Date().toISOString(),
+    serverTime: new Date().toISOString()
+  };
+  try { await store.setJSON(ARAM_CACHE_KEY, out, ARAM_CACHE_TTL); } catch (e) {}
+  return json(res, 200, Object.assign({ servedFrom: 'live' }, out));
+}
+
 /* ---------- v3.67.14 · 🗃️ 솔로랭크 아카이브 1회 시딩 (관리자 PIN) ----------
  *  배포 직후 지금 Riot 에서 읽히는 최대치(선수별 최근 ~50~60판)를 dk:solo:archive:{player} 에
  *  채워 둡니다. 그 뒤로는 1분 점검(api/check)이 새 판을 감지할 때마다 한 판씩 이어 붙입니다.
@@ -459,6 +637,8 @@ module.exports = async function handler(req, res) {
   const detailId = (url.searchParams.get('detail') || '').trim();
   const playerKey = (url.searchParams.get('player') || '').trim();
   if (url.searchParams.get('replays') === '1') return replaysIndex(res);
+  /* v3.67.39 — ❄️ 칼바람 나락 경기 목록(녹화 봇 후보용 · 120초 캐시). 기본 솔랭 경로는 그대로입니다. */
+  if (url.searchParams.get('aram') === '1') return aramList(res, url.searchParams.get('refresh') === '1');
 
   if (!riot.hasKey()) {
     if (detailId || playerKey) {

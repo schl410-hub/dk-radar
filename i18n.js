@@ -31557,6 +31557,116 @@
     Object.keys(V36738[code]).forEach(function (k) { DICT[code][k] = V36738[code][k]; });
   });
 
+  /* ================= v3.67.39 ❄️ 칼바람 나락 리플레이 표시 (모드 필터 칩 · 모드 배지 · KDA) =================
+   *  · 영상 › 리플레이 탭 제목·설명을 솔로랭크 + 칼바람 나락으로 갱신
+   *  · 새 키: 모드 칩(솔랭 / 칼바람) · 카드 모드 배지(❄️ 칼바람 / 솔로랭크) · 모드 필터 aria */
+  var V36739 = {
+    ko: {
+      'video.replayTitle': '솔랭 · 칼바람 리플레이',
+      'video.replaySub': '솔로랭크와 칼바람 나락 리플레이를 한곳에 모았어요. 누르면 앱 안에서 바로 재생되고, 새 경기가 열리면 자동으로 추가돼요.',
+      'video.replayEmpty': '아직 올라온 리플레이가 없어요. 선수가 새로 솔로랭크나 칼바람 나락을 하면 여기에 바로 추가됩니다.',
+      'video.replayModesAria': '모드별로 보기',
+      'video.replayModeSolo': '솔랭',
+      'video.replayModeAram': '칼바람',
+      'video.replayBadgeAram': '칼바람',
+      'video.replayBadgeSolo': '솔로랭크'
+    },
+    en: {
+      'video.replayTitle': 'Solo ranked · ARAM replays',
+      'video.replaySub': 'Solo ranked and ARAM replays in one place. Tap to watch right here in the app; new games are added automatically.',
+      'video.replayEmpty': 'No replays yet. As soon as a player plays a new solo ranked or ARAM game, it will show up here.',
+      'video.replayModesAria': 'Filter by mode',
+      'video.replayModeSolo': 'Solo Q',
+      'video.replayModeAram': 'ARAM',
+      'video.replayBadgeAram': 'ARAM',
+      'video.replayBadgeSolo': 'Solo ranked'
+    },
+    ja: {
+      'video.replayTitle': 'ソロランク・ARAMリプレイ',
+      'video.replaySub': 'ソロランクとARAMのリプレイを一か所にまとめました。タップするとアプリ内ですぐ再生され、新しい試合は自動で追加されます。',
+      'video.replayEmpty': 'まだリプレイはありません。選手が新しくソロランクやARAMをプレイすると、ここにすぐ追加されます。',
+      'video.replayModesAria': 'モードで絞り込む',
+      'video.replayModeSolo': 'ソロランク',
+      'video.replayModeAram': 'ARAM',
+      'video.replayBadgeAram': 'ARAM',
+      'video.replayBadgeSolo': 'ソロランク'
+    },
+    zh: {
+      'video.replayTitle': '单排 · 大乱斗回放',
+      'video.replaySub': '单排和极地大乱斗回放都集中在这里。点击即可在应用内直接播放，有新对局时会自动添加。',
+      'video.replayEmpty': '还没有回放。选手打了新的单排或极地大乱斗，就会立刻加到这里。',
+      'video.replayModesAria': '按模式筛选',
+      'video.replayModeSolo': '单排',
+      'video.replayModeAram': '大乱斗',
+      'video.replayBadgeAram': '大乱斗',
+      'video.replayBadgeSolo': '单排'
+    },
+    tw: {
+      'video.replayTitle': '單排 · 隨機單中回放',
+      'video.replaySub': '單排和隨機單中回放都集中在這裡。點一下即可在應用程式內直接播放，有新對局時會自動加入。',
+      'video.replayEmpty': '還沒有回放。選手打了新的單排或隨機單中，就會立刻加到這裡。',
+      'video.replayModesAria': '依模式篩選',
+      'video.replayModeSolo': '單排',
+      'video.replayModeAram': '隨機單中',
+      'video.replayBadgeAram': '隨機單中',
+      'video.replayBadgeSolo': '單排'
+    },
+    vi: {
+      'video.replayTitle': 'Xem lại đấu đơn · ARAM',
+      'video.replaySub': 'Xem lại đấu đơn và ARAM được gom vào một chỗ. Nhấn để xem ngay trong ứng dụng; trận mới sẽ tự động được thêm vào.',
+      'video.replayEmpty': 'Chưa có video xem lại. Ngay khi tuyển thủ đánh một trận đấu đơn hoặc ARAM mới, trận đó sẽ được thêm vào đây.',
+      'video.replayModesAria': 'Lọc theo chế độ',
+      'video.replayModeSolo': 'Đấu đơn',
+      'video.replayModeAram': 'ARAM',
+      'video.replayBadgeAram': 'ARAM',
+      'video.replayBadgeSolo': 'Đấu đơn'
+    },
+    es: {
+      'video.replayTitle': 'Repeticiones de soloQ · ARAM',
+      'video.replaySub': 'Las repeticiones de soloQ y ARAM están en un solo lugar. Toca una para verla aquí en la app; las partidas nuevas se añaden automáticamente.',
+      'video.replayEmpty': 'Aún no hay repeticiones. En cuanto un jugador juegue una nueva partida de soloQ o ARAM, aparecerá aquí.',
+      'video.replayModesAria': 'Filtrar por modo',
+      'video.replayModeSolo': 'soloQ',
+      'video.replayModeAram': 'ARAM',
+      'video.replayBadgeAram': 'ARAM',
+      'video.replayBadgeSolo': 'soloQ'
+    },
+    pt: {
+      'video.replayTitle': 'Replays de soloQ · ARAM',
+      'video.replaySub': 'Os replays de soloQ e ARAM estão reunidos num só lugar. Toque para assistir aqui no app; partidas novas entram automaticamente.',
+      'video.replayEmpty': 'Ainda não há replays. Assim que um jogador jogar uma nova partida de soloQ ou ARAM, o replay aparece aqui.',
+      'video.replayModesAria': 'Filtrar por modo',
+      'video.replayModeSolo': 'soloQ',
+      'video.replayModeAram': 'ARAM',
+      'video.replayBadgeAram': 'ARAM',
+      'video.replayBadgeSolo': 'soloQ'
+    },
+    th: {
+      'video.replayTitle': 'รีเพลย์โซโลคิว · ARAM',
+      'video.replaySub': 'รวมรีเพลย์โซโลคิวและ ARAM ไว้ในที่เดียว แตะเพื่อเล่นในแอปได้ทันที แมตช์ใหม่จะเพิ่มให้อัตโนมัติ',
+      'video.replayEmpty': 'ยังไม่มีรีเพลย์ พอผู้เล่นลงโซโลคิวหรือ ARAM ใหม่ ระบบจะเพิ่มที่นี่ทันที',
+      'video.replayModesAria': 'กรองตามโหมด',
+      'video.replayModeSolo': 'โซโลคิว',
+      'video.replayModeAram': 'ARAM',
+      'video.replayBadgeAram': 'ARAM',
+      'video.replayBadgeSolo': 'โซโลคิว'
+    },
+    id: {
+      'video.replayTitle': 'Replay solo queue · ARAM',
+      'video.replaySub': 'Replay solo queue dan ARAM dikumpulkan di satu tempat. Ketuk untuk menonton langsung di aplikasi; pertandingan baru otomatis ditambahkan.',
+      'video.replayEmpty': 'Belum ada replay. Begitu pemain memainkan pertandingan solo queue atau ARAM baru, replay akan langsung muncul di sini.',
+      'video.replayModesAria': 'Filter berdasarkan mode',
+      'video.replayModeSolo': 'Solo Q',
+      'video.replayModeAram': 'ARAM',
+      'video.replayBadgeAram': 'ARAM',
+      'video.replayBadgeSolo': 'Solo ranked'
+    }
+  };
+  Object.keys(V36739).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36739[code]).forEach(function (k) { DICT[code][k] = V36739[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;
