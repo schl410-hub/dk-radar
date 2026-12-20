@@ -151,6 +151,18 @@
       </span>
       <p class="ln-text" id="lineNoticeText"></p>
     </div>
+    <!-- v3.67.31 📱 안드로이드 전용 앱(APK) 출시 안내 — 안드로이드 웹 접속(네이티브 앱 · iOS · PC 제외)에만 보이고 [×]로 7일 숨김 -->
+    <div class="apk-bn" id="androidApkBanner" role="region" aria-labelledby="androidApkBannerTitle" hidden>
+      <span class="apk-bn-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><rect x="8.2" y="2.8" width="9.4" height="18.4" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M11 18.2h3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5.4 8.4a4.8 4.8 0 0 0 0 5.4M3 6.4a8 8 0 0 0 0 9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>
+      </span>
+      <span class="apk-bn-txt">
+        <b class="apk-bn-title" id="androidApkBannerTitle" data-i18n="apk.bnTitle">안드로이드 앱 출시</b>
+        <span class="apk-bn-sub" data-i18n="apk.bnSub">화면이 꺼져도 알림 바로 수신</span>
+      </span>
+      <a class="apk-bn-cta" href="./dk-signal.apk" download="dk-signal.apk" data-i18n="apk.bnCta">APK 받기</a>
+      <button class="apk-bn-x" id="androidApkBannerClose" type="button" data-i18n-attr="aria-label:apk.bnClose" aria-label="안드로이드 앱 안내 닫기">✕</button>
+    </div>
     <!-- ================= 홈 ================= -->
     <section class="panel is-active" id="panel-feed" role="tabpanel" data-i18n-attr="aria-label:tab.feed" aria-label="홈">
       <div class="feed-meta">
@@ -1553,6 +1565,19 @@
       <button class="lg-close" id="alertSheetClose" type="button" data-i18n-attr="aria-label:ingame.close" aria-label="닫기">✕</button>
     </div>
     <p class="sheet-sub" data-i18n="home.sheetSub">켜 둔 알림만 이 기기로 와요. 앱을 닫아도 도착해요.</p>
+    <!-- v3.67.31 📱 안드로이드 전용 앱(APK) 안내 카드 — 안드로이드 웹 접속(네이티브 앱 · iOS · PC 제외)에만 닫기 없이 항상 표시 -->
+    <div class="apk-card" id="androidApkCard" hidden>
+      <div class="apk-card-top">
+        <span class="apk-card-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="8" y="2.8" width="9.8" height="18.4" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M11 18.2h3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5.2 8.6a5.4 5.4 0 0 1 1.7-2.7M20.3 8.6a5.4 5.4 0 0 0-1.7-2.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>
+        </span>
+        <p class="apk-card-txt" data-i18n="apk.cardText">안드로이드 전용 앱으로 설치하면 백그라운드 알림이 끊기지 않아요</p>
+      </div>
+      <a class="apk-card-cta" href="./dk-signal.apk" download="dk-signal.apk">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><path d="M12 3.8v10.4M8.2 10.6 12 14.4l3.8-3.8M4.5 17.6v1.2a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-1.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="apk.cardCta">Android 앱 받기 (APK)</span>
+      </a>
+    </div>
     <!-- v3.58.0 🙈 스포일러 방지 — 결과 알림만 쉬기 (기본 OFF · 서버가 구독 단위로 결과 알림을 보내지 않습니다) -->
     <div class="nr nr-spoiler" id="spRow">
       <span class="nr-av" aria-hidden="true">🙈</span>

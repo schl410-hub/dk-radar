@@ -406,6 +406,71 @@ h1, h2, h3, p { margin: 0; }
   text-overflow: ellipsis;
 }
 
+/* =========================================================================
+   v3.67.31 📱 안드로이드 전용 앱(APK) 출시 안내
+   ① 홈 상단 슬림 배너(#androidApkBanner) · 다크 네이비 + 민트 글래스 카드
+   ② 알림 설정 시트 안내 카드(#androidApkCard) — 아래 '알림 설정 시트' 영역
+   안드로이드 웹 접속자에게만 app.js 가 hidden 을 풉니다.
+   ========================================================================= */
+.apk-bn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 9px 14px 0;
+  padding: 9px 10px 9px 11px;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--pt) 17%, transparent) 0%, transparent 58%),
+    linear-gradient(165deg, rgba(18, 30, 43, .94) 0%, rgba(7, 11, 18, .97) 100%);
+  border: 1px solid color-mix(in srgb, var(--pt) 38%, transparent);
+  box-shadow: 0 12px 26px -18px color-mix(in srgb, var(--pt) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, .06);
+  animation: fade .3s ease;
+}
+.apk-bn[hidden] { display: none; }
+html[data-base="white"] .apk-bn {
+  background: linear-gradient(165deg, #F2FBFA 0%, #FFFFFF 100%);
+  border-color: var(--accent-line);
+  box-shadow: 0 10px 22px -18px rgba(14, 120, 131, .45), inset 0 1px 0 #FFFFFF;
+}
+.apk-bn-ico {
+  flex: none; width: 32px; height: 32px; border-radius: 10px;
+  display: inline-grid; place-items: center;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+}
+.apk-bn-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.apk-bn-title {
+  display: block;
+  font-size: calc(11.8px * var(--fs)); font-weight: 800; letter-spacing: -.02em; line-height: 1.3;
+  color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.apk-bn-sub {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: calc(9.9px * var(--fs)); font-weight: 600; line-height: 1.35;
+  color: var(--ink-2); word-break: keep-all;
+}
+html:not([data-base="white"]) .apk-bn-sub { color: color-mix(in srgb, var(--pt) 24%, var(--ink-2)); }
+.apk-bn-cta {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 30px; padding: 0 12px; border-radius: 999px;
+  font-size: calc(10.8px * var(--fs)); font-weight: 800; letter-spacing: -.01em; line-height: 1;
+  color: var(--accent-on); background: var(--accent-fill); text-decoration: none; white-space: nowrap;
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--pt) 85%, transparent);
+}
+.apk-bn-cta:active { transform: scale(.96); }
+.apk-bn-x {
+  flex: none; width: 24px; height: 24px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: calc(10px * var(--fs)); font-weight: 800; line-height: 1; cursor: pointer;
+  color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line);
+}
+.apk-bn-x:active { transform: scale(.94); }
+.apk-bn-cta:focus-visible, .apk-bn-x:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+@media (max-width: 340px) {
+  .apk-bn { gap: 7px; margin-left: 12px; margin-right: 12px; }
+  .apk-bn-ico { display: none; }
+  .apk-bn-cta { padding: 0 9px; }
+}
+
 /* ---------- 상단 바 ---------- */
 .appbar {
   position: sticky;
@@ -4454,6 +4519,44 @@ html[data-base="white"] .hm-ev.is-cast { border-color: rgba(200, 140, 60, .30); 
 .sheet-sub { margin: 2px 2px 9px; font-size: calc(10px * var(--fs)); line-height: 1.55; color: var(--muted); }
 .hm-sheet-modal .lg-sheet { width: min(100%, 520px); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 .hm-sheet-modal .nr-av { font-size: calc(11px * var(--fs)); }
+
+/* v3.67.31 📱 알림 설정 시트 상단 · 안드로이드 전용 앱(APK) 안내 카드 */
+.apk-card {
+  margin: 0 0 10px;
+  padding: 11px 12px 12px;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--pt) 19%, transparent) 0%, transparent 60%),
+    linear-gradient(165deg, rgba(18, 30, 43, .94) 0%, rgba(7, 11, 18, .97) 100%);
+  border: 1px solid color-mix(in srgb, var(--pt) 42%, transparent);
+  box-shadow: 0 12px 26px -18px color-mix(in srgb, var(--pt) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.apk-card[hidden] { display: none; }
+html[data-base="white"] .apk-card {
+  background: linear-gradient(165deg, #F2FBFA 0%, #FFFFFF 100%);
+  border-color: var(--accent-line);
+  box-shadow: 0 10px 22px -18px rgba(14, 120, 131, .45), inset 0 1px 0 #FFFFFF;
+}
+.apk-card-top { display: flex; align-items: center; gap: 10px; }
+.apk-card-ico {
+  flex: none; width: 36px; height: 36px; border-radius: 11px;
+  display: inline-grid; place-items: center;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line);
+}
+.apk-card-txt {
+  margin: 0; min-width: 0;
+  font-size: calc(11.2px * var(--fs)); font-weight: 800; letter-spacing: -.02em; line-height: 1.45;
+  color: var(--ink); word-break: keep-all;
+}
+.apk-card-cta {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 10px; min-height: 38px; padding: 8px 12px; border-radius: 10px;
+  font-size: calc(11.4px * var(--fs)); font-weight: 800; letter-spacing: -.01em; line-height: 1.2;
+  color: var(--accent-on); background: var(--accent-fill); text-decoration: none;
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--pt) 85%, transparent);
+}
+.apk-card-cta:active { transform: scale(.98); }
+.apk-card-cta:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 
 /* =========================================================================
    v3.16.0 · 공식 경기 '10명 한눈에(2안)'

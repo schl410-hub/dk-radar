@@ -18690,8 +18690,53 @@
     host.hidden = false;
   }
 
+  /* ---------- v3.67.31 📱 안드로이드 전용 앱(APK) 출시 안내 ----------
+   *  · 안드로이드 웹 접속자에게만 보입니다 — UA 에 Android 가 있어야 하고,
+   *    네이티브 APK 앱(DK_NATIVE · window.DKAndroid) 안에서는 절대 보이지 않습니다.
+   *    iOS · PC 등 비-안드로이드 기기도 숨김.
+   *  · 위치 1 홈 상단 슬림 배너(#androidApkBanner): [×]로 7일 숨김 (localStorage dk.signal.apkbanner.hide = 만료 시각 ms).
+   *  · 위치 2 알림 설정 시트 안내 카드(#androidApkCard): 닫기 없이 항상 표시. */
+  var APK_HIDE_KEY = 'dk.signal.apkbanner.hide';
+  var APK_HIDE_DAYS = 7;
+  var APK_HIDE_MS = APK_HIDE_DAYS * 24 * 3600 * 1000;
+
+  function shouldShowAndroidApkBanner() {
+    if (typeof DK_NATIVE !== 'undefined' && DK_NATIVE) return false;
+    if (typeof window.DKAndroid !== 'undefined' && window.DKAndroid) return false;
+    return /Android/i.test(navigator.userAgent || '');
+  }
+
+  function androidApkBannerHidden() {
+    var until = Number(store.get(APK_HIDE_KEY, 0));
+    return isFinite(until) && until > Date.now();
+  }
+
+  function renderAndroidApkBanner() {
+    var show = shouldShowAndroidApkBanner();
+    var bn = $('#androidApkBanner');
+    if (bn) bn.hidden = !show || androidApkBannerHidden();
+    var card = $('#androidApkCard');
+    if (card) card.hidden = !show;
+  }
+
+  function hideAndroidApkBanner() {
+    store.set(APK_HIDE_KEY, String(Date.now() + APK_HIDE_MS));
+    renderAndroidApkBanner();
+  }
+
+  if (typeof window !== 'undefined') {
+    window.DKAPK = {
+      shouldShow: shouldShowAndroidApkBanner,
+      render: renderAndroidApkBanner,
+      hide: hideAndroidApkBanner,
+      hideKey: APK_HIDE_KEY,
+      hideDays: APK_HIDE_DAYS
+    };
+  }
+
   function renderAll() {
     renderLineNotice();
+    renderAndroidApkBanner();
     renderPills();
     renderEvents();
     renderVotes();
@@ -18761,6 +18806,8 @@
     var sheetOpen = e.target.closest('[data-sheet]');
     if (sheetOpen) { openAlertSheet(); return; }
     if (e.target.closest('#alertSheetClose, #alertSheetVeil')) { closeAlertSheet(); return; }
+    /* v3.67.31 📱 안드로이드 앱 출시 배너 [×] — 이 기기에서 7일 숨김 */
+    if (e.target.closest('#androidApkBannerClose')) { hideAndroidApkBanner(); return; }
     /* v3.24.0 지난 알림(알림 보관함): 🔔 → 시트 · 선수 필터 · 전체 읽음 · 알림 설정 · 항목 이동 */
     if (e.target.closest('#notifBell')) { openNotifHub(); return; }
     if (e.target.closest('#nfClose, #notifHubVeil')) { closeNotifHub(); return; }

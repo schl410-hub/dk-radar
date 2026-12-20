@@ -30770,6 +30770,97 @@
     Object.keys(V36728[code]).forEach(function (k) { DICT[code][k] = V36728[code][k]; });
   });
 
+  /* ================= v3.67.31 📱 안드로이드 전용 앱(APK) 출시 안내 (10개국어) =================
+   *  · 홈 상단 슬림 배너: 제목(apk.bnTitle) · 부제(apk.bnSub) · 버튼(apk.bnCta) · 닫기 aria(apk.bnClose)
+   *  · 알림 설정 시트 안내 카드: 문구(apk.cardText) · 전체 너비 버튼(apk.cardCta)
+   *  이 블록은 V36728 뒤에 합쳐져 어떤 옛 블록보다 나중 값을 갖습니다. */
+  var V36731 = {
+    ko: {
+      'apk.bnTitle': '안드로이드 앱 출시',
+      'apk.bnSub': '화면이 꺼져도 알림 바로 수신',
+      'apk.bnCta': 'APK 받기',
+      'apk.bnClose': '안드로이드 앱 안내 닫기',
+      'apk.cardText': '안드로이드 전용 앱으로 설치하면 백그라운드 알림이 끊기지 않아요',
+      'apk.cardCta': 'Android 앱 받기 (APK)'
+    },
+    en: {
+      'apk.bnTitle': 'Android app is here',
+      'apk.bnSub': 'Alerts even with the screen off',
+      'apk.bnCta': 'Get APK',
+      'apk.bnClose': 'Dismiss Android app notice',
+      'apk.cardText': 'Install the Android-only app so background alerts never drop',
+      'apk.cardCta': 'Get the Android app (APK)'
+    },
+    ja: {
+      'apk.bnTitle': 'Androidアプリ登場',
+      'apk.bnSub': '画面を消しても通知が届く',
+      'apk.bnCta': 'APKを入手',
+      'apk.bnClose': 'Androidアプリのお知らせを閉じる',
+      'apk.cardText': 'Android専用アプリをインストールすると、バックグラウンド通知が途切れません',
+      'apk.cardCta': 'Androidアプリを入手 (APK)'
+    },
+    zh: {
+      'apk.bnTitle': '安卓应用上线',
+      'apk.bnSub': '锁屏也能立即收到通知',
+      'apk.bnCta': '下载 APK',
+      'apk.bnClose': '关闭安卓应用提示',
+      'apk.cardText': '安装安卓专用应用，后台通知不会中断',
+      'apk.cardCta': '下载安卓应用 (APK)'
+    },
+    tw: {
+      'apk.bnTitle': 'Android 應用程式上線',
+      'apk.bnSub': '螢幕關閉也能立即收到通知',
+      'apk.bnCta': '下載 APK',
+      'apk.bnClose': '關閉 Android 應用程式提示',
+      'apk.cardText': '安裝 Android 專用應用程式，背景通知不會中斷',
+      'apk.cardCta': '下載 Android 應用程式 (APK)'
+    },
+    vi: {
+      'apk.bnTitle': 'Ứng dụng Android đã ra mắt',
+      'apk.bnSub': 'Tắt màn hình vẫn nhận thông báo ngay',
+      'apk.bnCta': 'Tải APK',
+      'apk.bnClose': 'Đóng thông báo ứng dụng Android',
+      'apk.cardText': 'Cài ứng dụng riêng cho Android để thông báo nền không bị gián đoạn',
+      'apk.cardCta': 'Tải ứng dụng Android (APK)'
+    },
+    es: {
+      'apk.bnTitle': 'Llegó la app de Android',
+      'apk.bnSub': 'Recibe alertas aunque la pantalla esté apagada',
+      'apk.bnCta': 'Descargar APK',
+      'apk.bnClose': 'Cerrar aviso de la app para Android',
+      'apk.cardText': 'Instala la app exclusiva para Android y las alertas en segundo plano no se cortarán',
+      'apk.cardCta': 'Descargar la app para Android (APK)'
+    },
+    pt: {
+      'apk.bnTitle': 'Chegou o app para Android',
+      'apk.bnSub': 'Receba alertas mesmo com a tela desligada',
+      'apk.bnCta': 'Baixar APK',
+      'apk.bnClose': 'Fechar aviso do app para Android',
+      'apk.cardText': 'Instale o app exclusivo para Android e os alertas em segundo plano não serão interrompidos',
+      'apk.cardCta': 'Baixar o app para Android (APK)'
+    },
+    th: {
+      'apk.bnTitle': 'แอป Android มาแล้ว',
+      'apk.bnSub': 'ปิดหน้าจอก็รับแจ้งเตือนได้ทันที',
+      'apk.bnCta': 'ดาวน์โหลด APK',
+      'apk.bnClose': 'ปิดประกาศแอป Android',
+      'apk.cardText': 'ติดตั้งแอปสำหรับ Android โดยเฉพาะ แจ้งเตือนเบื้องหลังจะไม่ขาดหาย',
+      'apk.cardCta': 'ดาวน์โหลดแอป Android (APK)'
+    },
+    id: {
+      'apk.bnTitle': 'Aplikasi Android sudah rilis',
+      'apk.bnSub': 'Notifikasi tetap masuk walau layar mati',
+      'apk.bnCta': 'Unduh APK',
+      'apk.bnClose': 'Tutup info aplikasi Android',
+      'apk.cardText': 'Pasang aplikasi khusus Android agar notifikasi latar belakang tidak terputus',
+      'apk.cardCta': 'Unduh aplikasi Android (APK)'
+    }
+  };
+  Object.keys(V36731).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36731[code]).forEach(function (k) { DICT[code][k] = V36731[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

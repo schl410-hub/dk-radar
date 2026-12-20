@@ -2717,8 +2717,8 @@ async function main() {
     return fs.existsSync(path.join(root, 'assets/book', f)) && fs.statSync(path.join(root, 'assets/book', f)).size > 5000;
   }), coverFiles.filter(function (f) { return !fs.existsSync(path.join(root, 'assets/book', f)); }).join(',') || null);
   /* v3.63 — 버전 표기(앱·서버·SW 캐시 v115)는 릴리스마다 올라갑니다. 형식만 검사합니다. */
-  check('v3.63 version is wired', /const VERSION = '3\.6[0-9]\.[0-9]'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
-    /FC_APP_VERSION = '3\.6[0-9]\.[0-9]'/.test(appSrc) && /dk-signal-v1[0-9][0-9]/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+  check('v3.63 version is wired', /const VERSION = '3\.6[0-9]\.\d+'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')) &&
+    /FC_APP_VERSION = '3\.6[0-9]\.\d+'/.test(appSrc) && /dk-signal-v1[0-9][0-9]/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
     /id="rcPaneReport"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), null);
   /* --- v3.61.1 📚 PC 시즌 책장 2열 (좌 40% 2단 · 우 60% 펼친 책) --- */
   {
@@ -3134,7 +3134,7 @@ async function main() {
     I18N28.setLang('ko', { silent: true });
     check('v3.67.28 새 문구가 다른 언어에서 한국어와 같지 않음', same28.length === 0, same28.slice(0, 10).join(','));
     check('v3.67.28 sw 캐시 v161 · api/config VERSION 3.67.28',
-      /const CACHE = 'dk-signal-v16[123]'/.test(swSrc28) && /const VERSION = '3\.67\.(?:2[89]|30)'/.test(cfgSrc28), null);
+      /const CACHE = 'dk-signal-v16[1234]'/.test(swSrc28) && /const VERSION = '3\.67\.(?:2[89]|3[01])'/.test(cfgSrc28), null);
     check('v3.67.28 vercel: subscribe maxDuration 20 (10초 대기 + 발송 여유)',
       /"api\/subscribe\.js":\s*\{\s*"maxDuration":\s*20\s*\}/.test(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')), null);
   }
@@ -4260,7 +4260,7 @@ async function main() {
     const sw30 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     const cfg30 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
     check('v3.67.30 sw 캐시 v163 · api/config VERSION 3.67.30',
-      /const CACHE = 'dk-signal-v163'/.test(sw30) && /const VERSION = '3\.67\.30'/.test(cfg30), null);
+      /const CACHE = 'dk-signal-v16[34]'/.test(sw30) && /const VERSION = '3\.67\.(?:30|31)'/.test(cfg30), null);
 
     /* ① 자동번역(?tr=1) 서버 CDN 1시간 캐시 — 성공만 */
     const tr30 = await call(cheerFn30, { url: '/api/cheer?tr=1&to=ko&from=ko&text=' + encodeURIComponent('도란 화이팅') });

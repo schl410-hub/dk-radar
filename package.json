@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.30",
+  "version": "3.67.31",
   "private": true,
-  "description": "🔔 딮기 시그널 v3.67.30 — ⚡ Upstash 명령 절감 1~5번 묶음: 자동번역(?tr=1) CDN 1시간 캐시 + 기기 번역 캐시(localStorage 24h) · 응원 목록(page) 한 요청 안 중복 읽기 제거(counts·today·songCounts·kindCounts·react·qv) · /api/check 첫 읽기 5키 MGET 1회 + dk:lastcheck 5분에 1회 + notices·subs:meta 같으면 SET 생략 · 홈 배너(brief) reactMine 읽기 제거 + CDN 5분 캐시(내 동작 뒤 v 변경) · /api/subscribe 만료·요약 MGET + 사본 HSET 생략 · sw 캐시 v163",
+  "description": "🔔 딮기 시그널 v3.67.31 — 📱 안드로이드 전용 앱(APK) 출시 안내 2곳: 홈 상단 슬림 배너(#androidApkBanner · ×로 7일 숨김) + 알림 설정 시트 상단 카드(#androidApkCard) · 안드로이드 웹 접속자(네이티브 앱·iOS·PC 제외)에게만 노출 · 10개국어(apk.*) · sw 캐시 v164",
   "engines": {
     "node": ">=20"
   },
