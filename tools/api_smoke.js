@@ -4453,8 +4453,26 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.32 버전 표기(3.67.32 · sw v165)', pkg32.version === '3.67.32' &&
-      /const CACHE = 'dk-signal-v165'/.test(swSrc32) && /const VERSION = '3\.67\.32'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.34 버전 표기(3.67.34 · sw v167)', pkg32.version === '3.67.34' &&
+      /const CACHE = 'dk-signal-v167'/.test(swSrc32) && /const VERSION = '3\.67\.34'/.test(cfgSrc32), pkg32.version);
+  }
+
+  /* --- v3.67.34 📊 홈 인게임 카드 v2(DPM 스타일) · 챔피언 최근 판수/승률 · 성향 태그 --- */
+  {
+    const appSrc34 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const cssSrc34 = fs.readFileSync(path.join(root, 'home.css'), 'utf8');
+    const i18nSrc34 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const soloSrc34 = fs.readFileSync(path.join(root, 'api/_lib/soloArchive.js'), 'utf8');
+    const riotSrc34 = fs.readFileSync(path.join(root, 'api/_lib/riot.js'), 'utf8');
+    check('v3.67.34 롤업 캐시 dk:solo:champ + append 삭제',
+      /const CHAMP_PREFIX = 'dk:solo:champ:'/.test(soloSrc34) && /invalidateRollup\(playerKey\)/.test(soloSrc34) && /function tagsOf\(/.test(soloSrc34), null);
+    check('v3.67.34 summarizeMatch cs · challenges 경량 필드',
+      /row\.cs = cs/.test(riotSrc34) && /earlyLaningPhaseGoldExpAdvantage/.test(riotSrc34) && /maxCsAdvantageOnLaneOpponent/.test(riotSrc34), null);
+    check('v3.67.34 인게임 카드 v2: 3:4 히어로 · 상단 판수/승률 · 성향 태그 · 하단 [스펠·포지션(✓)·룬]',
+      /aspect-ratio: 3 \/ 4/.test(cssSrc34) && /\.v2-tag\.is-weak/.test(cssSrc34) && /function igChampStatHTML/.test(appSrc34) && /v2-check/.test(appSrc34) && /ig\.tag\./.test(appSrc34), null);
+    check('v3.67.34 성향 태그·승률 표기 10개국어',
+      ['ig.champN', 'ig.wrLabel', 'ig.noRecent', 'ig.tierTitle', 'ig.tag.soloKiller', 'ig.tag.teamfight', 'ig.tag.csMachine', 'ig.tag.earlyStrong', 'ig.tag.earlyWeak', 'ig.tag.laneEdge']
+        .every(function (k) { return (i18nSrc34.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length === 10; }), null);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

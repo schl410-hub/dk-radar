@@ -694,87 +694,119 @@ body.hc-open .hx-gear { opacity: 0; }
 .ig-body { display: flex; flex-direction: column; gap: 8px; }
 .ig-body[hidden] { display: none; }
 
-/* ---------- 스플래시 히어로 (상단 챔피언명 · 하단 중앙 선수/티어 · 좌 스펠/우 룬) ---------- */
-.vb-hero { position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 10 / 9; background: #0A1319; }
-.vb-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+/* ---------- 스플래시 히어로 v2 (DPM.LOL 인게임 카드 레이아웃 · v3.67.34) ----------
+ * 3:4 히어로 · 모서리 LIVE/시작 · 상단 중앙 챔피언명 → N판 · 승률 X% → 성향 알약 2개
+ * 가운데 일러스트 · 하단 [스펠2 · 포지션(✓) · 룬2] 헤어라인 → DK 선수명+모드 배지 → 티어·LP·승률 */
+.vb-hero { position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 3 / 4; background: #0B0F11; }
+.vb-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center center; }
 .vb-veil {
   position: absolute; inset: 0;
-  background:
-    linear-gradient(180deg, rgba(4, 12, 16, .55) 0%, rgba(4, 12, 16, .05) 20%, rgba(4, 12, 16, 0) 40%, rgba(4, 12, 16, .26) 60%, rgba(4, 12, 16, .66) 78%, rgba(4, 12, 16, .95) 100%);
-}
-.vb-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; z-index: 4; }
-.vb-live {
-  display: inline-flex; align-items: center; gap: 5px;
-  height: 21px; padding: 0 9px; border-radius: 999px;
-  font-size: calc(10.3px * var(--fs)); font-weight: 800; letter-spacing: .04em; color: #FFF;
-  background: rgba(255, 60, 80, .92); box-shadow: 0 4px 12px -6px rgba(255, 60, 80, .8);
-}
-.vb-live .live-dot { width: 5px; height: 5px; border-radius: 50%; background: #FFF; animation: igPulse 1.4s ease-in-out infinite; }
-.vb-live b { font-size: calc(10.6px * var(--fs)); font-weight: 900; letter-spacing: .02em; }
-.vb-start {
-  height: 21px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center;
-  font-size: calc(10px * var(--fs)); font-weight: 700; color: rgba(255, 255, 255, .9);
-  background: rgba(6, 14, 18, .55); border: 1px solid rgba(255, 255, 255, .14);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  background: linear-gradient(180deg,
+    rgba(6, 10, 12, .80) 0%, rgba(6, 10, 12, .54) 9%, rgba(6, 10, 12, .24) 17%, rgba(6, 10, 12, .05) 27%,
+    rgba(6, 10, 12, 0) 38%, rgba(6, 10, 12, .06) 52%, rgba(6, 10, 12, .30) 64%, rgba(6, 10, 12, .62) 73%,
+    rgba(6, 10, 12, .86) 81%, rgba(6, 10, 12, .95) 89%, rgba(6, 10, 12, .985) 100%);
 }
 
-/* v3.22.0 — 하단 어두운 영역 중앙 정돈: 챔피언명 → 매치업/알약 → DK 선수 → 티어
- *   (좌하 스펠 · 우하 룬과 겹치지 않도록 좌우 58px 을 비워 둡니다) */
-.vb-stack {
-  position: absolute; left: 58px; right: 58px; bottom: 12px; z-index: 3;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  text-align: center; pointer-events: none;
+/* 모서리: 아주 슬림한 LIVE · 시작 */
+#igHomeCard .v2-corner {
+  position: absolute; top: 7px; z-index: 5; display: inline-flex; align-items: center; gap: 4px;
+  height: 17px; padding: 0 7px; border-radius: 999px;
+  font-size: calc(8.2px * var(--fs)); font-weight: 700; letter-spacing: .01em; line-height: 1; white-space: nowrap;
+  color: rgba(255, 255, 255, .62); background: rgba(6, 10, 12, .36); border: 1px solid rgba(255, 255, 255, .09);
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
 }
-.vb-champ {
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: calc(22.7px * var(--fs)); font-weight: 900; letter-spacing: -.02em; line-height: 1.1; color: #FFF;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, .72);
-}
-.vb-recent {
-  font-size: calc(10.3px * var(--fs)); font-weight: 700; letter-spacing: -.01em; color: rgba(255, 255, 255, .84);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
-}
-.vb-tags { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
-.vb-tags i {
-  font-style: normal; font-size: calc(8.6px * var(--fs)); font-weight: 800; letter-spacing: .01em;
-  color: #DFF8F5; background: rgba(6, 14, 18, .5); border: 1px solid rgba(255, 255, 255, .16);
-  border-radius: 999px; padding: 2px 7px;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-}
+#igHomeCard .v2-corner.tl { left: 8px; color: #FFA9B2; font-weight: 800; letter-spacing: .06em; }
+#igHomeCard .v2-corner.tl b { font-weight: 800; letter-spacing: .02em; color: #FFF; margin-left: 2px; }
+#igHomeCard .v2-corner.tl .live-dot { width: 4px; height: 4px; border-radius: 50%; background: #FF5A6A; box-shadow: 0 0 6px rgba(255, 90, 106, .9); animation: igPulse 1.4s ease-in-out infinite; }
+#igHomeCard .v2-corner.tr { right: 8px; }
 
-/* 하단: 좌 스펠 · 우 룬 · 가운데 선수/티어 */
-.vb-bot {
-  position: absolute; left: 10px; right: 10px; bottom: 18px; z-index: 2;
-  display: flex; align-items: center; justify-content: space-between;
+/* 상단 중앙: 챔피언명 → 판수·승률 → 성향 알약 */
+#igHomeCard .v2-top {
+  position: absolute; top: 8px; left: 10px; right: 10px; z-index: 4;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  pointer-events: none; text-align: center;
 }
-.vb-cl { display: inline-flex; align-items: center; gap: 4px; }
-.vb-center {
-  position: static; display: inline-flex; flex-direction: row; align-items: center; gap: 5px;
-  margin-top: 1px;
+#igHomeCard .v2-champ {
+  font-size: calc(13px * var(--fs)); font-weight: 600; line-height: 1.2; letter-spacing: .02em;
+  color: rgba(255, 255, 255, .72); text-shadow: 0 1px 8px rgba(0, 0, 0, .75), 0 0 2px rgba(0, 0, 0, .5);
 }
-.vb-pos {
-  width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  color: #DFF8F5; background: rgba(6, 14, 18, .5); border: 1px solid rgba(255, 255, 255, .18);
-  flex: none;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+#igHomeCard .v2-stat {
+  display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; white-space: nowrap;
+  font-size: calc(19.6px * var(--fs)); font-weight: 800; letter-spacing: -.02em; line-height: 1.12; color: #FFF;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .78), 0 0 3px rgba(0, 0, 0, .55);
 }
-.vb-pos svg { width: 10px; height: 10px; }
-.vb-id {
-  display: flex; align-items: center; gap: 5px;
-  font-size: calc(14.7px * var(--fs)); font-weight: 900; letter-spacing: -.02em; color: #FFF;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, .6);
+#igHomeCard .v2-stat i { font-style: normal; font-weight: 600; color: rgba(255, 255, 255, .45); }
+#igHomeCard .v2-stat .k { font-size: calc(15.4px * var(--fs)); font-weight: 700; color: rgba(255, 255, 255, .86); margin-left: 1px; }
+#igHomeCard .v2-stat em { font-style: normal; font-weight: 800; letter-spacing: -.01em; color: #DCEB8F; margin-left: 1px; }
+#igHomeCard .v2-stat em.is-low { color: #FF9CA6; }
+#igHomeCard .v2-stat.is-empty { font-size: calc(13px * var(--fs)); font-weight: 600; }
+#igHomeCard .v2-stat.is-empty .k { font-size: calc(13px * var(--fs)); color: rgba(255, 255, 255, .62); }
+#igHomeCard .v2-tags { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; }
+#igHomeCard .v2-tag {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 13px; border-radius: 999px;
+  font-style: normal; font-size: calc(13.2px * var(--fs)); font-weight: 700; letter-spacing: -.01em; line-height: 1;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); white-space: nowrap;
 }
-.vb-id .vb-tm { font-size: calc(12.8px * var(--fs)); font-weight: 900; letter-spacing: .06em; color: var(--accent); }
-.vb-dk { width: 19px; height: auto; flex: none; filter: brightness(0) invert(1) drop-shadow(0 1px 4px rgba(0,0,0,.5)); }
-.vb-tier {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  max-width: 100%; padding: 0 3px;
-  font-size: calc(9px * var(--fs)); font-weight: 700; letter-spacing: -.02em; color: rgba(255, 255, 255, .8);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, .55);
+#igHomeCard .v2-tag.is-good { color: #C6EFE0; background: rgba(14, 78, 56, .80); border: 1px solid rgba(120, 220, 185, .16); }
+#igHomeCard .v2-tag.is-weak { color: #FFC6CB; background: rgba(96, 40, 56, .82); border: 1px solid rgba(255, 150, 165, .14); }
+
+/* 하단 중앙: [스펠2 · 포지션 · 룬2] → 선수명 → 티어 한 줄 */
+#igHomeCard .v2-bot {
+  position: absolute; left: 0; right: 0; bottom: 14px; z-index: 4;
+  display: flex; flex-direction: column; align-items: center; gap: 13px;
+  pointer-events: none; text-align: center;
 }
-.vb-tier span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#igHomeCard .v2-row {
+  position: relative; width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 19px; box-sizing: border-box;
+}
+#igHomeCard .v2-hr {
+  position: absolute; left: 14px; right: 14px; top: 50%; height: 1px; z-index: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .15) 12%, rgba(255, 255, 255, .15) 88%, rgba(255, 255, 255, 0));
+}
+#igHomeCard .v2-cl { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; }
+#igHomeCard .v2-cl img, #igHomeCard .v2-cl .v2-ico {
+  width: 25px; height: 25px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .20);
+  background: rgba(8, 10, 12, .55); box-shadow: 0 3px 10px -4px rgba(0, 0, 0, .8); flex: none; display: block;
+}
+#igHomeCard .v2-cl img.rn { border-color: rgba(190, 150, 255, .30); }
+#igHomeCard .v2-pos {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+  width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+  color: rgba(226, 233, 233, .88); background: rgba(38, 44, 45, .90); border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .9);
+}
+#igHomeCard .v2-pos > svg { width: 16px; height: 16px; }
+#igHomeCard .v2-check {
+  position: absolute; top: -6px; right: -8px; width: 13px; height: 13px; border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(20, 30, 26, .96); border: 1px solid rgba(255, 255, 255, .10); color: #7FE396;
+}
+#igHomeCard .v2-check svg { width: 8px; height: 8px; }
+
+#igHomeCard .v2-idwrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+#igHomeCard .v2-name {
+  position: relative; display: inline-flex; align-items: baseline; justify-content: center; gap: 5px;
+  font-size: calc(26.5px * var(--fs)); font-weight: 800; letter-spacing: -.025em; line-height: 1.12; color: #FFF;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, .85), 0 0 4px rgba(0, 0, 0, .5); white-space: nowrap;
+}
+#igHomeCard .v2-name .tm { font-size: calc(19.5px * var(--fs)); font-weight: 800; letter-spacing: .05em; color: var(--accent); margin-right: 1px; }
+#igHomeCard .v2-mode {
+  position: absolute; left: 100%; bottom: 3px; margin-left: 5px;
+  display: inline-flex; align-items: center; height: 16px; padding: 0 6px; border-radius: 999px;
+  font-size: calc(8.2px * var(--fs)); font-weight: 800; letter-spacing: .01em; line-height: 1; color: rgba(214, 246, 240, .92);
+  background: rgba(6, 14, 18, .58); border: 1px solid rgba(255, 255, 255, .14); white-space: nowrap;
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); text-shadow: none;
+}
+#igHomeCard .v2-tier {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+  font-size: calc(14px * var(--fs)); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; color: #978EAE;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+}
+#igHomeCard .v2-tier .vb-emb { width: 16px; height: 16px; flex: none; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .7)); }
+#igHomeCard .v2-tier .lp { font-weight: 800; color: #E6DEFA; letter-spacing: -.01em; }
+#igHomeCard .v2-tier .rec { color: #978EAE; margin-left: 6px; }
 .vb-emb { width: 11px; height: 11px; flex: none; }
-.vb-id em { font-style: normal; font-size: calc(11.8px * var(--fs)); font-weight: 700; color: rgba(255, 255, 255, .86); }
 .vb-ico { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .18); background: rgba(0, 0, 0, .3); flex: none; }
 .vb-ico.vb-rune { border-color: color-mix(in srgb, var(--pt) 28%, transparent); }
 
@@ -878,15 +910,30 @@ html[data-base="white"] .ig-vs { color: #7A4A00; background: rgba(255, 196, 107,
 /* 소프트(라이트) 테마 */
 html[data-base="white"] .vb-hero { background: #E6F4F0; }
 html[data-base="amoled"] .vb-hero { background: #07090B; }
-html[data-base="white"] .vb-champ { color: #082B26; text-shadow: 0 1px 8px rgba(255, 255, 255, .8); }
-html[data-base="white"] .vb-recent { color: rgba(8, 43, 38, .8); text-shadow: 0 1px 6px rgba(255, 255, 255, .7); }
-html[data-base="white"] .vb-tags i { color: #0B4A43; background: rgba(255, 255, 255, .78); border-color: rgba(8, 43, 38, .14); }
-html[data-base="white"] .vb-id { color: #082B26; text-shadow: 0 1px 6px rgba(255, 255, 255, .5); }
-html[data-base="white"] .vb-dk { filter: none; }
-html[data-base="white"] .vb-pos { color: #0B4A43; background: rgba(255, 255, 255, .8); border-color: rgba(8, 43, 38, .14); }
-html[data-base="white"] .vb-start { color: rgba(8, 43, 38, .86); background: rgba(255, 255, 255, .72); border-color: rgba(8, 43, 38, .12); }
-html[data-base="white"] .vb-tier { color: rgba(8, 43, 38, .8); text-shadow: 0 1px 6px rgba(255, 255, 255, .7); }
-html[data-base="white"] .vb-veil { background: linear-gradient(180deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .10) 58%, rgba(244, 253, 250, .72) 80%, rgba(240, 252, 249, .97) 100%); }
+html[data-base="white"] .vb-veil { background: linear-gradient(180deg, rgba(244, 253, 250, .86) 0%, rgba(244, 253, 250, .62) 9%, rgba(244, 253, 250, .32) 18%, rgba(244, 253, 250, .06) 30%, rgba(244, 253, 250, 0) 42%, rgba(244, 253, 250, .30) 62%, rgba(244, 253, 250, .74) 77%, rgba(240, 252, 249, .95) 88%, rgba(240, 252, 249, .985) 100%); }
+/* v3.67.34 — 화이트 테마에서도 v2 히어로 글자·알약·선이 보이게 */
+html[data-base="white"] #igHomeCard .v2-champ { color: #082B26; text-shadow: 0 1px 8px rgba(255, 255, 255, .85); }
+html[data-base="white"] #igHomeCard .v2-stat { color: #082B26; text-shadow: 0 1px 12px rgba(255, 255, 255, .9), 0 0 3px rgba(255, 255, 255, .8); }
+html[data-base="white"] #igHomeCard .v2-stat i { color: rgba(8, 43, 38, .45); }
+html[data-base="white"] #igHomeCard .v2-stat .k { color: rgba(8, 43, 38, .72); }
+html[data-base="white"] #igHomeCard .v2-stat em { color: #2E6B2B; }
+html[data-base="white"] #igHomeCard .v2-stat em.is-low { color: #C93550; }
+html[data-base="white"] #igHomeCard .v2-stat.is-empty .k { color: rgba(8, 43, 38, .66); }
+html[data-base="white"] #igHomeCard .v2-corner { color: rgba(8, 43, 38, .72); background: rgba(255, 255, 255, .72); border-color: rgba(8, 43, 38, .12); }
+html[data-base="white"] #igHomeCard .v2-corner.tl { color: #C93550; }
+html[data-base="white"] #igHomeCard .v2-corner.tl b { color: #082B26; }
+html[data-base="white"] #igHomeCard .v2-tag.is-good { color: #0B5A43; background: rgba(214, 244, 232, .90); border-color: rgba(14, 90, 66, .24); }
+html[data-base="white"] #igHomeCard .v2-tag.is-weak { color: #A32A3D; background: rgba(255, 224, 228, .92); border-color: rgba(160, 40, 60, .24); }
+html[data-base="white"] #igHomeCard .v2-hr { background: linear-gradient(90deg, rgba(8, 43, 38, 0), rgba(8, 43, 38, .18) 12%, rgba(8, 43, 38, .18) 88%, rgba(8, 43, 38, 0)); }
+html[data-base="white"] #igHomeCard .v2-cl img, html[data-base="white"] #igHomeCard .v2-cl .v2-ico { border-color: rgba(8, 43, 38, .18); background: rgba(255, 255, 255, .65); box-shadow: 0 3px 10px -5px rgba(8, 43, 38, .35); }
+html[data-base="white"] #igHomeCard .v2-cl img.rn { border-color: rgba(110, 80, 180, .35); }
+html[data-base="white"] #igHomeCard .v2-pos { color: #0B4A43; background: rgba(255, 255, 255, .86); border-color: rgba(8, 43, 38, .14); }
+html[data-base="white"] #igHomeCard .v2-check { background: rgba(255, 255, 255, .94); border-color: rgba(8, 43, 38, .12); color: #1F8F4E; }
+html[data-base="white"] #igHomeCard .v2-name { color: #082B26; text-shadow: 0 1px 8px rgba(255, 255, 255, .75); }
+html[data-base="white"] #igHomeCard .v2-mode { color: #0B4A43; background: rgba(255, 255, 255, .78); border-color: rgba(8, 43, 38, .14); }
+html[data-base="white"] #igHomeCard .v2-tier { color: rgba(8, 43, 38, .72); text-shadow: 0 1px 6px rgba(255, 255, 255, .7); }
+html[data-base="white"] #igHomeCard .v2-tier .lp { color: #082B26; }
+html[data-base="white"] #igHomeCard .v2-tier .rec { color: rgba(8, 43, 38, .68); }
 
 /* ============================================================
    v3.24.0 — 칼바람·솔랭·자랭 구분 없이 같은 팀 프로도 표시

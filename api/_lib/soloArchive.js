@@ -88,6 +88,7 @@ async function append(playerKey, rows) {
       try { await store.cmd(hargs); written += chunk.length; } catch (e) { /* 해시 실패는 다음 회차에 */ }
       try { await store.cmd(zargs); } catch (e) { /* 색인 실패는 rebuild 로 되살립니다 */ }
     }
+    if (written) await invalidateRollup(playerKey);
     return { written: written, skipped: (rows || []).length - list.length };
   }
 
@@ -96,6 +97,7 @@ async function append(playerKey, rows) {
     const rec = list[i];
     try { await store.hset(key, rec.matchId, JSON.stringify(rec)); await store.zadd(zkey, rec.ts, rec.matchId); written++; } catch (e) {}
   }
+  if (written) await invalidateRollup(playerKey);
   return { written: written, skipped: (rows || []).length - list.length };
 }
 
@@ -206,4 +208,231 @@ async function stats(playerKey) {
   return { key: keyOf(playerKey), count: count, newest: newest, oldest: oldest };
 }
 
-module.exports = { append, mergePage, readAll, stats, rebuildIndex, keyOf, idxKeyOf, pick };
+/* ============================================================================
+ * v3.67.34 — 인게임 챔피언 최근 판수 · 승률 · 성향 태그 롤업
+ *
+ * 홈 인게임 카드가 '이 챔피언으로 최근 몇 판 · 승률 · 성향 태그'를 보여 주려면 최근 60판을
+ * 매 요청(/api/solo · 45초 캐시)마다 읽어야 합니다. 대신 선수별 소형 롤업 키에 합계를 접어 두고
+ *   dk:solo:champ:{player}   (JSON · 12시간 TTL · 아카이브 append 때 삭제 → 다음 조회에 재계산)
+ *  · 최근 20판(w20) 우선, 그 창에 그 챔피언이 없으면 최근 60판(w60)을 씁니다.
+ *  · 재료: 아카이브 행(챔피언·승패·KDA·길이) + 30일 요약 캐시 dk:riot:mv5:{id}
+ *          (팀 킬 → 킬관여율, cs → 분당 CS, challenges → 초반·라인전 지표)
+ *  · 요약에 cs 가 없는 예전 판은 dk:solo:detail:{id} 캐시가 있을 때만 그 상세에서 CS 를 보탭니다.
+ *  · 0판 · 데이터 부족이면 태그를 만들지 않습니다(가싹 수치 금지).
+ * ============================================================================ */
+const CHAMP_PREFIX = 'dk:solo:champ:';
+const ROLLUP_TTL = 43200;       /* 12시간 · append 가 지웁니다 */
+const ROLLUP_TTL_SHORT = 600;   /* 아카이브가 얇을 때(최근 목록으로 만든 롤업) 10분 */
+const ROLLUP_N = 60;            /* 최근 60판 */
+const ROLLUP_TOP = 20;          /* 먼저 보는 최근 20판 */
+const MIN_TAG_GAMES = 2;        /* 성향 태그는 2판부터 */
+const TAG_ORDER = ['soloKiller', 'teamfight', 'csMachine', 'earlyStrong', 'earlyWeak', 'laneEdge'];
+
+function champKeyOf(playerKey) { return CHAMP_PREFIX + String(playerKey || '').toLowerCase(); }
+function normChamp(name) { return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+async function invalidateRollup(playerKey) {
+  try { await store.del(champKeyOf(playerKey)); } catch (e) {}
+}
+
+function blankAgg() {
+  return { n: 0, w: 0, k: 0, d: 0, a: 0, cs: 0, csS: 0, csN: 0, tk: 0, tkN: 0, eS: 0, eN: 0, eP: 0, eG: 0, lS: 0, lN: 0, lP: 0, lG: 0, cS: 0, cN: 0, ms: [] };
+}
+
+function parseKda(str) {
+  const p = String(str || '').split('/').map(Number);
+  return { k: p[0] || 0, d: p[1] || 0, a: p[2] || 0 };
+}
+function secsOf(dur) {
+  const m = /^(\d+):(\d{1,2})$/.exec(String(dur || ''));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+}
+function addAgg(agg, m) {
+  agg.n++;
+  if (m.win) agg.w++;
+  agg.k += m.k; agg.d += m.d; agg.a += m.a;
+  if (m.cs != null) { agg.cs += m.cs; agg.csS += m.sec || 0; agg.csN++; }
+  else if (m.id) agg.ms.push(m.id);
+  if (m.tk != null) { agg.tk += m.tk; agg.tkN++; }
+  if (m.early != null) { agg.eS += m.early; agg.eN++; if (m.early > 0) agg.eP++; if (m.early < 0) agg.eG++; }
+  if (m.lane != null) { agg.lS += m.lane; agg.lN++; if (m.lane > 0) agg.lP++; if (m.lane < 0) agg.lG++; }
+  if (m.csAdv != null) { agg.cS += m.csAdv; agg.cN++; }
+}
+
+/* 요약 참가자 10명 중 이 선수 찾기 — PUUID 가 있으면 그것으로, 없으면 챔피언·KDA·승패로. */
+function pickMe(summary, row, puuids) {
+  const ps = summary && Array.isArray(summary.participants) ? summary.participants : null;
+  if (!ps || !ps.length) return null;
+  if (puuids && puuids.length) {
+    for (let i = 0; i < ps.length; i++) if (ps[i] && puuids.indexOf(ps[i].puuid) >= 0) return ps[i];
+  }
+  const kd = parseKda(row.kda);
+  const rc = normChamp(row.champ);
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    if (!p || normChamp(p.championName) !== rc) continue;
+    if ((Number(p.kills) || 0) !== kd.k || (Number(p.assists) || 0) !== kd.a) continue;
+    if (!!p.win !== !!row.win) continue;
+    return p;
+  }
+  return null;
+}
+
+/* 아카이브 최근 60판(+ 옵션으로 받은 최근 목록)으로 롤업을 만듭니다. */
+async function buildRollup(playerKey, opts) {
+  const o = opts || {};
+  const puuids = Array.isArray(o.puuids) ? o.puuids.filter(Boolean) : [];
+  let archRows = [];
+  try {
+    const idx = await store.zrevrange(idxKeyOf(playerKey), 0, ROLLUP_N - 1, true);
+    if (idx.length) {
+      const raw = await store.hmget(keyOf(playerKey), idx.map(function (e) { return e.member; }));
+      idx.forEach(function (e, i) {
+        if (!raw[i]) return;
+        try { const rec = JSON.parse(raw[i]); if (rec && rec.matchId) archRows.push(rec); } catch (err) {}
+      });
+    }
+  } catch (e) { archRows = []; }
+
+  const byId = {};
+  archRows.forEach(function (r) { if (r && r.matchId) byId[r.matchId] = r; });
+  (o.rows || []).forEach(function (r) { if (r && r.matchId && !byId[r.matchId]) byId[r.matchId] = r; });
+  const list = Object.keys(byId).map(function (k) { return byId[k]; })
+    .filter(function (r) { return r && r.ts && r.champ; })
+    .sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); })
+    .slice(0, ROLLUP_N);
+  if (!list.length) return null;
+
+  /* 판 요약은 MGET 1회 — 진행 중 요청이 이미 받아 둔 것(collected)을 먼저 씁니다. */
+  let sums = [];
+  try { sums = await store.getJSONMany(list.map(function (r) { return 'dk:riot:mv5:' + r.matchId; })); } catch (e) { sums = []; }
+  const collected = o.summaries || null;
+  const roll = { v: 1, at: Date.now(), n: 0, arch: archRows.length, w20: {}, w60: {} };
+  list.forEach(function (row, i) {
+    const ck = normChamp(row.champ);
+    if (!ck) return;
+    const summary = (collected && collected[row.matchId]) || sums[i] || null;
+    const me = pickMe(summary, row, puuids);
+    const kd = parseKda(row.kda);
+    let tk = null, cs = null, early = null, lane = null, csAdv = null;
+    if (me) {
+      if (typeof me.kills === 'number') kd.k = me.kills;
+      if (typeof me.deaths === 'number') kd.d = me.deaths;
+      if (typeof me.assists === 'number') kd.a = me.assists;
+      if (me.teamId) {
+        let t = 0;
+        summary.participants.forEach(function (p) { if (p && p.teamId === me.teamId) t += Number(p.kills) || 0; });
+        tk = t;
+      }
+      if (typeof me.cs === 'number') cs = me.cs;
+      if (typeof me.earlyAdv === 'number') early = me.earlyAdv;
+      if (typeof me.laneAdv === 'number') lane = me.laneAdv;
+      if (typeof me.csAdv === 'number') csAdv = me.csAdv;
+    }
+    const m = { id: row.matchId, win: !!row.win, k: kd.k, d: kd.d, a: kd.a, sec: secsOf(row.dur), tk: tk, cs: cs, early: early, lane: lane, csAdv: csAdv };
+    roll.n++;
+    (roll.w60[ck] = roll.w60[ck] || blankAgg()); addAgg(roll.w60[ck], m);
+    if (i < ROLLUP_TOP) { (roll.w20[ck] = roll.w20[ck] || blankAgg()); addAgg(roll.w20[ck], m); }
+  });
+  return roll;
+}
+
+async function loadRollup(playerKey, opts) {
+  let roll = null;
+  try { roll = await store.getJSON(champKeyOf(playerKey)); } catch (e) { roll = null; }
+  if (roll && roll.v === 1 && roll.w60 && roll.w20) return roll;
+  roll = await buildRollup(playerKey, opts);
+  if (roll) {
+    try { await store.setJSON(champKeyOf(playerKey), roll, roll.arch >= 20 ? ROLLUP_TTL : ROLLUP_TTL_SHORT); } catch (e) {}
+  }
+  return roll;
+}
+
+/* 요약에 cs 가 없는 예전 판은 10명 상세 캐시(dk:solo:detail)에서 CS 를 보탭니다 (그 챔피언 판만 · 12개까지 · 6시간에 한 번). */
+async function patchCsFromDetail(agg, puuids) {
+  const ids = (agg.ms || []).slice(0, 12);
+  agg.msAt = Date.now();
+  if (!ids.length) return false;
+  let dets = [];
+  try { dets = await store.getJSONMany(ids.map(function (id) { return 'dk:solo:detail:' + id; })); } catch (e) { return false; }
+  const left = [];
+  let changed = false;
+  ids.forEach(function (id, i) {
+    const d = dets[i];
+    let fm = null;
+    if (d) {
+      ['blue', 'red'].forEach(function (side) {
+        const b = d[side];
+        if (!b || fm) return;
+        (b.players || []).forEach(function (pl) {
+          if (fm || !pl) return;
+          if (puuids && puuids.length && pl.puuid && puuids.indexOf(pl.puuid) >= 0) fm = { pl: pl, dur: d.duration };
+        });
+      });
+    }
+    if (fm && typeof fm.pl.cs === 'number' && fm.pl.cs > 0) {
+      agg.cs = (agg.cs || 0) + fm.pl.cs;
+      agg.csS = (agg.csS || 0) + (Number(fm.dur) || 0);
+      agg.csN = (agg.csN || 0) + 1;
+      changed = true;
+    } else {
+      left.push(id);
+    }
+  });
+  agg.ms = left;
+  return changed;
+}
+
+/* 롤업 합계 → 성향 태그 (최대 2개 · 강점 good / 약점 weak) */
+function tagsOf(agg) {
+  const out = [];
+  if (!agg || !(agg.n >= MIN_TAG_GAMES)) return [];
+  const ka = (agg.k || 0) + (agg.a || 0);
+  const solo = ka > 0 ? (agg.k || 0) / ka : 0;
+  const kp = agg.tkN >= 2 && agg.tk > 0 ? ka / agg.tk : null;
+  const cspm = agg.csN >= 2 && agg.csS > 0 ? agg.cs / (agg.csS / 60) : null;
+  if (solo >= 0.55 && (kp == null || kp >= 0.18)) out.push({ key: 'soloKiller', kind: 'good' });
+  if (kp != null && kp >= 0.55) out.push({ key: 'teamfight', kind: 'good' });
+  if (cspm != null && cspm >= 8.0) out.push({ key: 'csMachine', kind: 'good' });
+  if (agg.eN >= 2) {
+    const pos = agg.eP / agg.eN, neg = agg.eG / agg.eN;
+    if (neg >= 0.6) out.push({ key: 'earlyWeak', kind: 'weak' });
+    if (pos >= 0.6) out.push({ key: 'earlyStrong', kind: 'good' });
+  }
+  if (agg.lN >= 2) {
+    const lpos = agg.lP / agg.lN;
+    if (lpos >= 0.6) out.push({ key: 'laneEdge', kind: 'good' });
+  } else if (agg.cN >= 2) {
+    const avg = agg.cS / agg.cN;
+    if (avg >= 15) out.push({ key: 'laneEdge', kind: 'good' });
+  }
+  /* 우선순위 고정 — 시안과 같은 순서(솔로킬러 → 한타형 → CS 머신 → 초반 → 라인전) */
+  out.sort(function (x, y) { return TAG_ORDER.indexOf(x.key) - TAG_ORDER.indexOf(y.key); });
+  return out.slice(0, 2);
+}
+
+/* 인게임 챔피언 하나의 최근 성적 — { n, w, wr(소수1자리 %), tags[], scope } 또는 null */
+async function champStats(playerKey, champName, opts) {
+  const ck = normChamp(champName);
+  if (!ck) return null;
+  const puuids = (opts && Array.isArray(opts.puuids)) ? opts.puuids : [];
+  const roll = await loadRollup(playerKey, opts);
+  if (!roll) return { n: 0, w: 0, wr: null, tags: [], scope: 0 };
+  const a20 = roll.w20 && roll.w20[ck];
+  const a60 = roll.w60 && roll.w60[ck];
+  let agg = null, scope = 0;
+  if (a20 && a20.n > 0) { agg = a20; scope = ROLLUP_TOP; }
+  else if (a60 && a60.n > 0) { agg = a60; scope = ROLLUP_N; }
+  if (!agg) return { n: 0, w: 0, wr: null, tags: [], scope: 0 };
+  if (agg.ms && agg.ms.length && agg.csN < agg.n && !(agg.msAt && Date.now() - agg.msAt < 6 * 3600000)) {
+    await patchCsFromDetail(agg, puuids);
+    try { await store.setJSON(champKeyOf(playerKey), roll, ROLLUP_TTL); } catch (e) {}
+  }
+  return {
+    n: agg.n, w: agg.w,
+    wr: Math.round((agg.w / agg.n) * 1000) / 10,
+    tags: tagsOf(agg),
+    scope: scope
+  };
+}
+
+module.exports = { append, mergePage, readAll, stats, rebuildIndex, keyOf, idxKeyOf, pick, champStats, normChamp, tagsOf, CHAMP_PREFIX };

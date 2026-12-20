@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.33",
+  "version": "3.67.34",
   "private": true,
-  "description": "🗳️ 딮기 시그널 v3.67.33 — b.stage 대상 본선 마감 임박 팝업(22:59 마감 1시간 전 ⏰ · 23:29 마감 30분 전 🚨 · KST 기준 · 구간별 1회 자동 재오픈 · 15초 체크) · 10개국어 · sw 캐시 v166",
+  "description": "📊 딮기 시그널 v3.67.34 — 홈 인게임 카드 v2(DPM 스타일 3:4 히어로 · 챔피언 최근 판수·승률·성향 태그 · 롤업 캐시 dk:solo:champ) · 10개국어 · sw 캐시 v167",
   "engines": {
     "node": ">=20"
   },

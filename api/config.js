@@ -7,6 +7,7 @@
  *         - banner        : 메인 화면 한 줄 공지
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
  *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32)
+ *  v3.67.34 — 앱: 홈 인게임 카드 v2(DPM 스타일 3:4 히어로) · 챔피언 최근 판수·승률·성향 태그
  *  v3.67.33 — 앱: b.stage 대상 본선 마감 1시간 전·30분 전 팝업/배지 강조
  *         - notifRecent   : 🔔 지난 알림함(팬 공개 · 30일 보관 중 최근 120건 · 종류·제목·시각만, 발송 수치 없음)
  *
@@ -50,7 +51,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.33';
+const VERSION = '3.67.34';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote-final';
