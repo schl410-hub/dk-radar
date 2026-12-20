@@ -92,15 +92,14 @@ object DkNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val style = if (imageBitmap != null) {
-            NotificationCompat.BigPictureStyle()
+        val style: NotificationCompat.Style = if (imageBitmap != null) {
+            val big = NotificationCompat.BigPictureStyle()
                 .bigPicture(imageBitmap)
                 .setBigContentTitle(title)
                 .setSummaryText(body)
-                .apply {
-                    /* icon 썸네일이 없으면 펼쳤을 때 큰 사진이 작은 아이콘으로 또 그려지지 않게 */
-                    if (iconBitmap == null) bigLargeIcon(null as Bitmap?)
-                }
+            /* icon 썸네일이 없으면 펼쳤을 때 큰 사진이 작은 아이콘으로 또 그려지지 않게 */
+            if (iconBitmap == null) big.bigLargeIcon(null as Bitmap?)
+            big
         } else {
             NotificationCompat.BigTextStyle().bigText(body)
         }
