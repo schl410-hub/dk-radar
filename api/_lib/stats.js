@@ -111,10 +111,12 @@ async function ensureBaseline(total) {
   return out;
 }
 
-/* 점검(크론)에서 매번 호출 — 오늘 마지막 구독자 수와 7일 기록을 갱신합니다. */
-async function observe(total) {
+/* 점검(크론)에서 매번 호출 — 오늘 마지막 구독자 수와 7일 기록을 갱신합니다.
+ * v3.67.30 — savedPre: 부르는 쪽(check)이 MGET 으로 함께 읽어 둔 저장값.
+ *  주면(undefined 가 아니면) 같은 키를 다시 GET 하지 않습니다. */
+async function observe(total, savedPre) {
   const today = kstDate();
-  const saved = await read();
+  const saved = savedPre !== undefined ? savedPre : await read();
   const out = build(saved, today, total);
   if (!sameState(saved, today, total, out)) await write(out);
   return out;

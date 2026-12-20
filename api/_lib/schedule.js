@@ -44,11 +44,16 @@ function clean(row) {
   };
 }
 
+/* 저장 목록 정리(모양 검사) — 저장소에서 읽은 값과 미리 읽어 둔 값에 같은 규칙 */
+function rowsOf(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map(clean).filter(function (r) { return !!r && !!r.title && !!r.body; });
+}
+
 async function readList() {
   let list = null;
   try { list = await store.getJSON(KEY); } catch (e) { list = null; }
-  if (!Array.isArray(list)) return [];
-  return list.map(clean).filter(function (r) { return !!r && !!r.title && !!r.body; });
+  return rowsOf(list);
 }
 
 async function writeList(list) {
@@ -67,10 +72,11 @@ function listFrom(saved, now) {
   return rows.filter(function (r) { return Date.parse(r.at) >= t - EXPIRE_MS; }).sort(byAt);
 }
 
-/* 화면용 — 아직 보내지 않은 예약. */
-async function list(now) {
+/* 화면용 — 아직 보내지 않은 예약. v3.67.30 — savedPre: 부르는 쪽(check)이 MGET 으로 함께 읽어 둔 값 */
+async function list(now, savedPre) {
   let saved = null;
-  try { saved = await store.getJSON(KEY); } catch (e) { saved = null; }
+  if (savedPre !== undefined) saved = savedPre;
+  else { try { saved = await store.getJSON(KEY); } catch (e) { saved = null; } }
   return listFrom(saved, now);
 }
 
@@ -122,10 +128,11 @@ async function cancel(id) {
   return { ok: true, item: hit };
 }
 
-/* 시간이 된 예약을 'sending' 으로 표시하고 돌려줍니다(발송은 부르는 쪽이 합니다). */
-async function claimDue(now) {
+/* 시간이 된 예약을 'sending' 으로 표시하고 돌려줍니다(발송은 부르는 쪽이 합니다).
+ * v3.67.30 — rowsPre: 부르는 쪽(check)이 MGET 으로 함께 읽어 둔 목록. 주면 다시 GET 하지 않습니다. */
+async function claimDue(now, rowsPre) {
   const t = Number(now) || Date.now();
-  const rows = await readList();
+  const rows = rowsPre !== undefined ? rowsOf(rowsPre) : await readList();
   const due = rows.filter(function (r) {
     if (Date.parse(r.at) > t) return false;
     if (r.status !== 'sending') return true;

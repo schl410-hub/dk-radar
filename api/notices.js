@@ -17,6 +17,7 @@ const { stationNotice } = require('./_lib/soop-notice');
 const titletr = require('./_lib/titletr');
 
 const NOTICE_KEY = 'dk:state.notices';
+const STATE_KEY = 'dk:state';
 const CACHE_MS = 10 * 60 * 1000;
 
 /* v3.65.3 — CDN 캐시 허용(서버 캐시가 사실상 10분이라 60초 CDN 은 화면 차이가 없습니다).
@@ -107,10 +108,23 @@ module.exports = async function handler(req, res) {
   const now = Date.now();
 
   let state = null;
-  try { state = await store.getJSON(NOTICE_KEY); } catch (e) { state = null; }
+  let lastCheckMs = 0;
+  /* v3.67.30 — /api/check 가 내용이 그대로인 회차에는 dk:state.notices 를 다시 쓰지 않아(checkedAt 생략)
+   *  마지막 확인 시각은 dk:state.noticesCheckedAt 도 함께 봅니다. 두 키를 MGET 1회로 읽어 명령 수는 그대로. */
+  try {
+    const pre = await store.getJSONMany([NOTICE_KEY, STATE_KEY]);
+    if (Array.isArray(pre)) {
+      state = pre[0] && typeof pre[0] === 'object' ? pre[0] : null;
+      const mainState = pre[1];
+      if (mainState && mainState.noticesCheckedAt) lastCheckMs = Date.parse(mainState.noticesCheckedAt) || 0;
+    }
+  } catch (e) {
+    try { state = await store.getJSON(NOTICE_KEY); } catch (e2) { state = null; }
+  }
 
   const empty = !state || !state.players || !Object.keys(state.players).length;
-  const stale = !state || !state.checkedAt || (now - Date.parse(state.checkedAt)) > CACHE_MS;
+  const checkedMs = Math.max(state && state.checkedAt ? (Date.parse(state.checkedAt) || 0) : 0, lastCheckMs || 0);
+  const stale = !state || !checkedMs || (now - checkedMs) > CACHE_MS;
   let source = 'redis';
   let errors = [];
 

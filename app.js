@@ -12298,6 +12298,89 @@
     };
   })();
   function trSave() { try { store.set(TR_KEY, JSON.stringify(TR)); } catch (e) {} }
+
+  /* ---------- v3.67.30 💾 자동번역 기기 캐시 (localStorage · 24시간) ----------
+   *  FC.tr/BD.tr 메모리 캐시는 세션 한정이라, 앱을 다시 열면 같은 글을 또 번역(?tr=1)했습니다.
+   *  번역은 텍스트+받는 언어로만 정해지므로 그 키로 localStorage 에 24시간 보관해
+   *  재방문 때 요청 자체를 0으로 만듭니다(서버 번역 캐시와 같은 24시간 TTL).
+   *  · 서버 번역 규칙이 바뀌면 TRC_KEY 의 버전(v1)을 올려 예전 값을 버립니다.
+   *  · 용량 안전: 항목 수(240)·전체 글자 수(18만) 상한 · 넘치면 오래된 것부터 · 500자 초과 결과는 안 담습니다. */
+  var TRC_KEY = 'dk.signal.tr.cache.v1';
+  var TRC_TTL = 24 * 3600 * 1000;
+  var TRC_MAX = 240;
+  var TRC_CHARS = 180000;
+  var TRC = null;
+  var TRC_TIMER = null;
+  function trcHash(s) {
+    /* 두 32비트 해시(FNV-1a · djb2 변형) + 길이 — 다른 텍스트가 같은 칸에 닿지 않게 */
+    var h1 = 0x811c9dc5, h2 = 5381;
+    var t = String(s || '');
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = (((h2 << 5) + h2) + c) >>> 0;
+    }
+    return t.length + '-' + h1.toString(36) + '-' + h2.toString(36);
+  }
+  function trcKeyOf(text, to) { return String(to || '') + '|' + trcHash(text); }
+  function trcLoad() {
+    if (TRC) return TRC;
+    TRC = {};
+    try {
+      var raw = JSON.parse(store.get(TRC_KEY, '{}'));
+      if (raw && raw.v === 1 && raw.m && typeof raw.m === 'object') TRC = raw.m;
+    } catch (e) { TRC = {}; }
+    return TRC;
+  }
+  function trcGet(text, to) {
+    if (!text) return '';
+    try {
+      var m = trcLoad();
+      var k = trcKeyOf(text, to);
+      var row = m[k];
+      if (!row || typeof row.t !== 'string' || !row.t) return '';
+      if (!(Number(row.at) > 0) || (Date.now() - Number(row.at)) > TRC_TTL) { delete m[k]; return ''; }
+      return row.t;
+    } catch (e) { return ''; }
+  }
+  function trcSaveSoon() {
+    if (TRC_TIMER) return;
+    TRC_TIMER = setTimeout(function () {
+      TRC_TIMER = null;
+      try {
+        var m = TRC || {};
+        if (!Object.keys(m).length) { store.del(TRC_KEY); return; }
+        store.set(TRC_KEY, JSON.stringify({ v: 1, m: m }));
+      } catch (e) { /* 저장 실패(용량·사생활 모드)는 무시 — 메모리 캐시는 그대로 */ }
+    }, 400);
+  }
+  function trcPut(text, to, out) {
+    var t = String(out || '');
+    if (!text || !t || t.length > 500) return;
+    try {
+      var m = trcLoad();
+      m[trcKeyOf(text, to)] = { t: t, at: Date.now() };
+      var now = Date.now();
+      var keys = Object.keys(m);
+      var total = 0;
+      keys.forEach(function (k) {
+        if (!(m[k] && Number(m[k].at) > 0) || now - Number(m[k].at) > TRC_TTL) { delete m[k]; return; }
+        total += (m[k].t || '').length;
+      });
+      keys = Object.keys(m);
+      if (keys.length > TRC_MAX || total > TRC_CHARS) {
+        keys.sort(function (a, b) { return Number(m[a].at) - Number(m[b].at); });
+        var i = 0;
+        while (i < keys.length && (keys.length - i > TRC_MAX || total > TRC_CHARS)) {
+          total -= (m[keys[i]].t || '').length;
+          delete m[keys[i]];
+          i++;
+        }
+      }
+      trcSaveSoon();
+    } catch (e) {}
+  }
+
   function fcTrSkipped(it) {
     if (!it) return false;
     var src = fcTrSource(it);
@@ -12719,6 +12802,8 @@
   function fcRenderList() {
     var host = $('#fcList');
     if (!host) return;
+    /* v3.67.30 — 기기 번역 캐시에 있는 글은 그리기 전에 채워 두어(요청 0) 대기열을 차지하지 않게 */
+    fcPrefillTr();
     host.innerHTML = FC.items.map(fcItemHTML).join('');
     fcAutoTr();
   }
@@ -12790,16 +12875,39 @@
   function fcTrSource(it) {
     return it.song && it.song.reason ? it.song.reason : String(it.text || '');
   }
+  /* v3.67.30 — 기기 번역 캐시(localStorage)에서 FC.tr[id] 를 미리 채움. 캐시에 없으면 false
+   *  · 자동 번역(TR.on)이 켜져 있고, 빼기로 고른 언어(fcTrSkipped)가 아닐 때만 — 수동 🌐 버튼은
+   *    fcFetchTr 이 같은 캐시로 즉시 답합니다. */
+  function fcTrFill(it) {
+    if (!it || FC.tr[it.id] || !TR.on || !fcTrNeeded(it) || fcTrSkipped(it)) return false;
+    var to = lang();
+    var hit = trcGet(fcTrSource(it), to);
+    if (!hit) return false;
+    FC.tr[it.id] = { state: 'ok', text: hit, open: true, to: to, auto: true, cached: true };
+    return true;
+  }
+  function fcPrefillTr() {
+    for (var i = 0; i < FC.items.length; i++) fcTrFill(FC.items[i]);
+  }
   function fcFetchTr(it) {
     if (!fcTrNeeded(it)) return Promise.resolve();
     var id = it.id;
     var to = lang();
     var auto = TR.on && !fcTrSkipped(it);
+    var src = fcTrSource(it);
+    /* v3.67.30 — 기기 캐시(24시간)에 있으면 서버를 부르지 않습니다 */
+    var hitC = trcGet(src, to);
+    if (hitC) {
+      FC.tr[id] = { state: 'ok', text: hitC, open: true, to: to, auto: auto, cached: true };
+      fcRenderList();
+      return Promise.resolve();
+    }
     FC.tr[id] = { state: 'loading', text: '', open: true, to: to, auto: auto };
     fcRenderList();
-    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(fcTrSource(it)))
+    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(src))
       .then(function (d) {
         if (lang() !== to) return;   /* 그사이 언어를 바꿨으면 버립니다 */
+        if (d && d.ok && d.text) trcPut(src, to, d.text);
         FC.tr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', open: true, to: to, auto: auto };
         fcRenderList();
       })
@@ -13769,11 +13877,20 @@
     if (!bdTrNeeded(it)) return Promise.resolve();
     var id = it.id;
     var to = lang();
+    var src = bdTrSource(it).slice(0, 480);
+    /* v3.67.30 — 기기 번역 캐시(24시간)에 있으면 서버를 부르지 않습니다 */
+    var hitC = trcGet(src, to);
+    if (hitC) {
+      BD.tr[id] = { state: 'ok', text: hitC, open: true, to: to, cached: true };
+      bdRender();
+      return Promise.resolve();
+    }
     BD.tr[id] = { state: 'loading', text: '', open: true, to: to };
     bdRender();
-    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(bdTrSource(it).slice(0, 480)))
+    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(src))
       .then(function (d) {
         if (lang() !== to) return;
+        if (d && d.ok && d.text) trcPut(src, to, d.text);
         BD.tr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', open: true, to: to };
         bdRender();
       })
@@ -13786,15 +13903,46 @@
     if (!bdCmtTrNeeded(c)) return Promise.resolve();
     var id = c.id;
     var to = lang();
+    var src = String(c.text || '');
+    var hitC = trcGet(src, to);
+    if (hitC) {
+      BD.ctr[id] = { state: 'ok', text: hitC, cached: true };
+      bdRender();
+      return Promise.resolve();
+    }
     BD.ctr[id] = { state: 'loading', text: '' };
     bdRender();
-    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(c.lang || '') + '&text=' + encodeURIComponent(c.text))
+    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(c.lang || '') + '&text=' + encodeURIComponent(src))
       .then(function (d) {
         if (lang() !== to) return;
+        if (d && d.ok && d.text) trcPut(src, to, d.text);
         BD.ctr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '' };
         bdRender();
       })
       .catch(function () { BD.ctr[id] = { state: 'fail', text: '' }; bdRender(); });
+  }
+  /* v3.67.30 — 기기 번역 캐시에서 BD.tr/BD.ctr 를 그리기 전에 미리 채웁니다(요청 0 · 자동 번역 켤 때만) */
+  function bdTrFill(it) {
+    if (!it || BD.tr[it.id] || !TR.on || !bdTrNeeded(it) || BD.catSkip(it) === true) return false;
+    var to = lang();
+    var hit = trcGet(bdTrSource(it).slice(0, 480), to);
+    if (!hit) return false;
+    BD.tr[it.id] = { state: 'ok', text: hit, open: true, to: to, cached: true };
+    return true;
+  }
+  function bdPrefillTr() {
+    if (!BD.catSkip || !TR.on) return;
+    for (var i = 0; i < BD.items.length; i++) bdTrFill(BD.items[i]);
+    var it = BD.items.filter(function (x) { return x.id === BD.open; })[0];
+    if (!it) return;
+    var cm = BD.cm[it.id];
+    if (!cm || cm.state !== 'ok') return;
+    var to = lang();
+    (cm.items || []).forEach(function (c) {
+      if (!c || BD.ctr[c.id] || !bdCmtTrNeeded(c)) return;
+      var hit = trcGet(String(c.text || ''), to);
+      if (hit) BD.ctr[c.id] = { state: 'ok', text: hit, cached: true };
+    });
   }
   function bdAutoTr() {
     if (!TR.on) return;
@@ -14014,6 +14162,8 @@
   function bdRender() {
     bdRenderMeta();
     bdRenderChips();
+    /* v3.67.30 — 기기 번역 캐시에 있는 글·댓글은 그리기 전에 채워 둡니다(요청 0) */
+    bdPrefillTr();
     var host = $('#bdList');
     if (host) host.innerHTML = BD.items.map(bdItemHTML).join('');
     var empty = $('#bdEmpty');
@@ -16836,13 +16986,26 @@
    * 최신 공개 응원 1줄(신고 임시 숨김·운영자 숨김·삭제 제외 — 서버가 고름) + 오늘 글 응원 수.
    * 공개 글이 0건이면 '오똘 첫 응원의 주인공이 되어 보세요' + 바로 쓰기 › 로 바꿉니다.
    * ※ 1초 응원(⚡) 숫자는 여기에 합산하지 않습니다. */
-  var CHB = { view: '', data: null, cache: {}, lang: '', just: null, loading: false, busy: false, err: '', seq: 0 };
+  /* v3.67.30 — 홈 배너 brief 응답을 CDN 이 5분 캐시합니다(서버 api/cheer.js BRIEF_CACHE).
+   *  내가 글·투표·삭제·언어 변경을 한 직후에는 v 를 올려 URL 을 바꿔 즉시 새 값을 받고,
+   *  그 값을 기기에 남겨 새로고침 뒤에도 방금 바뀐 값이 보이게 합니다. */
+  var CHB_VER_KEY = 'dk.signal.cheerbust';
+  var CHB = { view: '', data: null, cache: {}, lang: '', just: null, loading: false, busy: false, err: '', seq: 0,
+    v: (function () { try { return String(store.get(CHB_VER_KEY, '0') || '0'); } catch (e) { return '0'; } })() };
 
   /* v3.42.0 ① 카드 안에서만 보는 선수 — MY PICK(myPick)은 그대로 두고 이 값만 바뀝니다. */
   function chbCurrent() { return player(CHB.view || myPick) ? (CHB.view || myPick) : DEFAULT_PICK; }
   function chbKey(k, lg) { return String(k || '') + '|' + String(lg || ''); }
   function chbCached(k) { return CHB.cache[chbKey(k, lang())] || null; }
-  function chbClear() { CHB.data = null; CHB.cache = {}; }
+  function chbBust() {
+    /* v3.67.30 — brief CDN 캐시(5분)만 비움(메모리 캐시는 그대로). 내 동작 뒤 새로고침해도 방금 값을 보이게 */
+    CHB.v = String(Date.now());
+    try { store.set(CHB_VER_KEY, CHB.v); } catch (e) {}
+  }
+  function chbClear() {
+    CHB.data = null; CHB.cache = {};
+    chbBust();
+  }
   /* 최애(MY PICK)가 바뀌면 카드 안에서 보던 선수를 놓고 새 최애를 보여 줍니다 */
   function chbFollowMypick() { CHB.view = ''; }
 
@@ -16989,6 +17152,7 @@
       d.question = r.question || q;
       CHB.just = { player: p.key, date: (d.question && d.question.date) || q.date, chip: chip };
       CHB.err = '';
+      chbBust();   /* v3.67.30 — 투표 뒤 새로고침 때도 내 표시(✓)가 보이게 CDN 캐시 키를 바꿈 */
       renderCheerBanner();
       /* 기록실이 같은 선수로 열려 있으면 칩 숫자도 맞춰 둡니다 */
       if (FC.player === p.key && r.question) { fcTakeQuestion(r.question); fcRenderQuestion(); }
@@ -17027,7 +17191,7 @@
     CHB.pending[ck] = true;
     CHB.loading = true;
     var my = ++CHB.seq;
-    fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(key) + '&lang=' + encodeURIComponent(wantLang)))
+    fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(key) + '&lang=' + encodeURIComponent(wantLang) + '&v=' + encodeURIComponent(CHB.v)))
       .then(function (r) {
         delete CHB.pending[ck];
         if (my === CHB.seq) CHB.loading = false;
@@ -17180,7 +17344,7 @@
     SH.loading = true;
     var want = playerKey;
     var wantLang = lang();
-    fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(playerKey) + '&lang=' + encodeURIComponent(wantLang)))
+    fcFetch(fcQuery('?brief=1&player=' + encodeURIComponent(playerKey) + '&lang=' + encodeURIComponent(wantLang) + '&v=' + encodeURIComponent(CHB.v)))
       .then(function (r) {
         SH.loading = false;
         SH.loaded = true;

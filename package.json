@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.29",
+  "version": "3.67.30",
   "private": true,
-  "description": "🔔 딮기 시그널 v3.67.29 — 📱 안드로이드 APK(FCM 네이티브 푸시) 지원: api/subscribe 가 fcmToken 구독(endpoint fcm://…, platform android-fcm)을 웹 구독과 같은 prefs·언어·점검·만료 정리로 저장 · api/_lib/push.js 가 FIREBASE_SERVICE_ACCOUNT_JSON(FCM HTTP v1 · RS256 JWT · 외부 패키지 0)으로 발송 · 웹앱 app.js 가 window.DKAndroid 브리지 감지 시 FCM 토큰으로 등록·진단 박스 연동 · sw 캐시 v162",
+  "description": "🔔 딮기 시그널 v3.67.30 — ⚡ Upstash 명령 절감 1~5번 묶음: 자동번역(?tr=1) CDN 1시간 캐시 + 기기 번역 캐시(localStorage 24h) · 응원 목록(page) 한 요청 안 중복 읽기 제거(counts·today·songCounts·kindCounts·react·qv) · /api/check 첫 읽기 5키 MGET 1회 + dk:lastcheck 5분에 1회 + notices·subs:meta 같으면 SET 생략 · 홈 배너(brief) reactMine 읽기 제거 + CDN 5분 캐시(내 동작 뒤 v 변경) · /api/subscribe 만료·요약 MGET + 사본 HSET 생략 · sw 캐시 v163",
   "engines": {
     "node": ">=20"
   },

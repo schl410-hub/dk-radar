@@ -435,13 +435,12 @@ async function bumpKindCounts(rec, delta) {
 }
 
 /* 이미 쌓여 있던 글은 그 선수의 응원 탭을 처음 열 때 한 번만 훑어 종류별 수를 맞춥니다.
- *  (전체 수는 예전과 같고, 새로 더한 두 숫자만 채우는 것) */
+ *  (전체 수는 예전과 같고, 새로 더한 두 숫자만 채우는 것)
+ * v3.67.30 — page() 가 어차피 한 번에 읽는 kindCounts(kindRaw)의 ':ok' 표시로 필요 여부를 판단하므로
+ *  매 요청 HGET 1개를 더 읽지 않습니다. 채운 값을 돌려줘 page() 가 그 응답의 kindRaw 에 바로 반영합니다. */
 async function kindBackfill(player) {
-  try {
-    if (await store.hget(KEYS.kindCounts, player + ':ok')) return;
-  } catch (e) { return; }
   let raws = null;
-  try { raws = await store.hgetall(KEYS.rec(player)); } catch (e) { return; }   /* 못 읽으면 맞춤 표시도 하지 않습니다(다음에 다시) */
+  try { raws = await store.hgetall(KEYS.rec(player)); } catch (e) { return null; }   /* 못 읽으면 맞춤 표시도 하지 않습니다(다음에 다시) */
   const n = { q: 0, p: 0, s: 0 };
   Object.keys(raws || {}).forEach(function (id) {
     let rec = null;
@@ -449,12 +448,14 @@ async function kindBackfill(player) {
     if (!rec || rec.status !== 'active') return;
     n[kindField(rec)]++;
   });
+  const ok = nowISO();
   try {
     await store.hset(KEYS.kindCounts, player + ':q', String(n.q));
     await store.hset(KEYS.kindCounts, player + ':p', String(n.p));
     await store.hset(KEYS.kindCounts, player + ':s', String(n.s));
-    await store.hset(KEYS.kindCounts, player + ':ok', nowISO());
-  } catch (e) { /* 못 채워도 나머지 집계는 그대로 */ }
+    await store.hset(KEYS.kindCounts, player + ':ok', ok);
+  } catch (e) { return null; }   /* 못 채워도 나머지 집계는 그대로 */
+  return { q: n.q, p: n.p, s: n.s, ok: ok };
 }
 
 /* YYYY-MM-DD 두 날짜의 차이(일). to - from */
@@ -501,12 +502,20 @@ async function chipsMine(player, date, deviceHash) {
 
 async function questionState(player, date, deviceHash) {
   const q = questionOf(date);
-  const counts = await chipCounts(player, q.date);
+  /* v3.67.30 — qh(글) · qv(원탭) 를 한 번씩만 읽어 counts 와 votes 를 함께 만듭니다.
+   *  (예전에는 chipCounts 안에서 qv 를 읽고 votes 를 만들 때 같은 qv 를 또 읽었습니다) */
+  let qh = {};
+  let qv = {};
+  try { qh = await store.hgetall(KEYS.qday(q.date)); } catch (e) { qh = {}; }
+  try { qv = await store.hgetall(KEYS.qvote(q.date)); } catch (e) { qv = {}; }
+  const counts = [0, 0, 0, 0];
   const votes = [0, 0, 0, 0];
-  try {
-    const v = await store.hgetall(KEYS.qvote(q.date));
-    for (let i = 1; i <= 4; i++) votes[i - 1] = Math.max(0, Number(v[player + ':' + i]) || 0);
-  } catch (e) { /* 원탭을 못 읽으면 0 */ }
+  for (let i = 1; i <= 4; i++) {
+    const w = Math.max(0, Number(qh[player + ':' + i]) || 0);
+    const v = Math.max(0, Number(qv[player + ':' + i]) || 0);
+    votes[i - 1] = v;
+    counts[i - 1] = w + v;
+  }
   return Object.assign({}, q, {
     counts: counts,
     sum: counts.reduce(function (a, b) { return a + b; }, 0),
@@ -1103,9 +1112,6 @@ async function page(input) {
   const offset = Math.max(0, Math.min(5000, Number(input.offset) || 0));
   const limit = Math.max(1, Math.min(PAGE_MAX, Number(input.limit) || PAGE));
 
-  /* 종류별 수를 처음 한 번 맞춰 둡니다(예전 글 포함 · 지금 당장만) */
-  await kindBackfill(player);
-
   const key = sort === 'hot' ? KEYS.hot(player) : KEYS.fresh(player);
   /* 종류만 보기는 글 사이에 몰려 있어도 놓치지 않게 넓게(최대 400) 훔고,
    * 전체 보기는 offset+limit*3 만큼만 읽습니다. */
@@ -1128,11 +1134,24 @@ async function page(input) {
     if (items.length >= limit) break;
   }
 
-  const all = await store.hgetall(KEYS.counts);
-  let songAll = {};
-  try { songAll = await store.hgetall(KEYS.songCounts); } catch (e) { songAll = {}; }
-  let kindRaw = {};
-  try { kindRaw = await store.hgetall(KEYS.kindCounts); } catch (e) { kindRaw = {}; }
+  /* v3.67.30 — 한 요청 안에서 같은 해시를 두 번 읽지 않습니다.
+   *  counts·today·songCounts·kindCounts·react 를 한 번에 읽어, 목록 집계와
+   *  라우터가 따로 부르던 cheer.counts() 응답을 이 값 하나로 만듭니다(응답 모양·값은 그대로).
+   *  종류별 수의 백필 표시(player:ok)도 여기서 읽은 kindRaw 로 판단해 매 요청 HGET 을 줄입니다. */
+  const raw = await readCountsRaw();
+  if (!raw.kindRaw[player + ':ok']) {
+    /* 종류별 수를 처음 한 번 맞춰 둡니다(예전 글 포함 · 지금 당장만) */
+    const filled = await kindBackfill(player);
+    if (filled) {
+      raw.kindRaw[player + ':q'] = String(filled.q);
+      raw.kindRaw[player + ':p'] = String(filled.p);
+      raw.kindRaw[player + ':s'] = String(filled.s);
+      raw.kindRaw[player + ':ok'] = filled.ok;
+    }
+  }
+  const all = raw.all;
+  const songAll = raw.songRaw;
+  const kindRaw = raw.kindRaw;
   const songTotal = Math.max(0, Number(songAll[player]) || 0);
   const qTotal = Math.max(0, Number(kindRaw[player + ':q']) || 0);
   const plainTotal = Math.max(0, Number(kindRaw[player + ':p']) || 0);
@@ -1140,7 +1159,7 @@ async function page(input) {
     : kindFilter === 'q' ? qTotal
     : kindFilter === 'cheer' ? plainTotal
     : Math.max(0, Number(all[player]) || 0);
-  const todayRaw = await store.hgetall(KEYS.today(kstDate()));
+  const todayRaw = raw.todayRaw;
   const today = {};
   PLAYERS.forEach(function (p) { today[p] = Math.max(0, Number(todayRaw[p]) || 0); });
 
@@ -1159,9 +1178,11 @@ async function page(input) {
     today: today[player] || 0,
     items: items,
     /* v3.33.0 — ⚡ 1초 응원(분리 집계) · 💬 오늘의 질문 · 기념일 태그 상태 */
-    react: await reactState(player, input.deviceHash),
+    react: await reactState(player, input.deviceHash, undefined, raw.rx),
     question: await questionState(player, undefined, input.deviceHash),
-    anniv: annivAll(player)
+    anniv: annivAll(player),
+    /* v3.67.30 — 라우터가 cheer.counts() 를 다시 부르지 않도록 여기서 함께 돌려줍니다 */
+    counts: buildCounts(raw)
   };
 }
 
@@ -1170,17 +1191,19 @@ async function page(input) {
  *  · 하루 1회/버튼 — 기기 해시 기준(HSETNX 원자적) · 같은 버튼을 다시 누르면 카운터가 오르지 않고 already=true
  *  · IP 는 보조 속도 제한(한 시간 60회) — 여러 사람이 같은 IP 를 써도 한 사람이 도배하지 못하게
  *  · KST 0시가 지나면 날짜 키가 바뀌어 자동으로 0부터 다시 셉니다 */
-async function reactState(player, deviceHash, date) {
+/* v3.67.30 — rxAll: 부르는 쪽(page)이 이미 읽어 둔 오늘의 rx 해시. 주면 다시 읽지 않습니다. */
+async function reactState(player, deviceHash, date, rxAll) {
   const day = String(date || kstDate());
   const out = { today: 0, byKind: {}, mine: [] };
   REACT_KINDS.forEach(function (k) { out.byKind[k] = 0; });
-  try {
-    const all = await store.hgetall(KEYS.react(day));
-    REACT_KINDS.forEach(function (k) {
-      out.byKind[k] = Math.max(0, Number(all[player + ':' + k]) || 0);
-      out.today += out.byKind[k];
-    });
-  } catch (e) { /* 저장소를 못 읽으면 0 으로 */ }
+  let all = rxAll;
+  if (!all) {
+    try { all = await store.hgetall(KEYS.react(day)); } catch (e) { all = {}; }
+  }
+  REACT_KINDS.forEach(function (k) {
+    out.byKind[k] = Math.max(0, Number(all[player + ':' + k]) || 0);
+    out.today += out.byKind[k];
+  });
   if (deviceHash) {
     try {
       const mine = await store.hgetall(KEYS.reactMine(day, deviceHash));
@@ -1376,15 +1399,20 @@ async function brief(input) {
   }
   return {
     ok: true, player: player, today: today, latest: latest,
-    react: await reactState(player, input.deviceHash),
+    /* v3.67.30 — 홈 배너는 ⚡ 1초 응원의 '내가 누른 버튼'(reactMine)을 그리지 않아
+     *  기기별 읽기(reactMine)를 뺐습니다. 오늘 합계·버튼별 수(react)는 그대로 내려줍니다.
+     *  question 은 배너의 ✓ 참여함 표시(q.mine)에 쓰이므로 기기 값을 그대로 유지합니다. */
+    react: await reactState(player, ''),
     question: await questionState(player, undefined, input.deviceHash),
     anniv: anniv,
     bookOpen: { birthday: anniv.birthday.open, debut: anniv.debut.open }
   };
 }
 
-/* 선수 칩의 💬 숫자 · 상단 카운터 · 오늘 합계 (한 번에) */
-async function counts() {
+/* v3.67.30 — 공개 집계를 한 번에 읽기(readCountsRaw)와 계산(buildCounts)을 나눠,
+ *  page() 처럼 같은 요청 안에서 이미 읽은 값이 있으면 다시 읽지 않고 그대로 만들 수 있게 했습니다.
+ *  읽기·기본값 규칙은 기존 counts() 와 100% 같습니다. */
+async function readCountsRaw() {
   let all = {};
   let todayRaw = {};
   try {
@@ -1394,10 +1422,23 @@ async function counts() {
   } catch (e) { all = {}; todayRaw = {}; }
   /* v3.41.0 — 🎵 노래 추천은 글 응원(total)과 함께 서버가 따로 셉니다(같은 곡 24시간 중복 제외 · 삭제·숨김 제외). */
   let songRaw = {};
-  try { songRaw = await store.hgetall(KEYS.songCounts); } catch (e) { songRaw = {}; }
+  try { songRaw = (await store.hgetall(KEYS.songCounts)) || {}; } catch (e) { songRaw = {}; }
   /* v3.56.4 — 응원 종류(💬 오늘의 질문 · 💌 일반 응원 · 🎵 노래 전체)별 공개 글 수 */
   let kindRaw = {};
-  try { kindRaw = await store.hgetall(KEYS.kindCounts); } catch (e) { kindRaw = {}; }
+  try { kindRaw = (await store.hgetall(KEYS.kindCounts)) || {}; } catch (e) { kindRaw = {}; }
+  /* ⚡ 1초 응원(오늘) — counts().react 와 page() 의 react 가 같은 값을 씁니다. */
+  let rx = {};
+  try { rx = (await store.hgetall(KEYS.react(kstDate()))) || {}; } catch (e) { rx = {}; }
+  return { all: all, todayRaw: todayRaw, songRaw: songRaw, kindRaw: kindRaw, rx: rx };
+}
+
+function buildCounts(raw) {
+  const src = raw || {};
+  const all = src.all || {};
+  const todayRaw = src.todayRaw || {};
+  const songRaw = src.songRaw || {};
+  const kindRaw = src.kindRaw || {};
+  const rx = src.rx || {};
   const out = { players: {}, total: 0, today: 0, todayByPlayer: {}, song: 0, songByPlayer: {}, q: 0, qByPlayer: {}, plain: 0, plainByPlayer: {} };
   PLAYERS.forEach(function (p) {
     const n = Math.max(0, Number(all[p]) || 0);
@@ -1418,24 +1459,26 @@ async function counts() {
   });
   /* v3.33.0 — ⚡ 1초 응원은 글 응원과 따로 셉니다(합산 금지). 선수 칩은 💬 글 수 그대로입니다. */
   out.react = { today: 0, byPlayer: {}, byKind: {} };
-  try {
-    const rx = await store.hgetall(KEYS.react(kstDate()));
-    PLAYERS.forEach(function (p) { out.react.byPlayer[p] = 0; });
-    Object.keys(rx || {}).forEach(function (f) {
-      const parts = f.split(':');
-      const p = parts[0], k = parts[1];
-      const v = Math.max(0, Number(rx[f]) || 0);
-      if (out.react.byPlayer[p] == null) return;
-      out.react.byPlayer[p] += v;
-      out.react.byKind[k] = (out.react.byKind[k] || 0) + v;
-      out.react.today += v;
-    });
-  } catch (e) { /* 1초 응원을 못 읽으면 0 */ }
+  PLAYERS.forEach(function (p) { out.react.byPlayer[p] = 0; });
+  Object.keys(rx || {}).forEach(function (f) {
+    const parts = f.split(':');
+    const p = parts[0], k = parts[1];
+    const v = Math.max(0, Number(rx[f]) || 0);
+    if (out.react.byPlayer[p] == null) return;
+    out.react.byPlayer[p] += v;
+    out.react.byKind[k] = (out.react.byKind[k] || 0) + v;
+    out.react.today += v;
+  });
   /* 기념일 태그 열림 여부 — 앱이 🎂 / 🏆 칩을 숨기는 기준(서버 저장도 같은 규칙) */
   out.anniv = {};
   PLAYERS.forEach(function (p) { out.anniv[p] = annivAll(p); });
   out.question = questionOf();
   return out;
+}
+
+/* 선수 칩의 💬 숫자 · 상단 카운터 · 오늘 합계 (한 번에) */
+async function counts() {
+  return buildCounts(await readCountsRaw());
 }
 
 /* 공감 토글 — 기기(해시) 하나당 한 글 한 번 */

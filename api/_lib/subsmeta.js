@@ -103,4 +103,18 @@ function langCounts(meta) {
   return { lang: LANGS.slice(), counts: counts, total: total };
 }
 
-module.exports = { META_KEY, LANGS, of, targets, hasStats, playerCounts, langCounts };
+/* 두 요약의 숫자·집계가 같은지 (at 시각만 다른 경우를 구분) — v3.67.30 불필요한 SET 생략용.
+ *  하나라도 없거나 망가져 있으면 false(다시 쓰게) — 값을 잃지 않게 보수적으로. */
+function sameCounts(a, b) {
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const pick = function (m) {
+    return JSON.stringify({
+      total: Number(m.total) || 0, official: Number(m.official) || 0, solo: Number(m.solo) || 0,
+      live: Number(m.live) || 0, notice: Number(m.notice) || 0,
+      byPlayer: m.byPlayer || null, byLang: m.byLang || null
+    });
+  };
+  return pick(a) === pick(b);
+}
+
+module.exports = { META_KEY, LANGS, of, targets, hasStats, playerCounts, langCounts, sameCounts };

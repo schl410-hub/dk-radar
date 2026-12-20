@@ -63,6 +63,8 @@ const STATE_KEY = 'dk:state';
 const NOTICE_KEY = 'dk:state.notices';
 const SUBS_KEY = 'dk:subs';
 const SOON_MS = 40 * 60 * 1000; /* 경기 시작 40분 전 알림 */
+/* v3.67.30 — dk:lastcheck(관리자 '최근 점검')는 5분에 1회만 씁니다(관리자 '지금 바로 점검'·force 는 바로). */
+const LASTCHECK_MIN_MS = 5 * 60 * 1000;
 
 /* v3.57.2 — 🗳️ SOOP 멸망전(SLL) 투표 마감 알림 (2026-12-09 하루만)
  *  수아 님 확정: "끝나기 1시간 전(23:00), 30분 전(23:30)에 알림이 울리게"
@@ -791,17 +793,40 @@ async function checkLive(state, subs, dry) {
 /* SOOP 방송국 공지: 새 공지가 올라오면 '📢 {선수} 방송 공지: {제목}' 푸시
  *  - Redis dk:state.notices 에 선수별 마지막 title_no 를 둡니다.
  *  - 안전장치: 그 선수의 상태가 처음 비어 있을 때(초기 시딩)는 기존 공지를 보내지 않고
- *    지금 최신 title_no 만 저장한 뒤, 그 다음에 올라오는 공지부터 알립니다. */
-async function checkNotices(subs, dry, force) {
+ *    지금 최신 title_no 만 저장한 뒤, 그 다음에 올라오는 공지부터 알립니다.
+ *  v3.67.30 — 선수별 기록이 직전과 같으면(checkedAt 만 다름) dk:state.notices 를 다시 쓰지 않습니다.
+ *   5분 주기 제한은 dk:state.noticesCheckedAt(이미 매분 쓰는 dk:state 안)으로 이어 가고,
+ *   api/notices 도 이 값을 함께 봅니다.
+ *  savedPre — runCheck 가 MGET 으로 함께 읽어 둔 저장값(주면 다시 GET 하지 않음). */
+function noticesSig(players) {
+  const src = players || {};
+  return JSON.stringify(Object.keys(src).sort().map(function (k) {
+    const raw = src[k] || {};
+    const row = {};
+    Object.keys(raw).sort().forEach(function (kk) { if (kk !== 'checkedAt') row[kk] = raw[kk]; });
+    return [k, row];
+  }));
+}
+
+async function checkNotices(subs, dry, force, savedPre, mainState) {
   const out = { status: 'checked', players: [], pushes: [], seeded: 0 };
   const targets = PLAYERS.filter(function (p) { return p.stations && p.stations.soop; });
   if (!targets.length) { out.status = 'empty'; return out; }
 
   let saved = null;
-  try { saved = await store.getJSON(NOTICE_KEY); } catch (e) { saved = null; }
-  const state = saved && saved.players ? saved : { players: {} };
+  if (savedPre !== undefined) saved = savedPre;
+  else { try { saved = await store.getJSON(NOTICE_KEY); } catch (e) { saved = null; } }
+  /* v3.67.30 — 비교용 지문은 고치기 전(saved)에 떠 둡니다. state.players 는 복사본이라
+   *  쓰지 않기로 한 회차(변화 없음)에는 NOTICE_KEY 가 그대로 남습니다. */
+  const beforeSig = saved && saved.players ? noticesSig(saved.players) : '';
+  const state = saved && saved.players ? Object.assign({}, saved, { players: Object.assign({}, saved.players) }) : { players: {} };
   const now = new Date().toISOString();
-  if (!force && saved && !dueFor(saved, NOTICE_MIN_MS)) {
+  const nowMs = Date.now();
+  /* 5분 주기 제한 — 저장된 checkedAt 과 dk:state.noticesCheckedAt 중 더 최근 것 기준 */
+  const savedAt = saved && saved.checkedAt ? Date.parse(saved.checkedAt) : 0;
+  const tickAt = mainState && mainState.noticesCheckedAt ? Date.parse(mainState.noticesCheckedAt) : 0;
+  const lastAt = Math.max(savedAt || 0, tickAt || 0);
+  if (!force && saved && lastAt && (nowMs - lastAt) < NOTICE_MIN_MS) {
     return { status: 'throttled', players: [], pushes: [], seeded: 0, checkedAt: saved.checkedAt || null };
   }
 
@@ -875,10 +900,15 @@ async function checkNotices(subs, dry, force) {
   }
 
   out.newCount = out.pushes.length;
-  state.checkedAt = now;
-  try { await store.setJSON(NOTICE_KEY, state); } catch (e) {
-    out.storeError = String((e && e.message) || e).slice(0, 80);
+  /* v3.67.30 — 선수별 기록이 직전과 같으면 NOTICE_KEY 를 다시 쓰지 않습니다(5분마다 checkedAt 만 바뀌던 SET). */
+  const changed = !saved || beforeSig !== noticesSig(state.players);
+  if (changed) {
+    state.checkedAt = now;
+    try { await store.setJSON(NOTICE_KEY, state); } catch (e) {
+      out.storeError = String((e && e.message) || e).slice(0, 80);
+    }
   }
+  if (mainState) mainState.noticesCheckedAt = now;
   return out;
 }
 
@@ -990,19 +1020,20 @@ async function checkWeeklyPush(subs, dry, nowMs) {
 
 /* 예약 발송 — 시간이 된 예약을 실제로 보냅니다.
  *  · dry(미리보기)일 때는 목록을 건드리지 않고 '보낼 내용'만 돌려줍니다.
- *  · 발송 직전에 claimDue() 가 status 를 'sending' 으로 바꿔 두 번 나가지 않게 합니다. */
-async function runScheduled(subs, dry) {
+ *  · 발송 직전에 claimDue() 가 status 를 'sending' 으로 바꿔 두 번 나가지 않게 합니다.
+ *  v3.67.30 — rowsPre: runCheck 가 MGET 으로 함께 읽어 둔 목록(주면 다시 GET 하지 않음). */
+async function runScheduled(subs, dry, rowsPre) {
   const out = { status: 'none', pushes: [] };
   const now = Date.now();
   if (dry) {
-    const rows = await schedule.list(now);
+    const rows = await schedule.list(now, rowsPre);
     const due = rows.filter(function (r) { return Date.parse(r.at) <= now; });
     out.status = due.length ? 'preview' : 'none';
     const list = due.length ? await subsList(subs) : [];
     out.pushes = due.map(function (r) { return { id: r.id, at: r.at, title: r.title, targets: list.length, sent: 0, dryRun: true, preview: { title: r.title, body: r.body } }; });
     return out;
   }
-  const due = await schedule.claimDue(now);
+  const due = await schedule.claimDue(now, rowsPre);
   if (!due.length) return out;
   out.status = 'sent';
   for (const item of due) {
@@ -1031,8 +1062,14 @@ async function runCheck(opts) {
   /* ?dry=1 · ?only=… · ?fresh=1 · 관리자 '지금 바로 점검'은 주기 제한을 무시합니다. */
   const force = dry || !!(opts && (opts.force || opts.fresh)) || onlyList.length > 0;
 
-  let state = null;
-  try { state = await store.getJSON(STATE_KEY); } catch (e) { state = null; }
+  /* v3.67.30 — 매 회차 읽던 5개 키(state·subs:meta·stats·notices·schedule)를 MGET 1회로 합칩니다(명령 5→1).
+   *  못 읽으면 모두 null 로 두고 예전과 같은 기본값 경로를 탑니다. */
+  let pre = [null, null, null, null, null];
+  try {
+    const got = await store.getJSONMany([STATE_KEY, subsmeta.META_KEY, stats.KEY, NOTICE_KEY, schedule.KEY]);
+    if (Array.isArray(got)) pre = got;
+  } catch (e) { pre = [null, null, null, null, null]; }
+  let state = pre[0] && typeof pre[0] === 'object' ? pre[0] : null;
   state = state || { version: 3, official: {}, solo: {}, live: {}, ingame: {} };
 
   /* v3.65.3 — 구독자 목록(dk:subs, 약 0.5MB)은 '실제로 알림을 보낼 때'만 읽습니다(지연 로딩).
@@ -1045,8 +1082,7 @@ async function runCheck(opts) {
     if (!subsLoading) subsLoading = loadSubs().then(function (list) { subsMemo = list; return list; });
     return subsLoading;
   }
-  let subsMeta = null;
-  try { subsMeta = await store.getJSON(subsmeta.META_KEY); } catch (e) { subsMeta = null; }
+  let subsMeta = pre[1] && typeof pre[1] === 'object' ? pre[1] : null;
   let targets = subsmeta.targets(subsMeta);
   if (!targets) {
     subsMeta = subsmeta.of(await getSubs());
@@ -1054,9 +1090,9 @@ async function runCheck(opts) {
     try { await store.setJSON(subsmeta.META_KEY, subsMeta); } catch (e) { /* 실패해도 다음 회차에 다시 */ }
   }
 
-  /* 오늘 구독자 증감·최근 7일 기록 */
+  /* 오늘 구독자 증감·최근 7일 기록 (v3.67.30 — MGET 으로 함께 읽은 dk:stats:daily 값을 그대로 넘김) */
   let daily = null;
-  try { daily = await stats.observe(targets.total); } catch (e) { daily = null; }
+  try { daily = await stats.observe(targets.total, pre[2]); } catch (e) { daily = null; }
 
   /* 구독 기기로 테스트 푸시 보내기 (?test=1) — 잠금화면 알림이 실제로 도착하는지 확인용 */
   let testResult = null;
@@ -1101,12 +1137,12 @@ async function runCheck(opts) {
   const ingame = !want('ingame') ? { status: 'skipped', players: [], pushes: [] } : await checkIngame(state, getSubs, dry, accountPlan).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
-  const notices = !want('notices') ? { status: 'skipped', players: [], pushes: [] } : await checkNotices(getSubs, dry, force).catch(function (e) {
+  const notices = !want('notices') ? { status: 'skipped', players: [], pushes: [] } : await checkNotices(getSubs, dry, force, pre[3], state).catch(function (e) {
     return { status: 'error', error: String(e && e.message ? e.message : e), players: [], pushes: [] };
   });
 
   /* 예약 발송 — 관리자 화면에서 잡아 둔 알림 중 시간이 된 것 (dry 면 발송하지 않고 그대로 둡니다) */
-  const scheduled = await runScheduled(getSubs, dry).catch(function (e) {
+  const scheduled = await runScheduled(getSubs, dry, pre[4]).catch(function (e) {
     return { status: 'error', error: String((e && e.message) || e).slice(0, 120), pushes: [] };
   });
 
@@ -1140,23 +1176,28 @@ async function runCheck(opts) {
     pruned = list.length - left.length;
     if (pruned > 0) {
       subsMemo = left;
+      const leftMeta = subsmeta.of(left);
       try {
         await store.setJSON(SUBS_KEY, left);
-        await store.setJSON(subsmeta.META_KEY, subsmeta.of(left));
+        await store.setJSON(subsmeta.META_KEY, leftMeta);
         /* v3.67.4 — 기기별 사본(dk:sub:idx)에서도 빠진 기기를 지웁니다(다음 확인이 목록을 안 읽게). */
         await subidx.delMany(goneIds);
       } catch (e) { /* 저장 실패는 다음 회차에 다시 */ }
-      targets = subsmeta.targets(subsmeta.of(left));
+      subsMeta = leftMeta;
+      targets = subsmeta.targets(leftMeta);
       /* 관리자 v2: 만료 정리 이력(시각·지운 수·정리 뒤 활성 수)을 남깁니다. */
       try { await subslog.note({ at: new Date().toISOString(), pruned: pruned, active: left.length, kind: 'check' }); } catch (e) {}
     }
   }
 
-  /* 이번 회차에 목록을 실제로 읽었으면(발송·정리) 정확한 숫자로 요약을 다시 남깁니다. */
+  /* 이번 회차에 목록을 실제로 읽었으면(발송·정리) 정확한 숫자로 요약을 다시 남깁니다.
+   * v3.67.30 — 숫자·집계가 직전 요약과 같으면(at 시각만 다름) 다시 쓰지 않습니다. */
   if (subsMemo) {
     const fresh = subsmeta.of(subsMemo);
     targets = subsmeta.targets(fresh);
-    try { await store.setJSON(subsmeta.META_KEY, fresh); } catch (e) {}
+    if (!subsmeta.sameCounts(subsMeta, fresh)) {
+      try { await store.setJSON(subsmeta.META_KEY, fresh); } catch (e) {}
+    }
   }
 
   const summary = {
@@ -1199,12 +1240,21 @@ async function runCheck(opts) {
         if (want('solo')) toSave.solo = state.solo;
         if (want('live')) toSave.live = state.live;
         if (want('ingame')) toSave.ingame = state.ingame;
+        /* v3.67.30 — 공지 확인 시각(5분 주기 제한용)도 부분 점검에서 함께 옮깁니다 */
+        if (want('notices') && state.noticesCheckedAt) toSave.noticesCheckedAt = state.noticesCheckedAt;
       }
     } catch (e) { toSave = state; }
   }
 
+  /* v3.67.30 — dk:lastcheck(관리자 '최근 점검')는 5분에 1회만 씁니다.
+   *  마지막 기록 시각은 dk:state.lastcheckAt 에 남고(추가 명령 없음), force 회차(관리자 점검·fresh·dry)는 바로 갱신합니다. */
+  const lastAtMs = state.lastcheckAt ? Date.parse(state.lastcheckAt) : 0;
+  const writeLastcheck = !onlyList.length && (force || !lastAtMs || (started - lastAtMs) >= LASTCHECK_MIN_MS);
   try {
-    if (!onlyList.length) await store.setJSON('dk:lastcheck', summary, 604800);
+    if (writeLastcheck) {
+      await store.setJSON('dk:lastcheck', summary, 604800);
+      toSave.lastcheckAt = summary.at;
+    }
     await store.setJSON(STATE_KEY, toSave);
   } catch (e) { summary.storeError = String(e && e.message ? e.message : e); }
 

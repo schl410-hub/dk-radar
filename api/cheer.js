@@ -9,6 +9,7 @@
  *            counts{ total, song, players, songByPlayer … }, react, question, anniv }
  *    ?brief=1&player=doran&device=…&lang=en → 홈 배너용 { today, latest, react, question, anniv, bookOpen }
  *        v3.36.0 — latest.tr · latest.lang (앱 언어와 다를 때만 tr)
+ *        v3.67.30 — 성공 응답은 CDN s-maxage=300 (앱은 내 동작 뒤 v 를 올려 즉시 새 값)
  *    ?counts=1                 → 선수별 공개 글 수 · 오늘 합계 · 1초 응원 합계 · 기념일 태그 상태
  *                                v3.67.4 — 이 응답만 CDN s-maxage=10 (브라우저는 max-age=0)
  *    ?book=1&player=doran&device=…  → v3.46.0 메시지북 { stories, storyTotal, entries, total, week,
@@ -16,6 +17,7 @@
  *        v3.51.1 — 앙케이트는 '그 선수' 집계만(다른 선수·전체 합산이 섞이지 않음 · mine 도 선수별).
  *        options 는 P5 에서 이 선수의 책에 그릴 보기(본인 제외 4명의 선수 키), 다른 문항은 null
  *    ?tr=1&text=…&to=ko        → 번역문 (실패해도 앱은 원문만 보여 줍니다)
+ *                                v3.67.30 — 성공 응답은 CDN s-maxage=3600 (실패는 no-store)
  *    ?yt=1&artist=…&title=…    → v3.49.0 플레이리스트 유튜브 팝업용 { videoId }
  *    ?lyrics=1&artist=…&title=…→ v3.49.0 가사 팝업용 { found, plain } (LRCLIB · 저장하지 않음)
  *
@@ -92,6 +94,16 @@ const board = require('./_lib/board');     /* v3.67.0 📋 팬 자유게시판 *
  *  브라우저는 max-age=0 이라 직접 캐시하지 않으므로, 화면은 CDN 이 준 값만 10초까지 늦습니다.
  *  목록·brief·관리자 뷰·POST 는 이 헤더를 쓰지 않습니다. */
 const COUNTS_CACHE = { 'Cache-Control': 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' };
+/* v3.67.30 — 자동번역(?tr=1) 성공 응답 CDN 1시간 캐시.
+ *  번역문은 text·to 로만 정해지고(URL 이 곧 캐시 키) 응답에 기기별 값이 없습니다.
+ *  인기 글 번역은 CDN 이 답해 함수·Redis 호출이 0이 됩니다.
+ *  1시간인 이유: 관리자 '번역 다듬기'·오역 자동 교정(v3.67.10)이 서버 캐시를 바꿔도
+ *  최대 1시간 안에 반영되게(findings.md ①). 실패(502) 응답은 캐시하지 않습니다. */
+const TR_CACHE = { 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=600' };
+/* v3.67.30 — 홈 배너(?brief=1) CDN 5분 캐시.
+ *  응답은 URL 의 player·lang·device 로 정해지므로 기기별로 따로 캐시됩니다.
+ *  앱은 내 동작(글·투표·삭제·언어 변경) 뒤 chbClear 에서 v 를 올려 URL 을 바꿔 즉시 새 값을 받습니다. */
+const BRIEF_CACHE = { 'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=60' };
 
 /* sendBeacon · fetch 모두 받도록 문자열 본문도 읽습니다. */
 function parseBody(raw) {
@@ -564,7 +576,8 @@ module.exports = async function handler(req, res) {
   }
   if (q.tr === '1' || q.tr === 'true') {
     const out = await cheer.translate(String(q.text || ''), String(q.to || 'ko'), String(q.from || ''));
-    return json(res, out.ok ? 200 : 502, out, cors);
+    /* v3.67.30 — 성공 응답만 CDN 1시간 캐시(기기별 값 없음 · text/to 가 URL 캐시 키) */
+    return json(res, out.ok ? 200 : 502, out, out.ok ? Object.assign({}, cors, TR_CACHE) : cors);
   }
 
   /* v3.49.0 — 플레이리스트 팝업: 유튜브 영상 찾기 · 가사(LRCLIB). 로그인·PIN 없이 쓰는 공개 조회입니다. */
@@ -655,7 +668,8 @@ module.exports = async function handler(req, res) {
   /* 홈 MY PICK 아래 컴팩트 응원 배너 — 최신 공개 응원 1건 + 오늘 글 응원 수 */
   if (q.brief === '1' || q.brief === 'true') {
     const out = await cheer.brief({ player: q.player, deviceHash: queryDeviceHash(req, q), lang: q.lang || q.to });
-    return json(res, out.ok ? 200 : (out.status || 400), out, cors);
+    /* v3.67.30 — 성공 응답만 CDN 5분 캐시(앱은 chbClear 뒤 v 를 올려 즉시 새 값을 받음) */
+    return json(res, out.ok ? 200 : (out.status || 400), out, out.ok ? Object.assign({}, cors, BRIEF_CACHE) : cors);
   }
 
   const out = await cheer.page({
@@ -666,6 +680,8 @@ module.exports = async function handler(req, res) {
     limit: q.limit,
     deviceHash: queryDeviceHash(req, q)
   });
-  if (out.ok) out.counts = await cheer.counts();
+  /* v3.67.30 — page() 가 같은 요청 안에서 이미 읽은 집계로 counts 를 함께 돌려줍니다(중복 읽기 제거).
+   *  page() 가 counts 를 싣지 못한 경우에만 기존처럼 counts() 를 따로 부릅니다. */
+  if (out.ok && !out.counts) out.counts = await cheer.counts();
   return json(res, out.ok ? 200 : (out.status || 400), out, cors);
 };

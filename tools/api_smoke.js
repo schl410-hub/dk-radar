@@ -32,7 +32,7 @@ const kvLog = [];
 function kvCmd(args) {
   const op = String(args[0] || '').toUpperCase();
   const key = args[1];
-  kvLog.push(op + ' ' + String(key == null ? '' : key));
+  kvLog.push(op + ' ' + (op === 'MGET' ? args.slice(1).join(',') : String(key == null ? '' : key)));
   if (op === 'GET') {
     const hit = kv.get(key);
     if (!hit) return null;
@@ -2860,7 +2860,7 @@ async function main() {
     const noneRun = await runCheck({ only: 'none' });
     check('v3.65.3 알림 없는 크론 → dk:subs 읽지 않음(지연 로딩)', kvLog.indexOf('GET dk:subs') === -1,
       kvLog.filter(function (l) { return /dk:subs/.test(l); }).join(','));
-    check('v3.65.3 알림 없는 크론 → 요약(dk:subs:meta)만 읽음', kvLog.indexOf('GET dk:subs:meta') > -1,
+    check('v3.65.3 알림 없는 크론 → 요약(dk:subs:meta)만 읽음', kvLog.some(function (l) { return l.indexOf('dk:subs:meta') > -1; }),
       kvLog.filter(function (l) { return /dk:subs:meta/.test(l); }).join(','));
     check('v3.65.3 크론 targets 는 요약 숫자 그대로', !!noneRun && !!noneRun.targets &&
       noneRun.targets.total === JSON.parse((kv.get('dk:subs:meta') || {}).value || '{}').total,
@@ -3134,7 +3134,7 @@ async function main() {
     I18N28.setLang('ko', { silent: true });
     check('v3.67.28 새 문구가 다른 언어에서 한국어와 같지 않음', same28.length === 0, same28.slice(0, 10).join(','));
     check('v3.67.28 sw 캐시 v161 · api/config VERSION 3.67.28',
-      /const CACHE = 'dk-signal-v16[12]'/.test(swSrc28) && /const VERSION = '3\.67\.2[89]'/.test(cfgSrc28), null);
+      /const CACHE = 'dk-signal-v16[123]'/.test(swSrc28) && /const VERSION = '3\.67\.(?:2[89]|30)'/.test(cfgSrc28), null);
     check('v3.67.28 vercel: subscribe maxDuration 20 (10초 대기 + 발송 여유)',
       /"api\/subscribe\.js":\s*\{\s*"maxDuration":\s*20\s*\}/.test(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')), null);
   }
@@ -3154,8 +3154,11 @@ async function main() {
     check('v3.67.4 목록(응원 글) 응답은 no-store 그대로', /no-store/.test(lst2.headers['cache-control'] || ''),
       lst2.headers['cache-control']);
     const brf2 = await call(cheerFn2, { url: '/api/cheer?brief=1&player=doran' });
-    check('v3.67.4 brief 응답도 no-store 그대로', /no-store/.test(brf2.headers['cache-control'] || ''),
-      brf2.headers['cache-control']);
+    /* v3.67.30 — brief 는 CDN 5분 캐시로 바뀜(앱은 내 동작 뒤 v 를 올려 즉시 새 값을 받음). */
+    const brf2Hdr = brf2.headers['cache-control'] || '';
+    check('v3.67.30 brief 응답 → CDN s-maxage=300 + 브라우저 max-age=0',
+      /public/.test(brf2Hdr) && /s-maxage=300/.test(brf2Hdr) && /max-age=0/.test(brf2Hdr),
+      brf2Hdr);
     const post2 = await call(cheerFn2, {
       method: 'POST',
       url: '/api/cheer',
@@ -4250,6 +4253,151 @@ async function main() {
     swSrc.indexOf("'./game.css'") > -1 && swSrc.indexOf("'./games/ticketing.html'") > -1 &&
     swSrc.indexOf("'./friends.css'") > -1 && swSrc.indexOf("'./assets/friends/doran.webp'") > -1 &&
     swSrc.indexOf('isShell') > -1 && /const CACHE = 'dk-signal-v\d+'/.test(swSrc), null);
+  /* --- v3.67.30 ⚡ Upstash 명령 절감 1~5번 묶음 — tr CDN·page 중복제거·check MGET/lastcheck·brief·subscribe --- */
+  {
+    const cheerFn30 = require('../api/cheer');
+    const app30 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const sw30 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const cfg30 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    check('v3.67.30 sw 캐시 v163 · api/config VERSION 3.67.30',
+      /const CACHE = 'dk-signal-v163'/.test(sw30) && /const VERSION = '3\.67\.30'/.test(cfg30), null);
+
+    /* ① 자동번역(?tr=1) 서버 CDN 1시간 캐시 — 성공만 */
+    const tr30 = await call(cheerFn30, { url: '/api/cheer?tr=1&to=ko&from=ko&text=' + encodeURIComponent('도란 화이팅') });
+    const trHdr30 = tr30.headers['cache-control'] || '';
+    check('v3.67.30 ?tr=1 성공 응답 → CDN s-maxage=3600 + public + 브라우저 max-age=0',
+      tr30.status === 200 && /public/.test(trHdr30) && /s-maxage=3600/.test(trHdr30) && /max-age=0/.test(trHdr30),
+      tr30.status + ' ' + trHdr30);
+    const trBad30 = await call(cheerFn30, { url: '/api/cheer?tr=1&to=en&from=ko&text=' });
+    check('v3.67.30 ?tr=1 실패 응답은 캐시하지 않음(no-store)',
+      trBad30.status === 502 && /no-store/.test(trBad30.headers['cache-control'] || ''),
+      trBad30.status + ' ' + trBad30.headers['cache-control']);
+    check('v3.67.30 앱: 기기 번역 캐시(localStorage 24h · 텍스트 해시+언어 · 용량 상한)',
+      /TRC_KEY = 'dk\.signal\.tr\.cache\.v1'/.test(app30) && /TRC_TTL = 24 \* 3600 \* 1000/.test(app30) &&
+      /TRC_MAX = 240/.test(app30) && /TRC_CHARS = 180000/.test(app30) && /function trcHash\(/.test(app30) &&
+      /trcGet\(src, to\)/.test(app30) && /trcPut\(src, to, d\.text\)/.test(app30), null);
+    check('v3.67.30 앱: FC.tr·BD.tr·게시판 댓글 모두 같은 기기 캐시 사용',
+      /function fcPrefillTr\(\)/.test(app30) && /fcPrefillTr\(\);/.test(app30) &&
+      /function bdPrefillTr\(\)/.test(app30) && /bdPrefillTr\(\);/.test(app30) &&
+      (app30.match(/trcPut\(/g) || []).length >= 4, String((app30.match(/trcPut\(/g) || []).length));
+
+    /* ② 응원 목록(page) 한 요청 안 중복 읽기 제거 — 응답은 counts=1 과 100% 동일 */
+    const pg30 = await fcGet('?player=doran&sort=new&kind=all&offset=0&limit=20&device=v36730-dev');
+    const cnt30 = await fcGet('?counts=1');
+    check('v3.67.30 목록 응답 counts 가 ?counts=1 응답과 완전히 같음',
+      !!(pg30.json && pg30.json.ok) && JSON.stringify(pg30.json.counts) === JSON.stringify(cnt30.json.counts),
+      JSON.stringify(pg30.json && pg30.json.counts).slice(0, 100) + ' / ' + JSON.stringify(cnt30.json && cnt30.json.counts).slice(0, 100));
+    kvLog.length = 0;
+    const pgWarm30 = await fcGet('?player=doran&sort=new&kind=all&offset=0&limit=20&device=v36730-dev');
+    const pgLog30 = kvLog.slice();
+    const inLog30 = function (arr, needle) { return arr.filter(function (l) { return l.indexOf(needle) > -1; }).length; };
+    check('v3.67.30 page: counts·today·rx·qv·qh 해시를 하나씩만 읽음(같은 요청 중복 제거)',
+      pgWarm30.json && pgWarm30.json.ok &&
+      inLog30(pgLog30, 'HGETALL dk:cheer:counts') === 1 && inLog30(pgLog30, 'HGETALL dk:cheer:t:') === 1 &&
+      inLog30(pgLog30, 'HGETALL dk:cheer:rx:') === 1 && inLog30(pgLog30, 'HGETALL dk:cheer:qv:') === 1 &&
+      inLog30(pgLog30, 'HGETALL dk:cheer:qh:') === 1, pgLog30.join(' | '));
+    check('v3.67.30 page: kindc 백필 표시를 HGET 으로 따로 읽지 않음',
+      inLog30(pgLog30, 'HGET dk:cheer:kindc') === 0 && inLog30(pgLog30, 'HGETALL dk:cheer:kindc') === 1, pgLog30.join(' | '));
+    check('v3.67.30 page: 한 요청 명령 12개 이하(변경 전 17~18개)', pgLog30.length <= 12, String(pgLog30.length));
+
+    /* ④ 홈 배너(brief) — reactMine 읽기 제거 + CDN 5분 캐시 */
+    kvLog.length = 0;
+    const br30 = await call(cheerFn30, { url: '/api/cheer?brief=1&player=doran&lang=ko&device=v36730-dev' });
+    const brHdr30 = br30.headers['cache-control'] || '';
+    const brLog30 = kvLog.slice();
+    check('v3.67.30 brief 성공 응답 → CDN s-maxage=300 + 브라우저 max-age=0',
+      br30.status === 200 && !!(br30.json && br30.json.ok) && /public/.test(brHdr30) && /s-maxage=300/.test(brHdr30) && /max-age=0/.test(brHdr30),
+      brHdr30);
+    check('v3.67.30 brief 는 기기별 reactMine(dk:cheer:rxm)을 읽지 않음',
+      inLog30(brLog30, 'dk:cheer:rxm') === 0 && !!(br30.json.react && typeof br30.json.react.today === 'number'), brLog30.join(' | '));
+    check('v3.67.30 brief 도 qv 를 한 번만 읽음', inLog30(brLog30, 'HGETALL dk:cheer:qv:') === 1, brLog30.join(' | '));
+    check('v3.67.30 brief 응답 모양 유지(react·question·bookOpen·latest)',
+      !!br30.json.react && !!br30.json.question && !!br30.json.bookOpen && !!br30.json.latest && typeof br30.json.today === 'number',
+      JSON.stringify(Object.keys(br30.json || {})));
+    const brBad30 = await call(cheerFn30, { url: '/api/cheer?brief=1&player=nope' });
+    check('v3.67.30 brief 오류 응답은 no-store',
+      brBad30.status === 400 && /no-store/.test(brBad30.headers['cache-control'] || ''), brBad30.status + ' ' + brBad30.headers['cache-control']);
+    check('v3.67.30 앱: chbBust/chbClear 가 v 를 올려 brief CDN 캐시를 비움(기기에도 저장 · brief 요청에 v 포함)',
+      /CHB_VER_KEY = 'dk\.signal\.cheerbust'/.test(app30) &&
+      /function chbBust\(\)[^{]*\{[\s\S]{0,320}CHB\.v = String\(Date\.now\(\)\)[\s\S]{0,120}store\.set\(CHB_VER_KEY/.test(app30) &&
+      /function chbClear\(\)[^{]*\{[\s\S]{0,160}chbBust\(\)/.test(app30) &&
+      /chbBust\(\);\s*\/\* v3\.67\.30 — 투표 뒤/.test(app30) &&
+      (app30.match(/brief=1&player=' \+ encodeURIComponent\([a-zA-Z]+\) \+ '&lang=' \+ encodeURIComponent\(wantLang\) \+ '&v=' \+ encodeURIComponent\(CHB\.v\)/g) || []).length === 2, null);
+
+    /* ⑤ /api/subscribe — 변화 없음 POST·구독 점검 명령 2개로 · 만료 확인 1회 */
+    const subFn30 = require('../api/subscribe');
+    const subsRows30 = JSON.parse((kv.get('dk:subs') || {}).value || '[]');
+    const me30 = subsRows30[0];
+    if (me30) {
+      const body30 = { subscription: { endpoint: me30.endpoint, keys: me30.keys }, prefs: me30.prefs, lang: me30.lang, ua: me30.ua };
+      kvLog.length = 0;
+      const subSame30 = await call(subFn30, { method: 'POST', url: '/api/subscribe', body: body30 });
+      const subSameLog30 = kvLog.slice();
+      check('v3.67.30 subscribe POST 변화 없음 → unchanged · 명령 2개(HGET 사본 + MGET 1회)',
+        subSame30.json && subSame30.json.unchanged === true && subSameLog30.length <= 2 &&
+        subSameLog30.every(function (l) { return l.indexOf('GET dk:subs') < 0; }), subSameLog30.join(' | '));
+      kvLog.length = 0;
+      const subGet30 = await call(subFn30, { url: '/api/subscribe?endpoint=' + encodeURIComponent(me30.endpoint) });
+      const subGetLog30 = kvLog.slice();
+      check('v3.67.30 subscribe GET 점검 → registered · 명령 2개 · 서버 목록 안 읽음',
+        subGet30.json && subGet30.json.status === 'registered' && subGetLog30.length <= 2 &&
+        subGetLog30.every(function (l) { return l.indexOf('GET dk:subs') < 0; }), subGetLog30.join(' | '));
+      kvLog.length = 0;
+      const subChg30 = await call(subFn30, { method: 'POST', url: '/api/subscribe', body: Object.assign({}, body30, { prefs: { solo: ['doran', 'smash'], official: true, live: true, notice: true, spoilerBlock: false }, lang: 'en' }) });
+      const subChgLog30 = kvLog.slice();
+      check('v3.67.30 subscribe POST 설정 변경 → 저장 · 만료 표시(push:gone)는 한 번만 읽음',
+        subChg30.json && subChg30.json.ok === true && subChg30.json.unchanged !== true &&
+        subChgLog30.filter(function (l) { return l.indexOf('dk:push:gone') > -1; }).length <= 1, subChgLog30.join(' | '));
+      await call(subFn30, { method: 'POST', url: '/api/subscribe', body: body30 });
+    }
+
+    /* ③ /api/check — 첫 읽기 5키 MGET 1회 · dk:lastcheck 5분에 1회 · 공지 그대로면 SET 생략 */
+    const { runCheck: runCheck30 } = require('../api/check');
+    const savedFetch30 = global.fetch;
+    global.fetch = async function (u, o) {
+      const s = String(u && u.url ? u.url : u);
+      if (s.indexOf('127.0.0.1:' + redis.port) > -1 || s.indexOf('127.0.0.1:' + streamSrv.port) > -1) return savedFetch30(u, o);
+      return { ok: false, status: 503, text: async () => '', json: async () => ({}) };
+    };
+    try {
+      kv.set('dk:push-schedule', { value: '[]', exp: 0 });
+      const st30 = JSON.parse((kv.get('dk:state') || {}).value || '{}');
+      delete st30.lastcheckAt;
+      kv.set('dk:state', { value: JSON.stringify(st30), exp: (kv.get('dk:state') || {}).exp || 0 });
+      kvLog.length = 0;
+      const runA30 = await runCheck30({});
+      const logA30 = kvLog.slice();
+      check('v3.67.30 check 첫 읽기 5키(state·subs:meta·stats·notices·schedule)를 MGET 1회로',
+        runA30 && runA30.ok !== false && logA30.some(function (l) { return /^MGET .*dk:state,dk:subs:meta,dk:stats:daily,dk:state\.notices,dk:push-schedule/.test(l); }) &&
+        logA30.every(function (l) { return !/^(GET|HGET) (dk:state|dk:subs:meta|dk:stats:daily|dk:state\.notices|dk:push-schedule)$/.test(l); }), logA30.join(' | '));
+      check('v3.67.30 check 첫 회차 쓰기는 dk:lastcheck + dk:state 뿐(통계·공지 SET 없음)',
+        logA30.filter(function (l) { return /^SET /.test(l); }).join(',') === 'SET dk:lastcheck,SET dk:state',
+        logA30.filter(function (l) { return /^SET /.test(l); }).join(','));
+      check('v3.67.30 check 첫 회차 dk:lastcheck 기록 + dk:state.lastcheckAt 남김',
+        logA30.indexOf('SET dk:lastcheck') > -1 && !!(JSON.parse((kv.get('dk:state') || {}).value || '{}').lastcheckAt), logA30.join(' | '));
+      kvLog.length = 0;
+      await runCheck30({});
+      const logB30 = kvLog.slice();
+      check('v3.67.30 check 5분 안 재점검 → dk:lastcheck 다시 쓰지 않음', logB30.indexOf('SET dk:lastcheck') === -1, logB30.join(' | '));
+      check('v3.67.30 check 평소 회차 쓰기는 dk:state 하나뿐(MGET 5→1 · lastcheck·notices SET 없음)',
+        logB30.filter(function (l) { return /^SET /.test(l); }).join(',') === 'SET dk:state' &&
+        logB30.every(function (l) { return !/^(GET|HGET) dk:(state|subs:meta|stats:daily|state\.notices|push-schedule)$/.test(l); }),
+        String(logB30.length) + ' :: ' + logB30.join(' | '));
+      /* 공지 기록이 그대로인 회차는 dk:state.notices 를 다시 쓰지 않음(2번째 회차에서 확인) */
+      kvLog.length = 0;
+      await runCheck30({ only: 'notices' });
+      kvLog.length = 0;
+      await runCheck30({ only: 'notices' });
+      const logN30 = kvLog.slice();
+      check('v3.67.30 check 공지 기록이 그대로면 dk:state.notices 다시 쓰지 않음',
+        logN30.every(function (l) { return l !== 'SET dk:state.notices'; }), logN30.join(' | '));
+      check('v3.67.30 check 부분 점검도 첫 읽기 MGET 1회',
+        logN30.some(function (l) { return /^MGET .*dk:state,dk:subs:meta/.test(l); }), logN30.join(' | '));
+    } finally {
+      global.fetch = savedFetch30;
+    }
+  }
+
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
   let rateHit = null;
   for (let i = 0; i < cheerLib.REACT_IP_MAX + 4; i++) {

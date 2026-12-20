@@ -42,9 +42,15 @@ async function get(id) {
   } catch (e) { return null; }
 }
 
-async function put(id, row) {
-  if (!id) return;
-  try { await store.hset(IDX_KEY, id, JSON.stringify(rowOf(row))); } catch (e) { /* 사본 실패는 저장 결과를 바꾸지 않습니다 */ }
+/* v3.67.30 — prev(이미 읽어 둔 이 기기의 사본)를 주면, 새 사본이 그 값과 같을 때 HSET 을 건너뜁니다. */
+async function put(id, row, prev) {
+  if (!id) return false;
+  try {
+    const next = rowOf(row);
+    if (prev && JSON.stringify(prev) === JSON.stringify(next)) return false;
+    await store.hset(IDX_KEY, id, JSON.stringify(next));
+    return true;
+  } catch (e) { return false; }   /* 사본 실패는 저장 결과를 바꾸지 않습니다 */
 }
 
 async function del(id) {
