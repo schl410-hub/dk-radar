@@ -13011,24 +13011,37 @@
     return qs + (qs.indexOf('?') > -1 ? '&' : '?') + 'device=' + encodeURIComponent(fcDevice());
   }
 
-  /* ---------- 화면 전환 (v3.46.0 3칸 + v3.67.0 📋 자유게시판 = 4칸) ---------- */
+  /* ---------- 화면 전환 (v3.67.38 · 3칸 통합: 💬 응원·플리 | 📋 자유게시판 | 📖 메시지북) ---------- */
   var FC_VIEW_KEY = 'dk.signal.cheerView';
-  /* v3.67.1 — 칸 순서를 화면과 같게: 📋 자유게시판이 1번, 그 뒤 응원·질문 · 플레이리스트 · 메시지북 */
-  var FC_VIEWS = ['board', 'cheer', 'playlist', 'book'];
-  var FC_PANES = ['cheer', 'board', 'playlist', 'book'];
+  /* v3.67.38 — 칸 순서를 화면과 같게: 💬 응원·플리(기본) · 📋 자유게시판 · 📖 메시지북
+   *  · 기존 🎧 플레이리스트 칸은 응원·플리 안 필터 칩(🎧 플리 = kindFilter 'song')으로 합쳤습니다.
+   *  · 예전 저장값·딥링크(?sub=playlist · 팝업 바로가기)는 응원·플리 + 🎧 플리 필터로 이어받습니다. */
+  var FC_VIEWS = ['cheer', 'board', 'book'];
+  var FC_PANES = ['cheer', 'board', 'book'];
   function fcNormView(v) {
     var x = String(v || '');
     /* 기록실 안 '팬 응원'으로 들어오던 예전 상태·딥링크 호환 */
     if (x === 'season' || x === 'records') return 'cheer';
-    /* v3.67.1 — 값이 없거나 모르는 값이면 기본 칸은 📋 자유게시판 */
-    return FC_VIEWS.indexOf(x) > -1 ? x : 'board';
+    /* v3.67.38 — 합쳐진 플레이리스트 칸은 응원·플리로 */
+    if (x === 'playlist') return 'cheer';
+    /* v3.67.38 — 값이 없거나 모르는 값이면 기본 칸은 💬 응원·플리 */
+    return FC_VIEWS.indexOf(x) > -1 ? x : 'cheer';
   }
   function fcSetView(view, opts) {
+    var rawView = String(view || '');
     FC.view = fcNormView(view);
+    if (rawView === 'playlist') {
+      /* 예전 플레이리스트 바로가기 → 응원·플리 + 🎧 플리 필터 */
+      if (FC.kindFilter !== 'song') { FC.kindFilter = 'song'; FC.items = []; FC.tr = {}; FC.loaded = false; }
+      if (FC.kind !== 'song') FC.kind = 'song';
+    }
     FC_PANES.forEach(function (v) {
       var el = $('#fcPane' + v.charAt(0).toUpperCase() + v.slice(1));
       if (el) el.hidden = FC.view !== v;
     });
+    /* v3.67.38 — 합쳐져 더는 탭으로 열리지 않는 #fcPanePlaylist 는 항상 숨김 */
+    var plOld = $('#fcPanePlaylist');
+    if (plOld) plOld.hidden = true;
     /* v3.54.0 — 세 탭 모두 서브탭 위의 테마 배너를 그대로 씁니다. 탭을 옮겨도 배너는 숨기지 않고, 부제만 그 탭에 맞게 다시 그립니다.
      * v3.67.0 — 자유게시판은 선수와 상관없는 공용 게시판입니다.
      * v3.67.1 — 표지 배너(#bkCover)는 📖 메시지북 칸 안으로 옮겼습니다(위쪽 공통 배너가 메시지북 탭과 겹친다는 지적).
@@ -17275,6 +17288,9 @@
         FC.items = [];
         FC.tr = {};
         FC.loaded = false;
+        /* v3.67.38 — 🎧 플리 필터를 고르면 작성 모드도 🎵 노래 추천으로, 다른 필터면 응원으로 맞춰 줍니다 */
+        var wantKind = f === 'song' ? 'song' : 'cheer';
+        if (FC.kind !== wantKind) { FC.kind = wantKind; FC.msg = ''; FC.err = ''; }
         fcSyncForm();
         fcLoad(true);
       }
@@ -19962,10 +19978,10 @@
     if (name !== 'game' && name !== prevTab) dkfMaybeSpawn();
     /* keepScroll: 홈 카드에서 경기로그의 인게임 섹션으로 바로 내려갈 때는 맨 위로 올리지 않습니다. */
     /* v3.46.0 — 팬 응원은 단독 탭. 들어올 때 마지막으로 보던 칸(기기 저장)을 그립니다.
-     * v3.67.1 — 수아 님 지시: 탭을 열면 늘 📋 자유게시판(1번 칸)이 먼저 뜨도록 기본값을 자유게시판으로.
+     * v3.67.38 — 💬 응원·플리 3단 통합: 탭을 열면 늘 1번 칸 💬 응원·플리(전체 필터)가 먼저 뜹니다.
      *  딥링크(?sub=cheer·playlist·book·board)와 팝업 바로가기는 이 뒤에 fcSetView 로 덮어씁니다. */
     if (name === 'cheer') {
-      fcSetView('board');
+      fcSetView('cheer');
     }
     if (intoRecords) mtSetView('records');
     if (opts && opts.keepScroll) return;
@@ -20701,7 +20717,7 @@
     if (frame && !frame.getAttribute('src')) {
       var base = document.documentElement.getAttribute('data-base');
       frame.src = './games/goods.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') +
-        '&lang=' + encodeURIComponent(lang()) + '&v=3673';
+        '&lang=' + encodeURIComponent(lang()) + '&v=36738';
     }
     view.hidden = false;
     document.body.classList.add('is-sheet');
@@ -21448,7 +21464,7 @@
 
   function tkFrameSrc() {
     var base = document.documentElement.getAttribute('data-base');
-    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=3660';
+    return './games/ticketing.html?embed=1&theme=' + (base === 'white' ? 'light' : 'dark') + '&lang=' + encodeURIComponent(lang()) + '&v=36738';
   }
 
   function openTicketGame() {
@@ -21524,8 +21540,8 @@
     var sub = params.get('sub') || params.get('cheer');
     if (initial === 'cheer') {
       /* ?tab=records&cheer=1 로 오던 옛 링크는 늘 응원·질문 칸으로 (마지막 칸 기억보다 우선) */
-      if (sub === '1') fcSetView('cheer');
-      else if (sub && FC_VIEWS.indexOf(sub) > -1) fcSetView(sub);
+      if (sub === '1' || sub === 'cheer') fcSetView('cheer');
+      else if (sub && (sub === 'playlist' || FC_VIEWS.indexOf(sub) > -1)) fcSetView(sub);
     }
     var startWho = params.get('player');
     if (startWho) {

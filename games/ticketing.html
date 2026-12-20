@@ -704,6 +704,84 @@ html[data-theme="light"] .tkbar-btn{background:#E3F7F8}
   .tkbar-btn{max-width:968px;margin:0 auto}
 }
 
+/* ================= v3.67.38 · 게임 디벨롭 — 오늘의 시나리오 · 내 최고 기록 고스트 · 돌발 상황 토글 =================
+ *  시안(work/dk-v2-ui-mockup/build_develop.py)의 3요소를 게임 토큰(--mint/--panel/--line/--amber …) 그대로 옮겼습니다. */
+.devstack{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;font-family:var(--font);color:var(--text)}
+.dev-scn{position:relative;overflow:hidden;border-radius:16px;padding:10px 12px 8px;
+  background:linear-gradient(150deg,rgba(136,219,225,.13) 0%,rgba(139,92,246,.11) 54%,rgba(14,23,28,.92) 100%);
+  border:1px solid rgba(136,219,225,.30);
+  box-shadow:0 14px 28px -24px rgba(136,219,225,.8),inset 0 1px 0 rgba(255,255,255,.05)}
+.dev-scn::after{content:'';position:absolute;right:-46px;top:-72px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,.28),rgba(139,92,246,0) 70%);pointer-events:none}
+.ds-top{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
+.ds-kick{display:inline-flex;align-items:center;gap:5px;min-width:0;font-size:9.4px;font-weight:900;letter-spacing:.045em;color:var(--mint2,#B7F1F2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-kick i{width:5px;height:5px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px rgba(136,219,225,.9);flex:none}
+.ds-date{margin-left:auto;flex:none;padding:2px 7px;border-radius:999px;border:1px solid rgba(136,219,225,.32);background:rgba(7,16,20,.55);color:var(--mint2,#B7F1F2);font-size:9px;font-weight:800;letter-spacing:.02em}
+.ds-title{position:relative;margin-top:5px;font-size:14.2px;font-weight:900;letter-spacing:-.035em;color:var(--text);line-height:1.28}
+.ds-title em{font-style:normal;color:var(--mint)}
+.ds-chips{position:relative;display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ds-chips span{padding:2.5px 7px;border-radius:8px;background:rgba(8,18,22,.55);border:1px solid rgba(136,219,225,.16);font-size:9.1px;font-weight:800;color:var(--muted);white-space:nowrap;letter-spacing:-.01em}
+.ds-chips b{color:var(--text);font-weight:800;margin-left:1px}
+.ds-chips span.hot{border-color:rgba(233,178,107,.36);color:#F0C07C;background:rgba(233,178,107,.08)}
+.ds-chips span.hot b{color:#FFD79A}
+.ds-foot{position:relative;display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(136,219,225,.16);font-size:8.7px;font-weight:700;color:var(--dim);letter-spacing:-.01em}
+.ds-local{margin-left:auto;color:var(--mint);font-weight:800;white-space:nowrap}
+
+.dev-ghost{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 8px;border-radius:16px;padding:8px 12px 9px;background:var(--panel,#0E171C);border:1px solid var(--line)}
+.dg-kick{grid-column:1/-1;display:flex;align-items:center;gap:4px;font-size:9.3px;font-weight:900;letter-spacing:.03em;color:var(--grape2,#B49CFF)}
+.dg-main{font-size:12.4px;font-weight:800;color:var(--text);letter-spacing:-.025em;white-space:nowrap}
+.dg-main b{font-family:var(--mono);font-size:15.6px;color:var(--mint);letter-spacing:-.03em;margin-right:1px}
+.dg-r{text-align:right}
+.dg-chip{display:inline-flex;align-items:center;gap:3px;padding:2.5px 8px;border-radius:999px;background:rgba(136,219,225,.12);border:1px solid rgba(136,219,225,.36);color:var(--mint2,#B7F1F2);font-size:9.6px;font-weight:800;white-space:nowrap}
+.dg-chip b{color:var(--text);font-family:var(--mono);font-weight:700}
+.dg-sub{margin-top:2px;font-size:8.6px;color:var(--dim);font-weight:700;white-space:nowrap}
+.dg-track{grid-column:1/-1;position:relative;height:4px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:5px}
+.dg-fill{position:absolute;left:0;top:0;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,rgba(136,219,225,.28),var(--mint));transition:width .12s linear}
+.dg-ghost{position:absolute;top:-6px;left:0%;transform:translateX(-50%);font-size:11px;line-height:1;transition:left .12s linear}
+.dg-me{position:absolute;top:-3px;left:0%;width:10px;height:10px;border-radius:50%;background:var(--mint);border:2px solid #071014;box-shadow:0 0 8px rgba(136,219,225,.9);transform:translateX(-50%);transition:left .12s linear}
+.dg-cap{grid-column:1/-1;display:flex;justify-content:space-between;gap:6px;margin-top:1px;font-size:8.2px;font-weight:700;color:var(--dim)}
+.dg-cap b{color:var(--mint)}
+/* 진행 화면(대기열·좌석·주문·결제) 위의 축소 고스트 — 플레이 중에도 지금 내 시간과 최고 기록을 실시간 비교 */
+.dev-ghost.is-mini{margin:0 0 10px;padding:7px 10px 8px;border-radius:14px;gap:0 8px}
+.dev-ghost.is-mini .dg-kick{font-size:8.6px}
+.dev-ghost.is-mini .dg-main{font-size:11px}
+.dev-ghost.is-mini .dg-main b{font-size:13.4px}
+.dev-ghost.is-mini .dg-sub,.dev-ghost.is-mini .dg-cap{display:none}
+.dev-ghost.is-mini .dg-chip{font-size:9px;padding:2px 7px}
+.dev-ghost.is-mini .dg-track{margin-top:4px}
+.qwrap .dev-ghost.is-mini{width:100%;text-align:left}
+
+.dev-spr{display:flex;align-items:center;gap:8px;border-radius:16px;padding:8px 12px;background:linear-gradient(100deg,rgba(233,178,107,.12),rgba(14,23,28,.55));border:1px solid rgba(233,178,107,.32)}
+.dsp-l{flex:1 1 auto;min-width:0}
+.dsp-kick{display:flex;align-items:center;gap:5px;font-size:9.3px;font-weight:900;letter-spacing:.035em;color:var(--amber)}
+.dsp-tg{position:relative;width:24px;height:14px;border-radius:999px;background:var(--mint);box-shadow:inset 0 0 0 1px rgba(4,33,42,.25);margin-left:2px;flex:none;border:0;padding:0;cursor:pointer;appearance:none}
+.dsp-tg i{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#04212A;transition:right .16s ease,left .16s ease}
+.dsp-tg.is-off{background:rgba(140,163,172,.4)}
+.dsp-tg.is-off i{right:auto;left:2px;background:#EAF4F6}
+.dsp-tg:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.dsp-kick em{font-style:normal;font-size:8.4px;font-weight:900;color:var(--mint);letter-spacing:.03em}
+.dsp-kick em.is-off{color:var(--dim)}
+.dsp-tx{margin-top:3px;font-size:11.2px;font-weight:800;color:var(--text);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsp-tx b{color:#FFD79A}
+.dsp-tags{flex:none;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+.dsp-tags span{padding:1.5px 6px;border-radius:6px;background:rgba(8,18,22,.55);border:1px solid rgba(233,178,107,.22);font-size:8.3px;font-weight:800;color:#F0C07C;white-space:nowrap}
+/* 성공 티켓의 오늘의 목표 배지 */
+.tk-chips .tk-goal-badge.is-hit{background:linear-gradient(140deg,#8BE3E8,#5CC9D2);color:#04212A}
+.tk-chips .tk-goal-badge.is-miss{background:rgba(255,255,255,.5);color:#4A2E9C;border:1px dashed rgba(60,30,120,.3)}
+/* 밝은 화면 보정 */
+html[data-theme="light"] .dev-scn{background:linear-gradient(150deg,rgba(14,140,155,.10) 0%,rgba(109,59,245,.08) 54%,#FFFFFF 100%)}
+html[data-theme="light"] .ds-date{background:rgba(255,255,255,.65)}
+html[data-theme="light"] .ds-chips span{background:rgba(255,255,255,.62)}
+html[data-theme="light"] .ds-chips span.hot{color:#8A5A12;background:rgba(233,178,107,.16)}
+html[data-theme="light"] .ds-chips span.hot b{color:#6B3F05}
+html[data-theme="light"] .ds-foot{border-top-color:rgba(14,140,155,.2)}
+html[data-theme="light"] .dev-spr{background:linear-gradient(100deg,rgba(233,178,107,.18),rgba(255,255,255,.9))}
+html[data-theme="light"] .dsp-tags span{background:rgba(255,255,255,.62);color:#8A5A12}
+html[data-theme="light"] .dsp-tx b{color:#9A5B08}
+html[data-theme="light"] .dsp-tg i{background:#FFFFFF}
+html[data-theme="light"] .dg-me{border-color:#FFFFFF}
+html[data-theme="light"] .dg-track{background:rgba(11,27,33,.09)}
+
 /* ================= wide ================= */
 @media (min-width:860px){
   html[data-wide] .app{max-width:1020px;padding-left:26px;padding-right:26px}
@@ -748,6 +826,9 @@ html[data-theme="light"] .tkbar-btn{background:#E3F7F8}
       <button class="tktab is-on" type="button" role="tab" aria-selected="true" data-tkview="book"><span aria-hidden="true">🎟️</span><span data-tk="tab.book">예매하기</span></button>
       <button class="tktab" type="button" role="tab" aria-selected="false" data-tkview="rank"><span aria-hidden="true">🏆</span><span data-tk="tab.rank">랭킹</span></button>
     </div>
+
+    <!-- v3.67.38 — 오늘의 시나리오 · 내 최고 기록 고스트 · 돌발 상황 토글 (JS가 채웁니다) -->
+    <div id="devMount"></div>
 
     <div class="bookgrid">
       <div class="col main">
@@ -1280,7 +1361,7 @@ html[data-theme="light"] .tkbar-btn{background:#E3F7F8}
 <div class="cap" id="cap" hidden>
   <div class="cap-panel" role="dialog" aria-modal="true" aria-labelledby="capTitle">
     <div class="cap-head">
-      <div><b id="capTitle" data-tk="cap.title">🔒 안심예매 보안문자</b><span data-tk="cap.sub">자동 입력 방지 · 좌석보다 먼저!</span></div>
+      <div><b id="capTitle" data-tk="cap.title">🔒 안심예매 보안문자</b><span id="capSub" data-tk="cap.sub">자동 입력 방지 · 좌석보다 먼저!</span></div>
       <span class="cap-step">2 / 5</span>
     </div>
     <div class="cap-info" data-tk="cap.info" data-tk-html="1">대기열 통과! <b>보안문자를 입력해야 좌석도가 열려요.</b> 틀리면 새 문자로 바뀌고, 다시 읽는 만큼 표가 더 빠져요.</div>
@@ -1725,6 +1806,54 @@ var TK_I18N_V366 = {
 };
 Object.keys(TK_I18N_V366).forEach(function(k){ if(!K[k]) K[k] = TK_I18N_V366[k]; });
 
+/* ===== v3.67.38 TK_I18N_V36738 — 게임 디벨롭 3요소(오늘의 시나리오 · 내 최고 기록 고스트 · 돌발 상황) 10개국어 ===== */
+var TK_I18N_V36738 = {
+  'scn.kick':{ko:"오늘의 시나리오 · TODAY’S SCENARIO",en:"Today’s scenario · TODAY’S SCENARIO",ja:"今日のシナリオ · TODAY’S SCENARIO",zh:"今日场景 · TODAY’S SCENARIO",tw:"今日場景 · TODAY’S SCENARIO",vi:"Kịch bản hôm nay · TODAY’S SCENARIO",es:"Escenario de hoy · TODAY’S SCENARIO",pt:"Cenário de hoje · TODAY’S SCENARIO",th:"โจทย์วันนี้ · TODAY’S SCENARIO",id:"Skenario hari ini · TODAY’S SCENARIO"},
+  'scn.local':{ko:"💾 서버 호출 0 · localStorage",en:"💾 0 server calls · localStorage",ja:"💾 サーバー呼び出し0 · localStorage",zh:"💾 服务器调用0 · localStorage",tw:"💾 伺服器呼叫0 · localStorage",vi:"💾 0 lần gọi máy chủ · localStorage",es:"💾 0 llamadas al servidor · localStorage",pt:"💾 0 chamadas ao servidor · localStorage",th:"💾 เรียกเซิร์ฟเวอร์ 0 ครั้ง · localStorage",id:"💾 0 panggilan server · localStorage"},
+  'scn.seed':{ko:"SEED #{code} · 매일 00:00 새 미션",en:"SEED #{code} · new mission daily at 00:00",ja:"SEED #{code} · 毎日 00:00 新しいミッション",zh:"SEED #{code} · 每天 00:00 新任务",tw:"SEED #{code} · 每天 00:00 新任務",vi:"SEED #{code} · nhiệm vụ mới mỗi ngày 00:00",es:"SEED #{code} · nueva misión cada día a las 00:00",pt:"SEED #{code} · nova missão todo dia às 00:00",th:"SEED #{code} · ภารกิจใหม่ทุกวัน 00:00",id:"SEED #{code} · misi baru tiap hari 00:00"},
+  'scn.tkTitleA':{ko:"서버 지연 +{ms}ms",en:"Server lag +{ms}ms",ja:"サーバー遅延 +{ms}ms",zh:"服务器延迟 +{ms}ms",tw:"伺服器延遲 +{ms}ms",vi:"Độ trễ máy chủ +{ms}ms",es:"Retraso del servidor +{ms}ms",pt:"Atraso do servidor +{ms}ms",th:"เซิร์ฟเวอร์หน่วง +{ms}ms",id:"Server lambat +{ms}ms"},
+  'scn.tkTitleB':{ko:"1분 내 성공 도전",en:"Win within a minute",ja:"1分以内に成功に挑戦",zh:"挑战1分钟内成功",tw:"挑戰1分鐘內成功",vi:"Thử thắng trong 1 phút",es:"Logra superarlo en 1 minuto",pt:"Tente vencer em 1 minuto",th:"ท้าทายให้สำเร็จภายใน 1 นาที",id:"Tantang sukses dalam 1 menit"},
+  'scn.cQueue':{ko:"대기열",en:"Wait",ja:"待機列",zh:"排队",tw:"排隊",vi:"Chờ",es:"Espera",pt:"Espera",th:"คิว",id:"Antrean"},
+  'scn.cLag':{ko:"서버 지연",en:"Server lag",ja:"サーバー遅延",zh:"服务器延迟",tw:"伺服器延遲",vi:"Độ trễ máy chủ",es:"Retraso servidor",pt:"Atraso servidor",th:"เซิร์ฟเวอร์หน่วง",id:"Server lambat"},
+  'scn.cCap':{ko:"보안문자",en:"CAPTCHA",ja:"認証文字",zh:"验证码",tw:"驗證碼",vi:"Mã bảo mật",es:"CAPTCHA",pt:"CAPTCHA",th:"รหัสยืนยัน",id:"CAPTCHA"},
+  'scn.cGoal':{ko:"목표",en:"Goal",ja:"目標",zh:"目标",tw:"目標",vi:"Mục tiêu",es:"Meta",pt:"Meta",th:"เป้าหมาย",id:"Target"},
+  'scn.vCap':{ko:"{n}회",en:"×{n}",ja:"{n}回",zh:"{n}次",tw:"{n}次",vi:"{n} lần",es:"{n} vez",pt:"{n} vez",th:"{n} ครั้ง",id:"{n}×"},
+  'scn.ghostKick':{ko:"👻 내 최고 기록 고스트 · MY GHOST",en:"👻 My best record ghost · MY GHOST",ja:"👻 自己ベストのゴースト · MY GHOST",zh:"👻 我的最佳记录幽灵 · MY GHOST",tw:"👻 我的最佳紀錄幽靈 · MY GHOST",vi:"👻 Bóng kỷ lục của tôi · MY GHOST",es:"👻 Fantasma de mi récord · MY GHOST",pt:"👻 Fantasma do meu recorde · MY GHOST",th:"👻 ผีสถิติที่ดีที่สุดของฉัน · MY GHOST",id:"👻 Hantu rekor terbaikku · MY GHOST"},
+  'scn.ghostMain':{ko:"{t}와 나란히 경쟁",en:"Racing against {t}",ja:"{t}と並んで勝負",zh:"和 {t} 并排竞争",tw:"和 {t} 並排競爭",vi:"Đua cùng {t}",es:"Compitiendo con {t}",pt:"Correndo contra {t}",th:"แข่งกับ {t}",id:"Berlomba melawan {t}"},
+  'scn.ghostMainNo':{ko:"{t} 목표에 도전",en:"Chase the {t} goal",ja:"{t} 目標に挑戦",zh:"挑战 {t} 目标",tw:"挑戰 {t} 目標",vi:"Thử thách mục tiêu {t}",es:"Reta de {t}",pt:"Desafie a meta de {t}",th:"ท้าทายเป้าหมาย {t}",id:"Tantang target {t}"},
+  'scn.ghostMeta':{ko:"현재 {cur} · {date} 내 기록",en:"Now {cur} · my record on {date}",ja:"現在 {cur} · {date} の自己ベスト",zh:"当前 {cur} · {date} 我的记录",tw:"目前 {cur} · {date} 我的紀錄",vi:"Hiện {cur} · kỷ lục của tôi ngày {date}",es:"Ahora {cur} · mi récord del {date}",pt:"Agora {cur} · meu recorde de {date}",th:"ตอนนี้ {cur} · สถิติของฉันวันที่ {date}",id:"Sekarang {cur} · rekor saya {date}"},
+  'scn.ghostMetaNo':{ko:"오늘 목표 {goal} · 아직 내 기록 없음",en:"Today’s goal {goal} · no record yet",ja:"今日の目標 {goal} · まだ記録なし",zh:"今日目标 {goal} · 还没有我的记录",tw:"今日目標 {goal} · 還沒有我的紀錄",vi:"Mục tiêu hôm nay {goal} · chưa có kỷ lục",es:"Meta de hoy {goal} · aún sin récord",pt:"Meta de hoje {goal} · ainda sem recorde",th:"เป้าหมายวันนี้ {goal} · ยังไม่มีสถิติ",id:"Target hari ini {goal} · belum ada rekor"},
+  'scn.ahead':{ko:"지금 {d} 앞섬",en:"Now {d} ahead",ja:"今 {d} リード",zh:"现在领先 {d}",tw:"現在領先 {d}",vi:"Đang dẫn trước {d}",es:"Ahora {d} por delante",pt:"Agora {d} à frente",th:"ตอนนี้นำอยู่ {d}",id:"Sekarang unggul {d}"},
+  'scn.behind':{ko:"지금 +{d} 뒤처짐",en:"Now +{d} behind",ja:"今 +{d} 遅れ",zh:"现在落后 +{d}",tw:"現在落後 +{d}",vi:"Đang chậm +{d}",es:"Ahora +{d} por detrás",pt:"Agora +{d} atrás",th:"ตอนนี้ตามหลัง +{d}",id:"Sekarang tertinggal +{d}"},
+  'scn.chipGoalNow':{ko:"오늘 목표 {t}",en:"Today’s goal {t}",ja:"今日の目標 {t}",zh:"今日目标 {t}",tw:"今日目標 {t}",vi:"Mục tiêu hôm nay {t}",es:"Meta de hoy {t}",pt:"Meta de hoje {t}",th:"เป้าหมายวันนี้ {t}",id:"Target hari ini {t}"},
+  'scn.start':{ko:"출발",en:"Start",ja:"スタート",zh:"出发",tw:"出發",vi:"Xuất phát",es:"Salida",pt:"Largada",th:"เริ่ม",id:"Mulai"},
+  'scn.finish':{ko:"결제",en:"Pay",ja:"決済",zh:"付款",tw:"付款",vi:"Thanh toán",es:"Pago",pt:"Pagamento",th:"ชำระ",id:"Bayar"},
+  'scn.capAhead':{ko:"{d} 앞서는 중 · 이대로면 신기록",en:"{d} ahead · on pace for a new record",ja:"{d} リード中 · このままなら新記録",zh:"领先 {d} · 保持就是新纪录",tw:"領先 {d} · 保持就是新紀錄",vi:"Đang dẫn {d} · giữ nhịp là phá kỷ lục",es:"{d} por delante · en ritmo de récord",pt:"{d} à frente · no ritmo de novo recorde",th:"นำอยู่ {d} · ถ้ารักษาไว้จะได้สถิติใหม่",id:"Unggul {d} · sesuai ritme rekor baru"},
+  'scn.capBehind':{ko:"{d} 뒤처지는 중 · 이대로는 기록 밖",en:"{d} behind · outside the record",ja:"{d} 遅れ · このままでは記録外",zh:"落后 {d} · 这样下去破不了纪录",tw:"落後 {d} · 這樣下去破不了紀錄",vi:"Chậm {d} · thế này khó phá kỷ lục",es:"{d} por detrás · fuera de récord",pt:"{d} atrás · fora do recorde",th:"ตามหลัง {d} · แบบนี้ไม่ติดสถิติ",id:"Tertinggal {d} · di luar rekor"},
+  'scn.capReady':{ko:"내 기록 {best} · 오늘 목표 {goal}",en:"My record {best} · today’s goal {goal}",ja:"自己ベスト {best} · 今日の目標 {goal}",zh:"我的记录 {best} · 今日目标 {goal}",tw:"我的紀錄 {best} · 今日目標 {goal}",vi:"Kỷ lục của tôi {best} · mục tiêu hôm nay {goal}",es:"Mi récord {best} · meta de hoy {goal}",pt:"Meu recorde {best} · meta de hoje {goal}",th:"สถิติของฉัน {best} · เป้าหมายวันนี้ {goal}",id:"Rekor saya {best} · target hari ini {goal}"},
+  'scn.capReadyNo':{ko:"아직 기록 없음 · 오늘 목표 {goal}",en:"No record yet · today’s goal {goal}",ja:"まだ記録なし · 今日の目標 {goal}",zh:"还没有记录 · 今日目标 {goal}",tw:"還沒有紀錄 · 今日目標 {goal}",vi:"Chưa có kỷ lục · mục tiêu hôm nay {goal}",es:"Aún sin récord · meta de hoy {goal}",pt:"Ainda sem recorde · meta de hoje {goal}",th:"ยังไม่มีสถิติ · เป้าหมายวันนี้ {goal}",id:"Belum ada rekor · target hari ini {goal}"},
+  'scn.sprKick':{ko:"돌발 상황",en:"Surprise",ja:"ハプニング",zh:"突发状况",tw:"突發狀況",vi:"Tình huống bất ngờ",es:"Imprevisto",pt:"Imprevisto",th:"เหตุไม่คาดคิด",id:"Kejadian tak terduga"},
+  'scn.sprAria':{ko:"돌발 상황 켜기/끄기",en:"Toggle surprise events",ja:"ハプニングのオン/オフ",zh:"开关突发状况",tw:"開關突發狀況",vi:"Bật/tắt tình huống bất ngờ",es:"Activar/desactivar imprevistos",pt:"Ligar/desligar imprevistos",th:"เปิด/ปิดเหตุไม่คาดคิด",id:"Aktifkan/matikan kejadian tak terduga"},
+  'scn.sprOn':{ko:"ON",en:"ON",ja:"ON",zh:"ON",tw:"ON",vi:"ON",es:"ON",pt:"ON",th:"ON",id:"ON"},
+  'scn.sprOff':{ko:"OFF",en:"OFF",ja:"OFF",zh:"OFF",tw:"OFF",vi:"OFF",es:"OFF",pt:"OFF",th:"OFF",id:"OFF"},
+  'scn.sprTxTk':{ko:"예상 밖 <b>보안문자 · 이선좌</b> 돌발",en:"Unexpected <b>CAPTCHA · seat taken</b> surprise",ja:"予想外の<b>認証文字・先取り</b>ハプニング",zh:"意外的<b>验证码 · 被抢先</b>突发",tw:"意外的<b>驗證碼 · 被搶先</b>突發",vi:"<b>Mã bảo mật · bị giành ghế</b> bất ngờ",es:"<b>CAPTCHA · asiento ocupado</b> por sorpresa",pt:"<b>CAPTCHA · assento tomado</b> de surpresa",th:"<b>รหัสยืนยัน · ที่นั่งถูกแย่ง</b> แบบไม่คาดคิด",id:"<b>CAPTCHA · kursi direbut</b> tak terduga"},
+  'scn.tagCap':{ko:"🎲 보안문자",en:"🎲 CAPTCHA",ja:"🎲 認証文字",zh:"🎲 验证码",tw:"🎲 驗證碼",vi:"🎲 Mã bảo mật",es:"🎲 CAPTCHA",pt:"🎲 CAPTCHA",th:"🎲 รหัสยืนยัน",id:"🎲 CAPTCHA"},
+  'scn.tagTaken':{ko:"🌀 이선좌",en:"🌀 Taken",ja:"🌀 先取り",zh:"🌀 被抢",tw:"🌀 被搶",vi:"🌀 Bị giành",es:"🌀 Ocupado",pt:"🌀 Tomado",th:"🌀 ถูกแย่ง",id:"🌀 Direbut"},
+  'scn.sprCapTitle':{ko:"⚡ 돌발 보안문자",en:"⚡ Surprise CAPTCHA",ja:"⚡ ハプニング認証",zh:"⚡ 突发验证码",tw:"⚡ 突發驗證碼",vi:"⚡ Mã bảo mật bất ngờ",es:"⚡ CAPTCHA sorpresa",pt:"⚡ CAPTCHA surpresa",th:"⚡ รหัสยืนยันไม่คาดคิด",id:"⚡ CAPTCHA kejutan"},
+  'scn.sprCapSub':{ko:"지갑 열기 전에 갑자기 뜬 보안문자!",en:"A CAPTCHA popped up out of nowhere!",ja:"財布を開く前に突然出た認証文字！",zh:"还没付款就突然弹出的验证码！",tw:"還沒付款就突然跳出的驗證碼！",vi:"Mã bảo mật tự dưng hiện ra trước khi mở ví!",es:"¡Un CAPTCHA apareció de la nada!",pt:"Um CAPTCHA surgiu do nada!",th:"รหัสยืนยันโผล่ขึ้นมากะทันหัน!",id:"CAPTCHA muncul tiba-tiba!"},
+  'scn.sprCapToast':{ko:"⚡ 돌발! 예상 밖 보안문자가 떴어요",en:"⚡ Surprise! An unexpected CAPTCHA popped up",ja:"⚡ ハプニング！予想外の認証文字が出た",zh:"⚡ 突发！弹出了意外的验证码",tw:"⚡ 突發！跳出了意外的驗證碼",vi:"⚡ Bất ngờ! Mã bảo mật bất chợt hiện ra",es:"⚡ ¡Sorpresa! Apareció un CAPTCHA inesperado",pt:"⚡ Surpresa! Um CAPTCHA inesperado apareceu",th:"⚡ ไม่คาดคิด! รหัสยืนยันโผล่มา",id:"⚡ Kejutan! CAPTCHA tak terduga muncul"},
+  'scn.sprCapPass':{ko:"돌발 보안문자 통과! 이제 좌석을 잡아요",en:"Surprise CAPTCHA passed! Grab a seat now",ja:"認証文字クリア！さあ席を取ろう",zh:"突发验证码通过！快抢座位",tw:"突發驗證碼通過！快搶座位",vi:"Đã qua mã bất ngờ! Giờ chọn ghế đi",es:"¡CAPTCHA superado! Ahora elige asiento",pt:"CAPTCHA superado! Agora escolha o assento",th:"ผ่านรหัสยืนยันแล้ว! รีบเลือกที่นั่ง",id:"Lolos CAPTCHA kejutan! Sekarang pilih kursi"},
+  'scn.sprTaken':{ko:"⚡ 돌발! 고른 좌석을 다른 팬이 먼저 잡았어요 (이선좌)",en:"⚡ Surprise! Another fan grabbed your seat first",ja:"⚡ ハプニング！選んだ席を他のファンに先を越された",zh:"⚡ 突发！你选的座位被别人先抢了",tw:"⚡ 突發！你選的座位被別人先搶了",vi:"⚡ Bất ngờ! Fan khác đã giành chỗ bạn chọn",es:"⚡ ¡Sorpresa! Otro fan se llevó tu asiento",pt:"⚡ Surpresa! Outro fã pegou seu assento antes",th:"⚡ ไม่คาดคิด! แฟนคนอื่นแย่งที่นั่งที่เลือกไปก่อน",id:"⚡ Kejutan! Fan lain lebih dulu merebut kursimu"},
+  'scn.sprTakenToast':{ko:"⚡ 돌발! 다른 팬들이 좌석을 먼저 잡아 가요",en:"⚡ Surprise! Other fans are grabbing seats",ja:"⚡ ハプニング！他のファンが席を取っていく",zh:"⚡ 突发！其他粉丝正在抢座",tw:"⚡ 突發！其他粉絲正在搶位",vi:"⚡ Bất ngờ! Fan khác đang giành ghế",es:"⚡ ¡Sorpresa! Otros fans están tomando asientos",pt:"⚡ Surpresa! Outros fãs estão pegando assentos",th:"⚡ ไม่คาดคิด! แฟนคนอื่นกำลังแย่งที่นั่ง",id:"⚡ Kejutan! Fan lain sedang merebut kursi"},
+  'scn.eCapTitle':{ko:"🔒 추가 보안문자",en:"🔒 Extra CAPTCHA",ja:"🔒 追加認証文字",zh:"🔒 追加验证码",tw:"🔒 追加驗證碼",vi:"🔒 Mã bảo mật bổ sung",es:"🔒 CAPTCHA adicional",pt:"🔒 CAPTCHA extra",th:"🔒 รหัสยืนยันเพิ่มเติม",id:"🔒 CAPTCHA tambahan"},
+  'scn.eCapPass':{ko:"추가 보안문자 통과! 결제로 이어서 갑니다",en:"Extra CAPTCHA passed! Moving on to payment",ja:"追加認証クリア！決済へ進む",zh:"追加验证码通过！继续付款",tw:"追加驗證碼通過！繼續付款",vi:"Đã qua mã bổ sung! Tiếp tục thanh toán",es:"¡CAPTCHA adicional superado! Sigue al pago",pt:"CAPTCHA extra superado! Seguindo para o pagamento",th:"ผ่านรหัสเพิ่มเติมแล้ว! ไปชำระเงินต่อ",id:"Lolos CAPTCHA tambahan! Lanjut ke pembayaran"},
+  'scn.lagToast':{ko:"서버 지연 +{ms}ms · 응답이 조금 늦어요",en:"Server lag +{ms}ms · responses are a bit slow",ja:"サーバー遅延 +{ms}ms · 応答が少し遅い",zh:"服务器延迟 +{ms}ms · 响应有点慢",tw:"伺服器延遲 +{ms}ms · 回應有點慢",vi:"Độ trễ máy chủ +{ms}ms · phản hồi hơi chậm",es:"Retraso del servidor +{ms}ms · la respuesta va lenta",pt:"Atraso do servidor +{ms}ms · resposta um pouco lenta",th:"เซิร์ฟเวอร์หน่วง +{ms}ms · ตอบกลับช้าลงนิด",id:"Server lambat +{ms}ms · respons agak lambat"},
+  'scn.goalHitBadge':{ko:"🎯 오늘의 목표 {t} 달성!",en:"🎯 Today’s goal {t} — done!",ja:"🎯 今日の目標 {t} 達成！",zh:"🎯 达成今日目标 {t}！",tw:"🎯 達成今日目標 {t}！",vi:"🎯 Đạt mục tiêu hôm nay {t}!",es:"🎯 ¡Meta de hoy {t} lograda!",pt:"🎯 Meta de hoje {t} atingida!",th:"🎯 ทำเป้าหมายวันนี้ {t} สำเร็จ!",id:"🎯 Target hari ini {t} tercapai!"},
+  'scn.goalMissBadge':{ko:"오늘의 목표 {t} · 이번 기록 {cur}",en:"Today’s goal {t} · this run {cur}",ja:"今日の目標 {t} · 今回 {cur}",zh:"今日目标 {t} · 本次 {cur}",tw:"今日目標 {t} · 本次 {cur}",vi:"Mục tiêu hôm nay {t} · lần này {cur}",es:"Meta de hoy {t} · esta vez {cur}",pt:"Meta de hoje {t} · desta vez {cur}",th:"เป้าหมายวันนี้ {t} · รอบนี้ {cur}",id:"Target hari ini {t} · kali ini {cur}"},
+};
+Object.keys(TK_I18N_V36738).forEach(function(k){ if(!K[k]) K[k] = TK_I18N_V36738[k]; });
+
+
 var LANG = (function(){
   try{
     var q = new URLSearchParams(location.search).get('lang');
@@ -1904,6 +2033,174 @@ var store = {
   get:function(k,d){ try{ var v = localStorage.getItem(k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
   set:function(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
+
+/* =====================================================================
+ * v3.67.38 — 게임 디벨롭 3요소: 오늘의 시나리오 · 내 최고 기록 고스트 · 돌발 상황 토글
+ *  · 서버 호출 0 — KST 00:00 기준 날짜 시드로 오늘 미션을 정하고, 내 기록은 localStorage(tk_best)만 씁니다.
+ *  · 오늘의 시나리오(날짜 시드 SEED #MMDD-A):
+ *      - 대기열 +{queueSec}초   → enterQueue 의 대기열 통과 시간에 더해짐
+ *      - 서버 지연 +{lagMs}ms   → goPay 의 결제 응답 지연에 더해짐
+ *      - 보안문자 {captchaCount}회 → 2회면 주문 단계에서 보안문자를 한 번 더 통과해야 함
+ *      - 목표 {goalSec}초        → 성공 티켓의 오늘의 목표 배지·고스트 기준
+ *  · 내 최고 기록 고스트: tk_best(내 최고 기록)와 지금 경과 시간을 실시간 트랙으로 비교(기록이 없으면 목표 시간 기준)
+ *  · 돌발 상황 토글(기본 ON · tk_surprise): ON 이면 실제 플레이 중 예상 밖 보안문자 · 이선좌 돌발이 일어납니다.
+ * ===================================================================== */
+function devKstNow(){
+  var k = new Date(Date.now() + 9*3600*1000);
+  return { y:k.getUTCFullYear(), m:k.getUTCMonth()+1, d:k.getUTCDate() };
+}
+function devHash32(str){
+  var h = 2166136261;
+  for(var i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function devRng(seedStr){
+  var s = devHash32(seedStr) || 1;
+  return function(){ s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+var TK_SCN = (function(){
+  var p = devKstNow();
+  var mmdd = pad2(p.m) + pad2(p.d);
+  var r = devRng('dk-tk-' + mmdd + '-A');
+  var r1 = r(), r2 = r(), r3 = r(), r4 = r();
+  var queueArr = [3, 2, 4];
+  var lagArr = [100, 200, 300];
+  var queueSec = queueArr[Math.floor(r1 * queueArr.length)];
+  var lagMs = lagArr[Math.floor(r2 * lagArr.length)];
+  var captchaCount = r3 < 0.68 ? 1 : 2;
+  var goalSec = Math.round((9.0 + r4 * 3.5) * 2) / 2;
+  return { code: mmdd + '-A', dateIso: p.y + '-' + pad2(p.m) + '-' + pad2(p.d), queueSec: queueSec, lagMs: lagMs, captchaCount: captchaCount, goalSec: goalSec };
+})();
+var DEV = { surprise: (store.get('tk_surprise', true) !== false), raf: null };
+function devUnit(){ return T('unit.sec'); }
+function devBestDate(iso){
+  try{
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return '';
+    var k = new Date(d.getTime() + 9*3600*1000);
+    return pad2(k.getUTCMonth()+1) + '.' + pad2(k.getUTCDate());
+  }catch(e){ return ''; }
+}
+function devBest(){
+  var b = store.get('tk_best', null);
+  var t = b && Number(b.total) > 0 ? Number(b.total) : 0;
+  return t ? { total:t, date:devBestDate(b.date) } : null;
+}
+function devGhostHTML(){
+  return '<span class="dg-kick">' + esc(T('scn.ghostKick')) + '</span>'
+    + '<div class="dg-main" data-dg="main"></div>'
+    + '<div class="dg-r"><span class="dg-chip" data-dg="chip"></span><div class="dg-sub" data-dg="sub"></div></div>'
+    + '<div class="dg-track"><i class="dg-fill" data-dg="fill"></i><span class="dg-ghost" data-dg="ghost" aria-hidden="true">👻</span><i class="dg-me" data-dg="me"></i></div>'
+    + '<div class="dg-cap"><span>' + esc(T('scn.start')) + '</span><span data-dg="cap"></span><span>' + esc(T('scn.finish')) + '</span></div>';
+}
+function devSetHTML(el, html){ if(el && el._h !== html){ el._h = html; el.innerHTML = html; } }
+function paintDev(){
+  if(!document.getElementById('devStack')) return;
+  var best = devBest();
+  var goal = TK_SCN.goalSec;
+  var goalStr = goal.toFixed(1) + devUnit();
+  var base = best ? best.total : goal;
+  var busy = (S.phase === 'queue' || S.phase === 'seat' || S.phase === 'order' || S.phase === 'pay');
+  var cur = (busy && S.t.open) ? Math.max(0, (performance.now() - S.t.open)/1000) : 0;
+  var horizon = Math.max(base, goal, cur, 0.1) * 1.25;
+  var gx = Math.max(0, Math.min(100, base / horizon * 100));
+  var mx = Math.max(0, Math.min(100, cur / horizon * 100));
+  var diff = cur - base;   /* 음수 = 기록보다 앞섬(빠름) */
+  var main, chip, sub, cap;
+  if(best){
+    main = T('scn.ghostMain', { t: '<b>' + best.total.toFixed(2) + '</b>' + esc(devUnit()) });
+    sub = T('scn.ghostMeta', { cur: (busy ? cur.toFixed(2) : '0.00') + devUnit(), date: best.date });
+    cap = T('scn.capReady', { best: best.total.toFixed(2) + devUnit(), goal: goalStr });
+  }else{
+    main = T('scn.ghostMainNo', { t: '<b>' + goal.toFixed(1) + '</b>' + esc(devUnit()) });
+    sub = T('scn.ghostMetaNo', { goal: goalStr });
+    cap = T('scn.capReadyNo', { goal: goalStr });
+  }
+  if(!busy){
+    chip = T('scn.chipGoalNow', { t: goalStr });
+  }else if(diff <= 0){
+    var dA = Math.abs(diff).toFixed(2) + devUnit();
+    chip = T('scn.ahead', { d: '-' + dA });
+    cap = T('scn.capAhead', { d: dA });
+  }else{
+    var dB = diff.toFixed(2) + devUnit();
+    chip = T('scn.behind', { d: dB });
+    cap = T('scn.capBehind', { d: dB });
+  }
+  $$('[data-dg]').forEach(function(el){
+    var k = el.getAttribute('data-dg');
+    if(k === 'main') devSetHTML(el, main);
+    else if(k === 'chip') devSetHTML(el, chip);
+    else if(k === 'sub') devSetHTML(el, sub);
+    else if(k === 'cap') devSetHTML(el, cap);
+    else if(k === 'fill') el.style.width = mx.toFixed(1) + '%';
+    else if(k === 'me') el.style.left = mx.toFixed(1) + '%';
+    else if(k === 'ghost') el.style.left = gx.toFixed(1) + '%';
+  });
+}
+function devLoop(){
+  paintDev();
+  if(S.phase === 'queue' || S.phase === 'seat' || S.phase === 'order' || S.phase === 'pay'){
+    DEV.raf = requestAnimationFrame(devLoop);
+  }else{
+    DEV.raf = null;
+  }
+}
+function devKick(){ if(!DEV.raf) DEV.raf = requestAnimationFrame(devLoop); }
+function paintSpr(){
+  var tg = $('#dsSprTg'), st = $('#dsSprSt');
+  if(tg){ tg.classList.toggle('is-off', !DEV.surprise); tg.setAttribute('aria-checked', DEV.surprise ? 'true' : 'false'); }
+  if(st){ st.textContent = T(DEV.surprise ? 'scn.sprOn' : 'scn.sprOff'); st.classList.toggle('is-off', !DEV.surprise); }
+}
+function devInit(){
+  var host = $('#devMount');
+  if(!host) return;
+  var dateTx = dateLabel(TK_SCN.dateIso);
+  host.innerHTML = '<section class="devstack" id="devStack">'
+    + '<div class="dev-scn">'
+    +   '<div class="ds-top"><span class="ds-kick"><i></i>' + esc(T('scn.kick')) + '</span><span class="ds-date">' + esc(dateTx) + '</span></div>'
+    +   '<div class="ds-title">' + esc(T('scn.tkTitleA', { ms:TK_SCN.lagMs })) + ' · <em>' + esc(T('scn.tkTitleB')) + '</em></div>'
+    +   '<div class="ds-chips">'
+    +     '<span>' + esc(T('scn.cQueue')) + ' <b>' + TK_SCN.queueSec + esc(devUnit()) + '</b></span>'
+    +     '<span' + (TK_SCN.lagMs >= 200 ? ' class="hot"' : '') + '>' + esc(T('scn.cLag')) + ' <b>+' + TK_SCN.lagMs + 'ms</b></span>'
+    +     '<span>' + esc(T('scn.cCap')) + ' <b>' + esc(T('scn.vCap', { n:TK_SCN.captchaCount })) + '</b></span>'
+    +     '<span>' + esc(T('scn.cGoal')) + ' <b>' + TK_SCN.goalSec.toFixed(1) + esc(devUnit()) + '</b></span>'
+    +   '</div>'
+    +   '<div class="ds-foot"><span>' + esc(T('scn.seed', { code:TK_SCN.code })) + '</span><span class="ds-local">' + esc(T('scn.local')) + '</span></div>'
+    + '</div>'
+    + '<div class="dev-ghost" id="dgCard">' + devGhostHTML() + '</div>'
+    + '<div class="dev-spr"><div class="dsp-l">'
+    +   '<div class="dsp-kick">⚡ ' + esc(T('scn.sprKick'))
+    +     ' <button class="dsp-tg" id="dsSprTg" type="button" role="switch" aria-label="' + esc(T('scn.sprAria')) + '"><i></i></button> <em id="dsSprSt"></em></div>'
+    +   '<div class="dsp-tx">' + T('scn.sprTxTk') + '</div></div>'
+    +   '<div class="dsp-tags"><span>' + esc(T('scn.tagCap')) + '</span><span>' + esc(T('scn.tagTaken')) + '</span></div></div>'
+    + '</section>';
+  /* 진행 화면(대기열·진입·좌석·주문·결제) 위의 축소 고스트 — 플레이 중에도 실시간 비교 */
+  ['scr-queue','scr-grade','scr-seat','scr-order','scr-pay'].forEach(function(id){
+    var scr = document.getElementById(id);
+    if(!scr) return;
+    var mini = document.createElement('div');
+    mini.className = 'dev-ghost is-mini';
+    mini.setAttribute('data-dg-mini','1');
+    mini.innerHTML = devGhostHTML();
+    if(id === 'scr-queue'){
+      var qw = scr.querySelector('.qwrap');
+      if(qw) qw.insertBefore(mini, qw.firstChild);
+    }else{
+      var sh = scr.querySelector('.subhead');
+      if(sh) sh.insertAdjacentElement('afterend', mini);
+    }
+  });
+  var tg = $('#dsSprTg');
+  if(tg) tg.addEventListener('click', function(){
+    DEV.surprise = !DEV.surprise;
+    store.set('tk_surprise', DEV.surprise);
+    paintSpr();
+    buzz(15);
+  });
+  paintSpr();
+  paintDev();
+}
 
 /* ---------- 서버 기록 · 랭킹 (v3.56.2) ----------
  *  GET  /api/ticketing → 서버 누적 참여 수 + 모드별 최단 시간 TOP 10 (진짜 기록만)
@@ -2112,6 +2409,7 @@ function setScreen(name){
     if(el) el.classList.toggle('is-on', n === name);
   });
   try{ window.scrollTo(0,0); }catch(e){}
+  if(name === 'book' && document.getElementById('devStack')) paintDev();
 }
 
 /* ---------- v3.66.0 · [🎟️ 예매하기 | 🏆 랭킹] 서브탭 ----------
@@ -2320,13 +2618,16 @@ function enterQueue(){
   if(S.phase !== 'open' || S.screen !== 'book') return;
   S.t.click = performance.now();
   S.phase = 'queue';
+  /* v3.67.38 — 한 판 시작: 시나리오·돌발 상황 상태 초기화 */
+  S.capDone = 0; S.capNext = null; S.capSurprise = false; S.sprCapDone = false; S.sprTakenDone = false;
   stopAttrition(); stopHold();
   setScreen('queue');
   var m = MODES[S.mode];
   S.clickDelay = Math.max(0, (S.t.click - S.openAt)/1000);
   S.qStart = queueStartFor(S.clickDelay, m);
   S.qTotal = Math.round(S.qStart * (1.32 + Math.random()*0.5) + 800 + Math.random()*2600);
-  S.qDurMs = queueDurationFor(S.clickDelay, m);
+  /* v3.67.38 — 오늘의 시나리오: 대기열 +{queueSec}초 */
+  S.qDurMs = queueDurationFor(S.clickDelay, m) + TK_SCN.queueSec * 1000;
   S.qHot = false;
   $('#qNum').textContent = S.qStart.toLocaleString('ko-KR');
   $('#qTotal').textContent = S.qTotal.toLocaleString('ko-KR');
@@ -2336,6 +2637,7 @@ function enterQueue(){
   if(pf) pf.innerHTML = '<b>DK vs T1</b> · ' + T('match.date') + ' · ' + T('or.round', { n:1 }) + ' · ' + T('diff.label') + ' ' + diffLabel() + '<br>' + T('venue') + ' · ' + T('sec.normal') + '<br>'
     + T('q.perfLine', { c:S.clickDelay.toFixed(2), q:S.qStart.toLocaleString(), e:etaLabel(S.qStart) });
   runQueue();
+  devKick();
 }
 
 /* 정각 이후 지연(초) → 대기 순번 (난이도별)
@@ -2476,8 +2778,16 @@ function drawCaptcha(){
   $('#capSvg').innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T('aria.capimg'))+'">'+p.join('')+'</svg>';
 }
 
+function setCapHeader(kind){
+  var t = $('#capTitle'), s = $('#capSub');
+  if(!t || !s) return;
+  if(kind === 'surprise'){ t.textContent = T('scn.sprCapTitle'); s.textContent = T('scn.sprCapSub'); }
+  else if(kind === 'extra'){ t.textContent = T('scn.eCapTitle'); s.textContent = T('cap.sub'); }
+  else { t.textContent = T('cap.title'); s.textContent = T('cap.sub'); }
+}
 function openCaptcha(){
   S.attempts = 0;
+  setCapHeader(S.capSurprise ? 'surprise' : (S.capNext ? 'extra' : 'normal'));
   var msg = $('#capMsg'); msg.textContent = ''; msg.style.color = '';
   $('#capInput').value = '';
   $('#capInput').classList.remove('err');
@@ -2488,10 +2798,56 @@ function openCaptcha(){
 
 function closeCaptcha(){ $('#cap').hidden = true; }
 
+/* 돌발 보안문자 동안에도 다른 팬들은 좌석을 사감 */
+function devBurnSurprise(n){
+  var last = null;
+  while((n--) > 0){
+    if(!S.avail.length) break;
+    var i = Math.floor(Math.random()*S.avail.length);
+    var seat = S.avail[i];
+    if(seat === S.sel) continue;
+    S.avail.splice(i,1);
+    seat.state = 'sold';
+    var el = S.els[seat.id];
+    if(el){ el.classList.remove('mine','cancel'); el.classList.add('sold'); }
+    last = seat;
+  }
+  if(last){ updateRemain(); flashSold(last); }
+}
+
 function captchaPass(){
+  /* v3.67.38 — 시나리오 보안문자 2회의 추가 보안문자(주문→결제 사이) — 먼저 완료로 셉니다 */
+  if(S.capNext){
+    S.capDone = (S.capDone || 0) + 1;
+    var cb = S.capNext;
+    S.capNext = null; S.capSurprise = false;
+    closeCaptcha();
+    $('#seatLock').hidden = true;
+    setCapHeader('normal');
+    toast(T('scn.eCapPass'));
+    buzz(30);
+    cb();
+    return;
+  }
+  /* v3.67.38 — 돌발 상황: 좌석 고르는 중 예상 밖 보안문자 (시나리오 횟수에는 세지 않음) */
+  if(S.capSurprise){
+    S.capSurprise = false;
+    closeCaptcha();
+    $('#seatLock').hidden = true;
+    setCapHeader('normal');
+    devBurnSurprise(2 + Math.floor(Math.random()*3));
+    if(S.phase === 'seat' && !S.confirmed) startAttrition();
+    renderGrade(true);
+    if(!S.avail.length && !S.sel){ stopAttrition(); soldOut(); return; }
+    toast(T('scn.sprCapPass'));
+    buzz(35);
+    return;
+  }
+  S.capDone = (S.capDone || 0) + 1;
   S.t.captcha = performance.now();
   closeCaptcha();
   $('#seatLock').hidden = true;
+  setCapHeader('normal');
   burnWhileCaptcha();
   if(!S.avail.length && !S.sel){ stopAttrition(); soldOut(); return; }
   $('#mapHint').textContent = S.avail.length <= 8
@@ -2783,6 +3139,7 @@ function startCancelHunt(){
   S.failReason = null;
   setScreen('seat');
   $('#seatLock').hidden = true;
+  devKick();
   S.cancel.active = true;
   S.cancel.phase = 'search';
   S.cancel.seats = [];
@@ -2880,22 +3237,51 @@ function clearRandomEvents(){
 }
 function startRandomEvents(){
   clearRandomEvents();
+  /* v3.67.38 — 돌발 상황 토글 OFF 면 발동하지 않고, ON 이면 실제 플레이 중 돌발이 일어납니다(덕당 1회) */
+  if(!DEV.surprise) return;
   function later(ms, fn){ S.randTimers.push(setTimeout(fn, ms)); }
-  later(2600 + Math.random()*2800, function(){
-    if(S.phase !== 'seat' || !$('#seatLock').hidden) return;
-    toast(T('q.waitToast'));
-    var n = 4 + Math.floor(Math.random()*6), last = null;
-    while(n-- > 0){
-      if(!S.avail.length) break;
-      var i = Math.floor(Math.random()*S.avail.length);
-      var s = S.avail[i];
-      if(s === S.sel) continue;
-      S.avail.splice(i,1); s.state = 'sold';
-      var el = S.els[s.id];
-      if(el){ el.classList.remove('cancel'); el.classList.add('sold'); }
-      last = s;
+  /* ① 예상 밖 보안문자 — 좌석 고르는 중에 갑자기 뜨는 보안문자 */
+  later(2600 + Math.random()*2600, function(){
+    if(S.phase !== 'seat' || S.sprCapDone || S.confirmed) return;
+    if(!$('#seatLock').hidden || !$('#cap').hidden || !$('#modal').hidden) return;
+    S.sprCapDone = true;
+    S.capSurprise = true; S.capNext = null;
+    if(S.screen === 'seat'){ stopAttrition(); $('#seatLock').hidden = false; }
+    openCaptcha();
+    toast(T('scn.sprCapToast'));
+    buzz([25,60,25]);
+  });
+  /* ② 이선좌 돌발 — 다른 팬이 좌석을 먼저 잡아 가요 (고른 좌석이 있으면 그 좌석부터) */
+  later(5200 + Math.random()*3800, function(){
+    if(S.phase !== 'seat' || S.sprTakenDone || S.confirmed || S.cancel.active) return;
+    if(!$('#seatLock').hidden || !$('#cap').hidden) return;
+    S.sprTakenDone = true;
+    if(S.sel && S.sel.state === 'mine'){
+      var seat = S.sel;
+      seat.state = 'sold';
+      var el = S.els[seat.id];
+      if(el){ el.classList.remove('mine','cancel'); el.classList.add('sold'); }
+      S.sel = null; S.confirmed = false; S.selVia = null;
+      S.manualFails = (S.manualFails||0) + 1;
+      updateRemain(); updateSel(); flashSold(seat);
+      buzz([25,50,25]);
+      toast(T('scn.sprTaken'));
+    }else{
+      var n = 3 + Math.floor(Math.random()*4), last = null;
+      while(n-- > 0){
+        if(!S.avail.length) break;
+        var i = Math.floor(Math.random()*S.avail.length);
+        var s = S.avail[i];
+        if(s === S.sel) continue;
+        S.avail.splice(i,1); s.state = 'sold';
+        var el2 = S.els[s.id];
+        if(el2){ el2.classList.remove('cancel'); el2.classList.add('sold'); }
+        last = s;
+      }
+      if(last){ updateRemain(); flashSold(last); renderGrade(true); }
+      toast(T('scn.sprTakenToast'));
+      buzz([25,50,25]);
     }
-    if(last){ updateRemain(); flashSold(last); renderGrade(true); }
     if(!S.avail.length && !S.sel){ stopAttrition(); soldOut(); }
   });
 }
@@ -3159,7 +3545,10 @@ function confirmSeat(){
     b.disabled = false;
     b.textContent = label;
     if(!S.sel || S.sel !== seat){ return; }
-    if(Math.random() < seatRushRisk(seat)){
+    /* v3.67.38 — 돌발 상황 ON: 이선좌 돌발이 한 번 더 노려볼 수 있어요(판당 1회) */
+    var sprHit = DEV.surprise && !S.sprTakenDone;
+    if(Math.random() < Math.min(0.92, seatRushRisk(seat) + (sprHit ? 0.16 : 0))){
+      if(sprHit) S.sprTakenDone = true;
       /* 이선좌 : 방금 누른 그 좌석은 회색으로 바뀌고 인접석도 연쇄로 빠진다 */
       seat.state = 'sold';
       var el = S.els[seat.id];
@@ -3169,7 +3558,7 @@ function confirmSeat(){
       updateRemain(); updateSel();
       flashSold(seat);
       buzz([25,50,25]);
-      toast(T('t.takenRetry'));
+      toast(T(sprHit ? 'scn.sprTaken' : 't.takenRetry'));
       chainSold(seat, (S.diff === 'hell' ? 2 : 1) + Math.floor(Math.random()*(S.diff === 'hell' ? 4 : 3)));
       if(!S.avail.length){ stopAttrition(); soldOut(); }
       return;
@@ -3333,6 +3722,14 @@ function holdExpired(){
 /* ---------- 매수/수령 ---------- */
 function goOrder(){
   if(!S.sel) return;
+  /* v3.67.38 — 오늘의 시나리오: 보안문자 2회면 주문 단계에서 한 번 더 통과 */
+  if((S.capDone || 0) < TK_SCN.captchaCount && !S.capNext){
+    S.capNext = function(){ goOrder(); };
+    S.capSurprise = false;
+    openCaptcha();
+    toast(T('scn.eCapTitle'));
+    return;
+  }
   S.t.seat = performance.now();
   byId('#orderSeat').textContent = seatLabel(S.sel);
   byId('#orderPerf').textContent = matchLabel(MATCH)+' · '+matchTime();
@@ -3361,6 +3758,13 @@ function goPay(){
     S.randTimers.push(setTimeout(function(){
       if(S.screen === 'pay') toast(T('pay.delay'));
     }, 600 + Math.random()*500));
+  }
+  /* v3.67.38 — 오늘의 시나리오: 서버 지연 +{lagMs}ms → 결제 응답이 그만큼 늦어짐 */
+  if(TK_SCN.lagMs > 0){
+    S.payDelay += TK_SCN.lagMs;
+    S.randTimers.push(setTimeout(function(){
+      if(S.screen === 'pay') toast(T('scn.lagToast', { ms:TK_SCN.lagMs }));
+    }, 420));
   }
 }
 
@@ -3459,6 +3863,18 @@ function finish(){
   $('#tkOrdinal').textContent = T('ok.ordinal', { n:runs });
   $('#tkGet').textContent = T(S.get === 'mobile' ? 'or.mobile' : 'or.pickup');
   $('#doneSub').textContent = T('ok.sub', { t:T('time.sec', { n:total.toFixed(2) }) });
+  /* v3.67.38 — 오늘의 시나리오 목표 배지 (total <= goalSec 이면 달성) */
+  var chipsBox = document.querySelector('#ticket .tk-chips');
+  if(chipsBox){
+    var oldB = chipsBox.querySelector('.tk-goal-badge'); if(oldB) oldB.parentNode.removeChild(oldB);
+    var gb = document.createElement('span');
+    var gHit = total <= TK_SCN.goalSec + 0.0001;
+    gb.className = 'tk-goal-badge ' + (gHit ? 'is-hit' : 'is-miss');
+    gb.textContent = gHit
+      ? T('scn.goalHitBadge', { t: TK_SCN.goalSec.toFixed(1) + devUnit() })
+      : T('scn.goalMissBadge', { t: TK_SCN.goalSec.toFixed(1) + devUnit(), cur: total.toFixed(2) + devUnit() });
+    chipsBox.appendChild(gb);
+  }
   drawBarcode($('#tkBarcode'), seat.id + '-' + total.toFixed(2));
 
   var bd = '';
@@ -4105,6 +4521,9 @@ function resetAll(){
   S.clickDelay = 0; S.qActual = 0; S.qStart = 0; S.qTotal = 0; S.qDurMs = 0; S.availOpen = 0;
   S.selVia = null; S.confirmed = false; S.confirming = false;
   S.capTypos = 0; S.capLost = 0; S.payDelay = 0; S.failReason = null; S.qHot = false;
+  /* v3.67.38 — 시나리오·돌발 상황 상태 초기화 */
+  S.capDone = 0; S.capNext = null; S.capSurprise = false; S.sprCapDone = false; S.sprTakenDone = false;
+  setCapHeader('normal');
   LB.last = null;
   S.holdSec = HOLD_SEC;
   S.terms = {refund:false, tos:false};
@@ -4143,6 +4562,7 @@ function resetAll(){
   renderGrade();
   renderRecords();
   var dg = $('#diag'); if(dg) dg.innerHTML = '';
+  paintDev();
 }
 
 /* ---------- 공통 ---------- */
@@ -4440,6 +4860,7 @@ renderSeatMap();
 renderBadges();
 renderPlayers();
 renderGradeMap();
+devInit();
 bind();
 setGrade('home');
 renderGrade();

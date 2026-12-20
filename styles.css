@@ -6796,6 +6796,39 @@ html[lang="ja"] .fp, html[lang="zh-CN"] .fp, html[lang="zh-TW"] .fp { font-size:
   html[lang="en"] .fp, html[lang="pt"] .fp, html[lang="id"] .fp, html[lang="es"] .fp { font-size: calc(11.2px * var(--fs)); }
 }
 
+/* ===== v3.67.38 · 💬 응원·플리 3단 통합 — 3칸 알약(💬 응원·플리 | 📋 자유게시판 | 📖 메시지북) + 상단 필터 칩 =====
+ *  390px 기준 · 긴 언어(ja 応援・プレイリスト · en/pt/id/es Cheer · Playlist …) 글자 잘림 0 (시안 검수값 그대로) */
+#fcTabs.fc-pills.is-3 { gap: 4px; }
+#fcTabs.fc-pills.is-3 .fp { font-size: calc(13px * var(--fs)); gap: 5px; padding: 0 4px; letter-spacing: -.035em; }
+#fcTabs.fc-pills.is-3 .fp .fp-em { font-size: 1em; line-height: 1; }
+html[lang="en"] #fcTabs.fc-pills.is-3 .fp, html[lang="pt"] #fcTabs.fc-pills.is-3 .fp,
+html[lang="id"] #fcTabs.fc-pills.is-3 .fp, html[lang="es"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(11px * var(--fs)); gap: 3px; letter-spacing: -.045em; }
+html[lang="vi"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(10.6px * var(--fs)); gap: 3px; letter-spacing: -.045em; }
+html[lang="th"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(11.4px * var(--fs)); gap: 3px; }
+html[lang="ja"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(10.2px * var(--fs)); gap: 2px; letter-spacing: -.05em; }
+html[lang="zh-CN"] #fcTabs.fc-pills.is-3 .fp, html[lang="zh-TW"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(11.4px * var(--fs)); gap: 3px; letter-spacing: -.04em; }
+@media (max-width: 380px) {
+  #fcTabs.fc-pills.is-3 { margin-left: 12px; margin-right: 12px; }
+  #fcTabs.fc-pills.is-3 .fp { font-size: calc(11.6px * var(--fs)); }
+  html[lang="en"] #fcTabs.fc-pills.is-3 .fp, html[lang="pt"] #fcTabs.fc-pills.is-3 .fp,
+  html[lang="id"] #fcTabs.fc-pills.is-3 .fp, html[lang="es"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(10.2px * var(--fs)); }
+  html[lang="vi"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(9.8px * var(--fs)); }
+  html[lang="th"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(10.6px * var(--fs)); }
+  html[lang="ja"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(9.6px * var(--fs)); gap: 1px; }
+  html[lang="zh-CN"] #fcTabs.fc-pills.is-3 .fp, html[lang="zh-TW"] #fcTabs.fc-pills.is-3 .fp { font-size: calc(10.4px * var(--fs)); }
+}
+
+/* 상단 필터 칩 — 전체 | 응원 | 질문 | 🎧 플리 · 한 줄 4칸 (390px · 10개국어 글자 잘림 0) */
+.fc-chips { display: flex; align-items: center; gap: 5px; margin: 10px 0 0; flex-wrap: nowrap; }
+.fc-chips .ff { flex: 1 1 auto; min-width: 0; height: 31px; padding: 0 7px; justify-content: center; gap: 4px; font-size: calc(10.4px * var(--fs)); letter-spacing: -.02em; }
+.fc-chips .ff .ff-cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fc-chips .ff b { flex: none; margin-left: 0; font-size: calc(9.8px * var(--fs)); opacity: .9; }
+.fc-chips .ff .em { flex: none; font-size: calc(10.8px * var(--fs)); line-height: 1; }
+html[lang="en"] .fc-chips .ff, html[lang="pt"] .fc-chips .ff, html[lang="id"] .fc-chips .ff,
+html[lang="es"] .fc-chips .ff, html[lang="vi"] .fc-chips .ff { font-size: calc(9.8px * var(--fs)); padding: 0 5px; gap: 3px; }
+html[lang="th"] .fc-chips .ff { font-size: calc(10px * var(--fs)); padding: 0 5px; gap: 3px; }
+html[lang="ja"] .fc-chips .ff, html[lang="zh-CN"] .fc-chips .ff, html[lang="zh-TW"] .fc-chips .ff { font-size: calc(10px * var(--fs)); padding: 0 5px; gap: 3px; }
+
 /* v3.67.1 — 응원·질문 · 플레이리스트 칸 톡머리의 얇은 '선수 선택' 줄
  *  (표지 배너를 📖 메시지북 칸으로 옮긴 뒤에도 다른 칸에서 선수를 고를 수 있게 · 부품은 #bkChips 과 같음) */
 .fc-pickbar { display: flex; align-items: center; gap: 7px; margin: 12px 16px 0; }

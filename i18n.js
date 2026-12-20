@@ -31467,6 +31467,96 @@
     Object.keys(V36737[code]).forEach(function (k) { DICT[code][k] = V36737[code][k]; });
   });
 
+  /* ================= v3.67.38 💬 팬 응원 3단 통합 (💬 응원·플리 | 📋 자유게시판 | 📖 메시지북) =================
+   *  · 플레이리스트 칸을 응원·플리 안 상단 필터 칩(전체 | 응원 | 질문 | 🎧 플리)으로 합쳤습니다.
+   *  · 탭 라벨은 시안(10개국어) · 긴 언어는 styles.css 의 #fcTabs.fc-pills.is-3 규칙이 폰트를 맞춥니다. */
+  var V36738 = {
+    ko: {
+      'fc.panelSub': '응원·플리, 자유게시판, 메시지북을 한곳에서 만나요',
+      'fc.tabCheerPl': '응원·플리',
+      'fc.fAll': '전체',
+      'fc.fCheer': '응원',
+      'fc.fQ': '질문',
+      'fc.fSong': '플리'
+    },
+    en: {
+      'fc.panelSub': 'Cheer · Playlist, Free Board and Messages in one place',
+      'fc.tabCheerPl': 'Cheer · Playlist',
+      'fc.fAll': 'All',
+      'fc.fCheer': 'Cheer',
+      'fc.fQ': 'Q',
+      'fc.fSong': 'Playlist'
+    },
+    ja: {
+      'fc.panelSub': '応援・プレイリスト、自由掲示板、メッセージをひとつに',
+      'fc.tabCheerPl': '応援・プレイリスト',
+      'fc.fAll': '全体',
+      'fc.fCheer': '応援',
+      'fc.fQ': '質問',
+      'fc.fSong': 'プレイリスト'
+    },
+    zh: {
+      'fc.panelSub': '应援·歌单、自由留言板、留言册都在这里',
+      'fc.tabCheerPl': '应援·歌单',
+      'fc.fAll': '全部',
+      'fc.fCheer': '应援',
+      'fc.fQ': '提问',
+      'fc.fSong': '歌单'
+    },
+    tw: {
+      'fc.panelSub': '應援·歌單、自由留言板、留言冊都在這裡',
+      'fc.tabCheerPl': '應援·歌單',
+      'fc.fAll': '全部',
+      'fc.fCheer': '應援',
+      'fc.fQ': '提問',
+      'fc.fSong': '歌單'
+    },
+    vi: {
+      'fc.panelSub': 'Cổ vũ·Playlist, Bảng tự do và Sổ nhắn ở cùng một nơi',
+      'fc.tabCheerPl': 'Cổ vũ · Playlist',
+      'fc.fAll': 'Tất cả',
+      'fc.fCheer': 'Cổ vũ',
+      'fc.fQ': 'Hỏi',
+      'fc.fSong': 'Playlist'
+    },
+    es: {
+      'fc.panelSub': 'Ánimo·Playlist, Tablón libre y Mensajes en un solo lugar',
+      'fc.tabCheerPl': 'Ánimo · Playlist',
+      'fc.fAll': 'Todo',
+      'fc.fCheer': 'Ánimo',
+      'fc.fQ': 'Preg.',
+      'fc.fSong': 'Lista'
+    },
+    pt: {
+      'fc.panelSub': 'Torcida·Playlist, Mural livre e Mensagens num só lugar',
+      'fc.tabCheerPl': 'Torcida · Playlist',
+      'fc.fAll': 'Tudo',
+      'fc.fCheer': 'Torcida',
+      'fc.fQ': 'Perg.',
+      'fc.fSong': 'Playlist'
+    },
+    th: {
+      'fc.panelSub': 'เชียร์·เพลย์ลิสต์ กระดานอิสระ และข้อความ รวมไว้ที่เดียว',
+      'fc.tabCheerPl': 'เชียร์·เพลย์ลิสต์',
+      'fc.fAll': 'ทั้งหมด',
+      'fc.fCheer': 'เชียร์',
+      'fc.fQ': 'ถาม',
+      'fc.fSong': 'เพลง'
+    },
+    id: {
+      'fc.panelSub': 'Sorak·Playlist, Papan bebas, dan Pesan dalam satu tempat',
+      'fc.tabCheerPl': 'Sorak · Playlist',
+      'fc.fAll': 'Semua',
+      'fc.fCheer': 'Sorak',
+      'fc.fQ': 'Tanya',
+      'fc.fSong': 'Playlist'
+    }
+  };
+  Object.keys(V36738).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36738[code]).forEach(function (k) { DICT[code][k] = V36738[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

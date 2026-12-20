@@ -4453,8 +4453,8 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.36 버전 표기(3.67.37 · sw v170)', pkg32.version === '3.67.37' &&
-      /const CACHE = 'dk-signal-v170'/.test(swSrc32) && /const VERSION = '3\.67\.37'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.36 버전 표기(3.67.38 · sw v171)', pkg32.version === '3.67.38' &&
+      /const CACHE = 'dk-signal-v171'/.test(swSrc32) && /const VERSION = '3\.67\.38'/.test(cfgSrc32), pkg32.version);
   }
 
   /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
@@ -4534,8 +4534,8 @@ async function main() {
     check('v3.67.36 앱 업데이트 팝업 문구 24키 × 10개국어 + 최신 버전 치환', miss36.length === 0, miss36.slice(0, 10).join(','));
     check('v3.67.36 스타일: 화이트 테마 보정 · 700px 이하 압축', /html\[data-base="white"\] #apkUpPop \.apk-nv-card/.test(cssSrc36) &&
       /html\[data-base="white"\] #apkUpPop \.apk-nv-tx b/.test(cssSrc36) && /@media \(max-height: 700px\)[\s\S]*?#apkUpPop \.apk-ver/.test(cssSrc36), null);
-    check('v3.67.36 버전 표기(3.67.37 · sw v170)', pkg36.version === '3.67.37' &&
-      /const CACHE = 'dk-signal-v170'/.test(swSrc36) && /const VERSION = '3\.67\.37'/.test(cfgSrc36), pkg36.version);
+    check('v3.67.36 버전 표기(3.67.38 · sw v171)', pkg36.version === '3.67.38' &&
+      /const CACHE = 'dk-signal-v171'/.test(swSrc36) && /const VERSION = '3\.67\.38'/.test(cfgSrc36), pkg36.version);
   }
 
   /* --- v3.67.37 📱 안드로이드 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop) --- */
@@ -4580,8 +4580,113 @@ async function main() {
     check('v3.67.37 스타일: 시안(#apkLaunchPop) · 화이트 테마 보정 · 700px 이하 압축',
       /#apkLaunchPop \.up-sheet/.test(cssSrc37) && /html\[data-base="white"\] #apkLaunchPop \.apk-nv-card/.test(cssSrc37) &&
       /@media \(max-height: 700px\)[\s\S]*?#apkLaunchPop \.up-note/.test(cssSrc37), null);
-    check('v3.67.37 버전 표기(3.67.37 · sw v170)', pkg37.version === '3.67.37' &&
-      /const CACHE = 'dk-signal-v170'/.test(swSrc37) && /const VERSION = '3\.67\.37'/.test(cfgSrc37), pkg37.version);
+    check('v3.67.37 버전 표기(3.67.38 · sw v171)', pkg37.version === '3.67.38' &&
+      /const CACHE = 'dk-signal-v171'/.test(swSrc37) && /const VERSION = '3\.67\.38'/.test(cfgSrc37), pkg37.version);
+  }
+
+  /* --- v3.67.38 🎮 게임 디벨롭(오늘의 시나리오·내 최고 기록 고스트·돌발 상황 토글) + 💬 팬 응원 3단 통합 --- */
+  {
+    const appSrc38 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const htmlSrc38 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const cssSrc38 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const i18nSrc38 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const tkSrc38 = fs.readFileSync(path.join(root, 'games/ticketing.html'), 'utf8');
+    const gdSrc38 = fs.readFileSync(path.join(root, 'games/goods.html'), 'utf8');
+    const cfgSrc38 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    const swSrc38 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const pkg38 = require('../package.json');
+
+    check('v3.67.38 html: 팬 응원 3단 알약(💬 응원·플리 | 📋 자유게시판 | 📖 메시지북) + 상단 필터 칩(전체|응원|질문|🎧 플리)',
+      /class="fc-pills is-3" id="fcTabs"/.test(htmlSrc38) &&
+      (htmlSrc38.match(/data-fc-view="(cheer|board|book)"/g) || []).length === 3 &&
+      !/data-fc-view="playlist"/.test(htmlSrc38) &&
+      /class="fc-chips" id="fcFilter"/.test(htmlSrc38) &&
+      (htmlSrc38.indexOf('id="fcFilter"') > -1) && (htmlSrc38.indexOf('id="fcFilter"') < htmlSrc38.indexOf('id="fcWrite"')) &&
+      ['data-fc-filter="all"', 'data-fc-filter="cheer"', 'data-fc-filter="q"', 'data-fc-filter="song"'].every(function (a) { return htmlSrc38.indexOf(a) > -1; }) &&
+      /data-i18n="fc.tabCheerPl"/.test(htmlSrc38), null);
+    check('v3.67.38 앱: FC_VIEWS 3칸(cheer·board·book) · 예전 playlist→응원·플리+🎧 플리 필터 · 필터 클릭 시 작성 모드 연동',
+      /var FC_VIEWS = \['cheer', 'board', 'book'\];/.test(appSrc38) && /var FC_PANES = \['cheer', 'board', 'book'\];/.test(appSrc38) &&
+      /if \(x === 'playlist'\) return 'cheer';/.test(appSrc38) && /if \(rawView === 'playlist'\)/.test(appSrc38) &&
+      /FC\.kindFilter = 'song'/.test(appSrc38) && /var wantKind = f === 'song' \? 'song' : 'cheer';/.test(appSrc38) &&
+      /if \(name === 'cheer'\) \{\s*fcSetView\('cheer'\);/.test(appSrc38) &&
+      /sub === 'playlist' \|\| FC_VIEWS\.indexOf\(sub\) > -1/.test(appSrc38), null);
+    check('v3.67.38 스타일: 3칸 알약(#fcTabs.fc-pills.is-3 · 긴 언어 폰트 보정) + 상단 필터 칩(.fc-chips 한 줄 4칸 · 10개국어)',
+      /#fcTabs\.fc-pills\.is-3 \.fp/.test(cssSrc38) && /html\[lang="ja"\] #fcTabs\.fc-pills\.is-3 \.fp/.test(cssSrc38) &&
+      /\.fc-chips \{ display: flex;/.test(cssSrc38) && /\.fc-chips \.ff \.ff-cap/.test(cssSrc38) &&
+      /@media \(max-width: 380px\)[\s\S]*?#fcTabs\.fc-pills\.is-3 \.fp/.test(cssSrc38), null);
+    const box38 = { window: {}, navigator: { language: 'ko-KR', languages: ['ko-KR'] },
+      document: { documentElement: { setAttribute: function () {} }, title: '', querySelector: function () { return null; } }, console };
+    vm.createContext(box38);
+    vm.runInContext(i18nSrc38, box38, { filename: 'i18n.js' });
+    const I18N38 = box38.window.I18N;
+    const KEYS38 = ['fc.panelSub', 'fc.tabCheerPl', 'fc.fAll', 'fc.fCheer', 'fc.fQ', 'fc.fSong'];
+    const miss38 = [];
+    ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'].forEach(function (c) {
+      const have = I18N38.keys(c);
+      KEYS38.forEach(function (k) { if (have.indexOf(k) < 0) miss38.push(c + ':' + k); });
+      I18N38.setLang(c, { silent: true });
+      const sub = I18N38.t('fc.panelSub') + I18N38.t('fc.tabCheerPl');
+      if (c !== 'ko' && /[\uAC00-\uD7A3]/.test(sub)) miss38.push(c + ':ko');
+    });
+    I18N38.setLang('ko', { silent: true });
+    check('v3.67.38 팬 응원 3단 통합 10개국어 문구(탭·필터 칩 4종·부제) + tabCheerPl=응원·플리 / fSong=플리',
+      miss38.length === 0 && I18N38.t('fc.tabCheerPl') === '응원·플리' && I18N38.t('fc.fSong') === '플리' && I18N38.t('fc.fCheer') === '응원' && I18N38.t('fc.fQ') === '질문', miss38.slice(0, 8).join(','));
+    check('v3.67.38 티켓팅: 오늘의 시나리오(날짜 시드 SEED #MMDD-A · 서버 호출 0) · 3요소 UI(#devStack) · 진행 화면 축소 고스트',
+      /var TK_SCN = \(function\(\)\{/.test(tkSrc38) && /devRng\('dk-tk-' \+ mmdd \+ '-A'\)/.test(tkSrc38) &&
+      /var queueArr = \[3, 2, 4\];/.test(tkSrc38) && /var lagArr = \[100, 200, 300\];/.test(tkSrc38) &&
+      /var captchaCount = r3 < 0\.68 \? 1 : 2;/.test(tkSrc38) && /goalSec = Math\.round\(\(9\.0 \+ r4 \* 3\.5\) \* 2\) \/ 2/.test(tkSrc38) &&
+      /id="devMount"/.test(tkSrc38) && /devstack/.test(tkSrc38) && /dev-ghost is-mini/.test(tkSrc38) &&
+      /\[data-dg\]/.test(tkSrc38) && /TK_I18N_V36738/.test(tkSrc38), null);
+    check('v3.67.38 티켓팅: 시나리오 실제 연동(대기열 +queueSec·결제 지연 +lagMs·보안문자 2회면 추가 보안문자·오늘의 목표 배지)',
+      /S\.qDurMs = queueDurationFor\(S\.clickDelay, m\) \+ TK_SCN\.queueSec \* 1000;/.test(tkSrc38) &&
+      /S\.payDelay \+= TK_SCN\.lagMs;/.test(tkSrc38) &&
+      /\(S\.capDone \|\| 0\) < TK_SCN\.captchaCount/.test(tkSrc38) && /S\.capNext = function\(\)\{ goOrder\(\); \};/.test(tkSrc38) &&
+      /scn\.goalHitBadge/.test(tkSrc38) && /tk-goal-badge/.test(tkSrc38), null);
+    check('v3.67.38 티켓팅: 돌발 상황 토글(ON일 때 실제 보안문자·이선좌 돌발 · OFF면 없음 · tk_surprise 저장)',
+      /surprise: \(store\.get\('tk_surprise', true\) !== false\)/.test(tkSrc38) && /if\(!DEV\.surprise\) return;/.test(tkSrc38) &&
+      /S\.capSurprise = true; S\.capNext = null;/.test(tkSrc38) && /S\.sprTakenDone = true;/.test(tkSrc38) &&
+      /sprHit \? 0\.16 : 0/.test(tkSrc38) && /store\.set\('tk_surprise', DEV\.surprise\)/.test(tkSrc38), null);
+    check('v3.67.38 굿즈: 오늘의 시나리오(날짜 시드 SEED #MMDD-B) · 고스트 · 돌발 토글 · 미션 배지',
+      /const GS_SCN = \(function\(\)\{/.test(gdSrc38) && /gsRng\('dk-gd-' \+ mmdd \+ '-B'\)/.test(gdSrc38) &&
+      /const cancelUnits = \[1, 3, 2\]\[Math\.floor\(r1 \* 3\)\];/.test(gdSrc38) && /const lagMs = \[100, 200, 300\]\[Math\.floor\(r2 \* 3\)\];/.test(gdSrc38) &&
+      /const goalSec = Math\.round\(\(4\.0 \+ r6 \* 2\.5\) \* 10\) \/ 10;/.test(gdSrc38) &&
+      /function gdMission\(r\)/.test(gdSrc38) && /function gdSurpriseTick\(now\)/.test(gdSrc38) && /function gdFireSurprise\(now\)/.test(gdSrc38) &&
+      /const n = GS_SCN\.cancelUnits;/.test(gdSrc38) && /\+ GS_SCN\.lagMs;/.test(gdSrc38) && /gdCaptureBase\(\);/.test(gdSrc38) &&
+      /const GS = \{/.test(gdSrc38) && /devstack/.test(gdSrc38), null);
+    check('v3.67.38 굿즈: 10개국어 사전 GS 41키 × 10개국어 · 한글 잔존 0 · 플레이스홀더 일치',
+      (function () {
+        const m = gdSrc38.match(/const GS = (\{[\s\S]*?\n\});/);
+        if (!m) return false;
+        let G;
+        try { G = vm.runInNewContext('(' + m[1] + ')', {}); } catch (e) { return false; }
+        const ks = Object.keys(G);
+        if (ks.length !== 41) return false;
+        const ph = function (s) { return (String(s).match(/\{\w+\}/g) || []).sort().join(','); };
+        return ks.every(function (k) {
+          return Array.isArray(G[k]) && G[k].length === 10 &&
+            G[k].every(function (v) { return String(v).trim().length > 0; }) &&
+            G[k].slice(1).every(function (v) { return !/[\uAC00-\uD7A3]/.test(v) && ph(v) === ph(G[k][0]); });
+        });
+      })(), null);
+    check('v3.67.38 티켓팅: 10개국어 사전 TK_I18N_V36738(42키) 한글 잔존 0 · 플레이스홀더 일치',
+      (function () {
+        const m = tkSrc38.match(/var TK_I18N_V36738 = \{([\s\S]*?)\n\};/);
+        if (!m) return false;
+        let D;
+        try { D = vm.runInNewContext('({' + m[1] + '})', {}); } catch (e) { return false; }
+        const ks = Object.keys(D);
+        if (ks.length !== 42) return false;
+        const ph = function (s) { return (String(s).match(/\{\w+\}/g) || []).sort().join(','); };
+        return ks.every(function (k) {
+          const row = D[k];
+          return row && row.ko && ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'].every(function (l) {
+            const v = row[l];
+            return v && String(v).trim().length > 0 && (l === 'ko' || !/[\uAC00-\uD7A3]/.test(v)) && ph(v) === ph(row.ko);
+          });
+        });
+      })(), null);
+    check('v3.67.38 버전 표기(3.67.38 · sw v171)', pkg38.version === '3.67.38' &&
+      /const CACHE = 'dk-signal-v171'/.test(swSrc38) && /const VERSION = '3\.67\.38'/.test(cfgSrc38), pkg38.version);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

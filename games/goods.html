@@ -600,8 +600,8 @@ img{display:block;max-width:100%}
   margin:9px 1px 0;padding:11px 12px 12px;border:1px solid var(--line);border-radius:13px;
   background:linear-gradient(160deg,#101C1F 0%,#0B1315 100%);
 }
-.gc-head{display:flex;align-items:center;gap:8px}
-.gc-head>div{min-width:0;flex:1}
+.gc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}/* v3.67.38 — vi·es 등 긴 번역에서 버튼이 밀려 화면이 넘치지 않게 줄바꿈 허용 */
+.gc-head>div{min-width:0;flex:1 1 auto}
 .gc-head b{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.01em}
 .gc-head small{display:block;font-size:9.5px;color:var(--dim);margin-top:2px;line-height:1.35}
 .gc-rand{flex:0 0 auto;height:27px;padding:0 9px;border-radius:8px;
@@ -1082,6 +1082,71 @@ html[data-embed="1"] body{padding-bottom:0}
 .w3ov .bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#5EC8D2,#88DBE1);transition:width .12s linear}
 .w3ov .f{margin-top:10px;font-size:9.5px;color:rgba(196,243,244,.45)}
 .w3ov .ok{margin-top:10px;font-size:22px;font-weight:800;color:#9FE7EA}
+
+/* ================= v3.67.38 · 게임 디벨롭 — 오늘의 시나리오 · 내 최고 기록 고스트 · 돌발 상황 토글 =================
+ *  시안(work/dk-v2-ui-mockup/build_develop.py)의 3요소를 굿즈 토큰(--mint/--panel/--line/--amber …) 그대로 옮겼습니다. */
+.devstack{display:flex;flex-direction:column;gap:8px;margin:10px 1px 0;font-family:var(--font);color:var(--text)}
+.dev-scn{position:relative;overflow:hidden;border-radius:16px;padding:10px 12px 8px;
+  background:linear-gradient(150deg,rgba(136,219,225,.13) 0%,rgba(139,92,246,.11) 54%,rgba(14,23,28,.92) 100%);
+  border:1px solid rgba(136,219,225,.30);
+  box-shadow:0 14px 28px -24px rgba(136,219,225,.8),inset 0 1px 0 rgba(255,255,255,.05)}
+.dev-scn::after{content:'';position:absolute;right:-46px;top:-72px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,.28),rgba(139,92,246,0) 70%);pointer-events:none}
+.ds-top{position:relative;display:flex;align-items:center;gap:6px;min-width:0}
+.ds-kick{display:inline-flex;align-items:center;gap:5px;min-width:0;font-size:9.4px;font-weight:900;letter-spacing:.045em;color:var(--mint2,#B7F1F2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-kick i{width:5px;height:5px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px rgba(136,219,225,.9);flex:none}
+.ds-date{margin-left:auto;flex:none;padding:2px 7px;border-radius:999px;border:1px solid rgba(136,219,225,.32);background:rgba(7,16,20,.55);color:var(--mint2,#B7F1F2);font-size:9px;font-weight:800;letter-spacing:.02em}
+.ds-title{position:relative;margin-top:5px;font-size:14.2px;font-weight:900;letter-spacing:-.035em;color:var(--text);line-height:1.28}
+.ds-title em{font-style:normal;color:var(--mint)}
+.ds-chips{position:relative;display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ds-chips span{padding:2.5px 7px;border-radius:8px;background:rgba(8,18,22,.55);border:1px solid rgba(136,219,225,.16);font-size:9.1px;font-weight:800;color:var(--muted);white-space:nowrap;letter-spacing:-.01em}
+.ds-chips b{color:var(--text);font-weight:800;margin-left:1px}
+.ds-chips span.hot{border-color:rgba(233,178,107,.36);color:#F0C07C;background:rgba(233,178,107,.08)}
+.ds-chips span.hot b{color:#FFD79A}
+.ds-foot{position:relative;display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(136,219,225,.16);font-size:8.7px;font-weight:700;color:var(--dim);letter-spacing:-.01em}
+.ds-local{margin-left:auto;color:var(--mint);font-weight:800;white-space:nowrap}
+
+.dev-ghost{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 8px;border-radius:16px;padding:8px 12px 9px;background:var(--panel,#0E171C);border:1px solid var(--line)}
+.dg-kick{grid-column:1/-1;display:flex;align-items:center;gap:4px;font-size:9.3px;font-weight:900;letter-spacing:.03em;color:#B49CFF}
+.dg-main{font-size:12.4px;font-weight:800;color:var(--text);letter-spacing:-.025em;white-space:nowrap}
+.dg-main b{font-family:var(--mono);font-size:15.6px;color:var(--mint);letter-spacing:-.03em;margin-right:1px}
+.dg-r{text-align:right}
+.dg-chip{display:inline-flex;align-items:center;gap:3px;padding:2.5px 8px;border-radius:999px;background:rgba(136,219,225,.12);border:1px solid rgba(136,219,225,.36);color:var(--mint2,#B7F1F2);font-size:9.6px;font-weight:800;white-space:nowrap}
+.dg-chip b{color:var(--text);font-family:var(--mono);font-weight:700}
+.dg-sub{margin-top:2px;font-size:8.6px;color:var(--dim);font-weight:700;white-space:nowrap}
+.dg-track{grid-column:1/-1;position:relative;height:4px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:5px}
+.dg-fill{position:absolute;left:0;top:0;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,rgba(136,219,225,.28),var(--mint));transition:width .12s linear}
+.dg-ghost{position:absolute;top:-6px;left:0%;transform:translateX(-50%);font-size:11px;line-height:1;transition:left .12s linear}
+.dg-me{position:absolute;top:-3px;left:0%;width:10px;height:10px;border-radius:50%;background:var(--mint);border:2px solid #071014;box-shadow:0 0 8px rgba(136,219,225,.9);transform:translateX(-50%);transition:left .12s linear}
+.dg-cap{grid-column:1/-1;display:flex;justify-content:space-between;gap:6px;margin-top:1px;font-size:8.2px;font-weight:700;color:var(--dim)}
+.dg-cap b{color:var(--mint)}
+/* 상품 상세·장바구니·주문·결과 화면 위의 축소 고스트 */
+.dev-ghost.is-mini{margin:0 0 10px;padding:7px 10px 8px;border-radius:14px;gap:0 8px}
+.dev-ghost.is-mini .dg-kick{font-size:8.6px}
+.dev-ghost.is-mini .dg-main{font-size:11px}
+.dev-ghost.is-mini .dg-main b{font-size:13.4px}
+.dev-ghost.is-mini .dg-sub,.dev-ghost.is-mini .dg-cap{display:none}
+.dev-ghost.is-mini .dg-chip{font-size:9px;padding:2px 7px}
+.dev-ghost.is-mini .dg-track{margin-top:4px}
+
+.dev-spr{display:flex;align-items:center;gap:8px;border-radius:16px;padding:8px 12px;background:linear-gradient(100deg,rgba(233,178,107,.12),rgba(14,23,28,.55));border:1px solid rgba(233,178,107,.32)}
+.dsp-l{flex:1 1 auto;min-width:0}
+.dsp-kick{display:flex;align-items:center;gap:5px;font-size:9.3px;font-weight:900;letter-spacing:.035em;color:var(--amber)}
+.dsp-tg{position:relative;width:24px;height:14px;border-radius:999px;background:var(--mint);box-shadow:inset 0 0 0 1px rgba(4,33,42,.25);margin-left:2px;flex:none;border:0;padding:0;cursor:pointer;appearance:none}
+.dsp-tg i{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#04212A;transition:right .16s ease,left .16s ease}
+.dsp-tg.is-off{background:rgba(140,163,172,.4)}
+.dsp-tg.is-off i{right:auto;left:2px;background:#EAF4F6}
+.dsp-tg:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.dsp-kick em{font-style:normal;font-size:8.4px;font-weight:900;color:var(--mint);letter-spacing:.03em}
+.dsp-kick em.is-off{color:var(--dim)}
+.dsp-tx{margin-top:3px;font-size:11.2px;font-weight:800;color:var(--text);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsp-tx b{color:#FFD79A}
+.dsp-tags{flex:none;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+.dsp-tags span{padding:1.5px 6px;border-radius:6px;background:rgba(8,18,22,.55);border:1px solid rgba(233,178,107,.22);font-size:8.3px;font-weight:800;color:#F0C07C;white-space:nowrap}
+/* 결과 화면 오늘의 미션 배지 */
+.dev-mission{margin-top:8px;padding:7px 10px;border-radius:10px;font-size:10.5px;font-weight:800;line-height:1.45;letter-spacing:-.01em}
+.dev-mission.hit{background:linear-gradient(140deg,rgba(136,219,225,.22),rgba(136,219,225,.08));border:1px solid rgba(136,219,225,.45);color:#C4F3F4}
+.dev-mission.miss{background:rgba(255,255,255,.04);border:1px dashed var(--line);color:var(--muted)}
 
 </style>
 </head>
@@ -1628,6 +1693,314 @@ function shortName(p){
   return p.id==="worlds" ? "월즈 자켓" : p.id==="jacket" ? "26 시즌 자켓"
     : p.id==="shirt" ? "26 시즌 유니폼" : p.id==="rabbit" ? "딮끼 인형" : "무드등";
 }
+
+/* ===== v3.67.38 — 굿즈 오픈런 게임 디벨롭 10개국어 사전 (GS · 10개국어) ===== */
+const GS = {
+  "kick": ["오늘의 시나리오 · TODAY’S SCENARIO", "Today’s scenario · TODAY’S SCENARIO", "今日のシナリオ · TODAY’S SCENARIO", "今日场景 · TODAY’S SCENARIO", "今日場景 · TODAY’S SCENARIO", "Kịch bản hôm nay · TODAY’S SCENARIO", "Escenario de hoy · TODAY’S SCENARIO", "Cenário de hoje · TODAY’S SCENARIO", "โจทย์วันนี้ · TODAY’S SCENARIO", "Skenario hari ini · TODAY’S SCENARIO"],
+  "local": ["💾 서버 호출 0 · localStorage", "💾 0 server calls · localStorage", "💾 サーバー呼び出し0 · localStorage", "💾 服务器调用0 · localStorage", "💾 伺服器呼叫0 · localStorage", "💾 0 lần gọi máy chủ · localStorage", "💾 0 llamadas al servidor · localStorage", "💾 0 chamadas ao servidor · localStorage", "💾 เรียกเซิร์ฟเวอร์ 0 ครั้ง · localStorage", "💾 0 panggilan server · localStorage"],
+  "seed": ["SEED #{code} · 매일 00:00 새 미션", "SEED #{code} · new mission daily at 00:00", "SEED #{code} · 毎日 00:00 新しいミッション", "SEED #{code} · 每天 00:00 新任务", "SEED #{code} · 每天 00:00 新任務", "SEED #{code} · nhiệm vụ mới mỗi ngày 00:00", "SEED #{code} · nueva misión cada día a las 00:00", "SEED #{code} · nova missão todo dia às 00:00", "SEED #{code} · ภารกิจใหม่ทุกวัน 00:00", "SEED #{code} · misi baru tiap hari 00:00"],
+  "titleA": ["취소분 {n}개 예고", "{n} cancelled spots forecast", "キャンセル{n}個を予告", "预告 {n} 个退票", "預告 {n} 個退票", "Báo trước {n} suất hủy", "{n} cancelaciones avisadas", "{n} cancelamentos previstos", "แจ้งคืน {n} รายการ", "Sinyal {n} stok batal"],
+  "titleB": ["{s}초 안에 성공 도전", "Win within {s}s", "{s}秒以内に成功に挑戦", "{s} 秒内挑战成功", "{s} 秒內挑戰成功", "Thử thắng trong {s}s", "Logra comprar en {s}s", "Tente vencer em {s}s", "ท้าทายให้สำเร็จภายใน {s} วินาที", "Tantang sukses dalam {s} dtk"],
+  "cCancel": ["취소분", "Cancelled", "キャンセル", "退票", "退票", "Suất hủy", "Cancel.", "Cancel.", "คืนตั๋ว", "Batal"],
+  "vCancel": ["{n}개", "{n}", "{n}個", "{n}个", "{n}個", "{n}", "{n}", "{n}", "{n} ชิ้น", "{n}"],
+  "cLag": ["서버 지연", "Server lag", "サーバー遅延", "服务器延迟", "伺服器延遲", "Độ trễ máy chủ", "Retraso servidor", "Atraso servidor", "เซิร์ฟเวอร์หน่วง", "Server lambat"],
+  "cCombo": ["목표 조합", "Target combo", "目標コーデ", "目标组合", "目標組合", "Combo mục tiêu", "Combo objetivo", "Combo alvo", "ชุดเป้าหมาย", "Kombinasi target"],
+  "cGoal": ["목표", "Goal", "目標", "目标", "目標", "Mục tiêu", "Meta", "Meta", "เป้าหมาย", "Target"],
+  "vSec": ["{s}초", "{s}s", "{s}秒", "{s}秒", "{s}秒", "{s}s", "{s}s", "{s}s", "{s} วิ", "{s} dtk"],
+  "ghostKick": ["👻 내 최고 기록 고스트 · MY GHOST", "👻 My best record ghost · MY GHOST", "👻 自己ベストのゴースト · MY GHOST", "👻 我的最佳记录幽灵 · MY GHOST", "👻 我的最佳紀錄幽靈 · MY GHOST", "👻 Bóng kỷ lục của tôi · MY GHOST", "👻 Fantasma de mi récord · MY GHOST", "👻 Fantasma do meu recorde · MY GHOST", "👻 ผีสถิติที่ดีที่สุดของฉัน · MY GHOST", "👻 Hantu rekor terbaikku · MY GHOST"],
+  "ghostMain": ["{t}와 나란히 경쟁", "Racing against {t}", "{t}と並んで勝負", "和 {t} 并排竞争", "和 {t} 並排競爭", "Đua cùng {t}", "Compitiendo con {t}", "Correndo contra {t}", "แข่งกับ {t}", "Berlomba melawan {t}"],
+  "ghostMainNo": ["{t} 목표에 도전", "Chase the {t} goal", "{t} 目標に挑戦", "挑战 {t} 目标", "挑戰 {t} 目標", "Thử thách mục tiêu {t}", "Reta de {t}", "Desafie a meta de {t}", "ท้าทายเป้าหมาย {t}", "Tantang target {t}"],
+  "ghostMeta": ["현재 {cur} · {date} 내 기록", "Now {cur} · my record on {date}", "現在 {cur} · {date} の自己ベスト", "当前 {cur} · {date} 我的记录", "目前 {cur} · {date} 我的紀錄", "Hiện {cur} · kỷ lục của tôi ngày {date}", "Ahora {cur} · mi récord del {date}", "Agora {cur} · meu recorde de {date}", "ตอนนี้ {cur} · สถิติของฉันวันที่ {date}", "Sekarang {cur} · rekor saya {date}"],
+  "ghostMetaNo": ["오늘 목표 {goal} · 아직 내 기록 없음", "Today’s goal {goal} · no record yet", "今日の目標 {goal} · まだ記録なし", "今日目标 {goal} · 还没有我的记录", "今日目標 {goal} · 還沒有我的紀錄", "Mục tiêu hôm nay {goal} · chưa có kỷ lục", "Meta de hoy {goal} · aún sin récord", "Meta de hoje {goal} · ainda sem recorde", "เป้าหมายวันนี้ {goal} · ยังไม่มีสถิติ", "Target hari ini {goal} · belum ada rekor"],
+  "ahead": ["지금 {d} 앞섬", "Now {d} ahead", "今 {d} リード", "现在领先 {d}", "現在領先 {d}", "Đang dẫn trước {d}", "Ahora {d} por delante", "Agora {d} à frente", "ตอนนี้นำอยู่ {d}", "Sekarang unggul {d}"],
+  "behind": ["지금 +{d} 뒤처짐", "Now +{d} behind", "今 +{d} 遅れ", "现在落后 +{d}", "現在落後 +{d}", "Đang chậm +{d}", "Ahora +{d} por detrás", "Agora +{d} atrás", "ตอนนี้ตามหลัง +{d}", "Sekarang tertinggal +{d}"],
+  "chipGoalNow": ["오늘 목표 {t}", "Today’s goal {t}", "今日の目標 {t}", "今日目标 {t}", "今日目標 {t}", "Mục tiêu hôm nay {t}", "Meta de hoy {t}", "Meta de hoje {t}", "เป้าหมายวันนี้ {t}", "Target hari ini {t}"],
+  "start": ["출발", "Start", "スタート", "出发", "出發", "Xuất phát", "Salida", "Largada", "เริ่ม", "Mulai"],
+  "finish": ["결제", "Pay", "決済", "付款", "付款", "Thanh toán", "Pago", "Pagamento", "ชำระ", "Bayar"],
+  "capAhead": ["{d} 앞서는 중 · 이대로면 신기록", "{d} ahead · on pace for a new record", "{d} リード中 · このままなら新記録", "领先 {d} · 保持就是新纪录", "領先 {d} · 保持就是新紀錄", "Đang dẫn {d} · giữ nhịp là phá kỷ lục", "{d} por delante · en ritmo de récord", "{d} à frente · no ritmo de novo recorde", "นำอยู่ {d} · ถ้ารักษาไว้จะได้สถิติใหม่", "Unggul {d} · sesuai ritme rekor baru"],
+  "capBehind": ["{d} 뒤처지는 중 · 이대로는 기록 밖", "{d} behind · outside the record", "{d} 遅れ · このままでは記録外", "落后 {d} · 这样下去破不了纪录", "落後 {d} · 這樣下去破不了紀錄", "Chậm {d} · thế này khó phá kỷ lục", "{d} por detrás · fuera de récord", "{d} atrás · fora do recorde", "ตามหลัง {d} · แบบนี้ไม่ติดสถิติ", "Tertinggal {d} · di luar rekor"],
+  "capReady": ["내 기록 {best} · 오늘 목표 {goal}", "My record {best} · today’s goal {goal}", "自己ベスト {best} · 今日の目標 {goal}", "我的记录 {best} · 今日目标 {goal}", "我的紀錄 {best} · 今日目標 {goal}", "Kỷ lục của tôi {best} · mục tiêu hôm nay {goal}", "Mi récord {best} · meta de hoy {goal}", "Meu recorde {best} · meta de hoje {goal}", "สถิติของฉัน {best} · เป้าหมายวันนี้ {goal}", "Rekor saya {best} · target hari ini {goal}"],
+  "capReadyNo": ["아직 기록 없음 · 오늘 목표 {goal}", "No record yet · today’s goal {goal}", "まだ記録なし · 今日の目標 {goal}", "还没有记录 · 今日目标 {goal}", "還沒有紀錄 · 今日目標 {goal}", "Chưa có kỷ lục · mục tiêu hôm nay {goal}", "Aún sin récord · meta de hoy {goal}", "Ainda sem recorde · meta de hoje {goal}", "ยังไม่มีสถิติ · เป้าหมายวันนี้ {goal}", "Belum ada rekor · target hari ini {goal}"],
+  "sprKick": ["돌발 상황", "Surprise", "ハプニング", "突发状况", "突發狀況", "Tình huống bất ngờ", "Imprevisto", "Imprevisto", "เหตุไม่คาดคิด", "Kejadian tak terduga"],
+  "sprAria": ["돌발 상황 켜기/끄기", "Toggle surprise events", "ハプニングのオン/オフ", "开关突发状况", "開關突發狀況", "Bật/tắt tình huống bất ngờ", "Activar/desactivar imprevistos", "Ligar/desligar imprevistos", "เปิด/ปิดเหตุไม่คาดคิด", "Aktifkan/matikan kejadian tak terduga"],
+  "sprOn": ["ON", "ON", "ON", "ON", "ON", "ON", "ON", "ON", "ON", "ON"],
+  "sprOff": ["OFF", "OFF", "OFF", "OFF", "OFF", "OFF", "OFF", "OFF", "OFF", "OFF"],
+  "sprTx": ["결제 직전 <b>취소분 · 품절</b> 돌발", "<b>Cancelled stock · Sold out</b> surprise before payment", "決済直前の<b>キャンセル・完売</b>ハプニング", "付款前突现<b>退票 · 售罄</b>", "付款前突現<b>退票 · 售罄</b>", "<b>Suất hủy · cháy hàng</b> bất ngờ ngay trước thanh toán", "<b>Cancelaciones · agotado</b> por sorpresa antes de pagar", "<b>Cancelamentos · esgotado</b> de surpresa antes de pagar", "<b>คืนตั๋ว · สินค้าหมด</b> ก่อนชำระเงิน", "<b>Stok batal · habis</b> mendadak sebelum bayar"],
+  "tagCancel": ["⚡ 취소분", "⚡ Cancel", "⚡ キャンセル", "⚡ 退票", "⚡ 退票", "⚡ Hủy", "⚡ Cancel.", "⚡ Cancel.", "⚡ คืนตั๋ว", "⚡ Batal"],
+  "tagOut": ["🌀 품절", "🌀 Sold out", "🌀 完売", "🌀 售罄", "🌀 售罄", "🌀 Hết hàng", "🌀 Agotado", "🌀 Esgotado", "🌀 หมด", "🌀 Habis"],
+  "sprOutLog": ["🌀 품절 돌발! <b>{name}</b> {opt} 품절됐어요", "🌀 Sold out surprise! <b>{name}</b> {opt} just sold out", "🌀 完売ハプニング！<b>{name}</b> {opt} が完売", "🌀 售罄突发！<b>{name}</b> {opt} 刚刚售罄", "🌀 售罄突發！<b>{name}</b> {opt} 剛剛售罄", "🌀 Cháy hàng bất ngờ! <b>{name}</b> {opt} vừa hết", "🌀 ¡Agotado sorpresa! <b>{name}</b> {opt} se agotó", "🌀 Esgotado surpresa! <b>{name}</b> {opt} acabou de esgotar", "🌀 หมดกะทันหัน! <b>{name}</b> {opt} หมดแล้ว", "🌀 Habis mendadak! <b>{name}</b> {opt} baru saja habis"],
+  "sprOutToast": ["🌀 돌발 품절! {name} {opt} 갑자기 품절됐어요", "🌀 Surprise sellout! {name} {opt} is gone", "🌀 完売ハプニング！{name} {opt} が急に完売", "🌀 突发售罄！{name} {opt} 突然卖完了", "🌀 突發售罄！{name} {opt} 突然賣完了", "🌀 Cháy hàng bất ngờ! {name} {opt} vừa hết sạch", "🌀 ¡Agotado por sorpresa! {name} {opt} voló", "🌀 Esgotou de surpresa! {name} {opt} sumiu", "🌀 หมดไม่ทันตั้งตัว! {name} {opt} หมดแล้ว", "🌀 Habis kejutan! {name} {opt} tiba-tiba habis"],
+  "sprCancelLog": ["⚡ 취소분 돌발! <b>{name}</b> {opt} 취소분 {n}개가 풀렸어요", "⚡ Cancel surprise! {n} cancelled of <b>{name}</b> {opt} just dropped", "⚡ キャンセルハプニング！<b>{name}</b> {opt} キャンセル{n}個が出た", "⚡ 退票突发！<b>{name}</b> {opt} 放出 {n} 个退票", "⚡ 退票突發！<b>{name}</b> {opt} 放出 {n} 個退票", "⚡ Suất hủy bất ngờ! <b>{name}</b> {opt} vừa nhả {n} suất", "⚡ ¡Cancelación sorpresa! <b>{name}</b> {opt}: salen {n}", "⚡ Cancelamento surpresa! <b>{name}</b> {opt}: {n} liberados", "⚡ คืนตั๋วไม่คาดคิด! <b>{name}</b> {opt} ปล่อยคืน {n} ชิ้น", "⚡ Stok batal mendadak! <b>{name}</b> {opt} dilepas {n}"],
+  "sprCancelToast": ["⚡ 돌발! {name} {opt} 취소분 {n}개가 풀렸어요", "⚡ Surprise! {n} cancelled of {name} {opt} just dropped", "⚡ ハプニング！{name} {opt} キャンセル{n}個が出た", "⚡ 突发！{name} {opt} 放出 {n} 个退票", "⚡ 突發！{name} {opt} 放出 {n} 個退票", "⚡ Bất ngờ! {name} {opt} vừa nhả {n} suất", "⚡ ¡Sorpresa! {name} {opt}: salen {n}", "⚡ Surpresa! {name} {opt}: {n} liberados", "⚡ ไม่คาดคิด! {name} {opt} คืน {n} ชิ้น", "⚡ Kejutan! {name} {opt} lepas {n}"],
+  "lagToast": ["서버 지연 +{ms}ms · 결제 응답이 조금 늦어요", "Server lag +{ms}ms · payment takes a bit longer", "サーバー遅延 +{ms}ms · 決済応答が少し遅い", "服务器延迟 +{ms}ms · 付款响应有点慢", "伺服器延遲 +{ms}ms · 付款回應有點慢", "Độ trễ máy chủ +{ms}ms · thanh toán hơi chậm", "Retraso del servidor +{ms}ms · el pago tarda un poco", "Atraso do servidor +{ms}ms · o pagamento demora um pouco", "เซิร์ฟเวอร์หน่วง +{ms}ms · ชำระเงินช้าลงนิด", "Server lambat +{ms}ms · pembayaran agak lama"],
+  "missionHit": ["🎯 오늘의 미션 달성! {combo} · {s}초 안에 성공", "🎯 Daily mission done! {combo} · won within {s}s", "🎯 今日のミッション達成！{combo} · {s}秒以内に成功", "🎯 完成今日任务！{combo} · {s} 秒内成功", "🎯 達成今日任務！{combo} · {s} 秒內成功", "🎯 Xong nhiệm vụ hôm nay! {combo} · thắng trong {s}s", "🎯 ¡Misión de hoy lograda! {combo} · éxito en {s}s", "🎯 Missão de hoje cumprida! {combo} · sucesso em {s}s", "🎯 สำเร็จภารกิจวันนี้! {combo} · ภายใน {s} วินาที", "🎯 Misi hari ini tercapai! {combo} · sukses dalam {s} dtk"],
+  "missionMissCombo": ["🎯 오늘의 미션 · {combo} · {s}초 안에 성공 · 오늘은 미달", "🎯 Daily mission · {combo} · win within {s}s · missed today", "🎯 今日のミッション · {combo} · {s}秒以内に成功 · 今回は未達", "🎯 今日任务 · {combo} · {s} 秒内成功 · 今天未达成", "🎯 今日任務 · {combo} · {s} 秒內成功 · 今天未達成", "🎯 Nhiệm vụ hôm nay · {combo} · thắng trong {s}s · hôm nay chưa đạt", "🎯 Misión de hoy · {combo} · éxito en {s}s · hoy no salió", "🎯 Missão de hoje · {combo} · sucesso em {s}s · hoje não deu", "🎯 ภารกิจวันนี้ · {combo} · ภายใน {s} วินาที · วันนี้ยังไม่สำเร็จ", "🎯 Misi hari ini · {combo} · sukses dalam {s} dtk · belum tercapai"],
+  "missionMissTime": ["🎯 오늘의 미션 · {combo} · {s}초 안에 성공 · 이번 기록 {cur}초", "🎯 Daily mission · {combo} · win within {s}s · this run {cur}s", "🎯 今日のミッション · {combo} · {s}秒以内に成功 · 今回 {cur}秒", "🎯 今日任务 · {combo} · {s} 秒内成功 · 本次 {cur} 秒", "🎯 今日任務 · {combo} · {s} 秒內成功 · 本次 {cur} 秒", "🎯 Nhiệm vụ hôm nay · {combo} · thắng trong {s}s · lần này {cur}s", "🎯 Misión de hoy · {combo} · éxito en {s}s · esta vez {cur}s", "🎯 Missão de hoje · {combo} · sucesso em {s}s · desta vez {cur}s", "🎯 ภารกิจวันนี้ · {combo} · ภายใน {s} วินาที · รอบนี้ {cur} วินาที", "🎯 Misi hari ini · {combo} · sukses dalam {s} dtk · kali ini {cur} dtk"],
+  "missionFail": ["🎯 오늘의 미션 · {combo} · {s}초 안에 성공", "🎯 Daily mission · {combo} · win within {s}s", "🎯 今日のミッション · {combo} · {s}秒以内に成功", "🎯 今日任务 · {combo} · {s} 秒内成功", "🎯 今日任務 · {combo} · {s} 秒內成功", "🎯 Nhiệm vụ hôm nay · {combo} · thắng trong {s}s", "🎯 Misión de hoy · {combo} · éxito en {s}s", "🎯 Missão de hoje · {combo} · sucesso em {s}s", "🎯 ภารกิจวันนี้ · {combo} · ภายใน {s} วินาที", "🎯 Misi hari ini · {combo} · sukses dalam {s} dtk"],
+};
+
+/* =====================================================================
+ * v3.67.38 — 게임 디벨롭 3요소: 오늘의 시나리오 · 내 최고 기록 고스트 · 돌발 상황 토글 (굿즈 오픈런)
+ *  · 서버 호출 0 — KST 00:00 기준 날짜 시드로 오늘 미션을 정하고, 내 기록은 localStorage(dk-goods-best-v2)만 씁니다.
+ *  · 오늘의 시나리오(날짜 시드 SEED #MMDD-B):
+ *      - 취소분 {cancelUnits}개 예고 → cancelRestock / 돌발 취소분이 한 번에 풀어 주는 수량
+ *      - 서버 지연 +{lagMs}ms      → startPay 의 결제 확인 시간에 더해짐
+ *      - 목표 조합 {mark}·{size}    → 오늘의 미션 조합 (성공 결과의 미션 배지에 연동)
+ *      - 목표 {goalSec}초           → 성공 결과의 미션 배지·고스트 기준
+ *  · 내 최고 기록 고스트: 지금 모드의 내 최고 기록(recOf(st.mode).best)과 지금 경과 시간을 실시간 트랙으로 비교
+ *    (기록이 없으면 목표 시간 기준). 오픈 순간의 기준 기록을 GDEV.base 에 고정해 결과 화면에서도 그대로 비교합니다.
+ *  · 돌발 상황 토글(기본 ON · gd_surprise): ON 이면 플레이 중 결제 직전 취소분·품절 돌발이 실제로 일어납니다.
+ * ===================================================================== */
+const GS_LANGS = ["ko","en","ja","zh","tw","vi","es","pt","th","id"];
+const GS_IX = Math.max(0, GS_LANGS.indexOf(GLANG));
+function gsPad2(n){ return (n < 10 ? '0' : '') + n; }
+function gsHash32(str){
+  let h = 2166136261;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function gsRng(seedStr){
+  let s = gsHash32(seedStr) || 1;
+  return function(){ s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+function gsT(k, vars){
+  const row = GS[k];
+  let s = row ? (row[GS_IX] != null ? row[GS_IX] : row[0]) : k;
+  if(vars) s = s.replace(/\{(\w+)\}/g, function(m, n){ return vars[n] != null ? String(vars[n]) : m; });
+  return s;
+}
+const GS_UNIT = gsT('vSec', { s: '§' }).split('§').join('');
+const GS_SCN = (function(){
+  const K = new Date(Date.now() + 9*3600*1000);
+  const mmdd = gsPad2(K.getUTCMonth()+1) + gsPad2(K.getUTCDate());
+  const dateIso = K.getUTCFullYear() + '-' + gsPad2(K.getUTCMonth()+1) + '-' + gsPad2(K.getUTCDate());
+  const r = gsRng('dk-gd-' + mmdd + '-B');
+  const r1 = r(), r2 = r(), r3 = r(), r4 = r(), r5 = r(), r6 = r();
+  const cancelUnits = [1, 3, 2][Math.floor(r1 * 3)];
+  const lagMs = [100, 200, 300][Math.floor(r2 * 3)];
+  const marks = ["doran","kanavi","showmaker","smash","delight"];
+  const mark = marks[(Math.floor(r3 * 5) + 3) % 5];
+  const sizes = ["S","M","L","XL","2XL","3XL"];
+  const size = sizes[Math.floor(r4 * sizes.length)];
+  const goalSec = Math.round((4.0 + r6 * 2.5) * 10) / 10;
+  return { code: mmdd + '-B', dateIso, cancelUnits, lagMs, mark, size, goalSec };
+})();
+const GDEV = { surprise: true, base: 0, hasBest: false, date: '', captured: false, sprAt: 0 };
+try{ GDEV.surprise = localStorage.getItem('gd_surprise') !== '0'; }catch(e){}
+function gsPlayerName(k){
+  const ko = { doran:'도란', kanavi:'카나비', showmaker:'쇼메이커', smash:'스매쉬', delight:'딜라이트' }[k] || k;
+  if(GLANG === 'ko') return ko;
+  try{ if(window.GOODS_I18N && GOODS_I18N.t) return GOODS_I18N.t(ko) || ko; }catch(e){}
+  return ko;
+}
+function gsProdName(p){
+  const s = shortName(p);
+  if(GLANG === 'ko') return s;
+  try{ if(window.GOODS_I18N && GOODS_I18N.t) return GOODS_I18N.t(s) || s; }catch(e){}
+  return s;
+}
+function gsOptName(p, o){
+  const l = o && o.l ? o.l : '';
+  if(GLANG === 'ko') return l;
+  try{ if(window.GOODS_I18N && GOODS_I18N.t) return GOODS_I18N.t(l) || l; }catch(e){}
+  return l;
+}
+function gsDateOf(at){
+  if(!at) return '';
+  const k = new Date(Number(at) + 9*3600*1000);
+  return gsPad2(k.getUTCMonth()+1) + '.' + gsPad2(k.getUTCDate());
+}
+function gsWeekday(iso){
+  try{
+    const d = new Date(iso + 'T12:00:00+09:00');
+    const loc = { ko:'ko-KR', en:'en-US', ja:'ja-JP', zh:'zh-CN', tw:'zh-TW', vi:'vi-VN', es:'es-ES', pt:'pt-BR', th:'th-TH', id:'id-ID' }[GLANG] || 'ko-KR';
+    return String(new Intl.DateTimeFormat(loc, { weekday:'short', timeZone:'Asia/Seoul' }).format(d)).replace(/\.$/, '');
+  }catch(e){ return ''; }
+}
+function gdGhostHTML(){
+  return '<span class="dg-kick">' + esc2(gsT('ghostKick')) + '</span>'
+    + '<div class="dg-main" data-dg="main"></div>'
+    + '<div class="dg-r"><span class="dg-chip" data-dg="chip"></span><div class="dg-sub" data-dg="sub"></div></div>'
+    + '<div class="dg-track"><i class="dg-fill" data-dg="fill"></i><span class="dg-ghost" data-dg="ghost" aria-hidden="true">👻</span><i class="dg-me" data-dg="me"></i></div>'
+    + '<div class="dg-cap"><span>' + esc2(gsT('start')) + '</span><span data-dg="cap"></span><span>' + esc2(gsT('finish')) + '</span></div>';
+}
+function gdSetHTML(el, html){ if(el && el._h !== html){ el._h = html; el.innerHTML = html; } }
+function gdResetBase(){ GDEV.captured = false; GDEV.sprAt = 0; GDEV.base = 0; GDEV.hasBest = false; GDEV.date = ''; }
+function gdCaptureBase(){
+  const rec = recOf(st.mode);
+  const b = rec.best && rec.best.ms ? rec.best : null;
+  GDEV.base = b ? b.ms / 1000 : GS_SCN.goalSec;
+  GDEV.hasBest = !!b;
+  GDEV.date = b ? gsDateOf(b.at) : '';
+  GDEV.captured = true;
+  GDEV.sprAt = Date.now() + 2600 + Math.random() * 2600;
+}
+function paintDev(){
+  if(!document.querySelector('[data-dg]')) return;
+  const rec = recOf(st.mode);
+  let base, hasBest, dateStr;
+  if(GDEV.captured){ base = GDEV.base; hasBest = GDEV.hasBest; dateStr = GDEV.date; }
+  else {
+    hasBest = !!(rec.best && rec.best.ms);
+    base = hasBest ? rec.best.ms / 1000 : GS_SCN.goalSec;
+    dateStr = hasBest ? gsDateOf(rec.best.at) : '';
+  }
+  const goal = GS_SCN.goalSec;
+  const goalStr = gsT('vSec', { s: goal.toFixed(1) });
+  const running = GDEV.captured && st.phase === 'open' && st.openAt > 0;
+  let cur = 0;
+  if(running){
+    if(st.result) cur = Math.max(0, Number(st.result.t) || 0);
+    else cur = Math.max(0, (Date.now() - st.openAt) / 1000);
+  }
+  const horizon = Math.max(base, goal, cur, 0.1) * 1.25;
+  const gx = Math.max(0, Math.min(100, base / horizon * 100));
+  const mx = Math.max(0, Math.min(100, cur / horizon * 100));
+  const diff = cur - base;
+  let main, chip, sub, cap;
+  if(hasBest){
+    main = gsT('ghostMain', { t: '<b>' + base.toFixed(2) + '</b>' + esc2(GS_UNIT) });
+    sub = gsT('ghostMeta', { cur: (running ? cur.toFixed(2) : '0.00') + GS_UNIT.trim(), date: dateStr });
+    cap = gsT('capReady', { best: base.toFixed(2) + GS_UNIT.trim(), goal: goalStr });
+  }else{
+    main = gsT('ghostMainNo', { t: '<b>' + goal.toFixed(1) + '</b>' + esc2(GS_UNIT) });
+    sub = gsT('ghostMetaNo', { goal: goalStr });
+    cap = gsT('capReadyNo', { goal: goalStr });
+  }
+  if(!running){
+    chip = gsT('chipGoalNow', { t: goalStr });
+  }else if(diff <= 0){
+    const dA = Math.abs(diff).toFixed(2) + GS_UNIT.trim();
+    chip = gsT('ahead', { d: '-' + dA });
+    cap = gsT('capAhead', { d: dA });
+  }else{
+    const dB = diff.toFixed(2) + GS_UNIT.trim();
+    chip = gsT('behind', { d: dB });
+    cap = gsT('capBehind', { d: dB });
+  }
+  document.querySelectorAll('[data-dg]').forEach(function(el){
+    const k = el.getAttribute('data-dg');
+    if(k === 'main') gdSetHTML(el, main);
+    else if(k === 'chip') gdSetHTML(el, chip);
+    else if(k === 'sub') gdSetHTML(el, sub);
+    else if(k === 'cap') gdSetHTML(el, cap);
+    else if(k === 'fill') el.style.width = mx.toFixed(1) + '%';
+    else if(k === 'me') el.style.left = mx.toFixed(1) + '%';
+    else if(k === 'ghost') el.style.left = gx.toFixed(1) + '%';
+  });
+}
+function paintGdSpr(){
+  const tg = document.getElementById('gdSprTg'), stl = document.getElementById('gdSprSt');
+  if(tg){ tg.classList.toggle('is-off', !GDEV.surprise); tg.setAttribute('aria-checked', GDEV.surprise ? 'true' : 'false'); }
+  if(stl){ stl.textContent = gsT(GDEV.surprise ? 'sprOn' : 'sprOff'); stl.classList.toggle('is-off', !GDEV.surprise); }
+}
+/* 돌발 상황: 오픈 후 일정 간격으로 취소분 풀림 / 품절 중 하나가 실제로 일어납니다 */
+function gdSurpriseTick(now){
+  if(!GDEV.surprise || !GDEV.captured) return;
+  if(st.phase !== 'open' || st.result || st.paying) return;
+  if(!now || now < (GDEV.sprAt || 0)) return;
+  GDEV.sprAt = now + 6500 + Math.random() * 5500;
+  gdFireSurprise(now);
+}
+function gdFireSurprise(now){
+  const c = cfg();
+  const cancelPool = [], outPool = [];
+  P.forEach(p=>{
+    if(now < p.opensAt) return;
+    p.opts.forEach(o=>{
+      if(o.holdUntil > now) return;
+      if(o.left <= 0) cancelPool.push({ p, o });
+      else if(!st.lines.some(ln => ln.pid === p.id && ln.opt === o.k)) outPool.push({ p, o });
+    });
+  });
+  const pickCancel = (cancelPool.length > 0) && (outPool.length === 0 || Math.random() < 0.5);
+  if(pickCancel){
+    const hit = cancelPool[Math.floor(Math.random() * cancelPool.length)];
+    const p = hit.p, o = hit.o;
+    const n = GS_SCN.cancelUnits;
+    const grace = c.grace[0] + Math.random() * (c.grace[1] - c.grace[0]);
+    o.left = n; o.acc = 0; o.soldAt = null;
+    o.graceUntil = now + grace; o.flashUntil = now + grace;
+    o.shownKind = 'low'; o.shownAt = now;
+    p.flashUntil = now + grace; p.shownKind = 'low'; p.shownAt = now;
+    p.restockN = (p.restockN || 0) + 1;
+    const nm = esc2(gsProdName(p)), op = esc2(gsOptName(p, o));
+    logLine(gsT('sprCancelLog', { name: nm, opt: op, n: n }));
+    toast(gsT('sprCancelToast', { name: nm, opt: op, n: n }));
+  }else if(outPool.length){
+    const hit = outPool[Math.floor(Math.random() * outPool.length)];
+    const p = hit.p, o = hit.o;
+    o.left = 0; o.acc = 0; o.soldAt = Math.max(0, (now - st.openAt) / 1000);
+    o.shownKind = 'out'; o.shownAt = now;
+    p.shownKind = null; p.shownAt = 0; p.flashUntil = now + 1400;
+    const nm = esc2(gsProdName(p)), op = esc2(gsOptName(p, o));
+    logLine(gsT('sprOutLog', { name: nm, opt: op }));
+    toast(gsT('sprOutToast', { name: nm, opt: op }), true);
+  }else{
+    return;
+  }
+  paintCards(); paintCTAs(); paintOptLive();
+  if(st.view === 'detail') paintDetailLive();
+  if(st.view === 'order') paintOrderWarn();
+}
+/* 오늘의 미션 판정 — 결과 화면의 미션 배지 (조합 + 목표 시간) */
+function gdMission(r){
+  const combo = gsPlayerName(GS_SCN.mark) + '·' + GS_SCN.size;
+  const s = GS_SCN.goalSec.toFixed(1);
+  if(!r || !r.ok) return { cls: 'miss', html: esc2(gsT('missionFail', { combo: combo, s: s })) };
+  const hitCombo = (st.lines || []).some(ln => ln.mark === GS_SCN.mark && ln.opt === GS_SCN.size);
+  if(hitCombo && r.t <= GS_SCN.goalSec + 0.0001) return { cls: 'hit', html: esc2(gsT('missionHit', { combo: combo, s: s })) };
+  if(hitCombo) return { cls: 'miss', html: esc2(gsT('missionMissTime', { combo: combo, s: s, cur: r.t.toFixed(1) })) };
+  return { cls: 'miss', html: esc2(gsT('missionMissCombo', { combo: combo, s: s })) };
+}
+function gdInitDev(){
+  const gTabs = document.getElementById('gTabs');
+  if(!gTabs) return;
+  const dateTx = GS_SCN.dateIso.slice(5,7) + '.' + GS_SCN.dateIso.slice(8,10) + ' (' + gsWeekday(GS_SCN.dateIso) + ')';
+  const combo = gsPlayerName(GS_SCN.mark) + '·' + GS_SCN.size;
+  const wrap = document.createElement('section');
+  wrap.className = 'devstack'; wrap.id = 'devStack';
+  wrap.innerHTML = '<div class="dev-scn">'
+    +   '<div class="ds-top"><span class="ds-kick"><i></i>' + esc2(gsT('kick')) + '</span><span class="ds-date">' + esc2(dateTx) + '</span></div>'
+    +   '<div class="ds-title">' + esc2(gsT('titleA', { n: GS_SCN.cancelUnits })) + ' · <em>' + esc2(gsT('titleB', { s: GS_SCN.goalSec.toFixed(1) })) + '</em></div>'
+    +   '<div class="ds-chips">'
+    +     '<span class="hot">' + esc2(gsT('cCancel')) + ' <b>' + esc2(gsT('vCancel', { n: GS_SCN.cancelUnits })) + '</b></span>'
+    +     '<span>' + esc2(gsT('cLag')) + ' <b>+' + GS_SCN.lagMs + 'ms</b></span>'
+    +     '<span>' + esc2(gsT('cCombo')) + ' <b>' + esc2(combo) + '</b></span>'
+    +     '<span>' + esc2(gsT('cGoal')) + ' <b>' + esc2(gsT('vSec', { s: GS_SCN.goalSec.toFixed(1) })) + '</b></span>'
+    +   '</div>'
+    +   '<div class="ds-foot"><span>' + esc2(gsT('seed', { code: GS_SCN.code })) + '</span><span class="ds-local">' + esc2(gsT('local')) + '</span></div>'
+    + '</div>'
+    + '<div class="dev-ghost" id="dgCard">' + gdGhostHTML() + '</div>'
+    + '<div class="dev-spr"><div class="dsp-l">'
+    +   '<div class="dsp-kick">⚡ ' + esc2(gsT('sprKick'))
+    +     ' <button class="dsp-tg" id="gdSprTg" type="button" role="switch" aria-label="' + esc2(gsT('sprAria')) + '"><i></i></button> <em id="gdSprSt"></em></div>'
+    +   '<div class="dsp-tx">' + gsT('sprTx') + '</div></div>'
+    +   '<div class="dsp-tags"><span>' + esc2(gsT('tagCancel')) + '</span><span>' + esc2(gsT('tagOut')) + '</span></div></div>';
+  gTabs.insertAdjacentElement('afterend', wrap);
+  /* 상품 상세·장바구니·주문·결과 화면 위의 축소 고스트 — 플레이 중에도 실시간 비교 */
+  ['scr-detail','scr-cart','scr-order','scr-result'].forEach(function(id){
+    const scr = document.getElementById(id);
+    if(!scr) return;
+    const tb = scr.querySelector('.topbar');
+    if(!tb) return;
+    const mini = document.createElement('div');
+    mini.className = 'dev-ghost is-mini';
+    mini.setAttribute('data-dg-mini', '1');
+    mini.innerHTML = gdGhostHTML();
+    tb.insertAdjacentElement('afterend', mini);
+  });
+  const tg = document.getElementById('gdSprTg');
+  if(tg) tg.addEventListener('click', function(){
+    GDEV.surprise = !GDEV.surprise;
+    try{ localStorage.setItem('gd_surprise', GDEV.surprise ? '1' : '0'); }catch(e){}
+    paintGdSpr();
+    try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
+  });
+  paintGdSpr();
+  paintDev();
+}
+
 function resetStocks(){
   st.cancelAt = 0; st.rfUntil = 0;
   P.forEach(p=>{
@@ -1708,6 +2081,7 @@ function setMode(m){
   paintHero();
   RANK.mode = null;
   if(RANK.data) renderRanking();
+  gdResetBase();
   toast(`${CFG[m].label} 모드로 바꿨어요`);
 }
 
@@ -1790,6 +2164,7 @@ function paintCards(){
 
 /* ---------------- cue / open ---------------- */
 function startCue(ms){
+  gdResetBase();
   st.refreshCount = 0; st.refreshedFlag = false; st.goalChanges = st.goalChanges || 0;
   const len = Math.round(ms || CUE_MS);
   st.phase="cue"; st.cueLag=false; st.cueEnd=Date.now()+len; st.cueLen=len; st.openAt=0;
@@ -1801,6 +2176,7 @@ function startCue(ms){
 }
 function openNow(){
   if(st.phase==="open") return;
+  gdResetBase();
   st.lines=[]; st.result=null; st.shownSoldOut=false; closeSheet(); endPayLayer(); resetStocks();
   st.react=null; st.reactState="skip"; st.refreshed=true; st.reloadUntil=0; st.early=0; st.mKey=""; st.heroPhase="";
   if(st.view!=="shop") show("shop");
@@ -1823,6 +2199,7 @@ function openRun(){
   if(st.phase==="open") return;
   endPayLayer();
   st.phase="open"; st.openAt=Date.now(); st.cueLag=false; st.liveAt=0; st.eventAt=0; st.runId++;
+  gdCaptureBase();   /* v3.67.38 — 오픈 순간의 내 최고 기록을 고스트 기준으로 고정 */
   P.forEach(p=>{ p.opensAt = 9e15; });   // 상품별 오픈 시각이 정해질 때까지는 아무것도 열리지 않는다
   scheduleOpens(st.openAt);
   paintCards(); paintHero(); paintLive(); paintCTAs();
@@ -1871,6 +2248,7 @@ function squeezeStock(p){
 }
 function resetRun(quiet){
   st.phase="ready"; st.cueLag=false; st.openAt=0; st.lines=[]; st.result=null; st.heroPhase=""; st.footKey="";
+  gdResetBase();
   st.react=null; st.reactState=null; st.refreshed=false; st.reloadUntil=0; st.early=0; st.tickSec=0; st.mKey="";
   endPayLayer(); closeSheet();
   resetStocks();
@@ -2105,7 +2483,8 @@ function cancelRestock(now, preferPid){
   if(!pick) pick = pool[Math.floor(Math.random()*pool.length)];
   const p = pick.p, o = pick.o;
   const lo = c.units[0], hi = c.units[1];
-  const n = lo + Math.round(Math.random()*(hi-lo));
+  /* v3.67.38 — 오늘의 시나리오: 취소분 {cancelUnits}개 예고 → 한 번에 풀리는 취소분 수량 */
+  const n = GS_SCN.cancelUnits;
   const grace = c.grace[0] + Math.random()*(c.grace[1]-c.grace[0]);
   o.left = n; o.acc = 0; o.soldAt = null;
   o.graceUntil = now + grace; o.flashUntil = now + grace;
@@ -2411,6 +2790,7 @@ function loop(){
       paintOptLive();
     }
   }
+  try{ paintDev(); gdSurpriseTick(now); }catch(e){}
   requestAnimationFrame(loop);
 }
 
@@ -3018,7 +3398,8 @@ function startPay(){
   st.paying = true;
   st.payT0 = (Date.now()-st.openAt)/1000;      // 결제 버튼 누른 시점(오픈 후 초)
   const c = cfg();
-  const dur = c.pay[0] + Math.random()*(c.pay[1]-c.pay[0]);
+  /* v3.67.38 — 오늘의 시나리오: 서버 지연 +{lagMs}ms → 결제 확인 시간이 그만큼 늘어남 */
+  const dur = c.pay[0] + Math.random()*(c.pay[1]-c.pay[0]) + GS_SCN.lagMs;
   st.hellCancel = st.mode==="hell" && Math.random() < c.cancel;   // 판매처 재고 확인 중 취소될 수 있다
   st.lines.forEach(ln=>{
     const o = optOf(byId(ln.pid), ln.opt);
@@ -3494,6 +3875,7 @@ function renderResult(){
         <div class="rk">구매 성공!</div>
         <div class="rname">${p.name} · ${optTxt}</div>
         ${goalStripHtml()}
+        <div class="dev-mission ${gdMission(r).cls}">${gdMission(r).html}</div>
         <div class="rbig mono">${secs(r.t)}<span class="unit">초</span></div>
         <div class="rline">선착순 <b>${r.rank}번째</b> 결제 · 상위 <b>${r.pct}%</b></div>
         ${reactLine()}
@@ -3521,6 +3903,7 @@ function renderResult(){
         ${R.flow ? `<div class="rcflow">${R.flow.map((s,i)=>`${i?"<i>→</i>":""}<span class="${i===R.flow.length-1?"bad":""}">${s}</span>`).join("")}</div>` : ""}
         <div class="rtip">▸ ${R.tip}</div>
         <div class="rtip">🎯 이번 목표 · ${goalsText()}</div>
+        <div class="dev-mission ${gdMission(r).cls}">${gdMission(r).html}</div>
       </div>`;
   }
 
@@ -5018,6 +5401,7 @@ paintModes();
 paintCTAs();
 paintCards(); paintHero(); paintLive();
 paintGView();
+gdInitDev();
 loadRanking(true);
 requestAnimationFrame(loop);
 })();

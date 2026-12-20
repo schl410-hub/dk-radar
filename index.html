@@ -704,7 +704,7 @@
             <em class="tp-st" id="tlState">ON</em>
           </button>
         </div>
-        <p class="panel-sub" data-i18n="fc.panelSub">응원·질문, 팬 추천 플레이리스트, 메시지북을 한곳에서 만나요</p>
+        <p class="panel-sub" data-i18n="fc.panelSub">응원·플리, 자유게시판, 메시지북을 한곳에서 만나요</p>
       </div>
 
       <!-- v3.54.0 — 세 탭(응원·질문 | 플레이리스트 | 메시지북) 모두 위쪽 5인 테마 배너로 통일.
@@ -712,18 +712,15 @@
            v3.67.1 — 수아 님 지시: 아래 📖 메시지북 탭과 겹친다는 지적에 따라 이 표지 배너는
            📖 메시지북 칸 안으로만 옮겼습니다(다른 칸은 칸 머리의 얇은 '선수 선택' 줄이 맡습니다). -->
 
-      <!-- 4칸 알약 바 (v3.67.0 📋 자유게시판 추가) — 이모지 + 글자만(칸당 ~85px · 390px 에서 잘림 0)
-           v3.67.0 — 칸이 4개가 되며 숫자 배지는 빼고, 개수는 각 칸 안 머리말이 보여 줍니다(확정 시안 4칸 판과 같음).
-           v3.67.1 — 수아 님 지시: 📋 자유게시판을 맨 앞 1번 칸으로 옮기고 기본 칸으로 (응원·질문 | 플레이리스트 | 메시지북 순서는 그대로). -->
-      <div class="fc-pills is-4" id="fcTabs" role="tablist" data-i18n-attr="aria-label:fc.tabsAria" aria-label="팬 응원 코너">
-        <button class="fp is-on" type="button" role="tab" aria-selected="true" data-fc-view="board">
+      <!-- 3칸 알약 바 (v3.67.38 · 응원·플리 통합) — 💬 응원·플리 | 📋 자유게시판 | 📖 메시지북
+           기존 4칸(자유게시판 | 응원·질문 | 플레이리스트 | 메시지북)에서 플레이리스트를 응원·플리 안 필터 칩(🎧 플리)으로 합쳤습니다.
+           · 응원·플리 안쪽 상단 필터 칩: 전체 | 응원 | 질문 | 🎧 플리 (기존 /api/cheer kind=all|cheer|q|song 그대로) -->
+      <div class="fc-pills is-3" id="fcTabs" role="tablist" data-i18n-attr="aria-label:fc.tabsAria" aria-label="팬 응원 코너">
+        <button class="fp is-on" type="button" role="tab" aria-selected="true" data-fc-view="cheer">
+          <span class="fp-em" aria-hidden="true">💬</span><span class="fp-t" data-i18n="fc.tabCheerPl">응원·플리</span>
+        </button>
+        <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="board">
           <span class="fp-em" aria-hidden="true">📋</span><span class="fp-t" data-i18n="bd.tab">자유게시판</span>
-        </button>
-        <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="cheer">
-          <span class="fp-em" aria-hidden="true">💬</span><span class="fp-t" data-i18n="fc.tabCheer">응원·질문</span>
-        </button>
-        <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="playlist">
-          <span class="fp-em" aria-hidden="true">🎧</span><span class="fp-t" data-i18n="fc.tabPlaylist">플레이리스트</span>
         </button>
         <button class="fp" type="button" role="tab" aria-selected="false" data-fc-view="book">
           <span class="fp-em" aria-hidden="true">📖</span><span class="fp-t" data-i18n="fc.tabBook">메시지북</span>
@@ -746,10 +743,18 @@
         <div id="recCheer">
         <section class="card fc-card" aria-labelledby="fcTitle">
           <div class="card-head fc-head">
-            <div class="card-title" id="fcTitle"><span data-i18n="fc.tabCheer">응원·질문</span> <em class="fc-badge">FAN CHEER</em>
+            <div class="card-title" id="fcTitle"><span data-i18n="fc.tabCheerPl">응원·플리</span> <em class="fc-badge">FAN CHEER</em>
               <small id="fcMeta"></small>
             </div>
             <span class="fc-total" id="fcTotal" aria-hidden="true"></span>
+          </div>
+
+          <!-- v3.67.38 — 응원·플리 상단 필터 칩 한 줄: 전체 | 응원 | 질문 | 🎧 플리 (서버 기준 · 삭제·숨김·신고 제외) -->
+          <div class="fc-chips" id="fcFilter" role="tablist" data-i18n-attr="aria-label:fc.fAria" aria-label="응원 종류 필터">
+            <button class="ff is-on" type="button" role="tab" aria-selected="true" data-fc-filter="all"><span class="ff-cap" data-i18n="fc.fAll">전체</span><b id="fcFAll">0</b></button>
+            <button class="ff" type="button" role="tab" aria-selected="false" data-fc-filter="cheer"><span class="ff-cap" data-i18n="fc.fCheer">응원</span><b id="fcFCheer">0</b></button>
+            <button class="ff" type="button" role="tab" aria-selected="false" data-fc-filter="q"><span class="ff-cap" data-i18n="fc.fQ">질문</span><b id="fcFQ">0</b></button>
+            <button class="ff ff-song" type="button" role="tab" aria-selected="false" data-fc-filter="song"><span class="em" aria-hidden="true">🎧</span><span class="ff-cap" data-i18n="fc.fSong">플리</span><b id="fcFSong">0</b></button>
           </div>
 
           <!-- 서포트 팝업에서 들어온 경우 안내 바 (선수 자동 선택 · 메시지북 기본 OFF · 마감 D-N) -->
@@ -897,16 +902,7 @@
             </span>
           </div>
 
-          <!-- v3.41.0 서버 기준 종류 필터 — 삭제·숨김·신고 제외한 공개 글 수
-               v3.56.4 — 전체 / 💬 오늘의 질문 / 💌 일반 응원 / 🎵 노래 추천 4칸 -->
-          <div class="fc-filter" id="fcFilter" role="tablist" data-i18n-attr="aria-label:fc.fAria" aria-label="응원 종류 필터">
-            <button class="ff is-on" type="button" role="tab" aria-selected="true" data-fc-filter="all"><span data-i18n="fc.fAll">전체</span> <b id="fcFAll">0</b></button>
-            <button class="ff" type="button" role="tab" aria-selected="false" data-fc-filter="q"><span class="em" aria-hidden="true">💬</span><span data-i18n="fc.fQ">오늘의 질문</span> <b id="fcFQ">0</b></button>
-            <button class="ff" type="button" role="tab" aria-selected="false" data-fc-filter="cheer"><span class="em" aria-hidden="true">💌</span><span data-i18n="fc.fCheer">일반 응원</span> <b id="fcFCheer">0</b></button>
-            <button class="ff ff-song" type="button" role="tab" aria-selected="false" data-fc-filter="song"><span class="em" aria-hidden="true">🎵</span><span data-i18n="fc.fSong">노래 추천</span> <b id="fcFSong">0</b></button>
-            <span class="filter-cap" data-i18n="fc.fCap">서버 기준 · 삭제·숨김·신고 제외</span>
-          </div>
-
+          <!-- v3.67.38 — 종류 필터는 카드 머리 바로 아래 상단(#fcFilter)으로 옮겼습니다 -->
           <ul class="cheer-list v3" id="fcList"></ul>
           <p class="fc-empty" id="fcEmpty" hidden></p>
           <button class="more-btn" id="fcMore" type="button" hidden></button>
