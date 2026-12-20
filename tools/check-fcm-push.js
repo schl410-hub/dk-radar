@@ -106,8 +106,10 @@ async function main() {
   ok('data 필드 전부 문자열', ['title', 'body', 'url', 'icon', 'image', 'tag', 'kind', 'lang'].every(function (k) { return typeof msg.data[k] === 'string' && msg.data[k] === payload[k]; }));
   ok('android.priority HIGH · ttl 24시간', msg.android && msg.android.priority === 'HIGH' && msg.android.ttl === '86400s');
   ok('notification 블록(백그라운드 즉시 표시) — 채널 · 제목 · 본문 · 이미지',
-    msg.notification && msg.notification.channel_id === 'dk_signal_alerts' && msg.notification.title === payload.title &&
-    msg.notification.body === payload.body && msg.notification.image === payload.image && msg.notification.tag === payload.tag);
+    msg.android && msg.android.notification && msg.android.notification.channel_id === 'dk_signal_alerts' &&
+    msg.notification && msg.notification.title === payload.title &&
+    msg.notification.body === payload.body && msg.notification.image === payload.image &&
+    msg.android.notification.tag === payload.tag);
   ok('상대경로 image 는 notification.image 에서 생략', !push.buildFcmMessage(TOKEN, { title: 't', body: 'b', image: './x.png' }).notification.image);
   ok('빈 data 값은 넣지 않음', (function () { const m = push.buildFcmMessage(TOKEN, { title: 't', body: 'b' }); return !('image' in m.data) && !('tag' in m.data) && m.data.lang === 'ko'; })());
 

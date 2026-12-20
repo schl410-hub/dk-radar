@@ -194,20 +194,22 @@ function buildFcmMessage(token, payload) {
   const p = payload || {};
   const notification = {
     title: data.title || '딮기 시그널',
-    body: data.body || '새 소식이 있어요.',
+    body: data.body || '새 소식이 있어요.'
+  };
+  if (/^https:\/\//i.test(String(p.image || ''))) notification.image = String(p.image);
+  const androidNotification = {
     channel_id: 'dk_signal_alerts',
     notification_priority: 'PRIORITY_HIGH',
     default_sound: true,
     default_vibrate_timings: true,
     visibility: 'PUBLIC'
   };
-  if (/^https:\/\//i.test(String(p.image || ''))) notification.image = String(p.image);
-  if (data.tag) notification.tag = data.tag;
+  if (data.tag) androidNotification.tag = data.tag;
   const msg = {
     token: String(token),
     data: data,
     notification: notification,
-    android: { priority: 'HIGH', ttl: FCM_TTL }
+    android: { priority: 'HIGH', ttl: FCM_TTL, notification: androidNotification }
   };
   return msg;
 }
