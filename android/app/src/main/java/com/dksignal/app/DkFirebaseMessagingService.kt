@@ -6,10 +6,10 @@ import com.google.firebase.messaging.RemoteMessage
 
 /**
  * FCM 수신 서비스
- *  · 앱이 켜져 있으면 onMessageReceived 가 데이터(title · body · url · image · tag · kind)를 받아
- *    DkNotifications 로 고우선순위 채널에 즉시 표시합니다.
- *  · 앱이 백그라운드/종료 상태면 서버가 함께 보낸 notification 블록을 Google Play 서비스가
- *    같은 채널(dk_signal_alerts)로 표시하고, 눌렀을 때 data 의 url 이 MainActivity extras 로 전달됩니다.
+ *  · v3.67.35 — 서버가 data-only(FCM · android.priority HIGH)로 보내므로 앱이 켜져 있든
+ *    백그라운드·종료 상태든 항상 onMessageReceived 가 먼저 실행됩니다.
+ *    데이터(title · body · url · icon · image · tag · kind)를 받아 DkNotifications 로 직접 그립니다.
+ *  · notification 블록만 있는 예외적인 메시지는 같은 모양으로 맞춰 DkNotifications 로 그립니다.
  */
 class DkFirebaseMessagingService : FirebaseMessagingService() {
 

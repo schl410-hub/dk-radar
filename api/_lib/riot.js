@@ -144,7 +144,7 @@ function summarizeMatch(match) {
     queueId: info.queueId || 0,
     gameDuration: info.gameDuration || 0,
     participants: info.participants.map(function (p) {
-      var row = {
+      return {
         puuid: p.puuid || '',
         gameName: p.riotIdGameName || p.summonerName || '',
         tagLine: p.riotIdTagline || '',
@@ -157,16 +157,6 @@ function summarizeMatch(match) {
         assists: p.assists || 0,
         win: !!p.win
       };
-      /* v3.67.34 — 인게임 카드 성향 태그용 경량 필드
-       *   cs     : 미니언 + 정글 CS 합계 (분당 CS ≥ 8.0 → 'CS 머신')
-       *   earlyAdv / laneAdv / csAdv : Riot challenges 의 라인전 지표 — 숫자로 있을 때만 저장 */
-      var cs = (Number(p.totalMinionsKilled) || 0) + (Number(p.neutralMinionsKilled) || 0);
-      if (cs > 0) row.cs = cs;
-      var ch = p.challenges || {};
-      if (typeof ch.earlyLaningPhaseGoldExpAdvantage === 'number' && isFinite(ch.earlyLaningPhaseGoldExpAdvantage)) row.earlyAdv = ch.earlyLaningPhaseGoldExpAdvantage;
-      if (typeof ch.laningPhaseGoldExpAdvantage === 'number' && isFinite(ch.laningPhaseGoldExpAdvantage)) row.laneAdv = ch.laningPhaseGoldExpAdvantage;
-      if (typeof ch.maxCsAdvantageOnLaneOpponent === 'number' && isFinite(ch.maxCsAdvantageOnLaneOpponent)) row.csAdv = Math.round(ch.maxCsAdvantageOnLaneOpponent * 10) / 10;
-      return row;
     })
   };
 }

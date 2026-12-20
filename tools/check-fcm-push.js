@@ -5,7 +5,7 @@
  *
  *  확인
  *   ① normSubscription — fcmToken / fcm://endpoint 를 안드로이드 구독으로 정규화, 웹 구독 모양은 그대로
- *   ② buildFcmMessage — 데이터(title·body·url·icon·image·tag·kind·lang) + notification(채널·HIGH) + android.priority HIGH
+ *   ② buildFcmMessage — v3.67.35 data-only: data(title·body·url·icon·image·tag·kind·lang) + android.priority HIGH · ttl 24시간, notification 블록 없음
  *   ③ 서비스 계정 OAuth2 JWT 서명·토큰 교환·messages:send 요청 (가짜 fetch · 실제 RSA 키)
  *   ④ 404 · UNREGISTERED · 잘못된 등록 토큰 → gone / 그 외 오류 → error
  *   ⑤ FIREBASE_SERVICE_ACCOUNT_JSON 이 없으면 조용히 not_configured (기존 웹 푸시 영향 없음)
@@ -94,24 +94,27 @@ async function main() {
   ok('FCM 구독 id 는 fcm://endpoint 의 sha256 앞 16자',
     push.subId('fcm://' + TOKEN) === crypto.createHash('sha256').update('fcm://' + TOKEN).digest('hex').slice(0, 16));
 
-  console.log('\n[2] FCM 메시지 모양');
+  console.log('\n[2] FCM 메시지 모양 (v3.67.35 data-only)');
   const payload = {
     title: '솔로랭크 결과 · 도란', body: '도란 승리 (20승 2패)',
-    url: './?tab=solo&player=doran', icon: 'https://dk-signal.vercel.app/icons/icon-192.png',
-    image: 'https://dk-signal.vercel.app/assets/champs/Ahri.png',
+    url: './?tab=solo&player=doran', icon: './assets/champ/icon/Ahri.png',
+    image: './assets/champ/splash/Ahri.jpg',
     tag: 'solo-doran-main-123', kind: 'solo', lang: 'ko'
   };
   const msg = push.buildFcmMessage(TOKEN, payload);
   ok('token', msg.token === TOKEN);
   ok('data 필드 전부 문자열', ['title', 'body', 'url', 'icon', 'image', 'tag', 'kind', 'lang'].every(function (k) { return typeof msg.data[k] === 'string' && msg.data[k] === payload[k]; }));
   ok('android.priority HIGH · ttl 24시간', msg.android && msg.android.priority === 'HIGH' && msg.android.ttl === '86400s');
-  ok('notification 블록(백그라운드 즉시 표시) — 채널 · 제목 · 본문 · 이미지',
-    msg.android && msg.android.notification && msg.android.notification.channel_id === 'dk_signal_alerts' &&
-    msg.notification && msg.notification.title === payload.title &&
-    msg.notification.body === payload.body && msg.notification.image === payload.image &&
-    msg.android.notification.tag === payload.tag);
-  ok('상대경로 image 는 notification.image 에서 생략', !push.buildFcmMessage(TOKEN, { title: 't', body: 'b', image: './x.png' }).notification.image);
-  ok('빈 data 값은 넣지 않음', (function () { const m = push.buildFcmMessage(TOKEN, { title: 't', body: 'b' }); return !('image' in m.data) && !('tag' in m.data) && m.data.lang === 'ko'; })());
+  ok('data-only — notification 블록 없음(백그라운드에서도 onMessageReceived 가 직접 그림)',
+    !('notification' in msg) && !msg.android.notification && Object.keys(msg).sort().join(',') === 'android,data,token');
+  ok('상대경로 icon · image 그대로 전달(DkNotifications.resolveUrl 이 SITE_URL 기준으로 해석)',
+    msg.data.icon === './assets/champ/icon/Ahri.png' && msg.data.image === './assets/champ/splash/Ahri.jpg');
+  ok('절대경로 icon · image 도 그대로 전달',
+    (function () {
+      const m = push.buildFcmMessage(TOKEN, { title: 't', body: 'b', icon: 'https://ddragon.leagueoflegends.com/x.png', image: 'https://ddragon.leagueoflegends.com/s.jpg' });
+      return m.data.icon === 'https://ddragon.leagueoflegends.com/x.png' && m.data.image === 'https://ddragon.leagueoflegends.com/s.jpg';
+    })());
+  ok('빈 data 값은 넣지 않음', (function () { const m = push.buildFcmMessage(TOKEN, { title: 't', body: 'b' }); return !('image' in m.data) && !('tag' in m.data) && !('icon' in m.data) && m.data.lang === 'ko'; })());
 
   console.log('\n[3] 서비스 계정 없음 → not_configured (웹 푸시 무영향)');
   ok('fcmReady false', push.fcmReady() === false);
@@ -166,7 +169,7 @@ async function main() {
   ok('messages:send URL 이 프로젝트 경로', !!sendCall && sendCall.url === 'https://fcm.googleapis.com/v1/projects/dk-signal-test/messages:send');
   ok('Authorization Bearer 액세스 토큰', !!sendCall && sendCall.opts.headers.Authorization === 'Bearer test-access-token');
   const sentBody = sendCall ? JSON.parse(sendCall.opts.body) : null;
-  ok('요청 본문 그대로 전달', !!sentBody && sentBody.message.token === TOKEN && sentBody.message.data.url === payload.url && sentBody.message.android.priority === 'HIGH');
+  ok('요청 본문 그대로 전달(data-only · notification 없음)', !!sentBody && sentBody.message.token === TOKEN && sentBody.message.data.url === payload.url && sentBody.message.data.icon === payload.icon && sentBody.message.android.priority === 'HIGH' && !sentBody.message.notification && !sentBody.message.android.notification);
 
   const sent2 = await push.send({ endpoint: 'fcm://' + TOKEN, fcmToken: TOKEN }, payload);
   ok('두 번째 발송도 sent · 토큰 교환은 다시 하지 않음(캐시)',

@@ -5162,62 +5162,23 @@
     if (!at || !isFinite(at) || (Date.now() - at) > 20 * 60 * 1000) return clockOf(new Date());
     return clockOf(new Date(at));
   }
-  function igSpellIcon(name, cls) {
+  function igSpellIcon(name) {
     if (!name) return '';
     var file = (typeof SPELL_IMG !== 'undefined' && SPELL_IMG[name]) ? SPELL_IMG[name] : name;
-    return '<img class="' + (cls || 'vb-ico') + '" src="' + esc((typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/spell/' + encodeURIComponent(file) + '.png') + '" alt="" loading="lazy">';
+    return '<img class="vb-ico" src="' + esc((typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/spell/' + encodeURIComponent(file) + '.png') + '" alt="" loading="lazy">';
   }
-  function igRuneIcon(path, cls) {
+  function igRuneIcon(path) {
     if (!path) return '';
     var base = (typeof DD_CDN !== 'undefined' ? DD_CDN : '').replace(/\/cdn\/[0-9.]+$/, '/cdn');
-    return '<img class="' + (cls || 'vb-ico vb-rune') + '" src="' + esc(base + '/img/' + path) + '" alt="" loading="lazy">';
+    return '<img class="vb-ico vb-rune" src="' + esc(base + '/img/' + path) + '" alt="" loading="lazy">';
   }
-  function igRunesHTML(perks, cls) {
+  function igRunesHTML(perks) {
     if (!perks) return '';
     if (SI_RUNE_MAP === null || SI_STYLE_MAP === null) siLoadRunes();
     var a = (SI_RUNE_MAP && perks.keystone) ? SI_RUNE_MAP[perks.keystone] : '';
     var b = (SI_STYLE_MAP && perks.subStyle) ? SI_STYLE_MAP[perks.subStyle] : '';
     if (!a && !b) return '';
-    return igRuneIcon(a, cls) + igRuneIcon(b, cls);
-  }
-
-  /* v3.67.34 — 인게임 카드 v2 (DPM.LOL 스타일) · 챔피언별 스플래시 초점
-   * 3:4 히어로는 스플래시 높이를 꽉 채우고 좌우만 잘리므로 가로 초점만 정합니다.
-   * 잭스는 시안에서 얼굴이 상단 중앙에 오도록 66% 로 맞췄습니다(실측). */
-  var IG_ART_FOCUS = { Jax: '66% center' };
-  function igArtFocus(name) { return IG_ART_FOCUS[champKey(name)] || ''; }
-  var IG_CHECK_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.6 9.6 17.6 19.5 6.8"/></svg>';
-
-  /* 인게임 카드 티어 줄 — '51.5% (807승 759패)' 처럼 소수 1자리 승률 + 전적 */
-  function igTierSplit(p) {
-    var wrTxt = '', rec = '';
-    if (p && p.wins != null && p.losses != null) {
-      var total = Number(p.wins) + Number(p.losses);
-      wrTxt = (total ? Math.round((p.wins / total) * 1000) / 10 : 0).toFixed(1) + '%';
-      rec = '(' + wl(p.wins, p.losses) + ')';
-    } else if (p && p.record) {
-      rec = String(p.record).split('·')[0].trim();
-    }
-    return { wr: wrTxt, rec: rec };
-  }
-
-  /* v3.67.34 — 인게임 카드 상단 'N판 · 승률 X%' + 성향 알약 2개 */
-  function igChampStatHTML(g) {
-    var st = g && g.champStats;
-    if (!st || !(st.n > 0) || st.wr == null) {
-      return '<span class="v2-stat is-empty"><span class="k">' + esc(T('ig.noRecent')) + '</span></span>';
-    }
-    var wrTxt = (Number(st.wr) || 0).toFixed(1) + '%';
-    var html = '<span class="v2-stat"><b>' + esc(T('ig.champN', { n: st.n })) + '</b><i>·</i>' +
-      '<span class="k">' + esc(T('ig.wrLabel')) + '</span>' +
-      '<em class="' + (st.wr < 50 ? 'is-low' : '') + '">' + esc(wrTxt) + '</em></span>';
-    var tags = Array.isArray(st.tags) ? st.tags.slice(0, 2) : [];
-    if (tags.length) {
-      html += '<span class="v2-tags">' + tags.map(function (t) {
-        return '<i class="v2-tag ' + (t.kind === 'weak' ? 'is-weak' : 'is-good') + '">' + esc(T('ig.tag.' + t.key)) + '</i>';
-      }).join('') + '</span>';
-    }
-    return html;
+    return igRuneIcon(a) + igRuneIcon(b);
   }
 
   /* 포지션 아이콘 — 외부 이미지 없이 그리는 SVG (탑·정글·미드·원딜·서폿) */
@@ -5321,35 +5282,31 @@
       '</div>';
     }
 
-    /* v3.67.34 — 홈 인게임 카드 히어로를 DPM.LOL 스타일 v2 시안 그대로:
-     *   3:4 히어로 · 모서리 LIVE/시작 · 상단 챔피언명 → N판 · 승률 X% → 성향 알약 2개 · 가운데 일러스트 · 하단 [스펠2·포지션·룬2] → DK 선수명+모드 배지 → 티어/승률 */
-    var ts = igTierSplit(p);
-    var focus = igArtFocus(champ);
-    var tierTitle = T('ig.tierTitle', { tier: tierText(p), lp: lpText(p), wr: ts.wr, rec: ts.rec }).replace(/\s+$/, '');
-    var modeBadge = liveModeText(g);
-    var hero = '<div class="vb-hero v2-hero">' +
-      '<img class="vb-art" src="' + esc(igChampSplash(champ)) + '" alt="" aria-hidden="true"' + (focus ? ' style="object-position:' + esc(focus) + '"' : '') + '>' +
+    var vsHTML = igVsRowHTML(g, 2);
+    var hero = '<div class="vb-hero">' +
+      '<img class="vb-art" src="' + esc(igChampSplash(champ)) + '" alt="" aria-hidden="true">' +
       '<span class="vb-veil" aria-hidden="true"></span>' +
-      '<span class="v2-corner tl"><i class="live-dot" aria-hidden="true"></i>LIVE<b>' + esc(igClock(g)) + '</b></span>' +
-      (igStartClock(g) ? '<span class="v2-corner tr">' + esc(T('ig.start', { time: igStartClock(g) })) + '</span>' : '') +
-      '<div class="v2-top">' +
-        (champName ? '<span class="v2-champ">' + esc(champName) + '</span>' : '') +
-        igChampStatHTML(g) +
+      '<div class="vb-top">' +
+        (liveModeKey(g) === 'aram' ? '<span class="vb-mode">❄️ ' + esc(T('nf.mAram')) + '</span>' : '') +
+        '<span class="vb-live"><i class="live-dot" aria-hidden="true"></i>LIVE <b>' + esc(igClock(g)) + '</b></span>' +
+        (igStartClock(g) ? '<span class="vb-start">' + esc(T('ig.start', { time: igStartClock(g) })) + '</span>' : '') +
       '</div>' +
-      '<div class="v2-bot">' +
-        '<div class="v2-row">' +
-          '<span class="v2-hr" aria-hidden="true"></span>' +
-          '<span class="v2-cl v2-spells">' + igSpellIcon(me.spell1, 'v2-ico') + igSpellIcon(me.spell2, 'v2-ico') + '</span>' +
-          '<span class="v2-pos" title="' + esc(pos) + '" aria-label="' + esc(pos) + '">' + igPosIcon(p.pos) +
-            '<i class="v2-check" aria-hidden="true">' + IG_CHECK_IC + '</i></span>' +
-          '<span class="v2-cl v2-runes">' + igRunesHTML(me.perks, 'v2-ico rn') + '</span>' +
+      /* v3.22.0 — 챔피언명·알약·매치업·선수·티어를 하단 어두운 영역으로 내렸습니다.
+       *   위에는 🔴 LIVE · 시작 시각만 남겨 챔피언 얼굴과 상반신을 가리지 않습니다.
+       * v3.24.0 — 같은 팀 프로까지 두 명이 되면 320~360px 에서도 한 줄로: .is-wide */
+      '<div class="vb-stack">' +
+        (champName ? '<b class="vb-champ">' + esc(champName) + '</b>' : '') +
+        '<span class="vb-tags' + (igMatchPros(g).length > 1 ? ' is-wide' : '') + '">' + vsHTML +
+          (liveModeKey(g) === 'aram' ? '' : '<i>' + esc(pos) + '</i><i>' + esc(liveModeText(g)) + '</i>') + '</span>' +
+        '<div class="vb-center">' +
+          '<span class="vb-pos" title="' + esc(pos) + '" aria-label="' + esc(pos) + '">' + igPosIcon(p.pos) + '</span>' +
+          '<div class="vb-id"><b class="vb-tm">DK</b>' + esc(pName(p)) + '<img class="vb-dk" src="./logo/dpluskia.svg" alt="" aria-hidden="true">' + '</div>' +
         '</div>' +
-        '<div class="v2-idwrap"><div class="v2-name"><b class="tm">DK</b>' + esc(pName(p)) + '</div>' +
-          (modeBadge ? '<i class="v2-mode">' + esc(modeBadge) + '</i>' : '') + '</div>' +
-        '<div class="v2-tier" title="' + esc(tierTitle) + '">' + igTierEmblem(p) +
-          '<b class="lp">' + esc(lpText(p)) + '</b>' +
-          (ts.wr || ts.rec ? '<span class="rec">' + esc([ts.wr, ts.rec].filter(Boolean).join(' ')) + '</span>' : '') +
-        '</div>' +
+        '<span class="vb-tier">' + igTierEmblem(p) + '<span>' + igTierLine(p) + '</span></span>' +
+      '</div>' +
+      '<div class="vb-bot">' +
+        '<span class="vb-cl">' + igSpellIcon(me.spell1) + igSpellIcon(me.spell2) + '</span>' +
+        '<span class="vb-cl">' + igRunesHTML(me.perks) + '</span>' +
       '</div>' +
     '</div>';
 
@@ -5521,45 +5478,15 @@
     (g.teams || []).forEach(function (t) {
       (t.players || []).forEach(function (pl) { if (pl.champion) icons.push(igLoadImage(champImg(pl.champion))); });
     });
-    var pCur = igByKey(g.playerKey) || current();
-    var posSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#E2E9E9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-      (IG_POS_SVG[String((pCur && pCur.pos) || 'TOP').toUpperCase()] || IG_POS_SVG.TOP) + '</svg>';
-    var posUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(posSvg);
     return Promise.all([
       igLoadImage(igChampSplash(me.champion)), igLoadImage('./logo/dpluskia.svg'),
-      spellUrl(me.spell1), spellUrl(me.spell2), runeUrl(runeA), runeUrl(runeB), igLoadImage(posUrl)
+      spellUrl(me.spell1), spellUrl(me.spell2), runeUrl(runeA), runeUrl(runeB)
     ].concat(icons)).then(function (res) {
       return {
         art: res[0], logo: res[1], spell1: res[2], spell2: res[3], runeA: res[4], runeB: res[5],
-        posIcon: res[6], champs: res.slice(7)
+        champs: res.slice(6)
       };
     });
-  }
-
-  /* v3.67.34 — 공유 카드(1080×1350)도 홈 카드 v2 와 같은 구성으로:
-   *   모서리 LIVE · 시작 → 상단 챔피언명 · N판 · 승률 X% · 성향 알약 2개
-   *   → 하단 [스펠2 · 포지션(✓) · 룬2] 헤어라인 한 줄 → DK 선수명 + 모드 배지 → 티어 엠블럼 · LP · 승률(전적) */
-  function igDrawCircleIcon(ctx, im, x, y, size, ring, bg) {
-    ctx.save();
-    ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2); ctx.clip();
-    ctx.fillStyle = bg; ctx.fillRect(x, y, size, size);
-    ctx.drawImage(im, x, y, size, size);
-    ctx.restore();
-    ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2 - 1, 0, Math.PI * 2);
-    ctx.strokeStyle = ring; ctx.lineWidth = 2; ctx.stroke();
-  }
-  function igDrawEmblem(ctx, p, cx, cy, size) {
-    var key = String((p && (p.tierKey || p.tier)) || '').toUpperCase();
-    var color = IG_TIER_COLOR[key] || IG_TIER_COLOR.UNRANKED;
-    var s = size / 24, x = cx - size / 2, y = cy - size / 2;
-    function pt(px, py) { return [x + px * s, y + py * s]; }
-    var a = pt(12, 1.9), b = pt(20.4, 8.6), c = pt(12, 22.1), d = pt(3.6, 8.6);
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
-    ctx.fillStyle = color; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
-    ctx.fillStyle = 'rgba(255,255,255,.30)'; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(b[0], b[1]); ctx.closePath();
-    ctx.fillStyle = 'rgba(0,0,0,.20)'; ctx.fill();
   }
 
   function igDrawShare(ctx, g, C, A) {
@@ -5567,11 +5494,9 @@
     var p = igByKey(g.playerKey) || current();
     var me = g.me || {};
     var champ = champText(me.champion || '');
-    var heroX = 64, heroY = 196, heroW = 952, heroH = 900, heroR = 30;
+    var pos = pPos(p);
+    var heroX = 64, heroY = 196, heroW = 952, heroH = 857, heroR = 30;
     var heroB = heroY + heroH;
-    var cx = heroX + heroW / 2;
-    var st = g.champStats || null;
-    var ts = igTierSplit(p);
 
     scBg(ctx, W, H);
     scHeader(ctx, A.logo, C, T('ig.kicker'), window.I18N.feedDate(new Date()));
@@ -5580,202 +5505,150 @@
     ctx.save();
     roundRect(ctx, heroX, heroY, heroW, heroH, heroR);
     ctx.clip();
-    ctx.fillStyle = '#0B0F11';
+    ctx.fillStyle = '#08131A';
     ctx.fillRect(heroX, heroY, heroW, heroH);
     if (A.art) {
       var iw = A.art.naturalWidth || A.art.width || 1;
       var ih = A.art.naturalHeight || A.art.height || 1;
       var s = Math.max(heroW / iw, heroH / ih);
       var dw = iw * s, dh = ih * s;
-      var foc = String(igArtFocus(me.champion) || '').split(/\s+/);
-      var fx = /%$/.test(foc[0] || '') ? (parseFloat(foc[0]) / 100) : 0.5;
-      var fy0 = (foc[1] && /%$/.test(foc[1])) ? (parseFloat(foc[1]) / 100) : 0.2;
-      ctx.drawImage(A.art, heroX + (heroW - dw) * fx, heroY + (heroH - dh) * fy0, dw, dh);
+      ctx.drawImage(A.art, heroX + (heroW - dw) / 2, heroY + (heroH - dh) * 0.18, dw, dh);
     }
     var veil = ctx.createLinearGradient(0, heroY, 0, heroB);
-    veil.addColorStop(0, 'rgba(6,10,12,.80)');
-    veil.addColorStop(.09, 'rgba(6,10,12,.54)');
-    veil.addColorStop(.17, 'rgba(6,10,12,.24)');
-    veil.addColorStop(.27, 'rgba(6,10,12,.05)');
-    veil.addColorStop(.38, 'rgba(6,10,12,0)');
-    veil.addColorStop(.52, 'rgba(6,10,12,.06)');
-    veil.addColorStop(.64, 'rgba(6,10,12,.30)');
-    veil.addColorStop(.73, 'rgba(6,10,12,.62)');
-    veil.addColorStop(.81, 'rgba(6,10,12,.86)');
-    veil.addColorStop(.89, 'rgba(6,10,12,.95)');
-    veil.addColorStop(1, 'rgba(6,10,12,.985)');
+    veil.addColorStop(0, 'rgba(4,12,16,.55)');
+    veil.addColorStop(.20, 'rgba(4,12,16,.05)');
+    veil.addColorStop(.40, 'rgba(4,12,16,0)');
+    veil.addColorStop(.60, 'rgba(4,12,16,.26)');
+    veil.addColorStop(.78, 'rgba(4,12,16,.66)');
+    veil.addColorStop(1, 'rgba(4,12,16,.95)');
     ctx.fillStyle = veil;
     ctx.fillRect(heroX, heroY, heroW, heroH);
     ctx.restore();
 
-    /* 모서리: LIVE · 시작 (슬림 칩) */
-    var pillH = 40, pillY = heroY + 30, pillMid = pillY + pillH / 2;
-    var liveTime = igClock(g);
-    ctx.font = scFont(22, 800);
-    var lwL = ctx.measureText('LIVE').width;
-    var lwT = ctx.measureText(liveTime).width;
-    var liveW = 16 + 9 + 8 + lwL + 8 + lwT + 16;
-    var lx = heroX + 34;
-    roundRect(ctx, lx, pillY, liveW, pillH, pillH / 2);
-    ctx.fillStyle = 'rgba(6,10,12,.36)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.beginPath(); ctx.arc(lx + 16 + 4.5, pillMid, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#FF5A6A'; ctx.fill();
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FFA9B2'; ctx.font = scFont(22, 800);
-    ctx.fillText('LIVE', lx + 16 + 9 + 8, pillMid + 1);
+    /* LIVE · 시작 시각 */
+    var cy = heroY + 36;
+    var liveTxt = 'LIVE ' + igClock(g);
+    ctx.font = scFont(20, 900);
+    var lw = ctx.measureText(liveTxt).width + 60;
+    roundRect(ctx, heroX + 22, cy - 18, lw, 36, 18);
+    ctx.fillStyle = 'rgba(255,60,80,.94)';
+    ctx.fill();
     ctx.fillStyle = '#FFF';
-    ctx.fillText(liveTime, lx + 16 + 9 + 8 + lwL + 8, pillMid + 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.beginPath(); ctx.arc(heroX + 42, cy, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText(liveTxt, heroX + 56, cy + 1);
     if (igStartClock(g)) {
-      var stTxt = T('ig.start', { time: igStartClock(g) });
-      ctx.font = scFont(20, 700);
-      var stw = ctx.measureText(stTxt).width + 32;
-      var stx = heroX + heroW - 34 - stw;
-      roundRect(ctx, stx, pillY, stw, pillH, pillH / 2);
-      ctx.fillStyle = 'rgba(6,10,12,.36)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.66)';
-      ctx.fillText(stTxt, stx + 16, pillMid + 1);
+      var st = T('ig.start', { time: igStartClock(g) });
+      ctx.font = scFont(18, 700);
+      var stw = ctx.measureText(st).width + 34;
+      roundRect(ctx, heroX + heroW - 22 - stw, cy - 17, stw, 34, 17);
+      ctx.fillStyle = 'rgba(6,14,18,.58)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.fillText(st, heroX + heroW - 22 - stw + 17, cy + 1);
     }
     ctx.textBaseline = 'alphabetic';
 
-    /* 상단 중앙: 챔피언명 → N판 · 승률 X% → 성향 알약 2개 */
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,.72)';
-    ctx.font = scFont(34, 600);
-    ctx.fillText(fitText(ctx, champ, heroW - 240, 34, 600), cx, heroY + 78);
-    var statY = heroY + 138;
-    if (st && st.n > 0 && st.wr != null) {
-      var parts = [
-        { t: T('ig.champN', { n: st.n }), f: scFont(52, 800), c: '#FFFFFF' },
-        { t: '·', f: scFont(52, 600), c: 'rgba(255,255,255,.45)' },
-        { t: T('ig.wrLabel'), f: scFont(40, 700), c: 'rgba(255,255,255,.86)' },
-        { t: (Number(st.wr) || 0).toFixed(1) + '%', f: scFont(52, 800), c: st.wr < 50 ? '#FF9CA6' : '#DCEB8F' }
-      ];
-      var gapS = 12;
-      var sws = parts.map(function (o) { ctx.font = o.f; return ctx.measureText(o.t).width; });
-      var totalS = sws.reduce(function (a, b) { return a + b; }, 0) + gapS * (parts.length - 1);
-      var sx0 = cx - totalS / 2;
-      ctx.textAlign = 'left';
-      parts.forEach(function (o, i) { ctx.font = o.f; ctx.fillStyle = o.c; ctx.fillText(o.t, sx0, statY); sx0 += sws[i] + gapS; });
-      ctx.textAlign = 'center';
+    /* v3.22.0 — 글자는 모두 하단 어두운 영역으로 (상단에는 LIVE · 시작만) */
+    ctx.textBaseline = 'alphabetic';
 
-      var tags = Array.isArray(st.tags) ? st.tags.slice(0, 2) : [];
-      if (tags.length) {
-        var tagY = statY + 34, tagH = 50;
-        ctx.font = scFont(31, 700);
-        var lbls = tags.map(function (t) { return T('ig.tag.' + t.key); });
-        var tws = lbls.map(function (l) { return ctx.measureText(l).width + 54; });
-        var tgap = 16;
-        var ttotal = tws.reduce(function (a, b) { return a + b; }, 0) + tgap * (lbls.length - 1);
-        var tx = cx - ttotal / 2;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        lbls.forEach(function (l, i) {
-          var weak = tags[i].kind === 'weak';
-          roundRect(ctx, tx, tagY, tws[i], tagH, tagH / 2);
-          ctx.fillStyle = weak ? 'rgba(96,40,56,.82)' : 'rgba(14,78,56,.80)'; ctx.fill();
-          ctx.strokeStyle = weak ? 'rgba(255,150,165,.16)' : 'rgba(120,220,185,.16)'; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = weak ? '#FFC6CB' : '#C6EFE0';
-          ctx.fillText(l, tx + tws[i] / 2, tagY + tagH / 2 + 1);
-          tx += tws[i] + tgap;
-        });
-        ctx.textBaseline = 'alphabetic';
-      }
-    } else {
-      ctx.font = scFont(36, 600);
-      ctx.fillStyle = 'rgba(255,255,255,.62)';
-      ctx.fillText(fitText(ctx, T('ig.noRecent'), heroW - 240, 36, 600), cx, statY);
+    /* 하단 스택: 챔피언명 → 매치업/알약 → DK 선수 · 로고 → 티어 */
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFF';
+    ctx.font = scFont(50, 900);
+    ctx.fillText(fitText(ctx, champ, heroW - 260, 50, 900), heroX + heroW / 2, heroB - 206);
+
+    /* ⚔️ vs 프로 — 이번 판에 다른 팀 프로가 없으면 아무것도 그리지 않습니다. */
+    var pros = igVsPros(g).slice(0, 2);
+    var tagRowY = heroB - 132;
+    if (pros.length) {
+      ctx.font = scFont(21, 900);
+      var labels = pros.map(function (x) { return 'vs ' + proLabel(x); });
+      var ws = labels.map(function (t) { return ctx.measureText(t).width + 40; });
+      var total = ws.reduce(function (a, b) { return a + b; }, 0) + (labels.length - 1) * 10;
+      var bx = heroX + (heroW - total) / 2;
+      labels.forEach(function (t, i) {
+        roundRect(ctx, bx, heroB - 190, ws[i], 38, 19);
+        ctx.fillStyle = 'rgba(255,176,92,.22)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,196,107,.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#FFD79A';
+        ctx.textAlign = 'center';
+        ctx.fillText(t, bx + ws[i] / 2, heroB - 164);
+        bx += ws[i] + 10;
+      });
     }
 
-    /* 하단: [스펠 2 · 포지션(✓) · 룬 2] 헤어라인 한 줄 */
-    var rowCy = heroB - 232;
-    var hg = ctx.createLinearGradient(heroX + 40, 0, heroX + heroW - 40, 0);
-    hg.addColorStop(0, 'rgba(255,255,255,0)');
-    hg.addColorStop(.12, 'rgba(255,255,255,.15)');
-    hg.addColorStop(.88, 'rgba(255,255,255,.15)');
-    hg.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = hg; ctx.fillRect(heroX + 40, rowCy - 0.75, heroW - 80, 1.5);
+    /* 포지션 · 모드 */
+    var tags = [pos, liveModeText(g)].filter(Boolean);
+    ctx.font = scFont(19, 800);
+    var tws = tags.map(function (t) { return ctx.measureText(t).width + 32; });
+    var ttotal = tws.reduce(function (a, b) { return a + b; }, 0) + (tags.length - 1) * 8;
+    var tx = heroX + (heroW - ttotal) / 2;
+    tags.forEach(function (t, i) {
+      roundRect(ctx, tx, tagRowY - 15, tws[i], 30, 15);
+      ctx.fillStyle = 'rgba(6,14,18,.5)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.20)'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.fillStyle = '#DFF8F5';
+      ctx.textAlign = 'center';
+      ctx.fillText(t, tx + tws[i] / 2, tagRowY + 7);
+      tx += tws[i] + 8;
+    });
 
-    var ico = 56, gapI = 16, padI = 54;
-    var icoY = rowCy - ico / 2;
+    /* 스펠(좌하) · 룬(우하) */
+    var ico = 58, gap = 10;
+    var icoY = heroB - 26 - ico;
     [A.spell1, A.spell2].forEach(function (im, i) {
       if (!im) return;
-      igDrawCircleIcon(ctx, im, heroX + padI + i * (ico + gapI), icoY, ico, 'rgba(255,255,255,.20)', 'rgba(8,10,12,.55)');
+      var ix = heroX + 26 + i * (ico + gap);
+      ctx.save();
+      roundRect(ctx, ix, icoY, ico, ico, ico / 2); ctx.clip();
+      ctx.drawImage(im, ix, icoY, ico, ico);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(ix + ico / 2, icoY + ico / 2, ico / 2 - 1, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 2; ctx.stroke();
     });
-    var r2x = heroX + heroW - padI - ico;
-    var r1x = r2x - gapI - ico;
-    [[A.runeA, r1x], [A.runeB, r2x]].forEach(function (pr) {
-      if (!pr[0]) return;
-      igDrawCircleIcon(ctx, pr[0], pr[1], icoY, ico, 'rgba(190,150,255,.30)', 'rgba(8,10,12,.55)');
+    [A.runeA, A.runeB].forEach(function (im, i) {
+      if (!im) return;
+      var ix = heroX + heroW - 26 - ico - i * (ico + gap);
+      ctx.save();
+      roundRect(ctx, ix, icoY, ico, ico, ico / 2); ctx.clip();
+      ctx.drawImage(im, ix, icoY, ico, ico);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(ix + ico / 2, icoY + ico / 2, ico / 2 - 1, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(136,219,225,.46)'; ctx.lineWidth = 2; ctx.stroke();
     });
-    /* 포지션 칩 + 초록 체크 배지 */
-    var chip = 58, chipX = cx - chip / 2, chipY = rowCy - chip / 2;
-    roundRect(ctx, chipX, chipY, chip, chip, 14);
-    ctx.fillStyle = 'rgba(38,44,45,.90)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1.5; ctx.stroke();
-    if (A.posIcon) ctx.drawImage(A.posIcon, chipX + chip / 2 - 16, chipY + chip / 2 - 16, 32, 32);
-    var chk = 28, chkX = chipX + chip - chk + 16, chkY = chipY - 12;
-    roundRect(ctx, chkX, chkY, chk, chk, 8);
-    ctx.fillStyle = 'rgba(20,30,26,.96)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(chkX + chk * 0.28, chkY + chk * 0.54);
-    ctx.lineTo(chkX + chk * 0.44, chkY + chk * 0.70);
-    ctx.lineTo(chkX + chk * 0.74, chkY + chk * 0.32);
-    ctx.strokeStyle = '#7FE396'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
 
-    /* DK · 선수명 + 모드 배지 */
-    var nameY = heroB - 104;
+    /* 하단 중앙: DK · 선수명 · 로고 / 티어 · LP · 승률 */
     var name = pName(p);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.font = scFont(60, 800);
+    ctx.font = scFont(38, 900);
     var nameW = ctx.measureText(name).width;
-    ctx.font = scFont(44, 800);
+    ctx.font = scFont(30, 900);
     var dkW = ctx.measureText('DK').width;
-    var idGap = 14;
-    var idW = dkW + idGap + nameW;
-    var idX = cx - idW / 2;
-    ctx.font = scFont(44, 800); ctx.fillStyle = scPoint().c1;
-    ctx.fillText('DK', idX, nameY);
-    ctx.font = scFont(60, 800); ctx.fillStyle = '#FFF';
-    ctx.fillText(name, idX + dkW + idGap, nameY);
-    var mode = liveModeText(g);
-    if (mode) {
-      ctx.font = scFont(20, 800);
-      var mw2 = ctx.measureText(mode).width + 26;
-      var mx = idX + idW + 14, mh = 34, my = nameY - 24;
-      roundRect(ctx, mx, my, mw2, mh, mh / 2);
-      ctx.fillStyle = 'rgba(6,14,18,.58)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = 'rgba(214,246,240,.92)';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(mode, mx + mw2 / 2, my + mh / 2 + 1);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    }
-
-    /* 티어 엠블럼 · LP · 승률(전적) */
-    var tierY = heroB - 48;
-    var emb = 34;
-    var lpTx = lpText(p);
-    ctx.font = scFont(36, 800);
-    var lpW = ctx.measureText(lpTx).width;
-    var recTx = [ts.wr, ts.rec].filter(Boolean).join(' ');
-    ctx.font = scFont(34, 600);
-    var recW = recTx ? ctx.measureText(recTx).width : 0;
-    var tGap1 = 12, tGap2 = 18;
-    var totalT = emb + tGap1 + lpW + (recW ? tGap2 + recW : 0);
-    var tx0 = cx - totalT / 2;
-    igDrawEmblem(ctx, p, tx0 + emb / 2, tierY - 12, emb);
+    /* 로고(484×205)는 비율을 지켜 그립니다 — 늘리면 납작한 흰 네모처럼 보입니다. */
+    var logoH = A.logo ? 20 : 0;
+    var logoW = (A.logo && (A.logo.naturalWidth || A.logo.width)) ? logoH * ((A.logo.naturalWidth || A.logo.width) / (A.logo.naturalHeight || A.logo.height || 1)) : 0;
+    var totalW = dkW + 14 + nameW + (logoW ? 14 + logoW : 0);
+    var cx = heroX + heroW / 2;
+    var sx = cx - totalW / 2;
     ctx.textAlign = 'left';
-    ctx.font = scFont(36, 800); ctx.fillStyle = '#E6DEFA';
-    ctx.fillText(lpTx, tx0 + emb + tGap1, tierY);
-    if (recTx) {
-      ctx.font = scFont(34, 600); ctx.fillStyle = '#978EAE';
-      ctx.fillText(fitText(ctx, recTx, heroW - 240, 34, 600), tx0 + emb + tGap1 + lpW + tGap2, tierY);
+    ctx.font = scFont(30, 900); ctx.fillStyle = scPoint().c1;
+    ctx.fillText('DK', sx, heroB - 64);
+    ctx.font = scFont(38, 900); ctx.fillStyle = '#FFF';
+    ctx.fillText(name, sx + dkW + 14, heroB - 63);
+    if (logoW) {
+      ctx.save();
+      try { ctx.filter = 'brightness(0) invert(1)'; } catch (e) {}
+      ctx.drawImage(A.logo, sx + dkW + 14 + nameW + 14, heroB - 68, logoW, logoH);
+      ctx.restore();
     }
     ctx.textAlign = 'center';
+    ctx.font = scFont(19, 700);
+    ctx.fillStyle = 'rgba(255,255,255,.82)';
+    ctx.fillText(fitText(ctx, igTierPlain(p), heroW - 250, 19, 700), cx, heroB - 30);
 
     /* 메타 줄 */
-    var metaY = heroB + 40;
+    var metaY = heroB + 42;
     ctx.textAlign = 'left';
     ctx.font = scFont(21, 700);
     var dkMeta = T('ig.metaDk', { n: igDkCount(g) });
@@ -5792,12 +5665,12 @@
     /* 지금 판 10인 */
     ctx.textAlign = 'left';
     ctx.font = scFont(22, 800); ctx.fillStyle = C.ink;
-    ctx.fillText(T('ig.tenHead'), heroX + 4, metaY + 46);
+    ctx.fillText(T('ig.tenHead'), heroX + 4, metaY + 48);
     var imgs = (A.champs || []).filter(Boolean);
     var isz = 62, igp = 7, div = 26;
     var rowW = imgs.length * isz + Math.max(0, imgs.length - 1) * igp + (imgs.length > 5 ? div - igp : 0);
     var ix0 = heroX + (heroW - rowW) / 2;
-    var iy0 = metaY + 60;
+    var iy0 = metaY + 64;
     imgs.forEach(function (im, i) {
       var ix = ix0 + i * (isz + igp) + (i >= 5 ? div - igp : 0);
       ctx.save();
@@ -5812,9 +5685,9 @@
     });
 
     /* 꼬리말 */
-    var fy = iy0 + isz + 64;
+    var fy = iy0 + isz + 72;
     ctx.strokeStyle = C.line; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(heroX, fy - 32); ctx.lineTo(heroX + heroW, fy - 32); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(heroX, fy - 34); ctx.lineTo(heroX + heroW, fy - 34); ctx.stroke();
     ctx.textAlign = 'left';
     ctx.font = scFont(24, 900); ctx.fillStyle = C.ink;
     ctx.fillText('DK SIGNAL', heroX, fy);
@@ -5829,11 +5702,7 @@
   /* 같은 판이면 같은 그림을 다시 그리지 않도록 1분 단위로만 재사용합니다(경과 시간 표시). */
   var igCardCache = { key: '', canvas: null };
   function igCanvasKey(g) {
-    var st = g.champStats || {};
-    var pC = igByKey(g.playerKey) || current();
     return [g.playerKey, g.gameId || 0, (g.me && g.me.champion) || '', igVsPros(g).length, lang(),
-      st.n || 0, st.wr, (st.tags || []).map(function (t) { return t.key; }).join(','),
-      (pC && pC.wins) || 0, (pC && pC.losses) || 0,
       Math.floor(Date.now() / 60000)].join('|');
   }
   function igShareCanvas(g) {

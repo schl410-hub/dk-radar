@@ -569,21 +569,6 @@ module.exports = async function handler(req, res) {
   });
   const extra = enrich(players, collected, proIndex, dkPlayers);
 
-  /* v3.67.34 — 인게임 카드용 ‘이 챔피언 최근 판수·승률·성향 태그’를 liveGames 에 붙입니다.
-   *  롤업 캐시(dk:solo:champ:{player})를 먼저 읽고, 없을 때만 아카이브 60판을 접어 만듭니다.
-   *  인게임 중인 선수만 — 보통 0~1명이라 요청당 Redis GET 1회 안팎입니다. */
-  for (let i = 0; i < extra.liveGames.length; i++) {
-    const lg = extra.liveGames[i];
-    const src = PLAYERS.filter(function (x) { return x.key === lg.playerKey; })[0];
-    const champ = (lg.me && lg.me.champion) || '';
-    if (!src || !champ) continue;
-    try {
-      const pks = krAccountsOf(src).map(function (a) { return puuidMap[a.riotId]; }).filter(Boolean);
-      const merged = mergedByPlayer[src.key] || { rows: [] };
-      lg.champStats = await soloArchive.champStats(src.key, champ, { puuids: pks, rows: merged.rows, summaries: collected });
-    } catch (e) { lg.champStats = null; }
-  }
-
   /* 판 상세의 DK 배지에 쓸 PUUID 표를 함께 남깁니다(요청마다 24계정을 다시 묶지 않게).
    * 부계정 PUUID 까지 들어 있어야 부계정으로 띄운 판에서도 DK 배지가 뜨는니다. */
   if (Object.keys(dkByPuuid).length) {

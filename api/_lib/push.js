@@ -2,7 +2,7 @@
  *
  *  ① 웹 푸시: VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY 가 없으면 발송하지 않고 상태만 알려 줍니다.
  *     PUSH_DRY_RUN=1 이면 실제 전송 없이 로그만 남깁니다(로컬 검증용).
- *  ② 안드로이드 FCM: FIREBASE_SERVICE_ACCOUNT_JSON(Firebase 서비스 계정 키 JSON 문자열)이 있으면
+ *  ② 안드로이드 FCM(v3.67.35 data-only): FIREBASE_SERVICE_ACCOUNT_JSON(Firebase 서비스 계정 키 JSON 문자열)이 있으면
  *     구독 행의 fcmToken(또는 endpoint 'fcm://<token>') 으로 Firebase Cloud Messaging HTTP v1 API 에
  *     보냅니다. 외부 패키지 없이 Node 내장 crypto(RS256 JWT) + fetch 로 OAuth2 토큰을 발급받습니다.
  *     환경변수가 없으면 조용히 not_configured 를 돌려줘 기존 웹 푸시에는 전혀 영향이 없습니다.
@@ -184,32 +184,21 @@ function fcmDataOf(payload) {
 }
 
 /* FCM HTTP v1 message 객체 (순수 함수 — 테스트가 그대로 검증합니다)
- *  · 데이터 메시지(android.priority HIGH · ttl 24시간): 앱이 켜져 있으면 onMessageReceived 가 받아
- *    NotificationCompat(BigPicture·딥링크)으로 직접 그립니다.
- *  · notification 블록도 함께 넣습니다: 앱이 백그라운드/종료 상태면 Google Play 서비스가
- *    같은 채널(dk_signal_alerts · IMPORTANCE_HIGH)로 즉시 알림을 띄웁니다(앱이 잠들어도 도착).
- *    사용자가 누르면 data 의 url 이 런처 액티비티 intent extras 로 전달됩니다. */
+ *  v3.67.35 — 데이터 전용(data-only) 메시지로 전환(android.priority HIGH · ttl 24시간).
+ *  · notification 블록을 넣지 않습니다: 넣으면 앱이 백그라운드/종료 상태일 때
+ *    Google Play 서비스가 기본 알림을 대신 띄우고 onMessageReceived 가 호출되지 않아
+ *    챔피언 썸네일(data.icon)이 그려지지 않았습니다.
+ *  · data-only HIGH priority 는 백그라운드·종료 상태에서도 DkFirebaseMessagingService.onMessageReceived
+ *    가 직접 실행되어 DkNotifications.show 로 커스텀 알림(오른쪽 큰 아이콘 icon · 펼친 큰 사진 image ·
+ *    딥링크 url)을 그립니다.
+ *  · data.icon / data.image 는 상대경로('./assets/…')·절대경로 그대로 전달하고
+ *    앱의 DkNotifications.resolveUrl 이 SITE_URL 기준으로 풀어서 내려받습니다. */
 function buildFcmMessage(token, payload) {
   const data = fcmDataOf(payload);
-  const p = payload || {};
-  const notification = {
-    title: data.title || '딮기 시그널',
-    body: data.body || '새 소식이 있어요.'
-  };
-  if (/^https:\/\//i.test(String(p.image || ''))) notification.image = String(p.image);
-  const androidNotification = {
-    channel_id: 'dk_signal_alerts',
-    notification_priority: 'PRIORITY_HIGH',
-    default_sound: true,
-    default_vibrate_timings: true,
-    visibility: 'PUBLIC'
-  };
-  if (data.tag) androidNotification.tag = data.tag;
   const msg = {
     token: String(token),
     data: data,
-    notification: notification,
-    android: { priority: 'HIGH', ttl: FCM_TTL, notification: androidNotification }
+    android: { priority: 'HIGH', ttl: FCM_TTL }
   };
   return msg;
 }

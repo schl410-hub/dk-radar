@@ -4453,26 +4453,40 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.34 버전 표기(3.67.34 · sw v167)', pkg32.version === '3.67.34' &&
-      /const CACHE = 'dk-signal-v167'/.test(swSrc32) && /const VERSION = '3\.67\.34'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.35 버전 표기(3.67.35 · sw v168)', pkg32.version === '3.67.35' &&
+      /const CACHE = 'dk-signal-v168'/.test(swSrc32) && /const VERSION = '3\.67\.35'/.test(cfgSrc32), pkg32.version);
   }
 
-  /* --- v3.67.34 📊 홈 인게임 카드 v2(DPM 스타일) · 챔피언 최근 판수/승률 · 성향 태그 --- */
+  /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
   {
-    const appSrc34 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-    const cssSrc34 = fs.readFileSync(path.join(root, 'home.css'), 'utf8');
-    const i18nSrc34 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
-    const soloSrc34 = fs.readFileSync(path.join(root, 'api/_lib/soloArchive.js'), 'utf8');
-    const riotSrc34 = fs.readFileSync(path.join(root, 'api/_lib/riot.js'), 'utf8');
-    check('v3.67.34 롤업 캐시 dk:solo:champ + append 삭제',
-      /const CHAMP_PREFIX = 'dk:solo:champ:'/.test(soloSrc34) && /invalidateRollup\(playerKey\)/.test(soloSrc34) && /function tagsOf\(/.test(soloSrc34), null);
-    check('v3.67.34 summarizeMatch cs · challenges 경량 필드',
-      /row\.cs = cs/.test(riotSrc34) && /earlyLaningPhaseGoldExpAdvantage/.test(riotSrc34) && /maxCsAdvantageOnLaneOpponent/.test(riotSrc34), null);
-    check('v3.67.34 인게임 카드 v2: 3:4 히어로 · 상단 판수/승률 · 성향 태그 · 하단 [스펠·포지션(✓)·룬]',
-      /aspect-ratio: 3 \/ 4/.test(cssSrc34) && /\.v2-tag\.is-weak/.test(cssSrc34) && /function igChampStatHTML/.test(appSrc34) && /v2-check/.test(appSrc34) && /ig\.tag\./.test(appSrc34), null);
-    check('v3.67.34 성향 태그·승률 표기 10개국어',
-      ['ig.champN', 'ig.wrLabel', 'ig.noRecent', 'ig.tierTitle', 'ig.tag.soloKiller', 'ig.tag.teamfight', 'ig.tag.csMachine', 'ig.tag.earlyStrong', 'ig.tag.earlyWeak', 'ig.tag.laneEdge']
-        .every(function (k) { return (i18nSrc34.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length === 10; }), null);
+    const appSrc35 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const cssSrc35 = fs.readFileSync(path.join(root, 'home.css'), 'utf8');
+    const i18nSrc35 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const soloSrc35 = fs.readFileSync(path.join(root, 'api/solo.js'), 'utf8');
+    const soloArchSrc35 = fs.readFileSync(path.join(root, 'api/_lib/soloArchive.js'), 'utf8');
+    const dkNotifKt35 = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/dksignal/app/DkNotifications.kt'), 'utf8');
+    const gradle35 = fs.readFileSync(path.join(root, 'android/app/build.gradle'), 'utf8');
+    const pushLib35 = require('../api/_lib/push');
+    const fcmMsg35 = pushLib35.buildFcmMessage('fcm_smoke_token_1234567890', {
+      title: '솔로랭크 결과 · 도란', body: '도란 승리', url: './?tab=solo&player=doran',
+      icon: './assets/champ/icon/Ahri.png', image: './assets/champ/splash/Ahri.jpg', tag: 'solo-doran-main-1', kind: 'solo'
+    });
+    check('v3.67.35 FCM data-only — notification 블록 없음 · HIGH · ttl 24시간 · icon/image 그대로',
+      !('notification' in fcmMsg35) && !fcmMsg35.android.notification &&
+      fcmMsg35.android.priority === 'HIGH' && fcmMsg35.android.ttl === '86400s' &&
+      fcmMsg35.data.icon === './assets/champ/icon/Ahri.png' && fcmMsg35.data.image === './assets/champ/splash/Ahri.jpg', null);
+    check('v3.67.35 안드로이드 알림 — setLargeIcon(icon) · BigPictureStyle(image) · bigLargeIcon(null) · APK 1.0.1(2)',
+      /data\["icon"\]/.test(dkNotifKt35) && /setLargeIcon\(largeIcon\)/.test(dkNotifKt35) &&
+      /BigPictureStyle\(\)/.test(dkNotifKt35) && /bigPicture\(imageBitmap\)/.test(dkNotifKt35) &&
+      /bigLargeIcon\(null as Bitmap\?\)/.test(dkNotifKt35) &&
+      /dkVersionName'\) \?: '1\.0\.1'/.test(gradle35) && /dkVersionCode'\) \?: '2'/.test(gradle35), null);
+    check('v3.67.35 홈 인게임 카드 v2 원복 — igChampStatHTML·v2-check·champStats·성향 태그 롤업 없음',
+      !/function igChampStatHTML/.test(appSrc35) && !/v2-check/.test(appSrc35) &&
+      !/champStats/.test(soloSrc35) && !/champStats/.test(appSrc35) &&
+      !/aspect-ratio: 3 \/ 4/.test(cssSrc35) && !/\.v2-tag/.test(cssSrc35) &&
+      !/CHAMP_PREFIX/.test(soloArchSrc35), null);
+    check('v3.67.35 성향 태그 문구(V36734) 제거',
+      !/V36734/.test(i18nSrc35) && !/'ig\.tag\.soloKiller'/.test(i18nSrc35), null);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

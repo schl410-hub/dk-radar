@@ -19,8 +19,11 @@ import java.net.URL
 /**
  * 딮기 시그널 네이티브 알림
  *  · 채널 dk_signal_alerts · IMPORTANCE_HIGH (소리·진동·잠금화면 공개)
- *  · FCM 데이터(title · body · url · image · tag · kind · lang)를 받아 NotificationCompat 으로 그립니다.
- *  · image 가 있으면 빅픽처(BigPictureStyle), 실패하면 본문이 길어도 잘리지 않는 BigTextStyle.
+ *  · FCM 데이터(title · body · url · icon · image · tag · kind · lang)를 받아 NotificationCompat 으로 그립니다.
+ *  · v3.67.35 — 서버가 data-only(FCM) 로 보내서 앱이 백그라운드·종료 상태여도 onMessageReceived 가 직접 그립니다.
+ *    · icon  → 오른쪽 큰 아이콘(setLargeIcon) : 챔피언 초상화 썸네일(웹 푸시 icon 과 같은 역할)
+ *    · image → 펼쳤을 때 큰 사진(BigPictureStyle) · icon 이 없으면 큰 아이콘도 image 를 정사각 크롭해 대신
+ *    · 둘 다 없으면 본문이 길어도 잘리지 않는 BigTextStyle.
  *  · 알림을 누르면 url 로 딥링크(MainActivity 가 받아 WebView 또는 외부 브라우저로 엽니다).
  */
 object DkNotifications {
@@ -31,6 +34,8 @@ object DkNotifications {
     const val EXTRA_URL = "url"
 
     private const val IMAGE_MAX_BYTES = 2 * 1024 * 1024
+    private const val LARGE_ICON_MAX_PX = 256
+    private const val BIG_PICTURE_MAX_PX = 1024
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -66,11 +71,14 @@ object DkNotifications {
         val title = data["title"]?.takeIf { it.isNotBlank() } ?: "딮기 시그널"
         val body = data["body"].orEmpty()
         val url = resolveUrl(data["url"])
+        val iconRaw = data["icon"]?.trim().orEmpty()
         val imageRaw = data["image"]?.trim().orEmpty()
         val tag = data["tag"]?.trim().orEmpty()
         val kind = data["kind"]?.trim().orEmpty()
 
-        val bitmap: Bitmap? = if (imageRaw.isNotEmpty()) downloadBitmap(resolveUrl(imageRaw)) else null
+        /* icon(웹 푸시 오른쪽 썸네일) → setLargeIcon · image(펼친 큰 사진) → BigPictureStyle */
+        val iconBitmap: Bitmap? = if (iconRaw.isNotEmpty()) downloadBitmap(resolveUrl(iconRaw), LARGE_ICON_MAX_PX) else null
+        val imageBitmap: Bitmap? = if (imageRaw.isNotEmpty()) downloadBitmap(resolveUrl(imageRaw), BIG_PICTURE_MAX_PX) else null
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -84,11 +92,15 @@ object DkNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val style = if (bitmap != null) {
+        val style = if (imageBitmap != null) {
             NotificationCompat.BigPictureStyle()
-                .bigPicture(bitmap)
+                .bigPicture(imageBitmap)
                 .setBigContentTitle(title)
                 .setSummaryText(body)
+                .apply {
+                    /* icon 썸네일이 없으면 펼쳤을 때 큰 사진이 작은 아이콘으로 또 그려지지 않게 */
+                    if (iconBitmap == null) bigLargeIcon(null as Bitmap?)
+                }
         } else {
             NotificationCompat.BigTextStyle().bigText(body)
         }
@@ -108,6 +120,10 @@ object DkNotifications {
             .setShowWhen(true)
             .setOnlyAlertOnce(false)
 
+        /* 오른쪽 큰 아이콘(썸네일): icon 우선 · 없으면 큰 사진(image)을 정사각 크롭해 대신 */
+        val largeIcon = iconBitmap ?: imageBitmap?.let { centerCrop(it) }
+        if (largeIcon != null) builder.setLargeIcon(largeIcon)
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             builder.setDefaults(NotificationCompat.DEFAULT_ALL)
             builder.setVibrate(longArrayOf(200, 100, 200))
@@ -123,8 +139,8 @@ object DkNotifications {
         }
     }
 
-    /** 알림 큰 사진 다운로드 — 짧은 타임아웃, 실패하면 null(본문만 표시) */
-    private fun downloadBitmap(url: String): Bitmap? {
+    /** 알림 이미지 다운로드 — 짧은 타임아웃, 실패하면 null(본문만 표시). maxPx 를 넘으면 비율을 지켜 줄입니다. */
+    private fun downloadBitmap(url: String, maxPx: Int): Bitmap? {
         var conn: HttpURLConnection? = null
         return try {
             val u = URL(url)
@@ -154,11 +170,36 @@ object DkNotifications {
             }
             val bytes = out.toByteArray()
             if (bytes.isEmpty() || bytes.size > IMAGE_MAX_BYTES) return null
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+            scaleDown(bmp, maxPx)
         } catch (_: Throwable) {
             null
         } finally {
             try { conn?.disconnect() } catch (_: Throwable) {}
         }
+    }
+
+    /** maxPx 보다 크면 비율을 지켜 줄입니다(작으면 그대로). */
+    private fun scaleDown(bmp: Bitmap, maxPx: Int): Bitmap {
+        if (maxPx <= 0) return bmp
+        val w = bmp.width
+        val h = bmp.height
+        val maxDim = if (w > h) w else h
+        if (maxDim <= maxPx) return bmp
+        val ratio = maxPx.toFloat() / maxDim.toFloat()
+        val nw = (w * ratio).toInt().coerceAtLeast(1)
+        val nh = (h * ratio).toInt().coerceAtLeast(1)
+        if (nw == w && nh == h) return bmp
+        return Bitmap.createScaledBitmap(bmp, nw, nh, true)
+    }
+
+    /** 가운데 정사각형으로 잘라냅니다(아이콘이 없을 때 스플래시를 썸네일로 쓸 때). */
+    private fun centerCrop(bmp: Bitmap): Bitmap {
+        val s = minOf(bmp.width, bmp.height)
+        if (s <= 0) return bmp
+        val x = (bmp.width - s) / 2
+        val y = (bmp.height - s) / 2
+        if (x == 0 && y == 0 && bmp.width == s && bmp.height == s) return bmp
+        return Bitmap.createBitmap(bmp, x, y, s, s)
     }
 }

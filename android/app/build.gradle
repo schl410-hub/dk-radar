@@ -41,8 +41,8 @@ if (releaseStorePath) {
 def hasReleaseKeystore = (releaseKeystoreFile != null && releaseKeystoreFile.exists() &&
         !releaseStorePassword.isEmpty() && !releaseKeyAlias.isEmpty() && !releaseKeyPassword.isEmpty())
 
-def versionNameProp = (project.findProperty('dkVersionName') ?: '1.0.0').toString()
-def versionCodeProp = (project.findProperty('dkVersionCode') ?: '1').toString().toInteger()
+def versionNameProp = (project.findProperty('dkVersionName') ?: '1.0.1').toString()
+def versionCodeProp = (project.findProperty('dkVersionCode') ?: '2').toString().toInteger()
 
 android {
     namespace 'com.dksignal.app'
