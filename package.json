@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.32",
+  "version": "3.67.33",
   "private": true,
-  "description": "🗳️ 딮기 시그널 v3.67.32 — 최애돌셀럽 2026 Heart Choice Awards(12.21 00:00~12.24 23:59 KST) · 도란·스매시 2인 동시 후보 · 홈 배너·진입 팝업·캘린더 투표 탭 카드 · 서버 heartChoiceVote 실시간 연동(10분 캐시) · 매일 참여 완료 체크(KST 자정 초기화) · 10개국어 · sw 캐시 v165",
+  "description": "🗳️ 딮기 시그널 v3.67.33 — b.stage 대상 본선 마감 임박 팝업(22:59 마감 1시간 전 ⏰ · 23:29 마감 30분 전 🚨 · KST 기준 · 구간별 1회 자동 재오픈 · 15초 체크) · 10개국어 · sw 캐시 v166",
   "engines": {
     "node": ">=20"
   },

@@ -2282,6 +2282,29 @@ html[data-base="white"] #votePop .vp-ck.is-on .vp-box { border-color: rgba(14, 1
 html[data-base="white"] #votePop .vp-item.is-dd-done .vp-dday { background: rgba(136, 219, 225, .45); border-color: rgba(14, 120, 131, .30); color: #0B5D64; }
 #votePop .vp-item.is-dd-done .vp-name { color: var(--ink-2); }
 
+/* v3.67.33 — b.stage 대상 본선 마감 1시간 전(⏰) · 30분 전(🚨) 강조 배지 */
+@keyframes vpLastPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+#votePop .vp-item.is-last-hour { border-color: rgba(255, 138, 61, .55); }
+#votePop .vp-item.is-last-half { border-color: rgba(255, 77, 94, .70); box-shadow: 0 0 0 1px rgba(255, 77, 94, .22), 0 8px 22px rgba(255, 60, 80, .22); }
+#votePop .vp-item.is-last-hour .vp-dday {
+  background: linear-gradient(135deg, #FF9A3D 0%, #FF5E3A 100%); border-color: transparent; color: #FFFFFF;
+  font-weight: 900; letter-spacing: -.01em; box-shadow: 0 3px 10px rgba(255, 94, 58, .38);
+  animation: vpLastPulse 1.8s ease-in-out infinite;
+}
+#votePop .vp-item.is-last-half .vp-dday {
+  background: linear-gradient(135deg, #FF4D5E 0%, #D91C3B 100%); border-color: transparent; color: #FFFFFF;
+  font-weight: 900; letter-spacing: -.01em; box-shadow: 0 3px 12px rgba(217, 28, 59, .48);
+  animation: vpLastPulse 1.1s ease-in-out infinite;
+}
+html[data-base="white"] #votePop .vp-item.is-last-hour .vp-dday { background: linear-gradient(135deg, #F08A2C 0%, #E2482A 100%); color: #FFFFFF; }
+html[data-base="white"] #votePop .vp-item.is-last-half .vp-dday { background: linear-gradient(135deg, #E8324A 0%, #B8132E 100%); color: #FFFFFF; }
+@media (prefers-reduced-motion: reduce) {
+  #votePop .vp-item.is-last-hour .vp-dday, #votePop .vp-item.is-last-half .vp-dday { animation: none; }
+}
+
 /* ---------- MY PICK 안의 인게임 줄 ---------- */
 .pick-live {
   display: flex; align-items: center; gap: 6px; width: 100%;

@@ -8901,8 +8901,11 @@
     var dday = isDd && !done;
     /* v3.45.0 — 오늘 마감이면 'D-DAY' 대신 '오늘 마감 · 23:59 KST' 앰버 뱃지,
      *  참여 완료 뒤에는 '✓ 참여 완료' 민트 뱃지로 차분하게 (시안 컷2). */
-    var dd = dday ? voteDdayBadge(v)
-      : (done ? T('vote.doneBadge') : ddayText(daysUntil(v.deadline)));
+    /* v3.67.33 — b.stage 대상 본선 마감 1시간 전(22:59~) · 30분 전(23:29~) 강조 배지 */
+    var lastStage = voteLastStage(v);
+    var dd = lastStage ? T(lastStage === 'half' ? 'votePop.lastHalfBadge' : 'votePop.lastHourBadge')
+      : (dday ? voteDdayBadge(v)
+        : (done ? T('vote.doneBadge') : ddayText(daysUntil(v.deadline))));
     var bs = v.bstage ? bstageVote() : null;
     /* b.stage 가 아닌 투표는 참여 방법(예: '구글 폼으로 투표 · 1인당 1회 · 최대 6명 선택')을 한 줄로 적습니다. */
     var howTo = bs ? '' : [L(v.method), L(v.rule)].filter(function (s) { return !!s; }).join(' · ');
@@ -8916,7 +8919,7 @@
         '</button>'
       : '';
     return '<li class="vp-item' + (v.bstage ? ' is-new' : '') + (dday ? ' is-dd' : '') +
-        (done ? ' is-dd-done' : '') + '" data-vote-id="' + esc(v.id) + '">' +
+        (done ? ' is-dd-done' : '') + (lastStage ? ' is-last-' + lastStage : '') + '" data-vote-id="' + esc(v.id) + '">' +
       '<span class="vp-top"><span class="vp-event' + (v.bstage ? ' is-bstage' : '') + '">' + esc(L(v.event)) + '</span>' +
         (v.pinned ? '<span class="vp-new">' + esc(T('vote.new')) + '</span>' : '') +
         '<span class="vp-dday">' + esc(dd) + '</span></span>' +
@@ -8947,9 +8950,12 @@
     /* v3.67.32 — 최애돌셀럽 투표 하나만 열려 있으면 그 투표 안내 문구를 보여 줍니다. */
     var hnote = $('#votePop .vp-note');
     if (hnote) hnote.textContent = (open.length === 1 && open[0].heart) ? T('votePop.heartNote') : T('votePop.note');
-    /* v3.67.18 — 도란 감사 인사 사진이 있는 투표 하나만 열려 있으면 그 안내 문구를 보여 줍니다. */
-    if (sub) sub.textContent = (open.length === 1 && open[0].popPhoto)
-      ? T('votePop.thanksSub') : T('votePop.sub', { n: open.length });
+    /* v3.67.33 — 마감 1시간 전 · 30분 전에는 독려 문구를 먼저 보여 줍니다. */
+    var lastHit = voteLastTarget();
+    if (sub) sub.textContent = lastHit
+      ? T(lastHit.stage === 'half' ? 'votePop.lastHalfSub' : 'votePop.lastHourSub')
+      : ((open.length === 1 && open[0].popPhoto)
+        ? T('votePop.thanksSub') : T('votePop.sub', { n: open.length }));
     if (count) { count.textContent = open.length; count.hidden = !open.length; }
   }
 
@@ -8990,6 +8996,55 @@
   function votePopAllowed() {
     if (!openVotes().length) return false;
     return store.get(VOTE_POP_KEY, '') !== ymd(new Date());
+  }
+
+  /* ---------- v3.67.33 ⏰🚨 b.stage 대상 본선 마감 임박 팝업 ----------
+   *  · 마감 1시간 전(22:59~23:28) 과 30분 전(23:29~23:59) 에 진입 팝업을 다시 엽니다.
+   *  · 기기 시간대와 무관하게 마감 시각(deadline)과 지금 시각의 차이로 계산합니다(KST 기준).
+   *  · '오늘 하루 보지 않기'(VOTE_POP_KEY)로 이미 닫았어도 구간마다 한 번은 열리고,
+   *    구간별 localStorage 키에 구간·투표 id 를 남겨 한 구간에서 두 번 열리지 않습니다. */
+  var VOTE_LAST_KEY_HOUR = 'dk.signal.votePop.lastHour';
+  var VOTE_LAST_KEY_HALF = 'dk.signal.votePop.lastHalf';
+  function voteLastStage(v) {
+    if (!v || !v.bstage) return '';
+    var t = Date.parse(v.deadline);
+    if (isNaN(t) || voteNotStarted(v)) return '';
+    var rem = t - Date.now();
+    if (rem <= 0) return '';
+    if (rem <= 30 * 60000) return 'half';
+    if (rem <= 60 * 60000) return 'hour';
+    return '';
+  }
+  function voteLastTarget() {
+    var list = openVotes();
+    for (var i = 0; i < list.length; i++) {
+      var st = voteLastStage(list[i]);
+      if (st) return { vote: list[i], stage: st };
+    }
+    return null;
+  }
+  function voteLastSeenKey(stage) { return stage === 'half' ? VOTE_LAST_KEY_HALF : VOTE_LAST_KEY_HOUR; }
+  function voteLastAlreadyShown(stage, id) {
+    return store.get(voteLastSeenKey(stage), '') === voteDayKey() + '|' + id;
+  }
+  function voteLastMarkShown(stage, id) {
+    try { store.set(voteLastSeenKey(stage), voteDayKey() + '|' + id); } catch (e) {}
+  }
+  function voteLastDeadlineCheck() {
+    if (document.hidden) return;
+    var hit = voteLastTarget();
+    if (!hit) return;
+    var id = hit.vote.id;
+    var modal = $('#votePop');
+    if (modal && !modal.hidden) {
+      /* 이미 열려 있으면 새 구간 배지·문구로 다시 그리고, 연 것으로 칩니다. */
+      voteLastMarkShown(hit.stage, id);
+      renderVotePop();
+      return;
+    }
+    if (voteLastAlreadyShown(hit.stage, id)) return;
+    voteLastMarkShown(hit.stage, id);
+    openVotePop(false);
   }
   /* ---------- v3.58.0 ✨ 업데이트 안내 팝업 (버전당 1회) ----------
    * · 저장 키: dk.signal.update.seen = '3.67.5' — 같은 버전에서는 다시 뜨지 않습니다.
@@ -21092,6 +21147,9 @@
   if (!store.get(HC_NEW_KEY, '')) setHomeNew(true);
   renderHomeHiddenLine();
   initEntryPopups();
+  /* v3.67.33 — 앱이 열려 있는 상태에서도 22:59 · 23:29 정각이 지나면 마감 임박 팝업을 한 번 엽니다. */
+  setTimeout(voteLastDeadlineCheck, 2500);
+  setInterval(voteLastDeadlineCheck, 15000);
   dkfInit();
   setInterval(function () {
     if (!document.hidden && !LIVE.offline) refreshLive();
@@ -21119,6 +21177,8 @@
     if (!document.hidden && !livePollTimer) scheduleLivePoll();
     /* v3.67.3 — 앱으로 다시 돌아왔을 때도 구독을 조용히 확인(하루 1회 · 중복 없음) */
     if (!document.hidden) verifyPush();
+    /* v3.67.33 — 다시 돌아온 순간에도 마감 임박 팝업 확인 */
+    if (!document.hidden) voteLastDeadlineCheck();
   });
 
   /* 창 폭이 바뀌면 지난 알림 머리말도 한 줄/두 줄을 다시 정합니다 */
