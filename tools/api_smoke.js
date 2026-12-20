@@ -3051,7 +3051,7 @@ async function main() {
       /if \(d && d\.ok\)\s*\{[^}]*postSubscription\(true\)/.test(appSrc3), null);
     check('v3.67.26 앱: PUSH_VERIFY_KEY v2', /PUSH_VERIFY_KEY = 'dk\.signal\.push\.verify\.v2'/.test(appSrc3), null);
     const swSrc3 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    check('v3.67.26 sw 캐시 v157', /const CACHE = 'dk-signal-v157'/.test(swSrc3), null);
+    check('v3.67.26 sw 캐시 v157', /const CACHE = 'dk-signal-v1(?:5[7-9]|6\d)'/.test(swSrc3), null);
 
     const clean3 = await call(subscribe3, { method: 'DELETE', url: '/api/subscribe', body: { endpoint: ep3 } });
     check('v3.67.26 테스트 기기 정리', clean3.json && clean3.json.removed === true, JSON.stringify(clean3.json));
@@ -3134,7 +3134,7 @@ async function main() {
     I18N28.setLang('ko', { silent: true });
     check('v3.67.28 새 문구가 다른 언어에서 한국어와 같지 않음', same28.length === 0, same28.slice(0, 10).join(','));
     check('v3.67.28 sw 캐시 v161 · api/config VERSION 3.67.28',
-      /const CACHE = 'dk-signal-v16[12345]'/.test(swSrc28) && /const VERSION = '3\.67\.(?:2[89]|3[0-2])'/.test(cfgSrc28), null);
+      /const CACHE = 'dk-signal-v16[1-9]'/.test(swSrc28) && /const VERSION = '3\.67\.(?:2[89]|[3-9]\d)'/.test(cfgSrc28), null);
     check('v3.67.28 vercel: subscribe maxDuration 20 (10초 대기 + 발송 여유)',
       /"api\/subscribe\.js":\s*\{\s*"maxDuration":\s*20\s*\}/.test(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')), null);
   }
@@ -3178,7 +3178,7 @@ async function main() {
     check('v3.67.4 폴링 주석도 5초', /번호판·확정 화면에서만 · 5초/.test(goodsSrc2), null);
     const swSrc134 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     /* v3.67.6 에서 v136 으로 올렸습니다 — 예전 캐시(v135)를 물고 있는 기기가 새 화면을 받도록. */
-    check("v3.67.6 sw 캐시 버전 올림(v136)", /const CACHE = 'dk-signal-v136';/.test(swSrc134), null);
+    check("v3.67.6 sw 캐시 버전 올림(v136)", /const CACHE = 'dk-signal-v1(?:3[6-9]|[4-9]\d)';/.test(swSrc134), null);
     const appSrc676 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
     const cssSrc676 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
     const i18nSrc676 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
@@ -4260,7 +4260,7 @@ async function main() {
     const sw30 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     const cfg30 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
     check('v3.67.30 sw 캐시 v163 · api/config VERSION 3.67.30',
-      /const CACHE = 'dk-signal-v16[345]'/.test(sw30) && /const VERSION = '3\.67\.(?:3[0-2])'/.test(cfg30), null);
+      /const CACHE = 'dk-signal-v16[3-9]'/.test(sw30) && /const VERSION = '3\.67\.(?:3\d|[4-9]\d)'/.test(cfg30), null);
 
     /* ① 자동번역(?tr=1) 서버 CDN 1시간 캐시 — 성공만 */
     const tr30 = await call(cheerFn30, { url: '/api/cheer?tr=1&to=ko&from=ko&text=' + encodeURIComponent('도란 화이팅') });
@@ -4453,8 +4453,8 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.35 버전 표기(3.67.35 · sw v168)', pkg32.version === '3.67.35' &&
-      /const CACHE = 'dk-signal-v168'/.test(swSrc32) && /const VERSION = '3\.67\.35'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.36 버전 표기(3.67.36 · sw v169)', pkg32.version === '3.67.36' &&
+      /const CACHE = 'dk-signal-v169'/.test(swSrc32) && /const VERSION = '3\.67\.36'/.test(cfgSrc32), pkg32.version);
   }
 
   /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
@@ -4487,6 +4487,55 @@ async function main() {
       !/CHAMP_PREFIX/.test(soloArchSrc35), null);
     check('v3.67.35 성향 태그 문구(V36734) 제거',
       !/V36734/.test(i18nSrc35) && !/'ig\.tag\.soloKiller'/.test(i18nSrc35), null);
+  }
+
+  /* --- v3.67.36 📲 안드로이드 구버전 업데이트 안내 팝업 (#apkUpPop) --- */
+  {
+    const appSrc36 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const cfgSrc36 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    const htmlSrc36 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const cssSrc36 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const i18nSrc36 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const swSrc36 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const pkg36 = require('../package.json');
+    check('v3.67.36 api/config androidApp — latestVersion 1.0.1 · APK 다운로드 주소 공개',
+      /const ANDROID_APP = \{\s*latestVersion: '1\.0\.1',\s*downloadUrl: 'https:\/\/github\.com\/schl410-hub\/dk-radar\/releases\/download\/apk-v1\.0\.1\/dk-signal\.apk'\s*\}/.test(cfgSrc36) &&
+      /androidApp: ANDROID_APP/.test(cfgSrc36), null);
+    check('v3.67.36 앱: DKAndroid.getAppVersion + UA DKSignalAndroid 폴백 · 숫자 배열 비교 · 미만일 때만',
+      /DKAndroid\.getAppVersion\(\)/.test(appSrc36) && /DKSignalAndroid\\\/\(\[0-9\.\]\+\)/.test(appSrc36) &&
+      /function apkupParseVer/.test(appSrc36) && /function apkupCmp/.test(appSrc36) &&
+      /apkupCmp\(cur, latest\) >= 0\) return null/.test(appSrc36) &&
+      /typeof window\.DKAndroid === 'undefined' \|\| !window\.DKAndroid/.test(appSrc36), null);
+    check('v3.67.36 앱: 24시간 스누즈(dk.signal.apkup.hideUntil) · 외부 호스트 새 탭 링크 · 별도 모달 #apkUpPop',
+      /dk\.signal\.apkup\.hideUntil/.test(appSrc36) && /APKUP_HIDE_MS = 24 \* 3600 \* 1000/.test(appSrc36) &&
+      /setAttribute\('target', '_blank'\)/.test(appSrc36) && /setAttribute\('rel', 'noopener'\)/.test(appSrc36) &&
+      /id="apkUpPop"/.test(htmlSrc36) && /entryChain\('apkup'/.test(appSrc36) && /#apkUpPop/.test(cssSrc36), null);
+    check('v3.67.36 html: 시안 구성(버전 비교·알림 미리보기·바뀐 점 3줄·덮어쓰기 안내 2줄·나중에/업데이트 받기)',
+      /id="apkUpNowVer"/.test(htmlSrc36) && /id="apkUpNewVer"/.test(htmlSrc36) && /class="apk-nv-card"/.test(htmlSrc36) &&
+      /apkUpPvVer/.test(htmlSrc36) && /id="apkUpNote1"/.test(htmlSrc36) && /id="apkUpLater"/.test(htmlSrc36) && /id="apkUpGo"/.test(htmlSrc36) &&
+      /href="https:\/\/github\.com\/schl410-hub\/dk-radar\/releases\/download\/apk-v1\.0\.1\/dk-signal\.apk" target="_blank" rel="noopener"/.test(htmlSrc36), null);
+    const box36 = { window: {}, navigator: { language: 'ko-KR', languages: ['ko-KR'] },
+      document: { documentElement: { setAttribute: function () {} }, title: '', querySelector: function () { return null; } }, console };
+    vm.createContext(box36);
+    vm.runInContext(i18nSrc36, box36, { filename: 'i18n.js' });
+    const I18N36 = box36.window.I18N;
+    const KEYS36 = ['apkup.badge', 'apkup.title', 'apkup.sub', 'apkup.now', 'apkup.new', 'apkup.newTag', 'apkup.verAria',
+      'apkup.pvCap', 'apkup.pvNow', 'apkup.pvTitle', 'apkup.pvSub', 'apkup.pvTag', 'apkup.altChamp', 'apkup.altSplash',
+      'apkup.f1t', 'apkup.f1s', 'apkup.f2t', 'apkup.f2s', 'apkup.f3t', 'apkup.f3s', 'apkup.note1', 'apkup.note2', 'apkup.later', 'apkup.go'];
+    const miss36 = [];
+    ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'].forEach(function (c) {
+      const have = I18N36.keys(c);
+      KEYS36.forEach(function (k) { if (have.indexOf(k) < 0) miss36.push(c + ':' + k); });
+      I18N36.setLang(c, { silent: true });
+      if (I18N36.t('apkup.sub', { ver: '1.0.1' }).indexOf('v1.0.1') < 0) miss36.push(c + ':sub-var');
+      if (c !== 'ko' && /[\uAC00-\uD7A3]/.test(I18N36.t('apkup.title'))) miss36.push(c + ':ko-title');
+    });
+    I18N36.setLang('ko', { silent: true });
+    check('v3.67.36 앱 업데이트 팝업 문구 24키 × 10개국어 + 최신 버전 치환', miss36.length === 0, miss36.slice(0, 10).join(','));
+    check('v3.67.36 스타일: 화이트 테마 보정 · 700px 이하 압축', /html\[data-base="white"\] #apkUpPop \.apk-nv-card/.test(cssSrc36) &&
+      /html\[data-base="white"\] #apkUpPop \.apk-nv-tx b/.test(cssSrc36) && /@media \(max-height: 700px\)[\s\S]*?#apkUpPop \.apk-ver/.test(cssSrc36), null);
+    check('v3.67.36 버전 표기(3.67.36 · sw v169)', pkg36.version === '3.67.36' &&
+      /const CACHE = 'dk-signal-v169'/.test(swSrc36) && /const VERSION = '3\.67\.36'/.test(cfgSrc36), pkg36.version);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.35",
+  "version": "3.67.36",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.35 — FCM data-only + 안드로이드 알림 챔피언 썸네일(setLargeIcon·BigPictureStyle) · 홈 인게임 카드 v2 원복(3.67.33 디자인) · 10개국어 · sw 캐시 v168",
+  "description": "📱 딮기 시그널 v3.67.36 — 안드로이드 구버전(1.0.1 미만) 업데이트 안내 팝업(#apkUpPop · 24시간 스누즈 · 10개국어) · api/config androidApp · sw 캐시 v169",
   "engines": {
     "node": ">=20"
   },

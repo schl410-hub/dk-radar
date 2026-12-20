@@ -7,6 +7,8 @@
  *         - banner        : 메인 화면 한 줄 공지
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
  *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32)
+ *         - androidApp    : 안드로이드 앱 최신 버전·APK 다운로드 주소 (v3.67.36 · 구버전 앱에만 업데이트 팝업)
+ *  v3.67.36 — 앱: 안드로이드 구버전(v1.0.1 미만) 업데이트 안내 팝업 (#apkUpPop · 24시간 스누즈 · 10개국어)
  *  v3.67.35 — FCM data-only 전환 + 안드로이드 알림 챔피언 썸네일(icon→setLargeIcon · image→BigPictureStyle)
  *         - 앱: 홈 인게임 카드 v2(v3.67.34)를 되돌려 v3.67.33 디자인으로 복원
  *  v3.67.33 — 앱: b.stage 대상 본선 마감 1시간 전·30분 전 팝업/배지 강조
@@ -52,7 +54,13 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.35';
+const VERSION = '3.67.36';
+/* v3.67.36 — 안드로이드 앱(APK) 최신 버전 안내. 앱은 이 값과 DKAndroid.getAppVersion()을 비교해
+ * 구버전일 때만 업데이트 팝업을 띄웁니다. 웹·iOS·최신 버전에는 노출되지 않습니다. */
+const ANDROID_APP = {
+  latestVersion: '1.0.1',
+  downloadUrl: 'https://github.com/schl410-hub/dk-radar/releases/download/apk-v1.0.1/dk-signal.apk'
+};
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote-final';
@@ -515,7 +523,9 @@ module.exports = async function handler(req, res) {
     banner: publicBanner(bannerRaw),
     bstageVote: await ensureBstageVote(bstageRaw),
     /* v3.67.32 — 최애돌셀럽 2026 Heart Choice Awards (도란·스매시) · 유효한 집계가 없으면 null */
-    heartChoiceVote: await ensureHeartChoiceVote(heartRaw)
+    heartChoiceVote: await ensureHeartChoiceVote(heartRaw),
+    /* v3.67.36 — 안드로이드 앱 최신 버전·다운로드 주소 (공개 값) */
+    androidApp: ANDROID_APP
   };
 
   /* 관리자 v2 — 7일 발송 성공률·410 추세, 만료 정리 이력, 예약 발송 목록, 마지막 점검 상세.

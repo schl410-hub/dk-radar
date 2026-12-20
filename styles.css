@@ -7996,6 +7996,161 @@ html[data-base="white"] #upPop .up-fan {
   #upPop .up-hide, #upPop .up-ok { height: 42px; }
 }
 
+/* ===== v3.67.36 📲 안드로이드 앱 업데이트 안내 팝업 (#apkUpPop) =====================
+   시안: downloads/dk-apk-update-popup-preview.png (390×844 확정안)
+   · #upPop 과 같은 시트 톤(.up-sheet/.up-badge/.up-row/.up-note/.up-actions/.up-hide/.up-ok)을
+     그대로 물려받되, 별도 모달(#apkUpPop)이라 여기에 #upPop 규칙을 한 번 더 둡니다.
+   · 추가분: 버전 비교(.apk-ver) · 알림 미리보기(.apk-nv) · 덮어쓰기 안내(.apk-em) · 다운로드 링크(.apk-ok)
+   · 화이트 테마: 알림 미리보기 카드만은 실제 알림처럼 어두운 판으로 두고, 그 안 글자를 밝게 고정합니다.
+   ==================================================================================== */
+#apkUpPop .up-sheet {
+  width: min(calc(100% - 24px), 436px);
+  margin: 0 12px calc(12px + env(safe-area-inset-bottom));
+  padding: 16px 15px 14px; border-radius: 26px;
+  background: linear-gradient(180deg, #131B1E 0%, #0F1416 30%, #0C1113 100%);
+  border: 1px solid color-mix(in srgb, var(--pt) 22%, transparent);
+  box-shadow:
+    0 26px 60px -20px rgba(0, 0, 0, .95), 0 22px 60px -34px color-mix(in srgb, var(--pt) 55%, transparent),
+    0 1px 0 rgba(255, 255, 255, .06) inset;
+}
+#apkUpPop .up-sheet::before {
+  content: ""; position: absolute; left: -22%; top: -104px; width: 144%; height: 172px; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pt) 14%, transparent), color-mix(in srgb, var(--pt) 3.5%, transparent) 60%, transparent 80%);
+}
+#apkUpPop .up-sheet::after {
+  content: ""; position: absolute; left: 16%; right: 16%; top: 0; height: 1.4px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pt) 85%, transparent), transparent);
+}
+html[data-base="white"] #apkUpPop .up-sheet {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FFFD 34%, #EFFCF9 100%);
+  border-color: rgba(14, 140, 155, .18);
+  box-shadow: 0 20px 46px -20px rgba(8, 46, 40, .38), 0 1px 0 rgba(255, 255, 255, .9) inset;
+}
+html[data-base="white"] #apkUpPop .up-sheet::after { opacity: .55; }
+#apkUpPop .up-title {
+  position: relative; margin: 11px 0 0;
+  font-size: calc(19.4px * var(--fs)); font-weight: 900; letter-spacing: -.035em; line-height: 1.28;
+  color: var(--ink);
+}
+#apkUpPop .up-sub {
+  position: relative; margin: 5px 0 0;
+  font-size: calc(11.2px * var(--fs)); font-weight: 700; letter-spacing: -.01em; color: var(--muted);
+}
+#apkUpPop .up-sub b { font-weight: 900; color: var(--accent); }
+#apkUpPop .up-list { margin: 12px 0 0; gap: 6px; }
+#apkUpPop .up-row { gap: 10px; padding: 8px; border-radius: 15px; border-color: color-mix(in srgb, var(--pt) 17%, transparent); cursor: default; }
+#apkUpPop .up-ic { width: 34px; height: 34px; border-radius: 11px; font-size: calc(16px * var(--fs)); }
+#apkUpPop .up-tx b { font-size: calc(12.6px * var(--fs)); letter-spacing: -.025em; line-height: 1.32; }
+#apkUpPop .up-tx span { font-size: calc(10px * var(--fs)); line-height: 1.45; }
+#apkUpPop .up-note {
+  position: relative; margin: 11px 1px 0;
+  font-size: calc(9.6px * var(--fs)); font-weight: 700; line-height: 1.55; letter-spacing: -.005em;
+}
+#apkUpPop .up-note em { font-style: normal; font-weight: 900; color: var(--accent); }
+#apkUpPop .up-actions { display: flex; gap: 7px; margin-top: 12px; }
+#apkUpPop .up-hide {
+  flex: 0 0 42%; height: 46px; border-radius: 14px; cursor: pointer; font-family: inherit;
+  font-size: calc(11.4px * var(--fs)); font-weight: 800; letter-spacing: -.02em; color: var(--ink-2);
+  background: var(--chip-bg); border: 1px solid var(--line);
+}
+#apkUpPop .up-ok {
+  flex: 1 1 auto; width: auto; height: 46px; border-radius: 14px; cursor: pointer; font-family: inherit;
+  font-size: calc(13.6px * var(--fs)); font-weight: 900; letter-spacing: -.01em;
+  color: var(--accent-on); border: 0;
+  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--pt) 70%, transparent), 0 1px 0 rgba(255, 255, 255, .5) inset;
+}
+/* ═════════ 앱 업데이트 팝업 — 버전 비교 · 알림 미리보기 추가분 ═════════ */
+#apkUpPop .apk-list { margin-top: 10px; gap: 6px; }
+#apkUpPop .apk-list .up-row { cursor: default; }
+
+/* 버전 비교: 지금 v1.0.0 → 새 버전 v1.0.1 */
+#apkUpPop .apk-ver { position: relative; display: flex; align-items: stretch; gap: 7px; margin: 11px 0 0; }
+#apkUpPop .apk-ver-item {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+  padding: 8px 11px 9px; border-radius: 13px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  border: 1px solid var(--line);
+}
+#apkUpPop .apk-ver-item > span { font-size: calc(9.2px * var(--fs)); font-weight: 700; letter-spacing: -.005em; line-height: 1.25; color: var(--muted); }
+#apkUpPop .apk-ver-item > b { font-size: calc(15.4px * var(--fs)); font-weight: 900; letter-spacing: -.02em; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
+#apkUpPop .apk-ver-item.is-new {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 22%, transparent), color-mix(in srgb, var(--pt) 7%, transparent));
+  border-color: color-mix(in srgb, var(--pt) 44%, transparent);
+  box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--pt) 60%, transparent), 0 1px 0 rgba(255, 255, 255, .08) inset;
+}
+#apkUpPop .apk-ver-item.is-new > span { color: var(--accent); }
+#apkUpPop .apk-ver-item.is-new > b { color: var(--accent); }
+#apkUpPop .apk-ver-item.is-new em {
+  position: absolute; top: 8px; right: 8px; font-style: normal;
+  font-size: calc(7.6px * var(--fs)); font-weight: 900; letter-spacing: .06em; line-height: 1; padding: 3px 5px;
+  border-radius: 999px; color: var(--accent-on); background: var(--accent-fill);
+}
+#apkUpPop .apk-ver-arrow { flex: none; align-self: center; font-size: calc(13px * var(--fs)); font-weight: 900; color: var(--accent); opacity: .85; }
+
+/* 알림 미리보기: 접힌 알림(오른쪽 챔피언 썸네일) + 펼치면 큰 사진 */
+#apkUpPop .apk-nv {
+  position: relative; margin: 9px 0 0; padding: 8px 9px 9px; border-radius: 15px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+  border: 1px solid var(--line);
+}
+#apkUpPop .apk-nv-cap { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 6px; font-size: calc(9.2px * var(--fs)); font-weight: 800; letter-spacing: -.005em; color: var(--muted); }
+#apkUpPop .apk-nv-cap b { color: var(--accent); font-weight: 900; }
+#apkUpPop .apk-nv-card { display: flex; flex-direction: column; gap: 6px; padding: 7px 8px 8px; border-radius: 12px; background: #0D161D; border: 1px solid rgba(255, 255, 255, .075); }
+#apkUpPop .apk-nv-app { display: flex; align-items: center; gap: 5px; font-size: calc(8.6px * var(--fs)); font-weight: 700; color: var(--muted); line-height: 1.2; }
+#apkUpPop .apk-nv-app img { width: 12px; height: 12px; border-radius: 3px; display: block; }
+#apkUpPop .apk-nv-app b { font-weight: 800; color: var(--ink-2); }
+#apkUpPop .apk-nv-app i { font-style: normal; margin-left: auto; font-size: calc(8.2px * var(--fs)); color: var(--muted-2); }
+#apkUpPop .apk-nv-row { display: flex; align-items: center; gap: 9px; }
+#apkUpPop .apk-nv-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#apkUpPop .apk-nv-tx b { font-size: calc(11px * var(--fs)); font-weight: 800; letter-spacing: -.02em; line-height: 1.3; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#apkUpPop .apk-nv-tx span { font-size: calc(9.2px * var(--fs)); font-weight: 600; line-height: 1.35; color: var(--muted); }
+#apkUpPop .apk-nv-thumb { flex: none; width: 42px; height: 42px; border-radius: 10px; object-fit: cover; display: block; background: #16222C; border: 1px solid rgba(255, 255, 255, .12); }
+#apkUpPop .apk-nv-exp { position: relative; border-radius: 9px; overflow: hidden; height: 78px; background: #16222C; }
+#apkUpPop .apk-nv-pic { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
+#apkUpPop .apk-nv-exp::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 10, 13, 0) 45%, rgba(6, 10, 13, .62) 100%); }
+#apkUpPop .apk-nv-tag {
+  position: absolute; right: 7px; bottom: 6px; z-index: 1; font-size: calc(8.4px * var(--fs)); font-weight: 800; letter-spacing: -.005em;
+  color: #EAFBF7; padding: 3px 7px; border-radius: 999px; background: rgba(6, 10, 13, .55); border: 1px solid rgba(255, 255, 255, .14);
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+}
+#apkUpPop .up-note .apk-em { font-style: normal; font-weight: 900; color: var(--accent); }
+#apkUpPop .apk-ok { display: inline-flex; align-items: center; justify-content: center; gap: 5px; box-sizing: border-box; text-decoration: none; }
+#apkUpPop a.apk-ok, #apkUpPop a.apk-ok:visited { color: var(--accent-on); }
+#apkUpPop a.apk-ok:active { transform: scale(.99); }
+#apkUpPop .apk-ok-ic { font-size: calc(11.4px * var(--fs)); line-height: 1; }
+
+/* 화이트 테마 보정 — 밝은 바탕 위 옅은 흰 레이어가 사라지지 않게 */
+html[data-base="white"] #apkUpPop .apk-ver-item { background: linear-gradient(150deg, rgba(14, 140, 155, .055), rgba(14, 140, 155, .015)); }
+html[data-base="white"] #apkUpPop .apk-ver-item.is-new {
+  background: linear-gradient(150deg, rgba(136, 219, 225, .30), rgba(136, 219, 225, .10));
+  border-color: rgba(14, 140, 155, .42);
+}
+html[data-base="white"] #apkUpPop .apk-nv { background: linear-gradient(150deg, rgba(14, 140, 155, .05), rgba(14, 140, 155, .012)); }
+html[data-base="white"] #apkUpPop .apk-nv-card { background: #0D161D; }
+html[data-base="white"] #apkUpPop .apk-nv-app { color: #9FB3B8; }
+html[data-base="white"] #apkUpPop .apk-nv-app b { color: #EAF6F3; }
+html[data-base="white"] #apkUpPop .apk-nv-app i { color: #8CA2A8; }
+html[data-base="white"] #apkUpPop .apk-nv-tx b { color: #F2FAF9; }
+html[data-base="white"] #apkUpPop .apk-nv-tx span { color: #A9BEC2; }
+html[data-base="white"] #apkUpPop .apk-nv-tag { color: #EAFBF7; }
+
+@media (max-height: 700px) {
+  #apkUpPop .up-sheet { padding: 12px 13px 11px; }
+  #apkUpPop .up-title { margin-top: 8px; font-size: calc(17.6px * var(--fs)); }
+  #apkUpPop .up-list { margin-top: 9px; gap: 5px; }
+  #apkUpPop .up-row { padding: 7px; gap: 8px; }
+  #apkUpPop .up-ic { width: 30px; height: 30px; font-size: calc(14px * var(--fs)); }
+  #apkUpPop .up-tx b { font-size: calc(12px * var(--fs)); }
+  #apkUpPop .up-tx span { font-size: calc(9.6px * var(--fs)); line-height: 1.38; }
+  #apkUpPop .up-note { margin-top: 8px; line-height: 1.45; }
+  #apkUpPop .up-actions { gap: 6px; margin-top: 9px; }
+  #apkUpPop .up-hide, #apkUpPop .up-ok { height: 42px; }
+  #apkUpPop .apk-ver { margin-top: 8px; }
+  #apkUpPop .apk-nv { margin-top: 7px; padding: 6px 8px 7px; }
+  #apkUpPop .apk-nv-exp { height: 64px; }
+  #apkUpPop .apk-list { margin-top: 8px; }
+}
+
 /* 스포일러를 켠 직후 시트 안 선택형 안내 — 토스트가 시트에 가려지지 않게 안쪽에도 둡니다 */
 .sp-sugg {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;

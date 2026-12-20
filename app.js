@@ -9043,6 +9043,9 @@
       return;
     }
     if (voteLastAlreadyShown(hit.stage, id)) return;
+    /* v3.67.36 — 앱 업데이트 안내 팝업이 떠 있으면 겹치지 않게 15초 뒤 점검에서 다시 시도 */
+    var apkUpNow = $('#apkUpPop');
+    if (apkUpNow && !apkUpNow.hidden) return;
     voteLastMarkShown(hit.stage, id);
     openVotePop(false);
   }
@@ -9092,6 +9095,7 @@
     store.set(UP_KEY, UP_VER);
     markEntryClosed();
     document.body.classList.remove('is-sheet');
+    entryChain('apkup', 350);
   }
   /* '오늘 하루 보지 않기' — 이 버전 확인으로는 저장하지 않고 24시간만 조용히 있습니다(내일 다시 안내). */
   function snoozeUpdatePop() {
@@ -9102,6 +9106,7 @@
       markEntryClosed();
       document.body.classList.remove('is-sheet');
     }
+    entryChain('apkup', 350);
   }
   /* 앞 순서 팝업이 열려 있으면 잠시 뒤 다시 시도합니다(최대 3회). */
   function queueUpdatePop(delay, tries) {
@@ -9118,6 +9123,126 @@
       }
       openUpdatePop();
     }, delay || 400);
+  }
+  /* ---------- v3.67.36 📲 안드로이드 앱 업데이트 안내 팝업 (구버전 네이티브 앱 전용) ----------
+   * · window.DKAndroid(네이티브 WebView) 안에서만 동작합니다 — 웹·iOS·데스크톱은 절대 뜨지 않습니다.
+   * · 지금 앱 버전: DKAndroid.getAppVersion() (없으면 UA 의 DKSignalAndroid/x.y.z)
+   * · config.androidApp.latestVersion 과 숫자 배열로 비교해 '미만'일 때만 표시. 버전을 못 읽으면 표시하지 않습니다.
+   * · [나중에] · 닫기(✕·배경·Esc) → dk.signal.apkup.hideUntil 에 24시간 스누즈.
+   * · [⬇ 업데이트 받기] → config.androidApp.downloadUrl (외부 호스트 · 새 탭 · rel=noopener).
+   * · 진입 팝업 체인(서포트 → 투표 → 업데이트 안내) 다음 순서로 뜨고, 다른 팝업과 겹치지 않습니다. */
+  var APKUP_HIDE_KEY = 'dk.signal.apkup.hideUntil';
+  var APKUP_HIDE_MS = 24 * 3600 * 1000;
+  var apkupShown = false;
+  function apkupParseVer(v) {
+    var m = String(v == null ? '' : v).trim().match(/^v?(\d+(?:\.\d+)*)/i);
+    if (!m) return null;
+    return m[1].split('.').map(function (n) { return parseInt(n, 10) || 0; });
+  }
+  function apkupCmp(a, b) {
+    var n = Math.max(a.length, b.length);
+    for (var i = 0; i < n; i++) {
+      var x = a[i] || 0, y = b[i] || 0;
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  }
+  function apkupNativeVer() {
+    if (typeof window.DKAndroid === 'undefined' || !window.DKAndroid) return '';
+    try {
+      if (typeof window.DKAndroid.getAppVersion === 'function') {
+        var v = window.DKAndroid.getAppVersion();
+        if (v != null && String(v).trim()) return String(v).trim();
+      }
+    } catch (e) {}
+    var m = String(navigator.userAgent || '').match(/DKSignalAndroid\/([0-9.]+)/);
+    return m ? m[1] : '';
+  }
+  function apkupTarget() {
+    if (typeof window.DKAndroid === 'undefined' || !window.DKAndroid) return null;
+    var cfg = LIVE && LIVE.config && LIVE.config.androidApp;
+    if (!cfg || !cfg.latestVersion || !cfg.downloadUrl) return null;
+    var cur = apkupParseVer(apkupNativeVer());
+    var latest = apkupParseVer(cfg.latestVersion);
+    if (!cur || !latest) return null;          /* 버전을 못 읽으면 절대 표시하지 않음 */
+    if (apkupCmp(cur, latest) >= 0) return null;
+    return {
+      currentText: 'v' + cur.join('.'),
+      latestText: 'v' + latest.join('.'),
+      latestRaw: String(cfg.latestVersion).replace(/^v/i, ''),
+      downloadUrl: String(cfg.downloadUrl)
+    };
+  }
+  function apkupSnoozed() {
+    var until = Number(store.get(APKUP_HIDE_KEY, 0));
+    return isFinite(until) && until > Date.now();
+  }
+  function apkupBusy() {
+    var ids = ['#supPop', '#votePop', '#upPop', '#wkPop'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (el && !el.hidden) return true;
+    }
+    return false;
+  }
+  function renderApkUpdatePop() {
+    var t = apkupTarget();
+    var modal = $('#apkUpPop');
+    if (!t || !modal) return null;
+    var sub = $('#apkUpSub');
+    if (sub) sub.innerHTML = T('apkup.sub', { ver: t.latestRaw });
+    var n1 = $('#apkUpNote1');
+    if (n1) n1.innerHTML = T('apkup.note1');
+    var now = $('#apkUpNowVer'); if (now) now.textContent = t.currentText;
+    var nw = $('#apkUpNewVer'); if (nw) nw.textContent = t.latestText;
+    var pv = $('#apkUpPvVer'); if (pv) pv.textContent = t.latestText;
+    var go = $('#apkUpGo');
+    if (go) {
+      go.setAttribute('href', t.downloadUrl);
+      go.setAttribute('target', '_blank');
+      go.setAttribute('rel', 'noopener');
+    }
+    return t;
+  }
+  function openApkUpdatePop() {
+    var modal = $('#apkUpPop');
+    if (!modal || !modal.hidden) return false;
+    if (apkupShown || apkupSnoozed()) return false;
+    if (!renderApkUpdatePop()) return false;
+    if (apkupBusy()) return false;
+    modal.hidden = false;
+    document.body.classList.add('is-sheet');
+    apkupShown = true;
+    var sheet = modal.querySelector('.lg-sheet');
+    if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
+    return true;
+  }
+  function closeApkUpdatePop() {
+    var modal = $('#apkUpPop');
+    if (modal) modal.hidden = true;
+    try { store.set(APKUP_HIDE_KEY, String(Date.now() + APKUP_HIDE_MS)); } catch (e) {}
+    document.body.classList.remove('is-sheet');
+  }
+  function snoozeApkUpdatePop() {
+    try { store.set(APKUP_HIDE_KEY, String(Date.now() + APKUP_HIDE_MS)); } catch (e) {}
+    var modal = $('#apkUpPop');
+    if (modal && !modal.hidden) {
+      modal.hidden = true;
+      document.body.classList.remove('is-sheet');
+    }
+  }
+  function queueApkUpdatePop(delay, tries) {
+    if (typeof window.DKAndroid === 'undefined' || !window.DKAndroid) return false;
+    if (apkupShown || apkupSnoozed()) return false;
+    var n = typeof tries === 'number' ? tries : 4;
+    setTimeout(function () {
+      if (document.hidden || apkupShown || apkupSnoozed()) return;
+      if (!LIVE.config) { if (n > 0) queueApkUpdatePop(700, n - 1); return; }  /* 설정이 먼저 도착해야 판정할 수 있음 */
+      if (!apkupTarget()) return;                                              /* 최신 버전 · 웹 등 → 표시 안 함 */
+      if (apkupBusy()) { if (n > 0) queueApkUpdatePop(900, n - 1); return; }
+      openApkUpdatePop();
+    }, delay || 400);
+    return true;
   }
   /* 팝업의 바로가기 — 닫고 해당 화면·시트를 엽니다. */
   function updateGo(what) {
@@ -9220,7 +9345,7 @@
     return store.get(wkPopSeenKey(t.phase), '') === t.week;
   }
   function wkPopBusy() {
-    var ids = ['#supPop', '#votePop', '#upPop'];
+    var ids = ['#supPop', '#votePop', '#upPop', '#apkUpPop'];
     for (var i = 0; i < ids.length; i++) {
       var el = $(ids[i]);
       if (el && !el.hidden) return true;
@@ -9372,6 +9497,8 @@
     /* 사용자가 직접 닫았을 때만 '오늘은 1개' 규칙을 적용합니다.
      *  (이미 티켓을 받은 기기에서 조용히 닫는 경우에는 다른 진입 팝업을 막지 않습니다.) */
     if (!o.quiet) markEntryClosed();
+    /* v3.67.36 — 주간 한정 팝업이 닫힌 뒤 구버전 앱 업데이트 안내를 이어서 */
+    queueApkUpdatePop(400, 4);
   }
   /* 팝업의 버튼 — 굿즈 화면을 열고 그 안 주간 한정 화면으로 들어갑니다(오픈이면 대기열부터). */
   function wkPopGo() {
@@ -9409,11 +9536,11 @@
   /* 진입 팝업을 순서대로 하나씩 — 닫으면 다음 안내로 이어집니다(최대 3개). */
   var entryHops = 0;
   function entryChain(step, delay) {
-    if (entryHops >= 3) return;
+    if (entryHops >= 4) return;
     setTimeout(function () {
       if (document.hidden) return;
-      var v = $('#votePop'), s = $('#supPop'), u = $('#upPop');
-      if ((v && !v.hidden) || (s && !s.hidden) || (u && !u.hidden)) return;
+      var v = $('#votePop'), s = $('#supPop'), u = $('#upPop'), a = $('#apkUpPop');
+      if ((v && !v.hidden) || (s && !s.hidden) || (u && !u.hidden) || (a && !a.hidden)) return;
       if (step === 'sup') {
         var id = nextSupId();
         if (id) { entryHops++; openSupportPop(id, true); return; }
@@ -9421,9 +9548,12 @@
       } else if (step === 'vote') {
         if (votePopAllowed()) { entryHops++; openVotePop(true); return; }
         entryChain('up', 0);
-      } else if (!updatePopSeen()) {
-        entryHops++;
-        openUpdatePop();
+      } else if (step === 'up') {
+        if (!updatePopSeen()) { entryHops++; openUpdatePop(); return; }
+        entryChain('apkup', 0);
+      } else if (step === 'apkup') {
+        /* v3.67.36 — 구버전 안드로이드 앱이면 마지막 순서로 업데이트 안내 팝업 (설정이 늦게 와도 기다렸다가 판정) */
+        if (queueApkUpdatePop(0, 8)) entryHops++;
       }
     }, delay || 0);
   }
@@ -19261,6 +19391,9 @@
     if (e.target.closest('#votePopClose') || e.target.closest('#votePopDone') || e.target.closest('#votePopVeil')) {
       closeVotePop(); return;
     }
+    /* v3.67.36 📲 안드로이드 앱 업데이트 안내 팝업 — [나중에]·닫기(✕·배경) → 24시간 스누즈 */
+    if (e.target.closest('#apkUpLater')) { snoozeApkUpdatePop(); return; }
+    if (e.target.closest('#apkUpClose') || e.target.closest('#apkUpPopVeil')) { closeApkUpdatePop(); return; }
     /* v3.58.0 ✨ 업데이트 안내 팝업 — 닫기·확인·바로가기 */
     if (e.target.closest('#upPopHide')) { snoozeUpdatePop(); return; }
     if (e.target.closest('#upPopClose') || e.target.closest('#upPopOk') || e.target.closest('#upPopVeil')) {
@@ -20208,6 +20341,8 @@
     if (addLink && !addLink.hidden) { closeAddLink(); return; }
     var supPop = $('#supPop');
     if (supPop && !supPop.hidden) { closeSupportPop(); return; }
+    var apkUp = $('#apkUpPop');
+    if (apkUp && !apkUp.hidden) { closeApkUpdatePop(); return; }
     var upPop = $('#upPop');
     if (upPop && !upPop.hidden) { closeUpdatePop(); return; }
     var votePop = $('#votePop');
@@ -20242,6 +20377,7 @@
     if ($('#summaryModal') && !$('#summaryModal').hidden) renderSummaryPreview();
     if ($('#votePop') && !$('#votePop').hidden) renderVotePop();
     if ($('#supPop') && !$('#supPop').hidden) renderSupPop();
+    if ($('#apkUpPop') && !$('#apkUpPop').hidden) renderApkUpdatePop();
     /* v3.41.0 — 번역은 화면 언어로 받으므로 언어를 바꾸면 번역 캐시를 비우고 다시 채웁니다 */
     FC.tr = {};
     /* v3.60.0 — 이전 언어 잔류 수정 (뮤즈 리포트 A-1 1번)
