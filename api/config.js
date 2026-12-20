@@ -8,6 +8,7 @@
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
  *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32)
  *         - androidApp    : 안드로이드 앱 최신 버전·APK 다운로드 주소 (v3.67.36 · 구버전 앱에만 업데이트 팝업)
+ *  v3.67.37 — 앱: 안드로이드 모바일 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop · APK 3단계 설치 안내 · 10개국어)
  *  v3.67.36 — 앱: 안드로이드 구버전(v1.0.1 미만) 업데이트 안내 팝업 (#apkUpPop · 24시간 스누즈 · 10개국어)
  *  v3.67.35 — FCM data-only 전환 + 안드로이드 알림 챔피언 썸네일(icon→setLargeIcon · image→BigPictureStyle)
  *         - 앱: 홈 인게임 카드 v2(v3.67.34)를 되돌려 v3.67.33 디자인으로 복원
@@ -54,7 +55,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.36';
+const VERSION = '3.67.37';
 /* v3.67.36 — 안드로이드 앱(APK) 최신 버전 안내. 앱은 이 값과 DKAndroid.getAppVersion()을 비교해
  * 구버전일 때만 업데이트 팝업을 띄웁니다. 웹·iOS·최신 버전에는 노출되지 않습니다. */
 const ANDROID_APP = {

@@ -4453,8 +4453,8 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.36 버전 표기(3.67.36 · sw v169)', pkg32.version === '3.67.36' &&
-      /const CACHE = 'dk-signal-v169'/.test(swSrc32) && /const VERSION = '3\.67\.36'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.36 버전 표기(3.67.37 · sw v170)', pkg32.version === '3.67.37' &&
+      /const CACHE = 'dk-signal-v170'/.test(swSrc32) && /const VERSION = '3\.67\.37'/.test(cfgSrc32), pkg32.version);
   }
 
   /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
@@ -4534,8 +4534,54 @@ async function main() {
     check('v3.67.36 앱 업데이트 팝업 문구 24키 × 10개국어 + 최신 버전 치환', miss36.length === 0, miss36.slice(0, 10).join(','));
     check('v3.67.36 스타일: 화이트 테마 보정 · 700px 이하 압축', /html\[data-base="white"\] #apkUpPop \.apk-nv-card/.test(cssSrc36) &&
       /html\[data-base="white"\] #apkUpPop \.apk-nv-tx b/.test(cssSrc36) && /@media \(max-height: 700px\)[\s\S]*?#apkUpPop \.apk-ver/.test(cssSrc36), null);
-    check('v3.67.36 버전 표기(3.67.36 · sw v169)', pkg36.version === '3.67.36' &&
-      /const CACHE = 'dk-signal-v169'/.test(swSrc36) && /const VERSION = '3\.67\.36'/.test(cfgSrc36), pkg36.version);
+    check('v3.67.36 버전 표기(3.67.37 · sw v170)', pkg36.version === '3.67.37' &&
+      /const CACHE = 'dk-signal-v170'/.test(swSrc36) && /const VERSION = '3\.67\.37'/.test(cfgSrc36), pkg36.version);
+  }
+
+  /* --- v3.67.37 📱 안드로이드 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop) --- */
+  {
+    const appSrc37 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const cfgSrc37 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    const htmlSrc37 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const cssSrc37 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const i18nSrc37 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const swSrc37 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const pkg37 = require('../package.json');
+    check('v3.67.37 html: 출시 안내 팝업 구성(ANDROID APP 배지·제목·알림 미리보기·장점 3줄·APK 직접 설치 안내·오늘 하루/닫기/앱 받기)',
+      /id="apkLaunchPop"/.test(htmlSrc37) && /id="apkLaunchTitle"/.test(htmlSrc37) && /class="apk-nv-card"/.test(htmlSrc37) &&
+      /id="apkLaunchVer"/.test(htmlSrc37) && /id="apkLaunchHide"/.test(htmlSrc37) && /id="apkLaunchClose"/.test(htmlSrc37) &&
+      /id="apkLaunchGo"[^>]*href="\.\/dk-signal\.apk" download="dk-signal\.apk"/.test(htmlSrc37) && /apkl\.note1/.test(htmlSrc37), null);
+    check('v3.67.37 앱: 안드로이드 웹만 노출(shouldShowAndroidApkBanner) · 24시간 스누즈/다시 봄 저장 키 · 진입 체인 마지막 순서',
+      /shouldShowAndroidApkBanner\(\)/.test(appSrc37) && /dk\.signal\.apklaunch\.hideUntil/.test(appSrc37) &&
+      /dk\.signal\.apklaunch\.seen/.test(appSrc37) && /APKLAUNCH_HIDE_MS = 24 \* 3600 \* 1000/.test(appSrc37) &&
+      /entryChain\('apklaunch'/.test(appSrc37) && /queueApkLaunchPop/.test(appSrc37) &&
+      /#apkLaunchHide/.test(appSrc37) && /#apkLaunchClose/.test(appSrc37) && /#apkLaunchVeil/.test(appSrc37) && /#apkLaunchX/.test(appSrc37), null);
+    check('v3.67.37 앱: 마감 임박·주간·앱 업데이트 팝업과 동시 노출 차단(#apkLaunchPop busy 목록)',
+      (appSrc37.match(/'#apkLaunchPop'/g) || []).length >= 4, null);
+    const box37 = { window: {}, navigator: { language: 'ko-KR', languages: ['ko-KR'] },
+      document: { documentElement: { setAttribute: function () {} }, title: '', querySelector: function () { return null; } }, console };
+    vm.createContext(box37);
+    vm.runInContext(i18nSrc37, box37, { filename: 'i18n.js' });
+    const I18N37 = box37.window.I18N;
+    const KEYS37 = ['apkl.badge', 'apkl.title', 'apkl.sub', 'apkl.pvCap', 'apkl.pvNow', 'apkl.pvTitle', 'apkl.pvSub', 'apkl.pvTag',
+      'apkl.altChamp', 'apkl.altSplash', 'apkl.f1t', 'apkl.f1s', 'apkl.f2t', 'apkl.f2s', 'apkl.f3t', 'apkl.f3s',
+      'apkl.note1', 'apkl.note2', 'apkl.hide', 'apkl.close', 'apkl.go'];
+    const miss37 = [];
+    ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'].forEach(function (c) {
+      const have = I18N37.keys(c);
+      KEYS37.forEach(function (k) { if (have.indexOf(k) < 0) miss37.push(c + ':' + k); });
+      I18N37.setLang(c, { silent: true });
+      if (I18N37.t('apkl.go', { ver: '1.0.1' }).indexOf('v1.0.1') < 0) miss37.push(c + ':go-var');
+      if (I18N37.t('apkl.note1').indexOf('→') < 0) miss37.push(c + ':note1-steps');
+      if (c !== 'ko' && /[\uAC00-\uD7A3]/.test(I18N37.t('apkl.title') + I18N37.t('apkl.note1') + I18N37.t('apkl.f1t'))) miss37.push(c + ':ko-title');
+    });
+    I18N37.setLang('ko', { silent: true });
+    check('v3.67.37 앱 출시 팝업 문구 21키 × 10개국어 + 설치 3단계(→) 포함 + 버전 치환', miss37.length === 0, miss37.slice(0, 10).join(','));
+    check('v3.67.37 스타일: 시안(#apkLaunchPop) · 화이트 테마 보정 · 700px 이하 압축',
+      /#apkLaunchPop \.up-sheet/.test(cssSrc37) && /html\[data-base="white"\] #apkLaunchPop \.apk-nv-card/.test(cssSrc37) &&
+      /@media \(max-height: 700px\)[\s\S]*?#apkLaunchPop \.up-note/.test(cssSrc37), null);
+    check('v3.67.37 버전 표기(3.67.37 · sw v170)', pkg37.version === '3.67.37' &&
+      /const CACHE = 'dk-signal-v170'/.test(swSrc37) && /const VERSION = '3\.67\.37'/.test(cfgSrc37), pkg37.version);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

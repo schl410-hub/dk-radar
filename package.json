@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.36",
+  "version": "3.67.37",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.36 — 안드로이드 구버전(1.0.1 미만) 업데이트 안내 팝업(#apkUpPop · 24시간 스누즈 · 10개국어) · api/config androidApp · sw 캐시 v169",
+  "description": "📱 딮기 시그널 v3.67.37 — 안드로이드 웹 접속자용 앱 출시 안내 팝업(#apkLaunchPop · APK 3단계 설치 안내 · 오늘 하루 보지 않기/닫기 · 10개국어) · sw 캐시 v170",
   "engines": {
     "node": ">=20"
   },

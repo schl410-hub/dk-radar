@@ -2090,6 +2090,54 @@
   </div>
 </div>
 
+<!-- v3.67.37 📱 안드로이드 웹 접속자용 앱 출시 안내 팝업 — 안드로이드 모바일 웹 접속자(!DK_NATIVE && !window.DKAndroid && /Android/i.test(UA))에게만 뜹니다.
+     시안: downloads/dk-android-launch-popup-preview.png
+     · 별도 모달(#apkLaunchPop) — 진입 팝업 체인(#supPop → #votePop → #upPop → #apkUpPop)이 끝난 뒤 마지막 순서로 한 번만 뜹니다.
+     · [오늘 하루 보지 않기] → dk.signal.apklaunch.hideUntil 에 24시간 스누즈 · 닫기(✕·닫기·배경·Esc) → dk.signal.apklaunch.seen (다시 띄우지 않음).
+     · [⬇ 안드로이드 앱 받기 (v1.0.1)] → ./dk-signal.apk 직접 다운로드 (버전 숫자는 app.js renderApkLaunchPop() 이 config 값으로 채웁니다). -->
+<div class="lg-modal vote-pop up-pop" id="apkLaunchPop" hidden>
+  <div class="lg-veil" id="apkLaunchVeil"></div>
+  <div class="lg-sheet vp-sheet up-sheet apk-pop apkl-sheet" id="apkLaunchSheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="apkLaunchTitle" aria-describedby="apkLaunchSub">
+    <div class="up-top">
+      <span class="up-badge"><i aria-hidden="true">📱</i><span data-i18n="apkl.badge">ANDROID APP</span></span>
+      <button class="up-x" id="apkLaunchX" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
+    </div>
+    <h2 class="up-title" id="apkLaunchTitle" data-i18n-html="apkl.title">딮기 시그널 안드로이드 앱 <span class="apkl-em">출시!</span></h2>
+    <p class="up-sub" id="apkLaunchSub" data-i18n-html="apkl.sub">밤에 자거나 앱을 닫아 둬도 <b>솔랭·라방 알림</b>이 바로 와요</p>
+
+    <div class="apk-nv">
+      <div class="apk-nv-cap"><span data-i18n="apkl.pvCap">알림 미리보기</span><b id="apkLaunchVer">v1.0.1</b></div>
+      <div class="apk-nv-card">
+        <div class="apk-nv-app"><img src="./icons/badge-96.png" alt=""><b data-i18n="app.short">딮기 시그널</b><i data-i18n="apkl.pvNow">지금</i></div>
+        <div class="apk-nv-row">
+          <div class="apk-nv-tx"><b data-i18n="apkl.pvTitle">🏁 도란 · 암베사 승리! (6/1/3)</b><span data-i18n="apkl.pvSub">솔로랭크 · 탑 · 19:04</span></div>
+          <img class="apk-nv-thumb" src="./assets/champ/icon/Ambessa.png" alt="암베사" data-i18n-attr="alt:apkl.altChamp">
+        </div>
+        <div class="apk-nv-exp">
+          <img class="apk-nv-pic" src="./assets/champ/splash/Ambessa.jpg" alt="암베사 스플래시" data-i18n-attr="alt:apkl.altSplash">
+          <span class="apk-nv-tag" data-i18n="apkl.pvTag">펼치면 큰 사진</span>
+        </div>
+      </div>
+    </div>
+
+    <ul class="up-list apk-list">
+      <li class="up-row"><span class="up-ic" aria-hidden="true">🔔</span><span class="up-tx"><b data-i18n="apkl.f1t">화면 꺼져도 놓치지 않는 알림</b><span data-i18n="apkl.f1s">휴대폰 알림창에 바로바로 도착해요</span></span></li>
+      <li class="up-row"><span class="up-ic" aria-hidden="true">🖼️</span><span class="up-tx"><b data-i18n="apkl.f2t">오른쪽 챔피언 썸네일 · 큰 사진</b><span data-i18n="apkl.f2s">어느 선수·어느 챔피언인지 알림만 봐도 한눈에</span></span></li>
+      <li class="up-row"><span class="up-ic" aria-hidden="true">🎮</span><span class="up-tx"><b data-i18n="apkl.f3t">웹앱과 똑같은 5인 솔랭·전적·캘린더·게임</b><span data-i18n="apkl.f3s">지금 쓰는 기능 그대로예요</span></span></li>
+    </ul>
+
+    <p class="up-note apkl-note"><em aria-hidden="true">•</em> <span data-i18n-html="apkl.note1">플레이스토어 대신 <b class="apkl-em">APK 파일 직접 설치</b>예요 (다운로드 → 파일 열기 → 처음 한 번 '출처를 알 수 없는 앱 허용')</span><br><em aria-hidden="true">•</em> <span data-i18n="apkl.note2">설치 후 기존 웹앱 아이콘은 지워도 돼요</span></p>
+
+    <div class="up-actions apkl-actions">
+      <button class="up-hide apkl-hide" id="apkLaunchHide" type="button" data-i18n="apkl.hide">오늘 하루 보지 않기</button>
+      <button class="up-hide apkl-hide apkl-close" id="apkLaunchClose" type="button" data-i18n="apkl.close">닫기</button>
+    </div>
+    <div class="apkl-cta">
+      <a class="up-ok apk-ok apkl-go" id="apkLaunchGo" href="./dk-signal.apk" download="dk-signal.apk"><span class="apk-ok-ic" aria-hidden="true">⬇</span><span id="apkLaunchGoLabel">안드로이드 앱 받기 (v1.0.1)</span></a>
+    </div>
+  </div>
+</div>
+
 <!-- v3.64.0 🔒 주간 한정 히든 — 월 19:30~19:59 '오픈 30분 전' 안내 · v3.67.3 부터 20:00~24:00 '지금 오픈' 안내도 같은 팝업을 씁니다.
      · 제목·본문·버튼·안내 줄은 app.js 의 paintWeeklyPop() 이 상태(오픈 전/오픈/완판)에 맞게 채웁니다 → data-i18n 을 두지 않습니다.
      · 카운트다운(#wkPopCd) 은 오픈 전, 오픈 뒤에는 '⚡ 지금 오픈' 칩(#wkPopNow) 으로 바뀝니다. -->
