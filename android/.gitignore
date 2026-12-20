@@ -15,5 +15,7 @@ app/google-services.json
 keystore.properties
 *.jks
 *.keystore
+*.p12
+*.p12.b64
 
 dist/

@@ -49,6 +49,8 @@ keytool -genkeypair -v -keystore dk-signal-release.jks -alias dksignal \
 base64 -w0 dk-signal-release.jks > dk-signal-release.jks.b64
 ```
 
+> 현재 팬 배포용 키스토어는 `keytool` 대신 `openssl`로 만든 **PKCS12(`dk-signal-release.p12`, alias `dksignal`)** 이며, `build.gradle`이 `storeType 'pkcs12'`를 기본으로 사용합니다. 다른 포맷의 키스토어를 쓰려면 `DK_KEYSTORE_TYPE`(또는 `keystore.properties`의 `storeType`)으로 지정하세요.
+
 GitHub 저장소 **Settings → Secrets and variables → Actions** 에 등록:
 
 | 시크릿 | 값 |
@@ -59,7 +61,7 @@ GitHub 저장소 **Settings → Secrets and variables → Actions** 에 등록:
 | `ANDROID_KEY_PASSWORD` | 키 비밀번호 |
 | `GOOGLE_SERVICES_JSON_BASE64` | `app/google-services.json` 의 base64 (FCM 켤 때) |
 
-로컬에서는 환경변수(`DK_KEYSTORE_FILE` · `DK_KEYSTORE_PASSWORD` · `DK_KEY_ALIAS` · `DK_KEY_PASSWORD`) 또는 루트 `keystore.properties`(`storeFile` · `storePassword` · `keyAlias` · `keyPassword`)로 같은 설정을 씁니다.
+로컬에서는 환경변수(`DK_KEYSTORE_FILE` · `DK_KEYSTORE_PASSWORD` · `DK_KEY_ALIAS` · `DK_KEY_PASSWORD`) 또는 루트 `keystore.properties`(`storeFile` · `storePassword` · `keyAlias` · `keyPassword`)로 같은 설정을 씁니다. (선택: `DK_KEYSTORE_TYPE` · `storeType`, 기본값 `pkcs12`)
 
 ## 빌드 · 배포
 

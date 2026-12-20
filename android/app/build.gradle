@@ -5,6 +5,7 @@
 //  · 릴리스 서명: 환경변수 DK_KEYSTORE_FILE · DK_KEYSTORE_PASSWORD · DK_KEY_ALIAS · DK_KEY_PASSWORD
 //    (또는 루트의 keystore.properties: storeFile · storePassword · keyAlias · keyPassword)
 //    가 모두 준비돼 있으면 release 서명으로, 없으면 debug 서명으로 폴백합니다.
+//  · 키스토어 포맷 기본값은 PKCS12(.p12, openssl export)이며 DK_KEYSTORE_TYPE · storeType 으로 바꿀 수 있습니다.
 
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
@@ -31,6 +32,7 @@ def releaseStorePath = envOrProp('DK_KEYSTORE_FILE', 'storeFile')
 def releaseStorePassword = envOrProp('DK_KEYSTORE_PASSWORD', 'storePassword')
 def releaseKeyAlias = envOrProp('DK_KEY_ALIAS', 'keyAlias')
 def releaseKeyPassword = envOrProp('DK_KEY_PASSWORD', 'keyPassword')
+def releaseStoreType = envOrProp('DK_KEYSTORE_TYPE', 'storeType') ?: 'pkcs12'
 def releaseKeystoreFile = null
 if (releaseStorePath) {
     def f = new File(releaseStorePath)
@@ -62,6 +64,7 @@ android {
         if (hasReleaseKeystore) {
             release {
                 storeFile releaseKeystoreFile
+                storeType releaseStoreType
                 storePassword releaseStorePassword
                 keyAlias releaseKeyAlias
                 keyPassword releaseKeyPassword
