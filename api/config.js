@@ -6,8 +6,9 @@
  *         - daily/dailyDelta/dailyHistory : 오늘 증감 + 최근 7일 구독자 기록
  *         - banner        : 메인 화면 한 줄 공지
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
- *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32)
+ *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32 · secondVotes v3.67.40)
  *         - androidApp    : 안드로이드 앱 최신 버전·APK 다운로드 주소 (v3.67.36 · 구버전 앱에만 업데이트 팝업)
+ *  v3.67.40 — 앱: 최애돌셀럽 '1위·2위와 표 차이' 칩 (이름·1위 표수 없이 차이만 · 10개국어) + API heartChoiceVote.secondVotes
  *  v3.67.39 — 앱: ❄️ 칼바람 나락(ARAM) 리플레이 표시(모드 필터 칩 · 카드 모드 배지 · KDA) + GET /api/solo?aram=1 + 색인 mode/kda
  *  v3.67.38 — 앱: 게임 디벨롭 오늘의 시나리오·내 최고 기록 고스트·돌발 상황 토글 + 팬 응원 3단 통합(💬 응원·플리 | 📋 자유게시판 | 📖 메시지북 · 상단 필터 칩)
  *  v3.67.37 — 앱: 안드로이드 모바일 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop · APK 3단계 설치 안내 · 10개국어)
@@ -57,7 +58,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.39';
+const VERSION = '3.67.40';
 /* v3.67.36 — 안드로이드 앱(APK) 최신 버전 안내. 앱은 이 값과 DKAndroid.getAppVersion()을 비교해
  * 구버전일 때만 업데이트 팝업을 띄웁니다. 웹·iOS·최신 버전에는 노출되지 않습니다. */
 const ANDROID_APP = {
@@ -266,7 +267,7 @@ async function ensureBstageVote(raw) {
  *   GET https://www.myloveactor.com/api/v1/themepick/212/
  *   → { begin_at, expired_at, objects: [{ id, title, subtitle, vote }] }  (vote = 누적 득표수)
  * 도란 id 2652 · 스매시 id 2663. 15명 득표 내림차순으로 두 후보의 순위·득표율과
- * 전체 득표수(totalVotes)·1위 득표수(topVotes)를 계산해 앱의 heartChoiceVote 로 내려줍니다.
+ * 전체 득표수(totalVotes)·1위 득표수(topVotes)·2위 표수(secondVotes, v3.67.40)를 계산해 앱의 heartChoiceVote 로 내려줍니다.
  * b.stage 와 같이 Redis(dk:heart-choice-vote)에 10분 캐시로 담고, 캐시가 낡았을 때만 확인합니다.
  * · 투표 시작(12.21 00:00 KST) 전과 마감(12.24 23:59 KST) 뒤에는 외부 API 를 부르지 않습니다.
  * · 외부 API 오류·타임아웃·전원 0표 응답이면 마지막 유효 캐시를 그대로 유지합니다
@@ -298,13 +299,17 @@ function publicHeartChoiceVote(raw) {
   const topVotes = Number(raw.topVotes);
   if (!Number.isFinite(totalVotes) || totalVotes <= 0) return null;
   if (!Number.isFinite(topVotes) || topVotes <= 0) return null;
-  return {
+  const secondVotes = Number(raw.secondVotes);
+  const result = {
     cands: out,
     totalVotes: Math.round(totalVotes),
     topVotes: Math.round(topVotes),
     updatedAt: raw.updatedAt ? String(raw.updatedAt).slice(0, 20) : '',
     ts: Number.isFinite(Number(raw.ts)) ? Number(raw.ts) : 0
   };
+  /* v3.67.40 — 2위 표수(secondVotes). 예전 캐시에는 없으므로 값이 있을 때만 내려줍니다. */
+  if (Number.isFinite(secondVotes) && secondVotes >= 0 && secondVotes <= topVotes) result.secondVotes = Math.round(secondVotes);
+  return result;
 }
 
 /* themepick 212 JSON → 도란·스매시 두 후보와 전체·1위 득표수. 실패·0표면 null. */
@@ -338,6 +343,12 @@ async function fetchHeartChoiceVote() {
     }
     /* 투표 시작 직후처럼 전원 0표면 아직 유효한 집계가 아닙니다 — 캐시를 0으로 덮지 않습니다. */
     if (total <= 0 || top <= 0) return null;
+    /* v3.67.40 — 15명 후보를 득표 내림차순으로 정렬했을 때 2위의 표수(동률 1위가 여럿이면 2위 = 1위와 같은 값). */
+    let second = 0;
+    if (rows.length > 1) {
+      const sorted = rows.slice().sort(function (a, b) { return b.votes - a.votes; });
+      second = sorted[1].votes;
+    }
     const cands = [];
     for (let k = 0; k < HEART_IDS.length; k++) {
       const target = rows.filter(function (r) { return r.id === HEART_IDS[k].id; })[0];
@@ -352,7 +363,7 @@ async function fetchHeartChoiceVote() {
         pct: Math.round(target.votes / total * 1000) / 10
       });
     }
-    return { cands: cands, totalVotes: total, topVotes: top, updatedAt: kstStamp(new Date()), ts: Date.now() };
+    return { cands: cands, totalVotes: total, topVotes: top, secondVotes: second, updatedAt: kstStamp(new Date()), ts: Date.now() };
   } catch (e) {
     return null;
   } finally {

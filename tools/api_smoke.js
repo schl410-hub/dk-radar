@@ -4515,8 +4515,8 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.36 버전 표기(3.67.39 · sw v172)', pkg32.version === '3.67.39' &&
-      /const CACHE = 'dk-signal-v172'/.test(swSrc32) && /const VERSION = '3\.67\.39'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.36 버전 표기(3.67.40 · sw v173)', pkg32.version === '3.67.40' &&
+      /const CACHE = 'dk-signal-v173'/.test(swSrc32) && /const VERSION = '3\.67\.40'/.test(cfgSrc32), pkg32.version);
   }
 
   /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
@@ -4596,8 +4596,8 @@ async function main() {
     check('v3.67.36 앱 업데이트 팝업 문구 24키 × 10개국어 + 최신 버전 치환', miss36.length === 0, miss36.slice(0, 10).join(','));
     check('v3.67.36 스타일: 화이트 테마 보정 · 700px 이하 압축', /html\[data-base="white"\] #apkUpPop \.apk-nv-card/.test(cssSrc36) &&
       /html\[data-base="white"\] #apkUpPop \.apk-nv-tx b/.test(cssSrc36) && /@media \(max-height: 700px\)[\s\S]*?#apkUpPop \.apk-ver/.test(cssSrc36), null);
-    check('v3.67.36 버전 표기(3.67.39 · sw v172)', pkg36.version === '3.67.39' &&
-      /const CACHE = 'dk-signal-v172'/.test(swSrc36) && /const VERSION = '3\.67\.39'/.test(cfgSrc36), pkg36.version);
+    check('v3.67.36 버전 표기(3.67.40 · sw v173)', pkg36.version === '3.67.40' &&
+      /const CACHE = 'dk-signal-v173'/.test(swSrc36) && /const VERSION = '3\.67\.40'/.test(cfgSrc36), pkg36.version);
   }
 
   /* --- v3.67.37 📱 안드로이드 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop) --- */
@@ -4642,8 +4642,8 @@ async function main() {
     check('v3.67.37 스타일: 시안(#apkLaunchPop) · 화이트 테마 보정 · 700px 이하 압축',
       /#apkLaunchPop \.up-sheet/.test(cssSrc37) && /html\[data-base="white"\] #apkLaunchPop \.apk-nv-card/.test(cssSrc37) &&
       /@media \(max-height: 700px\)[\s\S]*?#apkLaunchPop \.up-note/.test(cssSrc37), null);
-    check('v3.67.37 버전 표기(3.67.39 · sw v172)', pkg37.version === '3.67.39' &&
-      /const CACHE = 'dk-signal-v172'/.test(swSrc37) && /const VERSION = '3\.67\.39'/.test(cfgSrc37), pkg37.version);
+    check('v3.67.37 버전 표기(3.67.40 · sw v173)', pkg37.version === '3.67.40' &&
+      /const CACHE = 'dk-signal-v173'/.test(swSrc37) && /const VERSION = '3\.67\.40'/.test(cfgSrc37), pkg37.version);
   }
 
   /* --- v3.67.38 🎮 게임 디벨롭(오늘의 시나리오·내 최고 기록 고스트·돌발 상황 토글) + 💬 팬 응원 3단 통합 --- */
@@ -4747,8 +4747,8 @@ async function main() {
           });
         });
       })(), null);
-    check('v3.67.38 버전 표기(3.67.39 · sw v172)', pkg38.version === '3.67.39' &&
-      /const CACHE = 'dk-signal-v172'/.test(swSrc38) && /const VERSION = '3\.67\.39'/.test(cfgSrc38), pkg38.version);
+    check('v3.67.38 버전 표기(3.67.40 · sw v173)', pkg38.version === '3.67.40' &&
+      /const CACHE = 'dk-signal-v173'/.test(swSrc38) && /const VERSION = '3\.67\.40'/.test(cfgSrc38), pkg38.version);
   }
 
   /* --- v3.67.39 ❄️ 칼바람 나락(ARAM) 리플레이 표시 + GET /api/solo?aram=1 + 색인 mode/kda --- */
@@ -4830,8 +4830,62 @@ async function main() {
     const oldIdx = (idxOld.json.replays || {})['KR_8599000004'] || {};
     check('v3.67.39 예전 항목(mode 없음) → 기본 solo · kda 없음', oldIdx.mode === 'solo' && oldIdx.kda === '', JSON.stringify({ m: oldIdx.mode, k: oldIdx.kda }));
 
-    check('v3.67.39 버전 표기(3.67.39 · sw v172)', pkg39.version === '3.67.39' &&
-      /const CACHE = 'dk-signal-v172'/.test(swSrc39) && /const VERSION = '3\.67\.39'/.test(cfgSrc39), pkg39.version);
+    check('v3.67.39 버전 표기(3.67.40 · sw v173)', pkg39.version === '3.67.40' &&
+      /const CACHE = 'dk-signal-v173'/.test(swSrc39) && /const VERSION = '3\.67\.40'/.test(cfgSrc39), pkg39.version);
+  }
+
+  /* --- v3.67.40 🗳️ 최애돌셀럽 1위·2위와 표 차이 칩 + API heartChoiceVote.secondVotes --- */
+  {
+    const appSrc40 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const cfgSrc40 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    const cssSrc40 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const i18nSrc40 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    const swSrc40 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const pkg40 = require('../package.json');
+
+    check('v3.67.40 앱: heartGapInfo·heartGapHTML — 1위는 secondVotes · 그 외 topVotes, 이름·1위 표수 미노출',
+      /function heartGapInfo\(c, view\)/.test(appSrc40) && /function heartGapHTML\(c, view\)/.test(appSrc40) &&
+      /var second = Number\(view && view\.secondVotes\) \|\| 0/.test(appSrc40) &&
+      /var top = Number\(view && view\.topVotes\) \|\| 0/.test(appSrc40) &&
+      /vote\.gapBehind/.test(appSrc40) && /vote\.gapAhead/.test(appSrc40) && /vote\.gapTie/.test(appSrc40) &&
+      /var second = Number\(srv\.secondVotes\)/.test(appSrc40) && /view\.secondVotes = Math\.round\(second\)/.test(appSrc40) &&
+      !/topName/.test(appSrc40) && !/topName/.test(cfgSrc40), null);
+    check('v3.67.40 앱: 후보 행을 .vrank-grp 로 감싸고 바로 아래 칩 .vgap 렌더',
+      /<span class="vrank-grp is-who" style="--who:' \+ esc\(c\.color\) \+ '">/.test(appSrc40) &&
+      /heartGapHTML\(c, view\) \+/.test(appSrc40), null);
+    const i18nBox40 = { window: {}, navigator: { language: 'ko-KR', languages: ['ko-KR'] },
+      document: { documentElement: { setAttribute: function () {} }, title: '', querySelector: function () { return null; } }, console };
+    vm.createContext(i18nBox40);
+    vm.runInContext(i18nSrc40, i18nBox40, { filename: 'i18n.js' });
+    const I18N40 = i18nBox40.window.I18N;
+    const KEYS40 = ['vote.gapBehind', 'vote.gapAhead', 'vote.gapTie'];
+    const miss40 = [];
+    ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'].forEach(function (c) {
+      const have = I18N40.keys(c);
+      KEYS40.forEach(function (k) { if (have.indexOf(k) < 0) miss40.push(c + ':' + k); });
+      I18N40.setLang(c, { silent: true });
+      KEYS40.forEach(function (k) {
+        const v = String(I18N40.t(k) || '');
+        if (!v || v === k) miss40.push(c + ':' + k + ':empty');
+        else if (c !== 'ko' && /[\uAC00-\uD7A3]/.test(v)) miss40.push(c + ':' + k + ':hangul');
+        else if (k !== 'vote.gapTie' && v.indexOf('{n}') < 0) miss40.push(c + ':' + k + ':no-n');
+      });
+      if (I18N40.t('vote.gapBehind', { n: '1,234' }).indexOf('{n}') > -1) miss40.push(c + ':n-not-replaced');
+    });
+    I18N40.setLang('ko', { silent: true });
+    check('v3.67.40 문구 3키 × 10개국어 · {n} 치환 · 한국어 잔존 0', miss40.length === 0, miss40.slice(0, 10).join(','));
+    check('v3.67.40 스타일: .vrank-grp 세로 배치 · .vgap 칩(--who) · 아이콘 8px · 화이트 테마 보정',
+      /\.vrank-grp \{ display: flex; flex-direction: column;/.test(cssSrc40) &&
+      /\.vgap \{[^}]*color: var\(--who, var\(--accent\)\)/.test(cssSrc40) &&
+      /\.vgap \.vgap-ic \{[^}]*width: 8px; height: 8px/.test(cssSrc40) &&
+      /html\[data-base="white"\] \.vgap/.test(cssSrc40), null);
+    check('v3.67.40 서버 heartChoiceVote.secondVotes — 15명 내림차순 정렬 후 2위 · 공개 필드 포함 · 예전 캐시는 생략',
+      /let second = 0;/.test(cfgSrc40) && /rows\.slice\(\)\.sort\(function \(a, b\) \{ return b\.votes - a\.votes; \}\)/.test(cfgSrc40) &&
+      /second = sorted\[1\]\.votes;/.test(cfgSrc40) && /secondVotes: second/.test(cfgSrc40) &&
+      /Number\.isFinite\(secondVotes\) && secondVotes >= 0 && secondVotes <= topVotes\) result\.secondVotes = Math\.round\(secondVotes\)/.test(cfgSrc40),
+      null);
+    check('v3.67.40 버전 표기(3.67.40 · sw v173)', pkg40.version === '3.67.40' &&
+      /const CACHE = 'dk-signal-v173'/.test(swSrc40) && /const VERSION = '3\.67\.40'/.test(cfgSrc40), pkg40.version);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

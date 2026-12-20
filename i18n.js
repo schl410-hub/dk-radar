@@ -31667,6 +31667,64 @@
     Object.keys(V36739[code]).forEach(function (k) { DICT[code][k] = V36739[code][k]; });
   });
 
+  /* ================= v3.67.40 — 최애돌셀럽 표 차이 칩 (이름·1위 표수 없이 차이만 · 10개국어) ================= */
+  var V36740 = {
+    ko: {
+      'vote.gapBehind': '1위와 {n}표 차이',
+      'vote.gapAhead': '2위와 +{n}표 차이',
+      'vote.gapTie': '1위와 동률'
+    },
+    en: {
+      'vote.gapBehind': '{n} votes behind No.1',
+      'vote.gapAhead': '+{n} votes ahead of No.2',
+      'vote.gapTie': 'Tied for No.1'
+    },
+    ja: {
+      'vote.gapBehind': '1位と{n}票差',
+      'vote.gapAhead': '2位と+{n}票差',
+      'vote.gapTie': '1位と同票'
+    },
+    zh: {
+      'vote.gapBehind': '落后第1名 {n} 票',
+      'vote.gapAhead': '领先第2名 +{n} 票',
+      'vote.gapTie': '与第1名持平'
+    },
+    tw: {
+      'vote.gapBehind': '落後第1名 {n} 票',
+      'vote.gapAhead': '領先第2名 +{n} 票',
+      'vote.gapTie': '與第1名持平'
+    },
+    vi: {
+      'vote.gapBehind': 'Kém Hạng 1 {n} phiếu',
+      'vote.gapAhead': 'Dẫn trước Hạng 2 +{n} phiếu',
+      'vote.gapTie': 'Đồng hạng 1'
+    },
+    es: {
+      'vote.gapBehind': 'A {n} votos del N.º 1',
+      'vote.gapAhead': '+{n} votos sobre el N.º 2',
+      'vote.gapTie': 'Empate con el N.º 1'
+    },
+    pt: {
+      'vote.gapBehind': 'A {n} votos do N.º 1',
+      'vote.gapAhead': '+{n} votos à frente do N.º 2',
+      'vote.gapTie': 'Empate com o N.º 1'
+    },
+    th: {
+      'vote.gapBehind': 'ตามหลังอันดับ 1 อยู่ {n} คะแนน',
+      'vote.gapAhead': 'นำอันดับ 2 อยู่ +{n} คะแนน',
+      'vote.gapTie': 'เท่ากับอันดับ 1'
+    },
+    id: {
+      'vote.gapBehind': 'Tertinggal {n} suara dari Peringkat 1',
+      'vote.gapAhead': 'Unggul +{n} suara dari Peringkat 2',
+      'vote.gapTie': 'Seri dengan Peringkat 1'
+    }
+  };
+  Object.keys(V36740).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36740[code]).forEach(function (k) { DICT[code][k] = V36740[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

@@ -3557,8 +3557,10 @@
     }
     var top = Number(srv.topVotes);
     var tot = Number(srv.totalVotes);
+    var second = Number(srv.secondVotes);
     if (isFinite(top) && top > 0) view.topVotes = Math.round(top);
     if (isFinite(tot) && tot > 0) view.totalVotes = Math.round(tot);
+    if (isFinite(second) && second > 0) view.secondVotes = Math.round(second);
     if (srv.updatedAt) view.updatedAt = String(srv.updatedAt);
     view.cands = merged;
     return view;
@@ -3570,18 +3572,48 @@
     (vw.cands || []).forEach(function (c) { top = Math.max(top, Number(c.votes) || 0); });
     return top || 1;
   }
+  /* v3.67.40 — 1위·2위와의 표 차이 칩 (이름·1위 표수 없이 차이만) */
+  function heartGapInfo(c, view) {
+    var votes = Number(c && c.votes) || 0;
+    var rank = Number(c && c.rank) || 0;
+    if (rank === 1) {
+      var second = Number(view && view.secondVotes) || 0;
+      if (second <= 0) return null;
+      var ahead = Math.max(0, votes - second);
+      return { dir: ahead > 0 ? 'up' : 'tie', key: ahead > 0 ? 'vote.gapAhead' : 'vote.gapTie', n: ahead };
+    }
+    var top = Number(view && view.topVotes) || 0;
+    if (top <= 0) return null;
+    var behind = Math.max(0, top - votes);
+    return { dir: behind > 0 ? 'down' : 'tie', key: behind > 0 ? 'vote.gapBehind' : 'vote.gapTie', n: behind };
+  }
+  function heartGapHTML(c, view) {
+    var g = heartGapInfo(c, view);
+    if (!g) return '';
+    var ic = g.dir === 'up'
+      ? '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+      : (g.dir === 'down'
+        ? '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+        : '<path d="M5 12h14M8.5 8.5 5 12l3.5 3.5M15.5 8.5 19 12l-3.5 3.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>');
+    return '<span class="vgap is-' + g.dir + '">' +
+      '<svg class="vgap-ic" viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg>' +
+      '<span class="vgap-t">' + esc(T(g.key, { n: countText(g.n) })) + '</span></span>';
+  }
   function heartRowsHTML(v) {
     var view = heartVoteView(v);
     var top = heartTopVotes(v, view);
     return '<span class="vrank-duo">' + (view.cands || []).map(function (c) {
       var pct = Math.max(0, Math.min(100, Number(c.pct) || 0));
       var bar = Math.max(4, Math.min(100, Math.round((Number(c.votes) || 0) / top * 100)));
-      return '<span class="vrank is-who" style="--who:' + esc(c.color) + '">' +
-        '<span class="vrank-who"><i class="who-dot" aria-hidden="true"></i><b>' + esc(L(c.name)) + '</b></span>' +
-        '<span class="vrank-k"><i aria-hidden="true">★</i>' + esc(T('vote.rank', { n: c.rank })) + '</span>' +
-        '<span class="vrank-p">' + esc(pctText(pct)) + '%</span>' +
-        '<span class="vrank-bar"><i style="width:' + bar + '%"></i></span>' +
-        '<span class="vrank-v"><b>' + esc(countText(c.votes)) + '</b>' + esc(T('vote.votesSuffix')) + '</span>' +
+      return '<span class="vrank-grp is-who" style="--who:' + esc(c.color) + '">' +
+        '<span class="vrank is-who" style="--who:' + esc(c.color) + '">' +
+          '<span class="vrank-who"><i class="who-dot" aria-hidden="true"></i><b>' + esc(L(c.name)) + '</b></span>' +
+          '<span class="vrank-k"><i aria-hidden="true">★</i>' + esc(T('vote.rank', { n: c.rank })) + '</span>' +
+          '<span class="vrank-p">' + esc(pctText(pct)) + '%</span>' +
+          '<span class="vrank-bar"><i style="width:' + bar + '%"></i></span>' +
+          '<span class="vrank-v"><b>' + esc(countText(c.votes)) + '</b>' + esc(T('vote.votesSuffix')) + '</span>' +
+        '</span>' +
+        heartGapHTML(c, view) +
       '</span>';
     }).join('') + '</span>';
   }

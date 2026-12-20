@@ -5,7 +5,7 @@
  *  - 메모리 저장소 + 가짜 fetch 로 실제 코드 그대로 확인합니다(외부 네트워크 없음).
  *    ① 투표 시작 전(12-20): 외부 호출 없이 null
  *    ② 투표 기간(12-21 00:05 KST): themepick/212 objects[] 15명 → 도란(2652)·스매시(2663)
- *       순위·득표수·득표율·전체 득표수·1위 득표수·집계 시각 계산 + Redis(dk:heart-choice-vote) 저장
+ *       순위·득표수·득표율·전체 득표수·1위 득표수·2위 표수(secondVotes, v3.67.40)·집계 시각 계산 + Redis(dk:heart-choice-vote) 저장
  *    ③ 10분 캐시 안 재호출: 외부 API 다시 부르지 않음
  *    ④ 외부 API 오류 · 전원 0표 응답: 마지막 유효 캐시를 그대로 유지(0표·0위로 덮어쓰지 않음)
  *    ⑤ 캐시가 10분 지나면 다시 확인 · 마감(12-24 23:59 KST) 뒤에는 외부 호출 없음
@@ -96,7 +96,7 @@ function at(kst) {
   at('2026-12-20T15:00:00+09:00');
   calls = [];
   let a = await callConfig('GET');
-  ok('GET 200 · version 3.67.32', a.status === 200 && a.body.version === '3.67.32', a.body && a.body.version);
+  ok('GET 200 · version 3.67.40', a.status === 200 && a.body.version === '3.67.40', a.body && a.body.version);
   ok('heartChoiceVote 필드 존재(유효값 없으면 null)', 'heartChoiceVote' in a.body && a.body.heartChoiceVote === null, a.body.heartChoiceVote);
   ok('시작 전에는 외부 API 호출 없음', calls.filter(function (c) { return c.indexOf('myloveactor') > -1; }).length === 0, calls);
 
@@ -118,6 +118,7 @@ function at(kst) {
   ok('득표율 = 득표수 / 전체 * 100 (소수 1자리)', doran.pct === Math.round(7180 / total * 1000) / 10 && smash.pct === Math.round(2470 / total * 1000) / 10,
     { total: total, doran: doran.pct, smash: smash.pct });
   ok('전체 득표수 · 1위 득표수(10,700)', h.totalVotes === total && h.topVotes === 10700, { totalVotes: h.totalVotes, topVotes: h.topVotes });
+  ok('2위 표수(secondVotes) = 도란 7,180 (내림차순 정렬 후 2위)', h.secondVotes === 7180, h.secondVotes);
   ok('집계 시각(MM.DD HH:mm) · ts', /^\d{2}\.\d{2} \d{2}:\d{2}$/.test(String(h.updatedAt)) && h.ts > 0, h.updatedAt);
   ok('후보는 도란 → 스매시 고정 순서', (h.cands || []).map(function (c) { return c.key; }).join(',') === 'doran,smash', h.cands);
 
@@ -153,6 +154,7 @@ function at(kst) {
   let g = await callConfig('GET');
   ok('캐시가 10분 지나면 다시 확인해 새 값', calls.filter(function (x) { return x.indexOf('myloveactor') > -1; }).length === 1 &&
     g.body.heartChoiceVote.cands[0].votes === 9120, g.body.heartChoiceVote.cands[0]);
+  ok('갱신된 2위 표수(secondVotes) = 도란 9,120', g.body.heartChoiceVote.secondVotes === 9120, g.body.heartChoiceVote.secondVotes);
   at('2026-12-25T00:10:00+09:00');
   calls = [];
   let i = await callConfig('GET');
@@ -166,6 +168,17 @@ function at(kst) {
   const j = await callConfig('GET');
   const jc = j.body.heartChoiceVote.cands;
   ok('동률 후보는 모두 1위', jc[0].rank === 1 && jc[1].rank === 1 && j.body.heartChoiceVote.topVotes === 5000, jc);
+  ok('동률 1위면 2위 표수(secondVotes)도 1위와 같은 5,000', j.body.heartChoiceVote.secondVotes === 5000, j.body.heartChoiceVote.secondVotes);
+
+  console.log('\n[7] 도란 1위일 때 secondVotes — 2위와의 차이 계산용');
+  at('2026-12-22T12:10:00+09:00');
+  const D = { 2652: 12000, 2653: 9000, 2649: 7000, 2663: 3000, 2654: 2000 };
+  payload = themepick(D);
+  mode = 'ok';
+  const k = await callConfig('GET');
+  const kh = k.body.heartChoiceVote || {};
+  ok('도란 1위 · 1위 12,000 · 2위 9,000', kh.cands && kh.cands[0].rank === 1 && kh.topVotes === 12000 && kh.secondVotes === 9000,
+    { top: kh.topVotes, second: kh.secondVotes, doran: kh.cands && kh.cands[0] });
 
   Date.now = realNow;
   global.fetch = realFetch;
