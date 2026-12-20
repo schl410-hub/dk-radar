@@ -689,16 +689,29 @@ async function main() {
     'puuid:어리고싶다': [{ id: 'KR_ARAM1', puuid: 'puuid:어리고싶다', champ: '아지르', kills: 5, deaths: 2, assists: 19, win: true, queueId: 450, duration: 742, agoMinutes: 15 }],
     'puuid:Black': [{ id: 'KR_ARAM2', puuid: 'puuid:Black', champ: '리신', kills: 4, deaths: 5, assists: 21, win: false, queueId: 450, duration: 655, agoMinutes: 40 }]
   };
+  clearCachePrefix('dk:riot:aram:ids:');
+  kv.delete('dk:cache:solo:aram');
+  kv.delete('dk:riot:mv5:KR_ARAM1');
+  kv.delete('dk:riot:mv5:KR_ARAM2');
   riotState.aramIdCalls = 0;
-  const arLive = await call(solo, { url: '/api/solo?aram=1&refresh=1' });
+  riotState.detailCalls = {};
+  let arLive = await call(solo, { url: '/api/solo?aram=1&refresh=1' });
+  const arDetailCalls1 = Object.keys(riotState.detailCalls).reduce(function (n, k) { return n + riotState.detailCalls[k]; }, 0);
+  check('aram 갱신 1회의 Riot 호출 예산 = matchId 1 + 상세 1 (2회)',
+    riotState.aramIdCalls === 1 && arDetailCalls1 === 1, 'ids=' + riotState.aramIdCalls + ' details=' + JSON.stringify(riotState.detailCalls));
+  check('aram 첫 응답 servedFrom live · queueId 450 · queueKey aram · 5 players',
+    arLive.json && arLive.json.servedFrom === 'live' && arLive.json.ok === true && arLive.json.queueId === 450 &&
+    arLive.json.queueKey === 'aram' && (arLive.json.players || []).length === 5, arLive.json && arLive.json.servedFrom);
+  /* 계정별 예산(갱신마다 1계정)이라 몇 번 더 갱신하면 kanavi 의 Black#294 까지 채워집니다.
+   * (실서버에서는 120초 응답 캐시 사이사이에 자연스레 하나씩 채워지는 것과 같은 경로) */
+  for (let i = 0; i < 4; i++) arLive = await call(solo, { url: '/api/solo?aram=1&refresh=1' });
+  check('aram 갱신 5회 = 계정 matchId 5회만 호출 (한도 보호)', riotState.aramIdCalls === 5, riotState.aramIdCalls);
   const aj = arLive.json || {};
   const arPlayers = aj.players || [];
   const dAram = arPlayers.filter(function (p) { return p.key === 'doran'; })[0] || {};
   const kAram = arPlayers.filter(function (p) { return p.key === 'kanavi'; })[0] || {};
   const dRow = (dAram.matches || [])[0] || {};
   const kRow = (kAram.matches || [])[0] || {};
-  check('aram live → 5 players · queueId 450 · queueKey aram',
-    aj.ok === true && aj.queueId === 450 && aj.queueKey === 'aram' && arPlayers.length === 5, (aj.status || '') + ' ' + arPlayers.length);
   check('aram live → doran row · mode/queue/KDA/champ/dur',
     (dAram.matches || []).length === 1 && dRow.matchId === 'KR_ARAM1' && dRow.mode === 'aram' && dRow.queueKey === 'aram' &&
     dRow.queueId === 450 && dRow.kda === '5/2/19' && dRow.champ === '아지르' && dRow.dur === '12:22' && dRow.win === true &&
@@ -706,9 +719,9 @@ async function main() {
   check('aram live → kanavi row · 다른 계정(Black#294) · KDA 4/5/21',
     (kAram.matches || []).length === 1 && kRow.kda === '4/5/21' && kRow.acct && kRow.acct.riotId === 'Black#294' && kRow.win === false,
     JSON.stringify(kRow));
-  check('aram live → Riot queue=450 호출됨', riotState.aramIdCalls > 0, riotState.aramIdCalls);
   const arCache = await call(solo, { url: '/api/solo?aram=1' });
-  check('aram 120초 캐시 → 두 번째는 servedFrom cache', arCache.json && arCache.json.servedFrom === 'cache' && arCache.json.players.length === 5,
+  check('aram 120초 캐시 → 다음 호출은 servedFrom cache (Riot 호출 0)',
+    arCache.json && arCache.json.servedFrom === 'cache' && arCache.json.players.length === 5 && riotState.aramIdCalls === 5,
     arCache.json && arCache.json.servedFrom);
   const soloAfterAram = await call(solo, { url: '/api/solo?refresh=1' });
   check('aram 은 기본 /api/solo 솔랭 응답을 오염시키지 않음',
