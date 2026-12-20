@@ -8718,3 +8718,64 @@ html[data-base="white"] .rp-sheet-close { background: #F1F6F8; }
   html[lang="pt"] .vid-switch .vs-btn,
   html[lang="id"] .vid-switch .vs-btn { font-size: calc(9.6px * var(--fs)); letter-spacing: -.03em; }
 }
+
+/* ==========================================================================
+   🗳️ 2026-12-20 시안 — 최애돌셀럽 2026 Heart Choice Awards (도란 · 스매시 2인 동시 후보)
+   - 기존 .vrank(순위·득표율·바·득표수 한 줄)를 후보별 2줄(.vrank-duo)로 쌓습니다.
+   - 후보 색(--who)은 점·순위칩·득표율·바에만, 카드 틀은 딥기 시그널 민트 유지.
+   ========================================================================== */
+.hbn { margin: 0 0 8px; }
+.hbn[hidden] { display: none; }
+.hm-ev.is-heart .hm-ev-top { justify-content: flex-start; }
+.hm-ev.is-heart .hm-ev-k { color: var(--accent); }
+.hm-ev.is-heart .hm-ev-top .hm-ev-d { margin-left: auto; }
+.hbn-title { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.hbn-title .hm-ev-t { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+
+.vrank-duo { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.vrank-duo .vrank { margin-top: 0; }
+.vrank-who { flex: none; display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.vrank-who b { font-size: calc(9.6px * var(--fs)); font-weight: 900; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+.who-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--who, var(--accent)); box-shadow: 0 0 7px color-mix(in srgb, var(--who, var(--accent)) 70%, transparent); }
+.vrank.is-who { gap: 5px; }
+.vrank.is-who .vrank-k { background: color-mix(in srgb, var(--who) 20%, transparent); color: var(--who); border: 1px solid color-mix(in srgb, var(--who) 45%, transparent); }
+.vrank.is-who .vrank-p { color: var(--who); font-size: calc(12.4px * var(--fs)); letter-spacing: -.03em; }
+.vrank.is-who .vrank-bar { background: color-mix(in srgb, var(--who) 16%, transparent); }
+.vrank.is-who .vrank-bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--who) 62%, #fff), var(--who)); box-shadow: 0 0 10px color-mix(in srgb, var(--who) 50%, transparent); }
+
+/* 참여 완료 체크 — 매일 무료 2표라 D-DAY가 아니어도 항상 표시(날짜 바뀌면 자동 초기화) */
+.hbn-ck { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; margin: 0; border: 0; background: none; font-family: inherit; cursor: pointer; color: var(--accent); }
+.hbn-ck .hbn-box { flex: none; width: 14px; height: 14px; box-sizing: border-box; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--accent-line); background: var(--accent-soft); color: transparent; }
+.hbn-ck .hbn-box svg { display: block; }
+.hbn-cktxt { font-size: calc(8.6px * var(--fs)); font-weight: 800; letter-spacing: -.01em; line-height: 14px; white-space: nowrap; color: var(--muted); }
+.hbn-ck.is-on .hbn-box { border-color: rgba(136, 219, 225, .62); background: rgba(136, 219, 225, .24); color: var(--accent); }
+.hbn-ck.is-on .hbn-cktxt { color: var(--muted-2); }
+.hbn-ck:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 7px; }
+
+.hm-ev.is-heart .vmethod { margin-top: 5px; }
+.hm-ev.is-heart .vmethod.is-heart em { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.hm-ev.is-heart .vgo { margin-top: 7px; }
+.hm-ev.is-heart .vp-dest { margin-top: 3px; }
+.hm-ev.is-heart.is-done { border-color: rgba(136, 219, 225, .20); background: var(--tile-bg); box-shadow: none; }
+.hm-ev.is-heart.is-done .hm-ev-t { color: var(--ink-2); }
+
+/* 진입 투표 팝업 — 최애돌셀럽 카드 */
+#votePop .vp-item.is-heart { gap: 5px; }
+#votePop .vp-item.is-heart .vp-ck { color: var(--accent); }
+#votePop .vp-item.is-heart .vp-box { border-color: rgba(136, 219, 225, .42); background: rgba(136, 219, 225, .10); }
+#votePop .vp-item.is-heart .vp-cktxt { color: var(--muted); font-weight: 800; }
+#votePop .vp-item.is-heart .vp-ck.is-on .vp-box { border-color: rgba(136, 219, 225, .62); background: rgba(136, 219, 225, .24); color: var(--accent); }
+#votePop .vp-item.is-heart .vp-when { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+#votePop .vp-item.is-heart .vote-dday-left { font-size: calc(8.6px * var(--fs)); color: var(--accent); }
+#votePop .vp-item.is-heart .vrank-duo { margin-top: 1px; }
+#votePop .vp-item.is-heart .vmethod.is-heart { margin-top: 1px; }
+#votePop .vp-item.is-heart .vmethod.is-heart em { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+#votePop .vp-item.is-heart .vp-dest { margin-top: 0; }
+#votePop .vp-item.is-heart.is-done { border-color: rgba(136, 219, 225, .22); }
+
+/* 투표 목록(캘린더 > 투표)의 최애돌셀럽 카드 — 매일 참여 완료 체크 자리를 top-right에 비워 둠 */
+.vote-item.is-daily .vote-top { padding-right: 62px; }
+.vote-item.is-daily .vote-dday-ck { color: var(--accent); }
+.vote-item.is-daily .vck-box { border-color: var(--accent-line); background: var(--accent-soft); }
+.vote-item.is-daily .vck-txt { color: var(--muted); }
+.vote-item.is-heart .vrank-duo { margin-top: 4px; }

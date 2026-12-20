@@ -6,6 +6,7 @@
  *         - daily/dailyDelta/dailyHistory : 오늘 증감 + 최근 7일 구독자 기록
  *         - banner        : 메인 화면 한 줄 공지
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
+ *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32)
  *         - notifRecent   : 🔔 지난 알림함(팬 공개 · 30일 보관 중 최근 120건 · 종류·제목·시각만, 발송 수치 없음)
  *
  *  GET + 관리자 (X-Admin-Pin 헤더 = 관리자 PIN SHA-256) 만 내려가는 값 — 공개 응답에는 키 자체가 없습니다.
@@ -48,10 +49,11 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.31';
+const VERSION = '3.67.32';
 const SUBS_KEY = 'dk:subs';
 const BANNER_KEY = 'dk:banner';
 const BSTAGE_KEY = 'dk:bstage-vote-final';
+const HEART_KEY = 'dk:heart-choice-vote';
 const DAILY_KEY = stats.KEY;
 const KEEP_LOG = 10;
 const BANNER_MAX = 120;
@@ -245,6 +247,122 @@ async function ensureBstageVote(raw) {
   return stored;
 }
 
+/* ───────────── 🗳️ 2026-12-21~24 최애돌셀럽 2026 Heart Choice Awards · 도란 · 스매시 ─────────────
+ * 공식 페이지(themepick 212)는 로그인 없이 후보 15명의 득표를 JSON 으로 내려줍니다.
+ *   GET https://www.myloveactor.com/api/v1/themepick/212/
+ *   → { begin_at, expired_at, objects: [{ id, title, subtitle, vote }] }  (vote = 누적 득표수)
+ * 도란 id 2652 · 스매시 id 2663. 15명 득표 내림차순으로 두 후보의 순위·득표율과
+ * 전체 득표수(totalVotes)·1위 득표수(topVotes)를 계산해 앱의 heartChoiceVote 로 내려줍니다.
+ * b.stage 와 같이 Redis(dk:heart-choice-vote)에 10분 캐시로 담고, 캐시가 낡았을 때만 확인합니다.
+ * · 투표 시작(12.21 00:00 KST) 전과 마감(12.24 23:59 KST) 뒤에는 외부 API 를 부르지 않습니다.
+ * · 외부 API 오류·타임아웃·전원 0표 응답이면 마지막 유효 캐시를 그대로 유지합니다
+ *   (0표·0위로 덮어쓰지 않음). 유효한 값이 아직 없으면 null 을 내려보내고 앱은 기본값을 씁니다.
+ * · b.stage 본선(12.20 23:59)이 끝난 뒤에는 ensureBstageVote 가 외부 호출을 멈추므로
+ *   12-21 이후 /api/config 의 외부 확인은 이 최애돌셀럽 한 곳만 남습니다. */
+const HEART_API = 'https://www.myloveactor.com/api/v1/themepick/212/';
+const HEART_TTL = 10 * 60 * 1000;                       /* 10분 — 이 안에서는 저장값을 그대로 */
+const HEART_START = Date.parse('2026-12-21T00:00:00+09:00');
+const HEART_END = Date.parse('2026-12-24T23:59:59+09:00');
+const HEART_IDS = [{ key: 'doran', id: 2652 }, { key: 'smash', id: 2663 }];
+
+/* 저장값·응답값을 공개 필드로 정리합니다. 값이 없거나 망가졌으면 null. */
+function publicHeartChoiceVote(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const list = Array.isArray(raw.cands) ? raw.cands : [];
+  if (!list.length) return null;
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i] || {};
+    const key = String(c.key || '');
+    const rank = Number(c.rank);
+    const votes = Number(c.votes);
+    const pct = Number(c.pct);
+    if (!key || !Number.isFinite(rank) || rank < 1 || !Number.isFinite(votes) || votes < 0 || !Number.isFinite(pct) || pct < 0) return null;
+    out.push({ key: key, rank: Math.round(rank), votes: Math.round(votes), pct: Math.round(pct * 10) / 10 });
+  }
+  const totalVotes = Number(raw.totalVotes);
+  const topVotes = Number(raw.topVotes);
+  if (!Number.isFinite(totalVotes) || totalVotes <= 0) return null;
+  if (!Number.isFinite(topVotes) || topVotes <= 0) return null;
+  return {
+    cands: out,
+    totalVotes: Math.round(totalVotes),
+    topVotes: Math.round(topVotes),
+    updatedAt: raw.updatedAt ? String(raw.updatedAt).slice(0, 20) : '',
+    ts: Number.isFinite(Number(raw.ts)) ? Number(raw.ts) : 0
+  };
+}
+
+/* themepick 212 JSON → 도란·스매시 두 후보와 전체·1위 득표수. 실패·0표면 null. */
+async function fetchHeartChoiceVote() {
+  const ac = new AbortController();
+  const timer = setTimeout(function () { ac.abort(); }, 4000);
+  try {
+    const res = await fetch(HEART_API, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36',
+        'Accept': 'application/json'
+      },
+      signal: ac.signal
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const objs = data && Array.isArray(data.objects) ? data.objects : null;
+    if (!objs || !objs.length) return null;
+    const rows = [];
+    for (let i = 0; i < objs.length; i++) {
+      const o = objs[i] || {};
+      const id = Number(o.id);
+      const vote = Number(o.vote);
+      if (!Number.isFinite(id) || !Number.isFinite(vote) || vote < 0) return null;
+      rows.push({ id: id, votes: Math.round(vote) });
+    }
+    let total = 0, top = 0;
+    for (let i = 0; i < rows.length; i++) {
+      total += rows[i].votes;
+      if (rows[i].votes > top) top = rows[i].votes;
+    }
+    /* 투표 시작 직후처럼 전원 0표면 아직 유효한 집계가 아닙니다 — 캐시를 0으로 덮지 않습니다. */
+    if (total <= 0 || top <= 0) return null;
+    const cands = [];
+    for (let k = 0; k < HEART_IDS.length; k++) {
+      const target = rows.filter(function (r) { return r.id === HEART_IDS[k].id; })[0];
+      if (!target) return null;
+      /* 동률이면 같은 순위(공동 순위) — 1 + 나보다 많이 받은 후보 수 */
+      let better = 0;
+      for (let j = 0; j < rows.length; j++) if (rows[j].votes > target.votes) better++;
+      cands.push({
+        key: HEART_IDS[k].key,
+        rank: better + 1,
+        votes: target.votes,
+        pct: Math.round(target.votes / total * 1000) / 10
+      });
+    }
+    return { cands: cands, totalVotes: total, topVotes: top, updatedAt: kstStamp(new Date()), ts: Date.now() };
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* 캐시가 10분 안이면 저장값, 아니면 공식 페이지 확인 → 성공하면 저장.
+ * 시작 전·마감 뒤·실패에는 마지막 유효 캐시 그대로(없으면 null). */
+async function ensureHeartChoiceVote(raw) {
+  const stored = publicHeartChoiceVote(raw);
+  const storedTs = Number(raw && raw.ts);
+  const fresh = stored && Number.isFinite(storedTs) && storedTs > 0 && (Date.now() - storedTs) < HEART_TTL;
+  if (fresh) return stored;
+  if (!Number.isFinite(HEART_START) || !Number.isFinite(HEART_END)) return stored;
+  if (Date.now() < HEART_START || Date.now() >= HEART_END) return stored;
+  const live = await fetchHeartChoiceVote();
+  if (live) {
+    try { await store.setJSON(HEART_KEY, live); } catch (e) { /* 저장 실패해도 응답은 새 값으로 */ }
+    return publicHeartChoiceVote(live);
+  }
+  return stored;
+}
+
 function publicBanner(raw) {
   const b = raw && typeof raw === 'object' ? raw : {};
   const text = cleanText(b.text, BANNER_MAX);
@@ -284,6 +402,7 @@ module.exports = async function handler(req, res) {
   let logRaw = null;
   let bannerRaw = null;
   let bstageRaw = null;
+  let heartRaw = null;
   let statsRaw = null;
   let auditRaw = null;
   let scheduleRaw = null;
@@ -294,7 +413,7 @@ module.exports = async function handler(req, res) {
      *  숫자(playerStats·langStats·subs breakdown)는 저장할 때 계산해 둔 요약에서 그대로 나옵니다. */
     const rows = await store.getJSONMany([
       'dk:lastcheck', subsmeta.META_KEY, DAILY_KEY, pushlog.KEY, BANNER_KEY, BSTAGE_KEY,
-      pushlog.STATS_KEY, subslog.KEY, schedule.KEY, notiflog.KEY
+      pushlog.STATS_KEY, subslog.KEY, schedule.KEY, notiflog.KEY, HEART_KEY
     ]);
     last = rows[0];
     metaRaw = rows[1];
@@ -306,6 +425,7 @@ module.exports = async function handler(req, res) {
     auditRaw = rows[7];
     scheduleRaw = rows[8];
     notifRaw = rows[9];
+    heartRaw = rows[10];
   } catch (e) { /* 저장소가 없으면 아래 기본값으로 */ }
 
   /* 요약에 집계(byPlayer·byLang)가 없으면(이번 배포 직후 첫 호출) 한 번만 목록으로 만들고 저장합니다.
@@ -390,7 +510,9 @@ module.exports = async function handler(req, res) {
     dailyDelta: daily.delta,
     dailyHistory: daily.history,
     banner: publicBanner(bannerRaw),
-    bstageVote: await ensureBstageVote(bstageRaw)
+    bstageVote: await ensureBstageVote(bstageRaw),
+    /* v3.67.32 — 최애돌셀럽 2026 Heart Choice Awards (도란·스매시) · 유효한 집계가 없으면 null */
+    heartChoiceVote: await ensureHeartChoiceVote(heartRaw)
   };
 
   /* 관리자 v2 — 7일 발송 성공률·410 추세, 만료 정리 이력, 예약 발송 목록, 마지막 점검 상세.

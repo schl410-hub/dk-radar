@@ -30861,6 +30861,54 @@
     Object.keys(V36731[code]).forEach(function (k) { DICT[code][k] = V36731[code][k]; });
   });
 
+  /* ================= v3.67.32 🗳️ 최애돌셀럽 2026 Heart Choice Awards · 도란 · 스매시 (10개국어) ================= */
+  var V36732 = {
+    ko: {
+      'vote.ddayLeftDH': '{d}일 {h}시간 남음',
+      'votePop.heartNote': '투표는 공식 페이지에서 진행돼요 · 최애돌셀럽 로그인 후 매일 무료 2표를 받아요.'
+    },
+    en: {
+      'vote.ddayLeftDH': '{d}d {h}h left',
+      'votePop.heartNote': 'Voting happens on the official page · log in to MyLoveCeleb and get 2 free votes every day.'
+    },
+    ja: {
+      'vote.ddayLeftDH': '残り{d}日{h}時間',
+      'votePop.heartNote': '投票は公式ページで行われます · MyLoveCeleb にログインすると毎日無料2票がもらえます。'
+    },
+    zh: {
+      'vote.ddayLeftDH': '剩 {d}天{h}小时',
+      'votePop.heartNote': '投票在官方页面进行 · 登录 MyLoveCeleb 后每天可免费获得2票。'
+    },
+    tw: {
+      'vote.ddayLeftDH': '剩 {d}天{h}小時',
+      'votePop.heartNote': '投票在官方頁面進行 · 登入 MyLoveCeleb 後每天可免費獲得2票。'
+    },
+    vi: {
+      'vote.ddayLeftDH': 'Còn {d} ngày {h} giờ',
+      'votePop.heartNote': 'Bình chọn diễn ra trên trang chính thức · đăng nhập MyLoveCeleb để nhận 2 phiếu miễn phí mỗi ngày.'
+    },
+    es: {
+      'vote.ddayLeftDH': 'Quedan {d} d {h} h',
+      'votePop.heartNote': 'La votación se hace en la página oficial · inicia sesión en MyLoveCeleb y recibe 2 votos gratis cada día.'
+    },
+    pt: {
+      'vote.ddayLeftDH': 'Faltam {d} d {h} h',
+      'votePop.heartNote': 'A votação acontece na página oficial · entre no MyLoveCeleb e ganhe 2 votos grátis por dia.'
+    },
+    th: {
+      'vote.ddayLeftDH': 'เหลือ {d} วัน {h} ชม.',
+      'votePop.heartNote': 'โหวตกันบนหน้าทางการ · ล็อกอิน MyLoveCeleb แล้วรับโหวตฟรี 2 คะแนนทุกวัน'
+    },
+    id: {
+      'vote.ddayLeftDH': 'Sisa {d} hari {h} jam',
+      'votePop.heartNote': 'Voting berlangsung di halaman resmi · masuk ke MyLoveCeleb dan dapatkan 2 suara gratis setiap hari.'
+    }
+  };
+  Object.keys(V36732).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36732[code]).forEach(function (k) { DICT[code][k] = V36732[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.31",
+  "version": "3.67.32",
   "private": true,
-  "description": "🔔 딮기 시그널 v3.67.31 — 📱 안드로이드 전용 앱(APK) 출시 안내 2곳: 홈 상단 슬림 배너(#androidApkBanner · ×로 7일 숨김) + 알림 설정 시트 상단 카드(#androidApkCard) · 안드로이드 웹 접속자(네이티브 앱·iOS·PC 제외)에게만 노출 · 10개국어(apk.*) · sw 캐시 v164",
+  "description": "🗳️ 딮기 시그널 v3.67.32 — 최애돌셀럽 2026 Heart Choice Awards(12.21 00:00~12.24 23:59 KST) · 도란·스매시 2인 동시 후보 · 홈 배너·진입 팝업·캘린더 투표 탭 카드 · 서버 heartChoiceVote 실시간 연동(10분 캐시) · 매일 참여 완료 체크(KST 자정 초기화) · 10개국어 · sw 캐시 v165",
   "engines": {
     "node": ">=20"
   },

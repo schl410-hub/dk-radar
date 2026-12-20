@@ -3134,7 +3134,7 @@ async function main() {
     I18N28.setLang('ko', { silent: true });
     check('v3.67.28 새 문구가 다른 언어에서 한국어와 같지 않음', same28.length === 0, same28.slice(0, 10).join(','));
     check('v3.67.28 sw 캐시 v161 · api/config VERSION 3.67.28',
-      /const CACHE = 'dk-signal-v16[1234]'/.test(swSrc28) && /const VERSION = '3\.67\.(?:2[89]|3[01])'/.test(cfgSrc28), null);
+      /const CACHE = 'dk-signal-v16[12345]'/.test(swSrc28) && /const VERSION = '3\.67\.(?:2[89]|3[0-2])'/.test(cfgSrc28), null);
     check('v3.67.28 vercel: subscribe maxDuration 20 (10초 대기 + 발송 여유)',
       /"api\/subscribe\.js":\s*\{\s*"maxDuration":\s*20\s*\}/.test(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')), null);
   }
@@ -4260,7 +4260,7 @@ async function main() {
     const sw30 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     const cfg30 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
     check('v3.67.30 sw 캐시 v163 · api/config VERSION 3.67.30',
-      /const CACHE = 'dk-signal-v16[34]'/.test(sw30) && /const VERSION = '3\.67\.(?:30|31)'/.test(cfg30), null);
+      /const CACHE = 'dk-signal-v16[345]'/.test(sw30) && /const VERSION = '3\.67\.(?:3[0-2])'/.test(cfg30), null);
 
     /* ① 자동번역(?tr=1) 서버 CDN 1시간 캐시 — 성공만 */
     const tr30 = await call(cheerFn30, { url: '/api/cheer?tr=1&to=ko&from=ko&text=' + encodeURIComponent('도란 화이팅') });
@@ -4396,6 +4396,65 @@ async function main() {
     } finally {
       global.fetch = savedFetch30;
     }
+  }
+
+  /* --- v3.67.32 🗳️ 최애돌셀럽 2026 Heart Choice Awards (도란·스매시) --- */
+  {
+    const dataSrc32 = fs.readFileSync(path.join(root, 'data.js'), 'utf8');
+    const appSrc32 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const cssSrc32 = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    const cfgSrc32 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    const swSrc32 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const pkg32 = require('../package.json');
+    const VS32 = (function () {
+      const vm = require('vm');
+      const i = dataSrc32.indexOf('const VOTES = [');
+      const j = dataSrc32.indexOf('\n];', i);
+      const box = {};
+      vm.runInNewContext(dataSrc32.slice(i, j + 3) + '\nthis.__V = VOTES;', box);
+      return box.__V || [];
+    })();
+    const heart32 = VS32.filter(function (v) { return v.id === 'heart-choice-2026'; })[0];
+    check('v3.67.32 최애돌셀럽 투표 항목(기간·heart·pinned·daily·timed·dk)',
+      !!heart32 && heart32.start === '2026-12-21T00:00:00+09:00' && heart32.deadline === '2026-12-24T23:59:59+09:00' &&
+      heart32.heart === true && heart32.pinned === true && heart32.daily === 2 && heart32.timed === true && heart32.dk === true,
+      heart32 && JSON.stringify({ s: heart32.start, d: heart32.deadline }));
+    check('v3.67.32 최애돌셀럽 후보 고정 순서(도란 #F6C544 → 스매시 #B18CFF)',
+      !!heart32 && Array.isArray(heart32.cands) && heart32.cands.length === 2 &&
+      heart32.cands[0].key === 'doran' && heart32.cands[0].color === '#F6C544' &&
+      heart32.cands[1].key === 'smash' && heart32.cands[1].color === '#B18CFF', null);
+    const HL32 = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+    const HK32 = ['event', 'title', 'popTitle', 'calLabel', 'short', 'calTitle', 'calSub', 'candidate', 'candidateNote', 'method', 'rule', 'dest'];
+    const miss32 = [];
+    HK32.forEach(function (k) {
+      HL32.forEach(function (l) {
+        if (!heart32 || !heart32[k] || !String(heart32[k][l] || '').trim()) miss32.push(k + ':' + l);
+      });
+    });
+    heart32 && heart32.cands.forEach(function (c) { HL32.forEach(function (l) { if (!c.name || !String(c.name[l] || '').trim()) miss32.push(c.key + ':' + l); }); });
+    check('v3.67.32 최애돌셀럽 10개국어 문구 누락 0', miss32.length === 0, miss32.slice(0, 8).join(','));
+    check('v3.67.32 최애돌셀럽 비한국어 닉네임 영문(Doran·Smash)',
+      !!heart32 && heart32.candidate.en === 'Doran · Smash' && heart32.cands[0].name.ja === 'Doran' && heart32.cands[1].name.zh === 'Smash', null);
+    check('v3.67.32 서버 heartChoiceVote 연동(themepick 212 · 2652 도란 · 2663 스매시 · 10분 캐시 · 0표 덮어쓰기 금지)',
+      cfgSrc32.indexOf("https://www.myloveactor.com/api/v1/themepick/212/") > 0 &&
+      /id: 2652/.test(cfgSrc32) && /id: 2663/.test(cfgSrc32) &&
+      /const HEART_TTL = 10 \* 60 \* 1000/.test(cfgSrc32) &&
+      /total <= 0 \|\| top <= 0\) return null/.test(cfgSrc32) &&
+      /heartChoiceVote: await ensureHeartChoiceVote\(heartRaw\)/.test(cfgSrc32) &&
+      /dk:heart-choice-vote/.test(cfgSrc32), null);
+    check('v3.67.32 b.stage 마감 뒤 외부 호출은 최애돌셀럽만(ensureBstageVote 마감 뒤 중단 유지)',
+      /Date\.now\(\) >= BSTAGE_END\) return stored/.test(cfgSrc32) &&
+      /Date\.now\(\) < HEART_START \|\| Date\.now\(\) >= HEART_END\) return stored/.test(cfgSrc32), null);
+    check('v3.67.32 앱: KST 자정 초기화 · 시작 전 숨김 · 서버 heartChoiceVote 병합 · 10개국어 문구',
+      /Date\.now\(\) \+ 9 \* 3600 \* 1000/.test(appSrc32) && /function voteNotStarted\(v\)/.test(appSrc32) &&
+      /!voteClosed\(v\) && !voteNotStarted\(v\)/.test(appSrc32) && /function heartVoteView\(v\)/.test(appSrc32) &&
+      /LIVE\.config\.heartChoiceVote/.test(appSrc32) && /T\('vote\.ddayLeftDH'/.test(appSrc32) &&
+      /T\('votePop\.heartNote'/.test(appSrc32) && /function voteHeartBannerHTML\(v\)/.test(appSrc32) &&
+      /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
+    check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
+      /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
+    check('v3.67.32 버전 표기(3.67.32 · sw v165)', pkg32.version === '3.67.32' &&
+      /const CACHE = 'dk-signal-v165'/.test(swSrc32) && /const VERSION = '3\.67\.32'/.test(cfgSrc32), pkg32.version);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */
