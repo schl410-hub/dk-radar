@@ -697,15 +697,15 @@ async function main() {
   riotState.detailCalls = {};
   let arLive = await call(solo, { url: '/api/solo?aram=1&refresh=1' });
   const arDetailCalls1 = Object.keys(riotState.detailCalls).reduce(function (n, k) { return n + riotState.detailCalls[k]; }, 0);
-  check('aram 갱신 1회의 Riot 호출 예산 = matchId 1 + 상세 1 (2회)',
-    riotState.aramIdCalls === 1 && arDetailCalls1 === 1, 'ids=' + riotState.aramIdCalls + ' details=' + JSON.stringify(riotState.detailCalls));
+  check('v3.67.42 aram 갱신 1회의 Riot 호출 예산 = matchId 5 + 상세 최대 3 (최대 8회)',
+    riotState.aramIdCalls === 5 && arDetailCalls1 <= 3, 'ids=' + riotState.aramIdCalls + ' details=' + JSON.stringify(riotState.detailCalls));
   check('aram 첫 응답 servedFrom live · queueId 450 · queueKey aram · 5 players',
     arLive.json && arLive.json.servedFrom === 'live' && arLive.json.ok === true && arLive.json.queueId === 450 &&
     arLive.json.queueKey === 'aram' && (arLive.json.players || []).length === 5, arLive.json && arLive.json.servedFrom);
-  /* 계정별 예산(갱신마다 1계정)이라 몇 번 더 갱신하면 kanavi 의 Black#294 까지 채워집니다.
-   * (실서버에서는 120초 응답 캐시 사이사이에 자연스레 하나씩 채워지는 것과 같은 경로) */
+  /* v3.67.42 — 갱신마다 5계정씩 조회하므로 3회면 15개 KR 계정을 한 바퀴 돌고,
+   * 그 뒤(10분 TTL 안)의 갱신은 새 matchId 호출이 없습니다. */
   for (let i = 0; i < 4; i++) arLive = await call(solo, { url: '/api/solo?aram=1&refresh=1' });
-  check('aram 갱신 5회 = 계정 matchId 5회만 호출 (한도 보호)', riotState.aramIdCalls === 5, riotState.aramIdCalls);
+  check('v3.67.42 aram 갱신 5회 = 계정 matchId 15회(15개 계정 한 바퀴)에서 멈춤 (한도 보호)', riotState.aramIdCalls === 15, riotState.aramIdCalls);
   const aj = arLive.json || {};
   const arPlayers = aj.players || [];
   const dAram = arPlayers.filter(function (p) { return p.key === 'doran'; })[0] || {};
@@ -721,7 +721,7 @@ async function main() {
     JSON.stringify(kRow));
   const arCache = await call(solo, { url: '/api/solo?aram=1' });
   check('aram 120초 캐시 → 다음 호출은 servedFrom cache (Riot 호출 0)',
-    arCache.json && arCache.json.servedFrom === 'cache' && arCache.json.players.length === 5 && riotState.aramIdCalls === 5,
+    arCache.json && arCache.json.servedFrom === 'cache' && arCache.json.players.length === 5 && riotState.aramIdCalls === 15,
     arCache.json && arCache.json.servedFrom);
   const soloAfterAram = await call(solo, { url: '/api/solo?refresh=1' });
   check('aram 은 기본 /api/solo 솔랭 응답을 오염시키지 않음',
@@ -4520,8 +4520,8 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.36 버전 표기(3.67.41 · sw v174)', pkg32.version === '3.67.41' &&
-      /const CACHE = 'dk-signal-v174'/.test(swSrc32) && /const VERSION = '3\.67\.41'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.36 버전 표기(3.67.42 · sw v175)', pkg32.version === '3.67.42' &&
+      /const CACHE = 'dk-signal-v175'/.test(swSrc32) && /const VERSION = '3\.67\.42'/.test(cfgSrc32), pkg32.version);
   }
 
   /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
@@ -4542,11 +4542,11 @@ async function main() {
       !('notification' in fcmMsg35) && !fcmMsg35.android.notification &&
       fcmMsg35.android.priority === 'HIGH' && fcmMsg35.android.ttl === '86400s' &&
       fcmMsg35.data.icon === './assets/champ/icon/Ahri.png' && fcmMsg35.data.image === './assets/champ/splash/Ahri.jpg', null);
-    check('v3.67.35 안드로이드 알림 — setLargeIcon(icon) · BigPictureStyle(image) · bigLargeIcon(null) · APK 1.0.1(2)',
+    check('v3.67.35 안드로이드 알림 — setLargeIcon(icon) · BigPictureStyle(image) · bigLargeIcon(null) · APK 1.0.2(11)',
       /data\["icon"\]/.test(dkNotifKt35) && /setLargeIcon\(largeIcon\)/.test(dkNotifKt35) &&
       /BigPictureStyle\(\)/.test(dkNotifKt35) && /bigPicture\(imageBitmap\)/.test(dkNotifKt35) &&
       /bigLargeIcon\(null as Bitmap\?\)/.test(dkNotifKt35) &&
-      /dkVersionName'\) \?: '1\.0\.1'/.test(gradle35) && /dkVersionCode'\) \?: '2'/.test(gradle35), null);
+      /dkVersionName'\) \?: '1\.0\.2'/.test(gradle35) && /dkVersionCode'\) \?: '11'/.test(gradle35), null);
     check('v3.67.35 홈 인게임 카드 v2 원복 — igChampStatHTML·v2-check·champStats·성향 태그 롤업 없음',
       !/function igChampStatHTML/.test(appSrc35) && !/v2-check/.test(appSrc35) &&
       !/champStats/.test(soloSrc35) && !/champStats/.test(appSrc35) &&
@@ -4565,8 +4565,8 @@ async function main() {
     const i18nSrc36 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
     const swSrc36 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     const pkg36 = require('../package.json');
-    check('v3.67.36 api/config androidApp — latestVersion 1.0.1 · APK 다운로드 주소 공개',
-      /const ANDROID_APP = \{\s*latestVersion: '1\.0\.1',\s*downloadUrl: 'https:\/\/github\.com\/schl410-hub\/dk-radar\/releases\/download\/apk-v1\.0\.1\/dk-signal\.apk'\s*\}/.test(cfgSrc36) &&
+    check('v3.67.36 api/config androidApp — latestVersion 1.0.2 · APK 다운로드 주소 공개',
+      /const ANDROID_APP = \{\s*latestVersion: '1\.0\.2',\s*downloadUrl: 'https:\/\/github\.com\/schl410-hub\/dk-radar\/releases\/download\/apk-v1\.0\.2\/dk-signal\.apk'\s*\}/.test(cfgSrc36) &&
       /androidApp: ANDROID_APP/.test(cfgSrc36), null);
     check('v3.67.36 앱: DKAndroid.getAppVersion + UA DKSignalAndroid 폴백 · 숫자 배열 비교 · 미만일 때만',
       /DKAndroid\.getAppVersion\(\)/.test(appSrc36) && /DKSignalAndroid\\\/\(\[0-9\.\]\+\)/.test(appSrc36) &&
@@ -4580,7 +4580,7 @@ async function main() {
     check('v3.67.36 html: 시안 구성(버전 비교·알림 미리보기·바뀐 점 3줄·덮어쓰기 안내 2줄·나중에/업데이트 받기)',
       /id="apkUpNowVer"/.test(htmlSrc36) && /id="apkUpNewVer"/.test(htmlSrc36) && /class="apk-nv-card"/.test(htmlSrc36) &&
       /apkUpPvVer/.test(htmlSrc36) && /id="apkUpNote1"/.test(htmlSrc36) && /id="apkUpLater"/.test(htmlSrc36) && /id="apkUpGo"/.test(htmlSrc36) &&
-      /href="https:\/\/github\.com\/schl410-hub\/dk-radar\/releases\/download\/apk-v1\.0\.1\/dk-signal\.apk" target="_blank" rel="noopener"/.test(htmlSrc36), null);
+      /href="https:\/\/github\.com\/schl410-hub\/dk-radar\/releases\/download\/apk-v1\.0\.2\/dk-signal\.apk" target="_blank" rel="noopener"/.test(htmlSrc36), null);
     const box36 = { window: {}, navigator: { language: 'ko-KR', languages: ['ko-KR'] },
       document: { documentElement: { setAttribute: function () {} }, title: '', querySelector: function () { return null; } }, console };
     vm.createContext(box36);
@@ -4594,15 +4594,15 @@ async function main() {
       const have = I18N36.keys(c);
       KEYS36.forEach(function (k) { if (have.indexOf(k) < 0) miss36.push(c + ':' + k); });
       I18N36.setLang(c, { silent: true });
-      if (I18N36.t('apkup.sub', { ver: '1.0.1' }).indexOf('v1.0.1') < 0) miss36.push(c + ':sub-var');
+      if (I18N36.t('apkup.sub', { ver: '1.0.2' }).indexOf('v1.0.2') < 0) miss36.push(c + ':sub-var');
       if (c !== 'ko' && /[\uAC00-\uD7A3]/.test(I18N36.t('apkup.title'))) miss36.push(c + ':ko-title');
     });
     I18N36.setLang('ko', { silent: true });
     check('v3.67.36 앱 업데이트 팝업 문구 24키 × 10개국어 + 최신 버전 치환', miss36.length === 0, miss36.slice(0, 10).join(','));
     check('v3.67.36 스타일: 화이트 테마 보정 · 700px 이하 압축', /html\[data-base="white"\] #apkUpPop \.apk-nv-card/.test(cssSrc36) &&
       /html\[data-base="white"\] #apkUpPop \.apk-nv-tx b/.test(cssSrc36) && /@media \(max-height: 700px\)[\s\S]*?#apkUpPop \.apk-ver/.test(cssSrc36), null);
-    check('v3.67.36 버전 표기(3.67.41 · sw v174)', pkg36.version === '3.67.41' &&
-      /const CACHE = 'dk-signal-v174'/.test(swSrc36) && /const VERSION = '3\.67\.41'/.test(cfgSrc36), pkg36.version);
+    check('v3.67.36 버전 표기(3.67.42 · sw v175)', pkg36.version === '3.67.42' &&
+      /const CACHE = 'dk-signal-v175'/.test(swSrc36) && /const VERSION = '3\.67\.42'/.test(cfgSrc36), pkg36.version);
   }
 
   /* --- v3.67.37 📱 안드로이드 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop) --- */
@@ -4638,7 +4638,7 @@ async function main() {
       const have = I18N37.keys(c);
       KEYS37.forEach(function (k) { if (have.indexOf(k) < 0) miss37.push(c + ':' + k); });
       I18N37.setLang(c, { silent: true });
-      if (I18N37.t('apkl.go', { ver: '1.0.1' }).indexOf('v1.0.1') < 0) miss37.push(c + ':go-var');
+      if (I18N37.t('apkl.go', { ver: '1.0.2' }).indexOf('v1.0.2') < 0) miss37.push(c + ':go-var');
       if (I18N37.t('apkl.note1').indexOf('→') < 0) miss37.push(c + ':note1-steps');
       if (c !== 'ko' && /[\uAC00-\uD7A3]/.test(I18N37.t('apkl.title') + I18N37.t('apkl.note1') + I18N37.t('apkl.f1t'))) miss37.push(c + ':ko-title');
     });
@@ -4647,8 +4647,8 @@ async function main() {
     check('v3.67.37 스타일: 시안(#apkLaunchPop) · 화이트 테마 보정 · 700px 이하 압축',
       /#apkLaunchPop \.up-sheet/.test(cssSrc37) && /html\[data-base="white"\] #apkLaunchPop \.apk-nv-card/.test(cssSrc37) &&
       /@media \(max-height: 700px\)[\s\S]*?#apkLaunchPop \.up-note/.test(cssSrc37), null);
-    check('v3.67.37 버전 표기(3.67.41 · sw v174)', pkg37.version === '3.67.41' &&
-      /const CACHE = 'dk-signal-v174'/.test(swSrc37) && /const VERSION = '3\.67\.41'/.test(cfgSrc37), pkg37.version);
+    check('v3.67.37 버전 표기(3.67.42 · sw v175)', pkg37.version === '3.67.42' &&
+      /const CACHE = 'dk-signal-v175'/.test(swSrc37) && /const VERSION = '3\.67\.42'/.test(cfgSrc37), pkg37.version);
   }
 
   /* --- v3.67.38 🎮 게임 디벨롭(오늘의 시나리오·내 최고 기록 고스트·돌발 상황 토글) + 💬 팬 응원 3단 통합 --- */
@@ -4752,8 +4752,8 @@ async function main() {
           });
         });
       })(), null);
-    check('v3.67.38 버전 표기(3.67.41 · sw v174)', pkg38.version === '3.67.41' &&
-      /const CACHE = 'dk-signal-v174'/.test(swSrc38) && /const VERSION = '3\.67\.41'/.test(cfgSrc38), pkg38.version);
+    check('v3.67.38 버전 표기(3.67.42 · sw v175)', pkg38.version === '3.67.42' &&
+      /const CACHE = 'dk-signal-v175'/.test(swSrc38) && /const VERSION = '3\.67\.42'/.test(cfgSrc38), pkg38.version);
   }
 
   /* --- v3.67.39 ❄️ 칼바람 나락(ARAM) 리플레이 표시 + GET /api/solo?aram=1 + 색인 mode/kda --- */
@@ -4835,8 +4835,8 @@ async function main() {
     const oldIdx = (idxOld.json.replays || {})['KR_8599000004'] || {};
     check('v3.67.39 예전 항목(mode 없음) → 기본 solo · kda 없음', oldIdx.mode === 'solo' && oldIdx.kda === '', JSON.stringify({ m: oldIdx.mode, k: oldIdx.kda }));
 
-    check('v3.67.39 버전 표기(3.67.41 · sw v174)', pkg39.version === '3.67.41' &&
-      /const CACHE = 'dk-signal-v174'/.test(swSrc39) && /const VERSION = '3\.67\.41'/.test(cfgSrc39), pkg39.version);
+    check('v3.67.39 버전 표기(3.67.42 · sw v175)', pkg39.version === '3.67.42' &&
+      /const CACHE = 'dk-signal-v175'/.test(swSrc39) && /const VERSION = '3\.67\.42'/.test(cfgSrc39), pkg39.version);
   }
 
   /* --- v3.67.40 🗳️ 최애돌셀럽 1위·2위와 표 차이 칩 + API heartChoiceVote.secondVotes --- */
@@ -4889,8 +4889,8 @@ async function main() {
       /second = sorted\[1\]\.votes;/.test(cfgSrc40) && /secondVotes: second/.test(cfgSrc40) &&
       /Number\.isFinite\(secondVotes\) && secondVotes >= 0 && secondVotes <= topVotes\) result\.secondVotes = Math\.round\(secondVotes\)/.test(cfgSrc40),
       null);
-    check('v3.67.40 버전 표기(3.67.41 · sw v174)', pkg40.version === '3.67.41' &&
-      /const CACHE = 'dk-signal-v174'/.test(swSrc40) && /const VERSION = '3\.67\.41'/.test(cfgSrc40), pkg40.version);
+    check('v3.67.40 버전 표기(3.67.42 · sw v175)', pkg40.version === '3.67.42' &&
+      /const CACHE = 'dk-signal-v175'/.test(swSrc40) && /const VERSION = '3\.67\.42'/.test(cfgSrc40), pkg40.version);
   }
 
   /* --- v3.67.41 🏷️ 푸시·알림함·화면의 '(부계정)' 등 역할 라벨 제거 (5인 전원 · 10개국어) --- */
@@ -4939,9 +4939,96 @@ async function main() {
     });
     check('v3.67.41 notiflog: 저장된 옛 제목의 역할 라벨만 제거 · 정상 제목은 그대로', badLegacy41.length === 0,
       badLegacy41.map(function (x) { return nl41.clean({ id: 'l', at: new Date().toISOString(), kind: 'solo', player: 'smash', title: x[0] }).title; }).join(' | '));
-    check('v3.67.41 버전 표기(3.67.41 · sw v174)', require('../package.json').version === '3.67.41' &&
-      /const CACHE = 'dk-signal-v174'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
-      /const VERSION = '3\.67\.41'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')), require('../package.json').version);
+    check('v3.67.41 버전 표기(3.67.42 · sw v175)', require('../package.json').version === '3.67.42' &&
+      /const CACHE = 'dk-signal-v175'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+      /const VERSION = '3\.67\.42'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')), require('../package.json').version);
+  }
+
+  /* --- v3.67.42 📱 Android APK 1.0.2 — 알림 챔피언 아이콘 APK 내장 · 이미지 타임아웃/재시도 · WebView 흰 화면 복구 · sw v175 --- */
+  {
+    const appSrc42 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const cfgSrc42 = fs.readFileSync(path.join(root, 'api/config.js'), 'utf8');
+    const swSrc42 = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    const pkg42 = require('../package.json');
+    const htmlSrc42 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const dkNotifKt42 = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/dksignal/app/DkNotifications.kt'), 'utf8');
+    const mainKt42 = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/dksignal/app/MainActivity.kt'), 'utf8');
+    const gradle42 = fs.readFileSync(path.join(root, 'android/app/build.gradle'), 'utf8');
+    const wf42 = fs.readFileSync(path.join(root, '.github/workflows/build-apk.yml'), 'utf8');
+
+    check('v3.67.42 알림 이미지 — connectTimeout 5000 · readTimeout 6000 · 250ms 뒤 1회 재시도',
+      /CONNECT_TIMEOUT_MS = 5000/.test(dkNotifKt42) && /READ_TIMEOUT_MS = 6000/.test(dkNotifKt42) &&
+      /RETRY_DELAY_MS = 250L/.test(dkNotifKt42) && /private fun downloadBitmap\(url: String, maxPx: Int\)/.test(dkNotifKt42) &&
+      /downloadBitmapOnce\(url, maxPx\)/.test(dkNotifKt42) && /Thread\.sleep\(RETRY_DELAY_MS\)/.test(dkNotifKt42) &&
+      !/connectTimeout = 2000/.test(dkNotifKt42) && !/readTimeout = 2500/.test(dkNotifKt42), null);
+    check('v3.67.42 알림 아이콘 — APK 내장 에셋(assets/champ/icon/) 먼저 · 없으면 네트워크 폴백',
+      /private fun localChampIcon\(context: Context, raw: String, maxPx: Int\): Bitmap\?/.test(dkNotifKt42) &&
+      /context\.assets\.open\("champ\/icon\/\$name"\)/.test(dkNotifKt42) &&
+      /BitmapFactory\.decodeStream\(input\)/.test(dkNotifKt42) &&
+      /val marker = "assets\/champ\/icon\/"/.test(dkNotifKt42) &&
+      /localChampIcon\(context, iconRaw, LARGE_ICON_MAX_PX\)\s*\?: downloadBitmap\(resolveUrl\(iconRaw\), LARGE_ICON_MAX_PX\)/.test(dkNotifKt42), null);
+    check('v3.67.42 build.gradle — assets/champ/icon 복사 태스크 · APK 에셋 등록 · 기본 버전 1.0.2(11) · 1.0.2→versionCode 11 고정',
+      /tasks\.register\('copyChampIcons', Copy\)/.test(gradle42) &&
+      /rootProject\.file\('\.\.\/assets\/champ\/icon'\)/.test(gradle42) &&
+      /assets\.srcDirs \+= \[dkAssetGenDir\]/.test(gradle42) &&
+      /dependsOn\(copyChampIcons\)/.test(gradle42) &&
+      /dkVersionName'\) \?: '1\.0\.2'/.test(gradle42) && /dkVersionCode'\) \?: '11'/.test(gradle42) &&
+      /dkFixedCodes = \['1\.0\.0': 6, '1\.0\.1': 10, '1\.0\.2': 11\]/.test(gradle42) &&
+      /if \(dkFixedCodes\[versionNameProp\] != null\) versionCodeProp = dkFixedCodes\[versionNameProp\]/.test(gradle42), null);
+    check('v3.67.42 워크플로 — apk-v* 태그 푸시로 릴리스 빌드(워크플로는 그대로, versionCode 는 build.gradle 이 11 로 고정)',
+      /tags: \[ 'apk-v\*' \]/.test(wf42) && /refs\/tags\/apk-v\*/.test(wf42) &&
+      /assembleRelease/.test(wf42) && /apk-v\*/.test(wf42), null);
+    check('v3.67.42 MainActivity — onRenderProcessGone 복구 · 로딩 멈춤 워치독(reload 1회 → 다시 시도) · onReceivedHttpError 5xx',
+      /override fun onRenderProcessGone\(view: WebView\?, detail: RenderProcessGoneDetail\?\): Boolean/.test(mainKt42) &&
+      /view\?\.destroy\(\)/.test(mainKt42) && /recreate\(\)/.test(mainKt42) &&
+      /const val PAGE_STALL_MS = 18000L/.test(mainKt42) && /private val stallWatchdog: Runnable = Runnable/.test(mainKt42) &&
+      /webView\.reload\(\)/.test(mainKt42) && /beginLoadWatchdog\(\)/.test(mainKt42) && /clearLoadWatchdog\(\)/.test(mainKt42) &&
+      /override fun onReceivedHttpError\(view: WebView\?, request: WebResourceRequest\?, errorResponse: WebResourceResponse\?\)/.test(mainKt42) &&
+      /statusCode \?: 0\) >= 500/.test(mainKt42), null);
+    check('v3.67.42 sw install — addAll 대신 8개씩 나눠 캐시(하나 실패해도 나머지 유지) · v175',
+      /const CONCURRENCY = 8;/.test(swSrc42) && /cache\.add\(url\)\.catch\(\(\) => \{\}\)/.test(swSrc42) &&
+      !/cache\.addAll\(ASSETS\)/.test(swSrc42) && /const CACHE = 'dk-signal-v175';/.test(swSrc42), null);
+    check('v3.67.42 api/config androidApp — 1.0.2 · apk-v1.0.2 다운로드 주소 · index.html 폴백 1.0.2 · 앱 폴백 1.0.2',
+      /latestVersion: '1\.0\.2'/.test(cfgSrc42) &&
+      /releases\/download\/apk-v1\.0\.2\/dk-signal\.apk/.test(cfgSrc42) &&
+      /var APKLAUNCH_VER_FALLBACK = '1\.0\.2'/.test(appSrc42) &&
+      /id="apkUpGo" href="https:\/\/github\.com\/schl410-hub\/dk-radar\/releases\/download\/apk-v1\.0\.2\/dk-signal\.apk"/.test(htmlSrc42), null);
+    /* v3.67.42 — ❄️ 칼바람 목록(aram=1) 확장 + 최근 칼바람 계정 우선 조회 */
+    const soloSrc42 = fs.readFileSync(path.join(root, 'api/solo.js'), 'utf8');
+    const checkSrc42 = fs.readFileSync(path.join(root, 'api/check.js'), 'utf8');
+    check('v3.67.42 aram 예산 확대 — ARAM_MAX_IDS_CALLS 5 · ARAM_MAX_NEW 3 · ARAM_IDS_TTL_IDLE 600',
+      /const ARAM_MAX_IDS_CALLS = 5;/.test(soloSrc42) && /const ARAM_MAX_NEW = 3;/.test(soloSrc42) &&
+      /const ARAM_IDS_TTL_IDLE = 600;/.test(soloSrc42) && /const ARAM_CACHE_TTL = 120;/.test(soloSrc42), null);
+    check('v3.67.42 aram 우선 정렬 — check.js 힌트(dk:aram:hint) · 지난 알림함을 MGET 1회로 읽어 우선순위 정렬',
+      /const aramHint = require\('\.\/_lib\/aramhint'\)/.test(soloSrc42) &&
+      /ARAM_HINT_KEY_PREFIX = 'dk:aram:hint:'/.test(soloSrc42) &&
+      /ARAM_HINT_NOTE_KEY = 'dk:notif:recent'/.test(soloSrc42) && !/ARAM_HINT_SOLO_KEY/.test(soloSrc42) &&
+      /aramHint\.collectAramHints\(/.test(soloSrc42) && /aramHint\.aramPriority\(row, aramHints\)/.test(soloSrc42) &&
+      /if \(a\.priority !== b\.priority\) return b\.priority - a\.priority;/.test(soloSrc42) &&
+      /ARAM_HINT_KEY_PREFIX = 'dk:aram:hint:'/.test(checkSrc42) &&
+      /if \(modeKey === 'aram'\) \{[\s\S]{0,260}store\.setJSON\(ARAM_HINT_KEY_PREFIX \+ player\.riotId/.test(checkSrc42), null);
+    const aramHint42 = require('../api/_lib/aramhint');
+    const nowMs42 = Date.parse('2026-12-20T12:00:00+09:00');
+    const H42 = aramHint42.collectAramHints({
+      now: nowMs42,
+      notifRecent: [
+        { at: new Date(nowMs42 - 600000).toISOString(), kind: 'ingame', mode: 'aram', player: 'smash', title: '🔴 스매쉬 · 조이 · 칼바람 나락 게임 시작!', acct: { riotId: 'Smash#KR2' } },
+        { at: new Date(nowMs42 - 3600000).toISOString(), kind: 'solo', mode: 'solo', player: 'doran', title: '🏁 도란 · 빅토르 승리!', acct: { riotId: '어리고싶다#KR1' } },
+        { at: new Date(nowMs42 - 8 * 3600000).toISOString(), kind: 'ingame', mode: 'aram', player: 'kanavi', acct: { riotId: 'Black#294' } }
+      ],
+      soloCache: { players: [{ key: 'showmaker', matches: [{ mode: 'aram', queueId: 450, ts: nowMs42 - 120000, acct: { riotId: 'DK ShowMaker#KR1' } }] }] },
+      hintKeys: [{ riotId: '죽각딜#KR02', hit: { player: 'delight', at: new Date(nowMs42 - 30000).toISOString() } }]
+    });
+    check('v3.67.42 aram 힌트 수집 — 최근 6시간 칼바람만(알림함·솔랭 캐시·check 힌트) · 일반 솔랭·오래된 기록 제외',
+      H42.byRiotId['Smash#KR2'] === true && H42.byRiotId['DK ShowMaker#KR1'] === true && H42.byRiotId['죽각딜#KR02'] === true &&
+      !H42.byRiotId['어리고싶다#KR1'] && !H42.byRiotId['Black#294'], JSON.stringify(H42));
+    const P42 = function (rid, player, hit) { return aramHint42.aramPriority({ account: { riotId: rid }, playerKey: player, hit: hit }, H42); };
+    check('v3.67.42 aram 우선순위 — 힌트 계정 100 · 최근 칼바람 ID 보유 20 · 일반 0 · 최신 gameId 비교',
+      P42('Smash#KR2', 'smash', null) === 100 && P42('어리고싶다#KR1', 'doran', { ids: ['KR_100'], has: true }) === 20 &&
+      P42('Smash#KR2', 'smash', { ids: ['KR_200'], has: true }) === 120 && P42('vinaka#KR1', 'kanavi', null) === 0 &&
+      aramHint42.newestGameNum({ ids: ['KR_100', 'KR_900', 'KR_500'] }) === 900, null);
+    check('v3.67.42 버전 표기(3.67.42 · sw v175)', pkg42.version === '3.67.42' &&
+      /const CACHE = 'dk-signal-v175'/.test(swSrc42) && /const VERSION = '3\.67\.42'/.test(cfgSrc42), pkg42.version);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

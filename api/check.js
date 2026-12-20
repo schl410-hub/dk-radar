@@ -65,6 +65,9 @@ const SUBS_KEY = 'dk:subs';
 const SOON_MS = 40 * 60 * 1000; /* 경기 시작 40분 전 알림 */
 /* v3.67.30 — dk:lastcheck(관리자 '최근 점검')는 5분에 1회만 씁니다(관리자 '지금 바로 점검'·force 는 바로). */
 const LASTCHECK_MIN_MS = 5 * 60 * 1000;
+/* v3.67.42 — 칼바람 인게임 감지 힌트(6시간). GET /api/solo?aram=1 이 이 계정을 먼저 조회합니다. */
+const ARAM_HINT_KEY_PREFIX = 'dk:aram:hint:';
+const ARAM_HINT_TTL = 6 * 3600;
 
 /* v3.57.2 — 🗳️ SOOP 멸망전(SLL) 투표 마감 알림 (2026-12-09 하루만)
  *  수아 님 확정: "끝나기 1시간 전(23:00), 30분 전(23:30)에 알림이 울리게"
@@ -633,6 +636,15 @@ async function checkIngame(state, subs, dry, accountPlan) {
        * v3.39.0: 구독자 언어별 문구 — 챔피언·모드·포지션·5인 이름을 그 언어로. */
       const ck = championKey(me.championId, me.champion);
       const modeKey = (built && built.queueKey) || 'other';
+      /* v3.67.42 — 칼바람(ARAM) 인게임을 감지하면 /api/solo?aram=1 의 우선 조회 힌트를 남깁니다(6시간).
+       *  녹화 봇(recorder.py)이 이 계정의 칼바람 판을 먼저 받아 갈 수 있게. */
+      if (modeKey === 'aram') {
+        try {
+          await store.setJSON(ARAM_HINT_KEY_PREFIX + player.riotId, {
+            player: player.key, riotId: player.riotId, at: new Date().toISOString()
+          }, ARAM_HINT_TTL);
+        } catch (e) { /* 힌트 저장 실패는 알림 발송에 영향을 주지 않습니다 */ }
+      }
       const ingameVars = function (lang) {
         return {
           player: player,

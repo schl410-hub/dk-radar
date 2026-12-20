@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.41",
+  "version": "3.67.42",
   "private": true,
-  "description": "🏷️ 딮기 시그널 v3.67.41 — 푸시·지난 알림함·화면의 '(부계정)' 등 역할 라벨 제거 (5인 전원 · 10개국어 · 계정은 Riot ID만) · sw 캐시 v174",
+  "description": "📱 딮기 시그널 v3.67.42 — Android APK v1.0.2(versionCode 11): 알림 챔피언 아이콘 APK 내장·다운로드 타임아웃/재시도 · WebView 흰 화면 복구 · sw 초기 캐시 완만 설치 · sw 캐시 v175",
   "engines": {
     "node": ">=20"
   },

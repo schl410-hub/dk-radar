@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v174';
+const CACHE = 'dk-signal-v175';
 const IMG_CACHE = 'dk-push-img-v1';
 const ASSETS = [
   './',
@@ -91,9 +91,23 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
+  /* v3.67.42 — 새 버전을 처음 받는 순간(예: 배포 직후 알림을 눌러 앱을 열 때) 에셋 90개 가까이를
+   * 한꺼번에 요청하면 느린 회선에서 첫 화면 로딩까지 밀려 진행률이 멈추고 하얀 화면이 될 수 있어,
+   * 8개씩 나눠 받습니다. 하나가 실패해도 나머지는 캐시에 남기고 설치는 끝냅니다(실패한 것은 다음 방문에 다시). */
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
+      .then((cache) => {
+        const queue = ASSETS.slice();
+        const CONCURRENCY = 8;
+        const worker = () => {
+          if (!queue.length) return Promise.resolve();
+          const url = queue.shift();
+          return cache.add(url).catch(() => {}).then(worker);
+        };
+        const workers = [];
+        for (let i = 0; i < CONCURRENCY; i++) workers.push(worker());
+        return Promise.all(workers);
+      })
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );

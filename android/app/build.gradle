@@ -41,8 +41,33 @@ if (releaseStorePath) {
 def hasReleaseKeystore = (releaseKeystoreFile != null && releaseKeystoreFile.exists() &&
         !releaseStorePassword.isEmpty() && !releaseKeyAlias.isEmpty() && !releaseKeyPassword.isEmpty())
 
-def versionNameProp = (project.findProperty('dkVersionName') ?: '1.0.1').toString()
-def versionCodeProp = (project.findProperty('dkVersionCode') ?: '2').toString().toInteger()
+def versionNameProp = (project.findProperty('dkVersionName') ?: '1.0.2').toString()
+def versionCodeProp = (project.findProperty('dkVersionCode') ?: '11').toString().toInteger()
+/* v1.0.2 — 워크플로(build-apk.yml)는 아직 versionCode 로 실행 번호를 넘깁니다.
+ *  태그(apk-v1.0.2) 빌드가 12 가 아니라 약속된 11 로 나와 v1.0.0(6)·v1.0.1(10) 위에 덮어쓰기 설치되게 고정합니다. */
+def dkFixedCodes = ['1.0.0': 6, '1.0.1': 10, '1.0.2': 11]
+if (dkFixedCodes[versionNameProp] != null) versionCodeProp = dkFixedCodes[versionNameProp]
+
+/* ---------- v1.0.2 — 챔피언 아이콘(assets/champ/icon/*.png)을 APK 에셋(champ/icon/)에 내장 ----------
+ *  · 웹 저장소 루트의 assets/champ/icon (173개 · 약 696KB)을 빌드할 때
+ *    app/build/generated/dkAssets/champ/icon 으로 복사합니다.
+ *    (같은 파일 173개를 git 에 중복 커밋하지 않기 위해 — 원본은 루트 assets/champ/icon 하나뿐)
+ *  · APK 안에서는 assets/champ/icon/{챔피언}.png 로 들어가고,
+ *    DkNotifications 가 context.assets.open("champ/icon/...") 으로 네트워크 없이 바로 읽습니다. */
+def dkChampIconSrc = rootProject.file('../assets/champ/icon')
+def dkAssetGenDir = file("$buildDir/generated/dkAssets")
+def copyChampIcons = tasks.register('copyChampIcons', Copy) {
+    from(dkChampIconSrc) {
+        include '*.png'
+    }
+    into(file("$dkAssetGenDir/champ/icon"))
+}
+tasks.configureEach { t ->
+    def n = t.name.toLowerCase()
+    if (n == 'prebuild' || (n.startsWith('merge') && n.endsWith('assets'))) {
+        t.dependsOn(copyChampIcons)
+    }
+}
 
 android {
     namespace 'com.dksignal.app'
@@ -58,6 +83,13 @@ android {
 
     buildFeatures {
         buildConfig true
+    }
+
+    sourceSets {
+        main {
+            /* v1.0.2 — copyChampIcons 가 복사한 챔피언 아이콘을 APK 에셋에 포함 */
+            assets.srcDirs += [dkAssetGenDir]
+        }
     }
 
     signingConfigs {

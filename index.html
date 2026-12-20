@@ -2036,7 +2036,7 @@
   </div>
 </div>
 
-<!-- v3.67.36 📲 안드로이드 앱 업데이트 안내 팝업 — 구버전(v1.0.1 미만) 네이티브 앱(window.DKAndroid)에서만 뜹니다.
+<!-- v3.67.36 📲 안드로이드 앱 업데이트 안내 팝업 — 구버전(v1.0.2 미만) 네이티브 앱(window.DKAndroid)에서만 뜹니다.
      시안: downloads/dk-apk-update-popup-preview.png
      · 별도 모달(#apkUpPop) — 진입 팝업 체인(#supPop → #votePop → #upPop)이 끝난 뒤에 이어서 뜹니다.
      · 제목·부제·안내 1줄은 최신 버전 값이 들어가므로 app.js renderApkUpdatePop() 이 다시 채웁니다.
@@ -2050,16 +2050,16 @@
       <button class="up-x" id="apkUpClose" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
     </div>
     <h2 class="up-title" id="apkUpTitle" data-i18n="apkup.title">새 앱 버전이 나왔어요</h2>
-    <p class="up-sub" id="apkUpSub">알림이 더 잘 보이도록 <b>v1.0.1</b>로 업데이트해 주세요</p>
+    <p class="up-sub" id="apkUpSub">알림이 더 잘 보이도록 <b>v1.0.2</b>로 업데이트해 주세요</p>
 
     <div class="apk-ver" data-i18n-attr="aria-label:apkup.verAria" aria-label="버전 비교">
       <div class="apk-ver-item is-now"><span data-i18n="apkup.now">지금 버전</span><b id="apkUpNowVer">v1.0.0</b></div>
       <span class="apk-ver-arrow" aria-hidden="true">→</span>
-      <div class="apk-ver-item is-new"><span data-i18n="apkup.new">새 버전</span><b id="apkUpNewVer">v1.0.1</b><em data-i18n="apkup.newTag">NEW</em></div>
+      <div class="apk-ver-item is-new"><span data-i18n="apkup.new">새 버전</span><b id="apkUpNewVer">v1.0.2</b><em data-i18n="apkup.newTag">NEW</em></div>
     </div>
 
     <div class="apk-nv">
-      <div class="apk-nv-cap"><span data-i18n="apkup.pvCap">알림 미리보기</span><b id="apkUpPvVer">v1.0.1</b></div>
+      <div class="apk-nv-cap"><span data-i18n="apkup.pvCap">알림 미리보기</span><b id="apkUpPvVer">v1.0.2</b></div>
       <div class="apk-nv-card">
         <div class="apk-nv-app"><img src="./icons/badge-96.png" alt=""><b data-i18n="app.short">딮기 시그널</b><i data-i18n="apkup.pvNow">지금</i></div>
         <div class="apk-nv-row">
@@ -2083,7 +2083,7 @@
 
     <div class="up-actions">
       <button class="up-hide" id="apkUpLater" type="button" data-i18n="apkup.later">나중에</button>
-      <a class="up-ok apk-ok" id="apkUpGo" href="https://github.com/schl410-hub/dk-radar/releases/download/apk-v1.0.1/dk-signal.apk" target="_blank" rel="noopener"><span class="apk-ok-ic" aria-hidden="true">⬇</span> <span data-i18n="apkup.go">업데이트 받기</span></a>
+      <a class="up-ok apk-ok" id="apkUpGo" href="https://github.com/schl410-hub/dk-radar/releases/download/apk-v1.0.2/dk-signal.apk" target="_blank" rel="noopener"><span class="apk-ok-ic" aria-hidden="true">⬇</span> <span data-i18n="apkup.go">업데이트 받기</span></a>
     </div>
   </div>
 </div>
@@ -2092,7 +2092,7 @@
      시안: downloads/dk-android-launch-popup-preview.png
      · 별도 모달(#apkLaunchPop) — 진입 팝업 체인(#supPop → #votePop → #upPop → #apkUpPop)이 끝난 뒤 마지막 순서로 한 번만 뜹니다.
      · [오늘 하루 보지 않기] → dk.signal.apklaunch.hideUntil 에 24시간 스누즈 · 닫기(✕·닫기·배경·Esc) → dk.signal.apklaunch.seen (다시 띄우지 않음).
-     · [⬇ 안드로이드 앱 받기 (v1.0.1)] → ./dk-signal.apk 직접 다운로드 (버전 숫자는 app.js renderApkLaunchPop() 이 config 값으로 채웁니다). -->
+     · [⬇ 안드로이드 앱 받기 (v1.0.2)] → ./dk-signal.apk 직접 다운로드 (버전 숫자는 app.js renderApkLaunchPop() 이 config 값으로 채웁니다). -->
 <div class="lg-modal vote-pop up-pop" id="apkLaunchPop" hidden>
   <div class="lg-veil" id="apkLaunchVeil"></div>
   <div class="lg-sheet vp-sheet up-sheet apk-pop apkl-sheet" id="apkLaunchSheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="apkLaunchTitle" aria-describedby="apkLaunchSub">
@@ -2104,7 +2104,7 @@
     <p class="up-sub" id="apkLaunchSub" data-i18n-html="apkl.sub">밤에 자거나 앱을 닫아 둬도 <b>솔랭·라방 알림</b>이 바로 와요</p>
 
     <div class="apk-nv">
-      <div class="apk-nv-cap"><span data-i18n="apkl.pvCap">알림 미리보기</span><b id="apkLaunchVer">v1.0.1</b></div>
+      <div class="apk-nv-cap"><span data-i18n="apkl.pvCap">알림 미리보기</span><b id="apkLaunchVer">v1.0.2</b></div>
       <div class="apk-nv-card">
         <div class="apk-nv-app"><img src="./icons/badge-96.png" alt=""><b data-i18n="app.short">딮기 시그널</b><i data-i18n="apkl.pvNow">지금</i></div>
         <div class="apk-nv-row">
@@ -2131,7 +2131,7 @@
       <button class="up-hide apkl-hide apkl-close" id="apkLaunchClose" type="button" data-i18n="apkl.close">닫기</button>
     </div>
     <div class="apkl-cta">
-      <a class="up-ok apk-ok apkl-go" id="apkLaunchGo" href="./dk-signal.apk" download="dk-signal.apk"><span class="apk-ok-ic" aria-hidden="true">⬇</span><span id="apkLaunchGoLabel">안드로이드 앱 받기 (v1.0.1)</span></a>
+      <a class="up-ok apk-ok apkl-go" id="apkLaunchGo" href="./dk-signal.apk" download="dk-signal.apk"><span class="apk-ok-ic" aria-hidden="true">⬇</span><span id="apkLaunchGoLabel">안드로이드 앱 받기 (v1.0.2)</span></a>
     </div>
   </div>
 </div>

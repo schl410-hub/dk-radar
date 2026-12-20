@@ -9339,11 +9339,11 @@
    *           닫기(✕·닫기·배경·Esc) → dk.signal.apklaunch.seen = '1' (한 번 크게 보고 나면 다시 띄우지 않음 — 상단 슬림 배너가 남음)
    * · 진입 팝업 체인(서포트 → 투표 → 업데이트 안내 → 앱 업데이트 안내) 다음 마지막 순서로 한 번만 뜨고,
    *   주간 한정·마감 임박 팝업과 겹치지 않습니다.
-   * · CTA → ./dk-signal.apk 직접 다운로드 (버전 숫자는 config.androidApp.latestVersion · 없으면 1.0.1). */
+   * · CTA → ./dk-signal.apk 직접 다운로드 (버전 숫자는 config.androidApp.latestVersion · 없으면 1.0.2). */
   var APKLAUNCH_KEY = 'dk.signal.apklaunch.seen';
   var APKLAUNCH_HIDE_KEY = 'dk.signal.apklaunch.hideUntil';
   var APKLAUNCH_HIDE_MS = 24 * 3600 * 1000;
-  var APKLAUNCH_VER_FALLBACK = '1.0.1';
+  var APKLAUNCH_VER_FALLBACK = '1.0.2';
   function apklaunchSeen() { return store.get(APKLAUNCH_KEY, '') === '1'; }
   function apklaunchSnoozed() {
     var until = Number(store.get(APKLAUNCH_HIDE_KEY, 0));

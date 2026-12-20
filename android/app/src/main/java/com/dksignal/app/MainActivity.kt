@@ -12,10 +12,15 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -49,6 +54,8 @@ class MainActivity : AppCompatActivity() {
         const val KEY_TOKEN = "fcm_token_last"
         const val REQ_POST_NOTIFICATIONS = 1001
         const val ACTION_TOKEN_REFRESH = "com.dksignal.app.TOKEN_REFRESH"
+        /* v1.0.2 — 페이지가 이 시간 안에 끝나지 않으면 한 번 새로고침하고, 그래도 막히면 [다시 시도] 화면을 띄웁니다. */
+        const val PAGE_STALL_MS = 18000L
     }
 
     private lateinit var webView: WebView
@@ -58,8 +65,40 @@ class MainActivity : AppCompatActivity() {
     private lateinit var retryBtn: Button
     private var bridge: DkBridge? = null
 
+    /* v1.0.2 — 하얀 화면·진행률 멈춤 복구용 상태 (UI 스레드에서만 접근) */
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private var pageLoading = false
+    private var stallReloaded = false
+    /* 타입을 명시해야 자기 자신을 postDelayed(this) 하는 재귀 추론 오류(Kotlin)가 나지 않습니다. */
+    private val stallWatchdog: Runnable = Runnable {
+        if (!pageLoading) return@Runnable
+        if (!stallReloaded) {
+            /* 새 버전 서비스 워커 설치·느린 회선 등으로 페이지가 18초 넘게 안 끝나면 한 번만 새로고침 */
+            stallReloaded = true
+            try { webView.reload() } catch (_: Throwable) {}
+            uiHandler.postDelayed(stallWatchdog, PAGE_STALL_MS)
+        } else {
+            /* 한 번 새로고침해도 끝나지 않으면 진행률 바를 멈추고 [다시 시도] 화면으로 */
+            pageLoading = false
+            swipe.isRefreshing = false
+            progress.visibility = View.GONE
+            offlineView.visibility = View.VISIBLE
+        }
+    }
+
     @Volatile
     private var fcmToken: String = ""
+
+    private fun beginLoadWatchdog() {
+        pageLoading = true
+        uiHandler.removeCallbacks(stallWatchdog)
+        uiHandler.postDelayed(stallWatchdog, PAGE_STALL_MS)
+    }
+
+    private fun clearLoadWatchdog() {
+        pageLoading = false
+        uiHandler.removeCallbacks(stallWatchdog)
+    }
 
     @Volatile
     private var permissionSnapshot: String = "default"
@@ -92,6 +131,7 @@ class MainActivity : AppCompatActivity() {
 
         val deep = deepLinkFromIntent(intent)
         val initial = if (deep != null && isSiteUrl(deep)) deep else SITE_URL
+        stallReloaded = false
         webView.loadUrl(initial)
         if (deep != null && !isSiteUrl(deep)) openExternal(deep)
         intent.removeExtra(DkNotifications.EXTRA_URL)
@@ -106,7 +146,17 @@ class MainActivity : AppCompatActivity() {
         val target = deepLinkFromIntent(intent)
         intent.removeExtra(DkNotifications.EXTRA_URL)
         if (target == null) return
-        if (isSiteUrl(target)) webView.loadUrl(target) else openExternal(target)
+        if (isSiteUrl(target)) {
+            /* v1.0.2 — 알림으로 새 화면을 열면 이전 로딩의 멈춤 판정을 초기화 */
+            stallReloaded = false
+            offlineView.visibility = View.GONE
+            webView.loadUrl(target)
+        } else openExternal(target)
+    }
+
+    override fun onDestroy() {
+        uiHandler.removeCallbacks(stallWatchdog)
+        super.onDestroy()
     }
 
     override fun onStart() {
@@ -168,9 +218,12 @@ class MainActivity : AppCompatActivity() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 progress.visibility = View.VISIBLE
                 offlineView.visibility = View.GONE
+                beginLoadWatchdog()
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
+                clearLoadWatchdog()
+                stallReloaded = false
                 swipe.isRefreshing = false
                 progress.visibility = View.GONE
                 // 페이지가 준비되면 캐시된 FCM 토큰을 한 번 알려 줍니다(페이지 로드 전에 받은 토큰 보정).
@@ -180,9 +233,38 @@ class MainActivity : AppCompatActivity() {
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 if (request?.isForMainFrame == true) {
+                    clearLoadWatchdog()
                     swipe.isRefreshing = false
                     progress.visibility = View.GONE
                     offlineView.visibility = View.VISIBLE
+                }
+            }
+
+            /* v1.0.2 — 본문(HTML)이 5xx 로 실패해 하얀 화면으로 남는 경우 [다시 시도] 화면으로 */
+            override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
+                if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 500) {
+                    clearLoadWatchdog()
+                    swipe.isRefreshing = false
+                    progress.visibility = View.GONE
+                    offlineView.visibility = View.VISIBLE
+                }
+            }
+
+            /* v1.0.2 — WebView 렌더러 프로세스가 메모리 부족 등으로 죽으면 화면이 영영 하얀 채로 남습니다.
+             *  이 콜백을 처리(true)하지 않으면 앱 자체가 종료되므로, 죽은 WebView 를 걷어 내고 화면을 다시 만듭니다. */
+            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                return try {
+                    clearLoadWatchdog()
+                    swipe.isRefreshing = false
+                    progress.visibility = View.GONE
+                    try {
+                        (view?.parent as? ViewGroup)?.removeView(view)
+                        view?.destroy()
+                    } catch (_: Throwable) {}
+                    recreate()
+                    true
+                } catch (_: Throwable) {
+                    true
                 }
             }
         }
