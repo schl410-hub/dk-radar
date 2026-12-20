@@ -397,7 +397,8 @@ async function checkSolo(state, subs, dry, accountPlan) {
         state.solo[player.riotId] = { latestId: ids[0], riotId: player.riotId, updatedAt: new Date().toISOString() };
         if (row) {
           /* v3.20.0: 제목에 결과·KDA, 본문에 포지션·경기 시간 · 챔피언 아이콘/스플래시.
-           * v3.27.0: 부계정이면 제목에 (부계정), 본문 끝에 계정명(Smash#KR2)을 붙입니다.
+           * v3.27.0: 부계정이면 본문 끝에 계정명(Smash#KR2)을 붙입니다.
+           * v3.67.41: 제목의 '(부계정)' 등 역할 라벨은 뺐습니다 — 5인 전원 · 10개국어 모두 이름만.
            * v3.39.0: 문구를 구독자 언어(10개국어)로 — api/_lib/notiftext.js 가 문장을 만들고
            *          broadcast 가 sub.lang 으로 묶어 보냅니다. 기록(notiflog)은 한국어 원문으로 남깁니다. */
           const ck = championKey(row.champId, row.champ);
@@ -627,8 +628,8 @@ async function checkIngame(state, subs, dry, accountPlan) {
         });
         return extra;
       }
-      /* v3.27.0: 부계정이면 제목이 '🔴 스매쉬(부계정) · 빅토르 · 솔로랭크 게임 시작!',
-       * 본문 끝에 계정명(Smash#KR2)을 붙입니다. 본계정 문구는 그대로입니다.
+      /* v3.27.0: 부계정이면 본문 끝에 계정명(Smash#KR2)을 붙입니다.
+       * v3.67.41: 제목은 역할 라벨 없이 '🔴 스매쉬 · 빅토르 · 솔로랭크 게임 시작!' (이름만).
        * v3.39.0: 구독자 언어별 문구 — 챔피언·모드·포지션·5인 이름을 그 언어로. */
       const ck = championKey(me.championId, me.champion);
       const modeKey = (built && built.queueKey) || 'other';

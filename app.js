@@ -278,20 +278,19 @@
   }
 
   /* =========================================================================
-     계정 표시 (v3.27 시안) — 본계정 / 부계정
-     서버는 5인의 본계정·부계정 약 20개를 모두 확인하지만,
+     계정 표시 (v3.67.41 — Riot ID만 표시)
+     서버는 5인의 계정 약 20개를 모두 확인하지만,
      화면에는 '지금 쓰는 계정'(인게임·최근 활동)만 보여 줍니다.
-     나머지 계정은 [계정 N ▾] 를 눌렀을 때만 펼쳐 보여 줍니다.
+     역할 라벨((부계정)·본계·부계 등) 없이 Riot ID(Smash#KR2)만 표시합니다.
      ========================================================================= */
-  function acctRoleText(role) { return T(role === 'alt' ? 'acct.alt' : 'acct.main'); }
-  function acctName(a) { return a ? (a.riotId || acctRoleText(a.role)) : ''; }
+  function acctName(a) { return a && a.riotId ? a.riotId : ''; }
   function acctIsLive(a) { return !!(a && (a.live || a.inGame)); }
   function acctTagHTML(a, cls) {
-    if (!a) return '';
+    if (!a || !a.riotId) return '';
     var alt = a.role === 'alt';
     return '<span class="acct-tag' + (acctIsLive(a) ? ' is-live' : '') + (alt ? ' is-alt' : '') + (cls ? ' ' + cls : '') + '">' +
       (acctIsLive(a) ? '<i class="acct-dot" aria-hidden="true"></i>' : '') +
-      '<span class="acct-id">' + esc(a.riotId || acctRoleText(alt ? 'alt' : 'main')) + '</span>' +
+      '<span class="acct-id">' + esc(a.riotId) + '</span>' +
       '</span>';
   }
   function acctByRiotId(p, id) {
@@ -1190,7 +1189,7 @@
         /* 게임 중이면 어떤 모드인지(솔랭·자유랭·칼바람·아레나) 바로 보이게 — 부계정은 Riot ID 표시 */
         var igA = (ig.acct && (acctByRiotId(p, ig.acct.riotId) || ig.acct)) || acctNow(p);
         st = '<i class="d-live"></i>' + esc(liveBadgeText(ig)) +
-          (igA && igA.role === 'alt' ? '<span class="hr-acct">' + esc(igA.riotId || acctRoleText('alt')) + '</span>' : '');
+          (igA && igA.role === 'alt' && igA.riotId ? '<span class="hr-acct">' + esc(igA.riotId) + '</span>' : '');
       } else if (nt) {
         var t = castDayTimeText(nt, today);
         st = '<i class="d-note"></i>' + esc(T('home.rowNotice')) +
@@ -2980,7 +2979,7 @@
             '<span class="nf-tags"><span class="nf-tag ' + b.cls + '">' + esc(T(b.key)) + '</span>' +
               (p ? '<span class="nf-who">' + esc(pName(p)) + '</span>' : '') +
               (e.champ ? '<span class="nf-who">' + esc(champText(e.champ)) + '</span>' : '') +
-              /* 부계정으로 뛴 판만 계정 배지를 붙입니다(본계정은 이름 그대로 — 목록을 깔끔하게) */
+              /* 부계정으로 뛴 판만 Riot ID 배지를 붙입니다(역할 라벨 없이 계정명만 — v3.67.41) */
               (e.acct && e.acct.role === 'alt' ? acctTagHTML({ role: 'alt', riotId: e.acct.riotId }, 'is-row') : '') +
             '</span>' +
             '<span class="nf-title">' + esc(nfTitle(e)) + '</span>' +
@@ -10617,7 +10616,7 @@
    * 한 선수의 KR 계정 전적을 시간순으로 합친 목록에서, 계정별로 골라 봅니다.
    *  - 칩 한 줄 가로 스크롤(모바일에서 두 줄로 접혀 세로 공간을 먹지 않도록)
    *  - 각 칩에 그 계정의 경기 수 · '전체'가 기본(localStorage 기억)
-   *  - 라벨은 '대표'(active 계정) / '추가'(나머지) — 본계정·부계정처럼 주관적인 말 대신 */
+   *  - 칩에는 Riot ID만 표시합니다 (v3.67.41 — 역할 라벨 제거) */
   function acctFilterList(p) {
     var rows = siBaseRows();
     var counts = {};

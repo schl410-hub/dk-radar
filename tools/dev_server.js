@@ -389,7 +389,7 @@ if (process.env.DK_ALT_FAKE === '1') {
             data.notifRecent = [
               { id: 'ingame-smash-alt-77002', at: new Date(Date.now() - 6 * 60000).toISOString(), kind: 'ingame',
                 player: 'smash', mode: 'solo', champ: 'Viktor', acct: { role: 'alt', riotId: 'Smash#KR2' },
-                title: '🔴 스매쉬(부계정) · 빅토르 · 솔로랭크 게임 시작!', body: '솔로랭크 · 원딜 · Smash#KR2', url: './?tab=feed&player=smash' },
+                title: '🔴 스매쉬 · 빅토르 · 솔로랭크 게임 시작!', body: '솔로랭크 · 원딜 · Smash#KR2', url: './?tab=feed&player=smash' },
               { id: 'solo-doran-1', at: new Date(Date.now() - 40 * 60000).toISOString(), kind: 'solo',
                 player: 'doran', mode: 'solo', champ: 'Corki',
                 title: '🏁 도란 · 코르키 승리! (6/5/6)', body: '솔로랭크 · 탑 · 24:27', url: './?tab=solo&player=doran' }

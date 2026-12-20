@@ -1446,7 +1446,7 @@ async function main() {
   const igAgain = await call(checkFn, { url: '/api/check?only=ingame&token=smoke-secret' });
   check('check ingame same game quiet', igAgain.json.ingame.pushes.length === 0, JSON.stringify(igAgain.json.ingame.pushes));
 
-  /* --- 6-3. 부계정(스매쉬 Smash#KR2) 알림 문구 — 제목 '(부계정)' · 본문에 계정명 (v3.27.0) --- */
+  /* --- 6-3. 부계정(스매쉬 Smash#KR2) 알림 문구 — v3.67.41: 제목에 역할 라벨 없이 이름만 · 본문에 계정명 --- */
   const subSmash = await call(subscribe, {
     method: 'POST', url: '/api/subscribe',
     body: { subscription: { endpoint: endpoint, keys: { p256dh: p256dh, auth: auth } }, prefs: { solo: ['doran', 'smash'], official: true, live: true }, ua: 'smoke' }
@@ -1461,7 +1461,7 @@ async function main() {
   riotState.matchIds['puuid:Smash'].unshift({ id: 'KR_S2', puuid: 'puuid:Smash', champ: '빅토르', champId: 112, kills: 10, deaths: 2, assists: 9, win: true, agoMinutes: 3 });
   const altSolo = await call(checkFn, { url: '/api/check?only=solo&token=smoke-secret' });
   const altPush = (altSolo.json.solo.pushes || []).filter(function (p) { return p.player === 'smash'; })[0];
-  check('alt solo push title (부계정)', !!altPush && altPush.preview.title === '🏁 스매쉬(부계정) · 빅토르 승리! (10/2/9)',
+  check('alt solo push title (라벨 없음 · 이름만)', !!altPush && altPush.preview.title === '🏁 스매쉬 · 빅토르 승리! (10/2/9)',
     altPush && altPush.preview.title);
   check('alt solo push body has riot id', !!altPush && /Smash#KR2/.test(altPush.preview.body),
     altPush && altPush.preview.body);
@@ -1505,7 +1505,7 @@ async function main() {
   riotState.games['puuid:Smash'] = Object.assign({}, riotState.games['puuid:Smash'], { gameId: 77002, gameStartTime: Date.now() - 60000 });
   const altIg = await call(checkFn, { url: '/api/check?only=ingame&token=smoke-secret' });
   const altIgPush = (altIg.json.ingame.pushes || []).filter(function (p) { return p.player === 'smash'; })[0];
-  check('alt ingame push title (부계정)', !!altIgPush && /^🔴 스매쉬\(부계정\) · 빅토르 · 솔로랭크 게임 시작!$/.test(altIgPush.preview.title),
+  check('alt ingame push title (라벨 없음 · 이름만)', !!altIgPush && /^🔴 스매쉬 · 빅토르 · 솔로랭크 게임 시작!$/.test(altIgPush.preview.title),
     altIgPush && altIgPush.preview.title);
   check('alt ingame push body has riot id', !!altIgPush && /Smash#KR2/.test(altIgPush.preview.body),
     altIgPush && altIgPush.preview.body);
@@ -1516,6 +1516,11 @@ async function main() {
   const altEntry = nlLib.clean({ id: 'x', at: new Date().toISOString(), kind: 'ingame', player: 'smash', title: 't', body: 'b', url: './?tab=feed&player=smash', acct: { role: 'alt', riotId: 'Smash#KR2' } });
   check('notiflog keeps alt acct', !!altEntry.acct && altEntry.acct.role === 'alt' && altEntry.acct.riotId === 'Smash#KR2',
     JSON.stringify(altEntry.acct));
+  const legacyAlt = nlLib.clean({ id: 'z', at: new Date().toISOString(), kind: 'solo', player: 'smash', champ: 'Viktor', title: '🏁 스매쉬(부계정) · 빅토르 승리! (10/2/9)', body: '솔로랭크 · 원딜 · 24:12 · Smash#KR2', acct: { role: 'alt', riotId: 'Smash#KR2' } });
+  check('notiflog v3.67.41 예전 제목의 (부계정) 라벨 제거 · 본문 Riot ID 유지',
+    legacyAlt.title === '🏁 스매쉬 · 빅토르 승리! (10/2/9)' && /Smash#KR2/.test(legacyAlt.body), legacyAlt.title + ' | ' + legacyAlt.body);
+  const legacyAltEn = nlLib.clean({ id: 'z2', at: new Date().toISOString(), kind: 'solo', player: 'smash', title: '🏁 Smash (alt) · Viktor won! (10/2/9)', acct: { role: 'alt', riotId: 'Smash#KR2' } });
+  check('notiflog v3.67.41 예전 제목의 (alt) 라벨도 제거', legacyAltEn.title === '🏁 Smash · Viktor won! (10/2/9)', legacyAltEn.title);
   const mainEntry = nlLib.clean({ id: 'y', at: new Date().toISOString(), kind: 'ingame', player: 'doran', title: 't', body: 'b' });
   check('notiflog omits acct when absent', !('acct' in mainEntry), JSON.stringify(mainEntry));
 
@@ -4515,8 +4520,8 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.36 버전 표기(3.67.40 · sw v173)', pkg32.version === '3.67.40' &&
-      /const CACHE = 'dk-signal-v173'/.test(swSrc32) && /const VERSION = '3\.67\.40'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.36 버전 표기(3.67.41 · sw v174)', pkg32.version === '3.67.41' &&
+      /const CACHE = 'dk-signal-v174'/.test(swSrc32) && /const VERSION = '3\.67\.41'/.test(cfgSrc32), pkg32.version);
   }
 
   /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
@@ -4596,8 +4601,8 @@ async function main() {
     check('v3.67.36 앱 업데이트 팝업 문구 24키 × 10개국어 + 최신 버전 치환', miss36.length === 0, miss36.slice(0, 10).join(','));
     check('v3.67.36 스타일: 화이트 테마 보정 · 700px 이하 압축', /html\[data-base="white"\] #apkUpPop \.apk-nv-card/.test(cssSrc36) &&
       /html\[data-base="white"\] #apkUpPop \.apk-nv-tx b/.test(cssSrc36) && /@media \(max-height: 700px\)[\s\S]*?#apkUpPop \.apk-ver/.test(cssSrc36), null);
-    check('v3.67.36 버전 표기(3.67.40 · sw v173)', pkg36.version === '3.67.40' &&
-      /const CACHE = 'dk-signal-v173'/.test(swSrc36) && /const VERSION = '3\.67\.40'/.test(cfgSrc36), pkg36.version);
+    check('v3.67.36 버전 표기(3.67.41 · sw v174)', pkg36.version === '3.67.41' &&
+      /const CACHE = 'dk-signal-v174'/.test(swSrc36) && /const VERSION = '3\.67\.41'/.test(cfgSrc36), pkg36.version);
   }
 
   /* --- v3.67.37 📱 안드로이드 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop) --- */
@@ -4642,8 +4647,8 @@ async function main() {
     check('v3.67.37 스타일: 시안(#apkLaunchPop) · 화이트 테마 보정 · 700px 이하 압축',
       /#apkLaunchPop \.up-sheet/.test(cssSrc37) && /html\[data-base="white"\] #apkLaunchPop \.apk-nv-card/.test(cssSrc37) &&
       /@media \(max-height: 700px\)[\s\S]*?#apkLaunchPop \.up-note/.test(cssSrc37), null);
-    check('v3.67.37 버전 표기(3.67.40 · sw v173)', pkg37.version === '3.67.40' &&
-      /const CACHE = 'dk-signal-v173'/.test(swSrc37) && /const VERSION = '3\.67\.40'/.test(cfgSrc37), pkg37.version);
+    check('v3.67.37 버전 표기(3.67.41 · sw v174)', pkg37.version === '3.67.41' &&
+      /const CACHE = 'dk-signal-v174'/.test(swSrc37) && /const VERSION = '3\.67\.41'/.test(cfgSrc37), pkg37.version);
   }
 
   /* --- v3.67.38 🎮 게임 디벨롭(오늘의 시나리오·내 최고 기록 고스트·돌발 상황 토글) + 💬 팬 응원 3단 통합 --- */
@@ -4747,8 +4752,8 @@ async function main() {
           });
         });
       })(), null);
-    check('v3.67.38 버전 표기(3.67.40 · sw v173)', pkg38.version === '3.67.40' &&
-      /const CACHE = 'dk-signal-v173'/.test(swSrc38) && /const VERSION = '3\.67\.40'/.test(cfgSrc38), pkg38.version);
+    check('v3.67.38 버전 표기(3.67.41 · sw v174)', pkg38.version === '3.67.41' &&
+      /const CACHE = 'dk-signal-v174'/.test(swSrc38) && /const VERSION = '3\.67\.41'/.test(cfgSrc38), pkg38.version);
   }
 
   /* --- v3.67.39 ❄️ 칼바람 나락(ARAM) 리플레이 표시 + GET /api/solo?aram=1 + 색인 mode/kda --- */
@@ -4830,8 +4835,8 @@ async function main() {
     const oldIdx = (idxOld.json.replays || {})['KR_8599000004'] || {};
     check('v3.67.39 예전 항목(mode 없음) → 기본 solo · kda 없음', oldIdx.mode === 'solo' && oldIdx.kda === '', JSON.stringify({ m: oldIdx.mode, k: oldIdx.kda }));
 
-    check('v3.67.39 버전 표기(3.67.40 · sw v173)', pkg39.version === '3.67.40' &&
-      /const CACHE = 'dk-signal-v173'/.test(swSrc39) && /const VERSION = '3\.67\.40'/.test(cfgSrc39), pkg39.version);
+    check('v3.67.39 버전 표기(3.67.41 · sw v174)', pkg39.version === '3.67.41' &&
+      /const CACHE = 'dk-signal-v174'/.test(swSrc39) && /const VERSION = '3\.67\.41'/.test(cfgSrc39), pkg39.version);
   }
 
   /* --- v3.67.40 🗳️ 최애돌셀럽 1위·2위와 표 차이 칩 + API heartChoiceVote.secondVotes --- */
@@ -4884,8 +4889,59 @@ async function main() {
       /second = sorted\[1\]\.votes;/.test(cfgSrc40) && /secondVotes: second/.test(cfgSrc40) &&
       /Number\.isFinite\(secondVotes\) && secondVotes >= 0 && secondVotes <= topVotes\) result\.secondVotes = Math\.round\(secondVotes\)/.test(cfgSrc40),
       null);
-    check('v3.67.40 버전 표기(3.67.40 · sw v173)', pkg40.version === '3.67.40' &&
-      /const CACHE = 'dk-signal-v173'/.test(swSrc40) && /const VERSION = '3\.67\.40'/.test(cfgSrc40), pkg40.version);
+    check('v3.67.40 버전 표기(3.67.41 · sw v174)', pkg40.version === '3.67.41' &&
+      /const CACHE = 'dk-signal-v174'/.test(swSrc40) && /const VERSION = '3\.67\.41'/.test(cfgSrc40), pkg40.version);
+  }
+
+  /* --- v3.67.41 🏷️ 푸시·알림함·화면의 '(부계정)' 등 역할 라벨 제거 (5인 전원 · 10개국어) --- */
+  {
+    const nt41 = require('../api/_lib/notiftext');
+    const nl41 = require('../api/_lib/notiflog');
+    const { PLAYERS: PL41 } = require('../api/_lib/players');
+    const LANGS41 = ['ko', 'en', 'ja', 'zh', 'tw', 'vi', 'es', 'pt', 'th', 'id'];
+    const LABELS41 = /\((?:부계정|alt|サブ|小号|小號|acc phụ|secundaria|secundária|บัญชีรอง|akun alt)\)|부계정|본계정|본계/;
+    const bad41 = [];
+    PL41.forEach(function (p) {
+      LANGS41.forEach(function (l) {
+        const nm = nt41.playerName(l, p);
+        const push = nt41.pushName(l, p, true);
+        if (push !== nm || LABELS41.test(push)) bad41.push(l + ':' + p.key + ':push=' + push);
+        const sr = nt41.soloResult(l, { player: p, isAlt: true, champId: 112, champ: 'Viktor', win: true, kda: '10/2/9', role: 'BOTTOM', dur: '24:12', riotId: p.riotId });
+        if (LABELS41.test(sr.title) || sr.title.indexOf(nm) < 0 || sr.body.indexOf(p.riotId) < 0) bad41.push(l + ':' + p.key + ':solo=' + sr.title + ' | ' + sr.body);
+        const ig = nt41.ingameStart(l, { player: p, isAlt: true, champId: 112, champ: 'Viktor', mode: 'solo', role: 'BOTTOM', riotId: p.riotId });
+        if (LABELS41.test(ig.title) || ig.title.indexOf(nm) < 0 || ig.body.indexOf(p.riotId) < 0) bad41.push(l + ':' + p.key + ':ingame=' + ig.title + ' | ' + ig.body);
+        const sb = nt41.soloBatch(l, { player: p, isAlt: true, n: 3, riotId: p.riotId });
+        if (LABELS41.test(sb.title) || sb.title.indexOf(nm) < 0 || sb.body.indexOf(p.riotId) < 0) bad41.push(l + ':' + p.key + ':batch=' + sb.title + ' | ' + sb.body);
+      });
+    });
+    check('v3.67.41 푸시 문구: 5인 × 10개국어 · 부계정도 라벨 없이 이름만 · 본문 끝 Riot ID 유지', bad41.length === 0, bad41.slice(0, 6).join(' / '));
+    const ntSrc41 = fs.readFileSync(path.join(root, 'api/_lib/notiftext.js'), 'utf8');
+    check('v3.67.41 notiftext: altName/altLabel 제거 · pushName 은 playerName 만 반환',
+      typeof nt41.altLabel === 'undefined' && !/altName/.test(ntSrc41) &&
+      /function pushName\(lang, player, isAlt\) \{\s*return playerName\(lang, player\);\s*\}/.test(ntSrc41), null);
+    const appSrc41 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const i18nSrc41 = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
+    check('v3.67.41 앱: acctRoleText(본계/부계 라벨) 제거 · acctTagHTML 은 Riot ID만',
+      !/acctRoleText/.test(appSrc41) && !/acct\.(alt|main)/.test(appSrc41) && !/igNameAlt/.test(appSrc41) &&
+      /function acctTagHTML\(a, cls\) \{\s*if \(!a \|\| !a\.riotId\) return '';/.test(appSrc41), null);
+    check('v3.67.41 i18n: acct.main·acct.alt·nf.igNameAlt 키 제거(10개국어)',
+      !/['"]acct\.(main|alt)['"]/.test(i18nSrc41) && !/['"]nf\.igNameAlt['"]/.test(i18nSrc41), null);
+    const legacy41 = [
+      ['🏁 스매쉬(부계정) · 빅토르 승리! (10/2/9)', '🏁 스매쉬 · 빅토르 승리! (10/2/9)'],
+      ['🔴 쇼메이커(부계정) · 스웨인 · 솔로랭크 게임 시작!', '🔴 쇼메이커 · 스웨인 · 솔로랭크 게임 시작!'],
+      ['🏁 Smash (alt) · Viktor won! (10/2/9)', '🏁 Smash · Viktor won! (10/2/9)'],
+      ['🏁 スマッシュ（サブ）test', '🏁 スマッシュ（サブ）test'],
+      ['🏁 スマッシュ(サブ) · ヴィクター 勝利！', '🏁 スマッシュ · ヴィクター 勝利！'],
+      ['🏁 스매쉬 · 빅토르 승리! (10/2/9)', '🏁 스매쉬 · 빅토르 승리! (10/2/9)']
+    ];
+    const badLegacy41 = legacy41.filter(function (x) {
+      return nl41.clean({ id: 'l', at: new Date().toISOString(), kind: 'solo', player: 'smash', title: x[0], acct: { role: 'alt', riotId: 'Smash#KR2' } }).title !== x[1];
+    });
+    check('v3.67.41 notiflog: 저장된 옛 제목의 역할 라벨만 제거 · 정상 제목은 그대로', badLegacy41.length === 0,
+      badLegacy41.map(function (x) { return nl41.clean({ id: 'l', at: new Date().toISOString(), kind: 'solo', player: 'smash', title: x[0] }).title; }).join(' | '));
+    check('v3.67.41 버전 표기(3.67.41 · sw v174)', require('../package.json').version === '3.67.41' &&
+      /const CACHE = 'dk-signal-v174'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+      /const VERSION = '3\.67\.41'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')), require('../package.json').version);
   }
 
   /* IP 보조 속도 제한 — 한 시간에 너무 많이 누르면 잠깐 멈춤 (맨 마지막에) */

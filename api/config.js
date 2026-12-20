@@ -8,6 +8,7 @@
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
  *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32 · secondVotes v3.67.40)
  *         - androidApp    : 안드로이드 앱 최신 버전·APK 다운로드 주소 (v3.67.36 · 구버전 앱에만 업데이트 팝업)
+ *  v3.67.41 — 푸시·지난 알림함·화면의 '(부계정)' 등 역할 라벨 제거 (5인 전원 · 10개국어 · 계정은 Riot ID만) · 옛 알림 기록 제목 정리
  *  v3.67.40 — 앱: 최애돌셀럽 '1위·2위와 표 차이' 칩 (이름·1위 표수 없이 차이만 · 10개국어) + API heartChoiceVote.secondVotes
  *  v3.67.39 — 앱: ❄️ 칼바람 나락(ARAM) 리플레이 표시(모드 필터 칩 · 카드 모드 배지 · KDA) + GET /api/solo?aram=1 + 색인 mode/kda
  *  v3.67.38 — 앱: 게임 디벨롭 오늘의 시나리오·내 최고 기록 고스트·돌발 상황 토글 + 팬 응원 3단 통합(💬 응원·플리 | 📋 자유게시판 | 📖 메시지북 · 상단 필터 칩)
@@ -58,7 +59,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.40';
+const VERSION = '3.67.41';
 /* v3.67.36 — 안드로이드 앱(APK) 최신 버전 안내. 앱은 이 값과 DKAndroid.getAppVersion()을 비교해
  * 구버전일 때만 업데이트 팝업을 띄웁니다. 웹·iOS·최신 버전에는 노출되지 않습니다. */
 const ANDROID_APP = {

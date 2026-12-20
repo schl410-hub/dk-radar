@@ -31,7 +31,6 @@ function fmt(str, vars) {
 /* ---------------- 문장 표 ---------------- */
 const TEXT = {
   ko: {
-    altName: '부계정',
     soloWin: '{name} · {champ} 승리! ({kda})',
     soloLose: '{name} · {champ} 패배! ({kda})',
     soloBatchTitle: '{name} · 솔로랭크 {n}경기',
@@ -50,7 +49,6 @@ const TEXT = {
     testBody: '이 알림이 왔다면 잠금화면 알림 준비 완료! 새 전적과 경기 소식을 이렇게 보내드릴게요.'
   },
   en: {
-    altName: 'alt',
     soloWin: "{name} · {champ} won! ({kda})",
     soloLose: "{name} · {champ} lost ({kda})",
     soloBatchTitle: '{name} · {n} solo queue games',
@@ -69,7 +67,6 @@ const TEXT = {
     testBody: 'If you see this, lock-screen alerts are ready! New results and match news will arrive like this.'
   },
   ja: {
-    altName: 'サブ',
     soloWin: '{name} · {champ} 勝利！({kda})',
     soloLose: '{name} · {champ} 敗北！({kda})',
     soloBatchTitle: '{name} · ソロランク {n}試合',
@@ -88,7 +85,6 @@ const TEXT = {
     testBody: 'この通知が届けば準備完了！新しい戦績や試合のお知らせをこの形でお届けします。'
   },
   zh: {
-    altName: '小号',
     soloWin: '{name} · {champ} 胜利！（{kda}）',
     soloLose: '{name} · {champ} 失败（{kda}）',
     soloBatchTitle: '{name} · 单双排 {n}局',
@@ -107,7 +103,6 @@ const TEXT = {
     testBody: '看到这条通知就说明准备完成！新的战绩和比赛消息会这样送达。'
   },
   tw: {
-    altName: '小號',
     soloWin: '{name} · {champ} 勝利！（{kda}）',
     soloLose: '{name} · {champ} 失敗（{kda}）',
     soloBatchTitle: '{name} · 單雙排 {n}局',
@@ -126,7 +121,6 @@ const TEXT = {
     testBody: '看到這則通知就代表準備完成！新的戰績和比賽消息會這樣送達。'
   },
   vi: {
-    altName: 'acc phụ',
     soloWin: '{name} · {champ} thắng! ({kda})',
     soloLose: '{name} · {champ} thua ({kda})',
     soloBatchTitle: '{name} · {n} trận đấu đơn',
@@ -145,7 +139,6 @@ const TEXT = {
     testBody: 'Nếu bạn thấy thông báo này, mọi thứ đã sẵn sàng! Kết quả và tin trận đấu mới sẽ đến như vậy.'
   },
   es: {
-    altName: 'secundaria',
     soloWin: '{name} · {champ} ¡victoria! ({kda})',
     soloLose: '{name} · {champ} derrota ({kda})',
     soloBatchTitle: '{name} · {n} partidas de SoloQ',
@@ -164,7 +157,6 @@ const TEXT = {
     testBody: 'Si ves esto, las alertas están listas. Así llegarán los nuevos resultados y noticias.'
   },
   pt: {
-    altName: 'secundária',
     soloWin: '{name} · {champ} vitória! ({kda})',
     soloLose: '{name} · {champ} derrota ({kda})',
     soloBatchTitle: '{name} · {n} partidas de SoloQ',
@@ -183,7 +175,6 @@ const TEXT = {
     testBody: 'Se você está vendo isto, os alertas estão prontos. Novos resultados e notícias chegam assim.'
   },
   th: {
-    altName: 'บัญชีรอง',
     soloWin: '{name} · {champ} ชนะ! ({kda})',
     soloLose: '{name} · {champ} แพ้ ({kda})',
     soloBatchTitle: '{name} · {n} เกมโซโล',
@@ -202,7 +193,6 @@ const TEXT = {
     testBody: 'ถ้าเห็นข้อความนี้ แสดงว่าพร้อมแล้ว! ผลการแข่งขันและข่าวสารใหม่จะส่งมาแบบนี้'
   },
   id: {
-    altName: 'akun alt',
     soloWin: '{name} · {champ} menang! ({kda})',
     soloLose: '{name} · {champ} kalah ({kda})',
     soloBatchTitle: '{name} · {n} game solo queue',
@@ -380,8 +370,6 @@ function t(lang, key, vars) {
   return fmt(table[key] != null ? table[key] : (TEXT.ko[key] || ''), vars);
 }
 
-function altLabel(lang) { return t(lang, 'altName'); }
-
 /* 선수 이름 — api/_lib/players.js 의 names(화면 data.js pName 과 같은 표기)를 씁니다. */
 function playerName(lang, player) {
   const p = player || {};
@@ -392,9 +380,10 @@ function playerName(lang, player) {
   return String(p.nameKo || p.name || '');
 }
 
-/* 부계정이면 이름 뒤에 '(부계정)' — 언어별 표기 */
+/* v3.67.41 — 제목에는 역할 라벨((부계정) 등) 없이 선수 이름만 씁니다.
+ *  어느 계정으로 뛰었는지는 본문 끝의 Riot ID(Smash#KR2)로만 알립니다. */
 function pushName(lang, player, isAlt) {
-  return playerName(lang, player) + (isAlt ? '(' + altLabel(lang) + ')' : '');
+  return playerName(lang, player);
 }
 
 function modeName(lang, key) {
@@ -624,7 +613,7 @@ function charPrefix(icon, text) {
 }
 
 module.exports = {
-  LANGS, normLang, t, altLabel, playerName, pushName,
+  LANGS, normLang, t, playerName, pushName,
   modeName, posName, champName, blockName, leagueName, dayLabel, oppName,
   soloResult, soloBatch, officialNew, officialSoon, ingameStart, liveStart, notice, test,
   sllVote, weeklyOpen

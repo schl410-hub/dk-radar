@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.40",
+  "version": "3.67.41",
   "private": true,
-  "description": "🗳️ 딮기 시그널 v3.67.40 — 최애돌셀럽 1위·2위와 표 차이 칩(이름·1위 표수 없이 차이만 · ↑ 2위와 +N표 / ↓ 1위와 N표 / 동률) · API heartChoiceVote.secondVotes · 10개국어 · sw 캐시 v173",
+  "description": "🏷️ 딮기 시그널 v3.67.41 — 푸시·지난 알림함·화면의 '(부계정)' 등 역할 라벨 제거 (5인 전원 · 10개국어 · 계정은 Riot ID만) · sw 캐시 v174",
   "engines": {
     "node": ">=20"
   },

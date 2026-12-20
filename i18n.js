@@ -11033,109 +11033,79 @@
   });
 
 
-  /* ================= v3.27.0 계정 표시(본계정·부계정) 10개국어 =================
+  /* ================= v3.27.0 계정 표시 10개국어 =================
    * 서버는 5인 24계정을 모두 확인하고, 화면에는 '지금 쓰는 계정'만 보여 줍니다.
-   * 부계정일 때만 앰버(주황) 배지에 '부계정 · Smash#KR2' 처럼 붙습니다. */
+   * v3.67.41 — 역할 라벨(acct.main/acct.alt/nf.igNameAlt)은 없앴고, 계정은 Riot ID(Smash#KR2)만 표시합니다. */
   var V327 = {
     ko: {
-      'acct.main': '대표',
-      'acct.alt': '추가',
       'acct.lead': '계정',
       'acct.live': '인게임',
       'acct.none': '최근 활동 없음',
       'acct.rowAria': '{id} 계정으로 보기',
       'solo.metaAcct': '{tier} · 최근 {n}경기 {w}승 {l}패 · {stamp} 확인{src}',
-      'nf.igNameAlt': '{name}(부계정)'
     },
     en: {
-      'acct.main': 'Main',
-      'acct.alt': 'Extra',
       'acct.lead': 'Account',
       'acct.live': 'Live',
       'acct.none': 'No recent activity',
       'acct.rowAria': 'View account {id}',
       'solo.metaAcct': '{tier} · last {n} games {w}W {l}L · checked {stamp}{src}',
-      'nf.igNameAlt': '{name} (alt)'
     },
     ja: {
-      'acct.main': '代表',
-      'acct.alt': '追加',
       'acct.lead': 'アカウント',
       'acct.live': 'インゲーム',
       'acct.none': '最近の活動なし',
       'acct.rowAria': '{id} アカウントで見る',
       'solo.metaAcct': '{tier} · 直近{n}試合 {w}勝{l}敗 · {stamp} 確認{src}',
-      'nf.igNameAlt': '{name}（サブ）'
     },
     zh: {
-      'acct.main': '主账号',
-      'acct.alt': '附加账号',
       'acct.lead': '账号',
       'acct.live': '游戏中',
       'acct.none': '最近无活动',
       'acct.rowAria': '查看 {id} 账号',
       'solo.metaAcct': '{tier} · 最近 {n} 局 {w}胜 {l}负 · {stamp} 确认{src}',
-      'nf.igNameAlt': '{name}（小号）'
     },
     tw: {
-      'acct.main': '主帳號',
-      'acct.alt': '附加帳號',
       'acct.lead': '帳號',
       'acct.live': '遊戲中',
       'acct.none': '最近無活動',
       'acct.rowAria': '查看 {id} 帳號',
       'solo.metaAcct': '{tier} · 最近 {n} 場 {w}勝 {l}敗 · {stamp} 確認{src}',
-      'nf.igNameAlt': '{name}（小號）'
     },
     vi: {
-      'acct.main': 'Chính',
-      'acct.alt': 'Phụ',
       'acct.lead': 'Tài khoản',
       'acct.live': 'Đang chơi',
       'acct.none': 'Không có hoạt động gần đây',
       'acct.rowAria': 'Xem tài khoản {id}',
       'solo.metaAcct': '{tier} · {n} trận gần nhất {w} thắng {l} thua · kiểm tra {stamp}{src}',
-      'nf.igNameAlt': '{name} (phụ)'
     },
     es: {
-      'acct.main': 'Principal',
-      'acct.alt': 'Adicional',
       'acct.lead': 'Cuenta',
       'acct.live': 'En partida',
       'acct.none': 'Sin actividad reciente',
       'acct.rowAria': 'Ver la cuenta {id}',
       'solo.metaAcct': '{tier} · últimas {n} partidas: {w}V {l}D · comprobado {stamp}{src}',
-      'nf.igNameAlt': '{name} (secundaria)'
     },
     pt: {
-      'acct.main': 'Principal',
-      'acct.alt': 'Adicional',
       'acct.lead': 'Conta',
       'acct.live': 'Em partida',
       'acct.none': 'Sem atividade recente',
       'acct.rowAria': 'Ver a conta {id}',
       'solo.metaAcct': '{tier} · últimas {n} partidas: {w}V {l}D · verificado {stamp}{src}',
-      'nf.igNameAlt': '{name} (secundária)'
     },
     th: {
-      'acct.main': 'หลัก',
-      'acct.alt': 'เพิ่มเติม',
       'acct.lead': 'บัญชี',
       'acct.live': 'กำลังเล่น',
       'acct.none': 'ไม่มีกิจกรรมล่าสุด',
       'acct.rowAria': 'ดูบัญชี {id}',
       'solo.metaAcct': '{tier} · {n} แมตช์ล่าสุด ชนะ {w} แพ้ {l} · ตรวจสอบ {stamp}{src}',
-      'nf.igNameAlt': '{name} (บัญชีรอง)'
     },
     id: {
-      'acct.main': 'Utama',
-      'acct.alt': 'Tambahan',
       'acct.lead': 'Akun',
       'acct.live': 'Sedang main',
       'acct.none': 'Tidak ada aktivitas terbaru',
       'acct.rowAria': 'Lihat akun {id}',
       'solo.metaAcct': '{tier} · {n} pertandingan terakhir {w}M {l}K · dicek {stamp}{src}',
-      'nf.igNameAlt': '{name} (alt)'
     }
   };
   Object.keys(V327).forEach(function (code) {
@@ -18048,8 +18018,6 @@
    *  · 경기로그 계정 필터 라벨을 '대표/추가' → '본계/부계' 로 10개국어 통일. */
   var V343 = {
     ko: {
-      "acct.alt": "부계",
-      "acct.main": "본계",
       "fc.q1": "{name}에게 오늘 가장 해 주고 싶은 말은?",
       "fc.q10": "{name}에게 배우고 싶은 점은?",
       "fc.q10h1": "🧠 한타 판단",
@@ -18402,8 +18370,6 @@
       "fc.q9h3f": "깜짝 소식으로 기쁘게 해줘서 고마웠어요."
     },
     en: {
-      "acct.alt": "Alt",
-      "acct.main": "Main",
       "fc.modeNote": "In Song pick, ⚡ 1-sec cheer and 💬 Today's question are hidden · switching modes keeps what you typed",
       "fc.q1": "What do you most want to say to {name} today?",
       "fc.q10": "What would you like to learn from {name}?",
@@ -18760,8 +18726,6 @@
       "hc.cast": "Stream"
     },
     ja: {
-      "acct.alt": "サブ",
-      "acct.main": "メイン",
       "fc.q1": "今日 {name} に一番伝えたい言葉は？",
       "fc.q10": "{name} から学びたいところは？",
       "fc.q10h1": "🧠 集団戦の判断",
@@ -19116,8 +19080,6 @@
       "fc.qOtherNote": "「その他」を選ぶと、最初の一文なしで自分で書きます"
     },
     zh: {
-      "acct.alt": "副账号",
-      "acct.main": "主账号",
       "fc.bnQNo": "Q{n}/{total}",
       "fc.bnWrite": "留下应援 ›",
       "fc.q1": "今天最想对 {name} 说什么？",
@@ -19476,8 +19438,6 @@
       "fc.qZeroNote": "留下第一条应援 · 点一下就能参与"
     },
     tw: {
-      "acct.alt": "副帳號",
-      "acct.main": "主帳號",
       "fc.bnQNo": "Q{n}/{total}",
       "fc.bnWrite": "留下應援 ›",
       "fc.q1": "今天最想對 {name} 說什麼？",
@@ -19836,8 +19796,6 @@
       "fc.qZeroNote": "留下第一則應援 · 點一下就能參與"
     },
     vi: {
-      "acct.alt": "Phụ",
-      "acct.main": "Chính",
       "fc.q1": "Hôm nay bạn muốn nói gì nhất với {name}?",
       "fc.q10": "Bạn muốn học điều gì ở {name}?",
       "fc.q10h1": "🧠 Khả năng đọc giao tranh",
@@ -20196,8 +20154,6 @@
       "sv.o2.card": "Thẻ xác nhận X cho lời cổ vũ"
     },
     es: {
-      "acct.alt": "Alt",
-      "acct.main": "Principal",
       "an.debutN": "Debut · {n} años",
       "fc.bnQ": "pregunta del día",
       "fc.bnWrite": "Dejar un mensaje ›",
@@ -20559,8 +20515,6 @@
       "install.btn": "Instalar"
     },
     pt: {
-      "acct.alt": "Alt",
-      "acct.main": "Principal",
       "an.debutN": "Estreia · {n} anos",
       "fc.bnWrite": "Deixar um recado ›",
       "fc.meta": "5 jogadores · hoje {n} mensagens",
@@ -20922,8 +20876,6 @@
       "sv.trOk": "Dá para ler bem"
     },
     th: {
-      "acct.alt": "สำรอง",
-      "acct.main": "หลัก",
       "fc.bnQNo": "Q{n}/{total}",
       "fc.q1": "วันนี้คุณอยากพูดอะไรกับ {name} มากที่สุด",
       "fc.q10": "คุณอยากเรียนรู้อะไรจาก {name}",
@@ -21280,8 +21232,6 @@
       "fc.qOtherNote": "ถ้าเลือกอื่น ๆ คุณจะเขียนเองโดยไม่มีประโยคเริ่มต้น"
     },
     id: {
-      "acct.alt": "Alt",
-      "acct.main": "Utama",
       "fc.bnWrite": "Tinggalkan dukungan ›",
       "fc.q1": "Apa yang paling ingin kamu katakan ke {name} hari ini?",
       "fc.q10": "Apa yang ingin kamu pelajari dari {name}?",

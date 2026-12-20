@@ -45,6 +45,14 @@ function prosOf(list) {
   }).filter(function (p) { return p.name; });
 }
 
+/* v3.67.41 — 예전 기록(제목에 '(부계정)' 같은 역할 라벨이 붙던 시기)을 읽을 때도 라벨 없이 이름만 보이게 정리합니다.
+ *  제목 앞 '{선수 이름}(부계정)' / '{name} (alt)' 같은 꼬리표만 떼고, 본문 끝 Riot ID(Smash#KR2)는 그대로 둡니다. */
+const LEGACY_ALT_LABELS = '부계정|alt|サブ|小号|小號|acc phụ|secundaria|secundária|บัญชีรอง|akun alt';
+const LEGACY_ALT_RE = new RegExp('^(\\s*[^·()]{1,24}?)\\s*\\((?:' + LEGACY_ALT_LABELS + ')\\)(?=\\s*(?:·|$))', 'i');
+function stripLegacyAltLabel(s) {
+  return String(s == null ? '' : s).replace(LEGACY_ALT_RE, '$1');
+}
+
 function clean(row) {
   const r = row && typeof row === 'object' ? row : {};
   const kind = KINDS[String(r.kind || '')] ? String(r.kind) : 'etc';
@@ -55,7 +63,7 @@ function clean(row) {
     kind: kind,
     player: String(r.player || '').slice(0, 24),
     mode: String(r.mode || '').slice(0, 16),
-    title: clip(r.title, TITLE_MAX),
+    title: clip(stripLegacyAltLabel(r.title), TITLE_MAX),
     body: clip(r.body, BODY_MAX),
     url: /^https?:\/\//.test(String(r.url || '')) || /^\.?\//.test(String(r.url || '')) ? String(r.url).slice(0, 300) : ''
   };
@@ -74,7 +82,7 @@ function clean(row) {
   if (count > 0) out.count = Math.min(99, Math.round(count));
   const mins = Number(r.mins) || 0;
   if (mins > 0) out.mins = Math.min(999, Math.round(mins));
-  /* v3.27.0 — 부계정으로 뛴 판은 지난 알림에도 '부계정 · Smash#KR2' 배지가 붙습니다. */
+  /* v3.67.41 — 지난 알림도 역할 라벨 없이 Riot ID 배지만 붙습니다. (acct.role 은 화면이 배지 표시 여부를 고르는 값) */
   const acct = r.acct && typeof r.acct === 'object' ? r.acct : null;
   if (acct && acct.riotId) {
     out.acct = { role: acct.role === 'alt' ? 'alt' : 'main', riotId: clip(acct.riotId, 40) };
