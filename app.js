@@ -39,6 +39,7 @@
     tab: 'feed',
     filter: 'all',
     acct: 'all',        /* v3.40.0 경기로그 계정 필터 — 'all' 이면 계정 전적 통합 */
+    mode: 'all',        /* v3.67.43 경기로그 모드 필터 — 'all' | 'solo' | 'aram' (❄️ 칼바람) */
     videoPlayer: 'all',
     videoCat: 'all',
     videoChamp: 'all',
@@ -4838,8 +4839,9 @@
       return REPLAYS.filter === 'all' || x.player === REPLAYS.filter;
     });
     grid.innerHTML = list.map(rpCardHTML).join('');
+    /* v3.67.43 — 오른쪽 위 개수 배지는 필터와 무관하게 실제 리플레이 전체(replayAll) 수와 맞춥니다. */
     var cnt = $('#rpCount');
-    if (cnt) cnt.textContent = list.length ? T('video.replayCount', { n: list.length }) : '';
+    if (cnt) cnt.textContent = all.length ? T('video.replayCount', { n: all.length }) : '';
     var empty = $('#rpEmpty');
     if (empty) empty.hidden = !(REPLAYS.data && list.length === 0);
   }
@@ -10525,8 +10527,11 @@
 
   /* ---------- 솔로랭크 카드 ---------- */
   function metaText(p) {
-    /* v3.40.0 — KR 계정 통합 목록이 있으면 '최근 N경기'도 그 목록 전체(최대 10판) 기준입니다. */
-    var r = (p.riotMatches && p.riotMatches.length) ? p.riotMatches.slice(0, 10) : recent(p, 5);
+    /* v3.40.0 — KR 계정 통합 목록이 있으면 '최근 N경기'도 그 목록 전체(최대 10판) 기준입니다.
+     * v3.67.43 — 칼바람 판이 섞여도 티어·승패 집계는 솔로랭크 판만 셉니다. */
+    var r = (p.riotMatches && p.riotMatches.length)
+      ? p.riotMatches.filter(function (m) { return siModeOf(m) === 'solo'; }).slice(0, 10)
+      : recent(p, 5);
     var t = tally(r);
     var src = LIVE.soloSource === 'riot' ? T('solo.srcRiot') : T('solo.srcSnapshot');
     /* 계정 이름은 '계정' 줄의 칩이 보여 주므로 여기선 티어·전적으로 시작합니다. */
@@ -10690,6 +10695,74 @@
   var SI_RUNE_MAP = null, SI_RUNE_ASKED = false;
   var SI_STYLE_MAP = null;   /* 룬 계열(정복자·결의 등) 아이콘 — 홈 인게임 카드 히어로에 씁니다 */
 
+  /* ---------- v3.67.43 · ❄️ 칼바람 나락(ARAM) 전적 합치기 ----------
+   * GET /api/solo?aram=1 (서버 120초 캐시 · Riot 추가 호출 0)을 이 기기에서도 120초 캐시합니다.
+   *  · 전적·기록 > 솔로랭크 탭이 보일 때만 부릅니다(document.hidden 이면 부르지 않음).
+   *  · 솔로랭크 목록(p.riotMatches)은 그대로 두고, 칼바람 판은 mode:'aram' 으로 합쳐 시간순 정렬.
+   *  · 상단 티어·승률·LP 집계(metaText)는 지금처럼 솔로랭크만 기준입니다. */
+  var SI_ARAM_KEY = 'dk.signal.aram.v1';
+  var SI_ARAM_TTL = 120000;
+  var siAram = { data: null, at: 0, busy: false, read: false };
+
+  function siAramReadCache() {
+    if (siAram.read) return;
+    siAram.read = true;
+    try {
+      var raw = store.get(SI_ARAM_KEY, '');
+      if (!raw) return;
+      var box = JSON.parse(raw);
+      if (box && box.at && Array.isArray(box.players)) {
+        siAram.data = { ok: true, players: box.players };
+        siAram.at = Number(box.at) || 0;
+      }
+    } catch (e) {}
+  }
+
+  function siAramStale() {
+    siAramReadCache();
+    return !siAram.data || !siAram.at || (Date.now() - siAram.at >= SI_ARAM_TTL);
+  }
+
+  function siAramEnsure(force) {
+    siAramReadCache();
+    if (siAram.busy) return;
+    if (!force && !siAramStale()) return;
+    if (document.hidden) return;   /* 백그라운드·숨김 화면에서는 부르지 않습니다 */
+    if (!canUseApi()) return;
+    siAram.busy = true;
+    apiGet('./api/solo?aram=1').then(function (d) {
+      siAram.busy = false;
+      if (!d || !d.ok || !Array.isArray(d.players)) return;
+      siAram.data = { ok: true, players: d.players };
+      siAram.at = Date.now();
+      store.set(SI_ARAM_KEY, JSON.stringify({ at: siAram.at, players: d.players }));
+      var p = current();
+      if (p && state.tab === 'solo' && mtState.view === 'solo') {
+        renderSoloInline();
+        renderAcctRow(p);
+        if ($('#soloPanelMeta')) {
+          $('#soloPanelMeta').textContent = T('solo.panelMetaMerged', {
+            name: pName(p), c: mergedAcctCount(p), n: siRows().length
+          });
+        }
+      }
+    });
+  }
+
+  function siAramMatches(p) {
+    siAramReadCache();
+    var list = (siAram.data && siAram.data.players) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && p && list[i].key === p.key) return (list[i].matches || []).slice();
+    }
+    return [];
+  }
+
+  /* ❄️ 칼바람 나락 판인지(서버가 mode/queueKey 'aram' 을 붙입니다 · 예전 솔랭 행은 없음) */
+  function siModeOf(m) {
+    return (m && (m.mode === 'aram' || m.queueKey === 'aram')) ? 'aram' : 'solo';
+  }
+
   function siBaseRows() {
     var p = current();
     var rows = (p.riotMatches && p.riotMatches.length ? p.riotMatches : p.matches).slice();
@@ -10697,6 +10770,12 @@
       var dup = false;
       for (var i = 0; i < rows.length; i++) if (rows[i].matchId && rows[i].matchId === m.matchId) { dup = true; break; }
       if (!dup) rows.push(m);
+    });
+    /* v3.67.43 — ❄️ 칼바람 판을 합칩니다(같은 판은 한 번만). */
+    siAramMatches(p).forEach(function (m) {
+      if (!m) return;
+      for (var i = 0; i < rows.length; i++) if (m.matchId && rows[i].matchId === m.matchId) return;
+      rows.push(m);
     });
     /* v3.40.0 — 여러 계정을 합친 목록은 ts 내림차순이 기준입니다(더 보기로 붙은 판까지 같은 순서). */
     rows.sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
@@ -10707,6 +10786,7 @@
 
   function siFiltered() {
     return siRows().filter(function (m) {
+      if (state.mode !== 'all' && siModeOf(m) !== state.mode) return false;
       if (state.acct !== 'all' && !(m.acct && m.acct.riotId === state.acct)) return false;
       return state.filter === 'all' || (state.filter === 'win' ? m.win : !m.win);
     });
@@ -10880,7 +10960,7 @@
     var red = d.red || { players: [], bans: [] };
     var maxDmg = 0;
     [blue, red].forEach(function (t) { (t.players || []).forEach(function (p) { if (p.dmg > maxDmg) maxDmg = p.dmg; }); });
-    var info = [T('mt.tabSolo'), d.duration ? mtDur(d.duration) : '', d.patch ? T('solo.siPatch', { v: d.patch }) : '', ((d.d || m.d) + ' ' + (d.t || m.t)).trim()]
+    var info = [siModeOf(m) === 'aram' ? T('video.replayModeAram') : T('mt.tabSolo'), d.duration ? mtDur(d.duration) : '', d.patch ? T('solo.siPatch', { v: d.patch }) : '', ((d.d || m.d) + ' ' + (d.t || m.t)).trim()]
       .filter(Boolean).join(' · ');
     var bans = (blue.bans || []).length + (red.bans || []).length;
     var allyTeamId = siAllyTeamId(d);
@@ -10915,13 +10995,17 @@
   function siItemHTMLCard(m) {
     var open = !!m.matchId && m.matchId === siState.openId && !siState.closed;
     var bar = siReplayBarHTML(m);
+    var isAram = siModeOf(m) === 'aram';
+    var modeBadge = isAram
+      ? '<em class="si-mode is-aram"><span class="sf" aria-hidden="true">❄️</span>' + esc(T('video.replayModeAram')) + '</em>'
+      : '<em class="si-mode is-solo">' + esc(T('video.replayModeSolo')) + '</em>';
     return '<article class="si-item' + (open ? ' is-open' : '') + (bar ? ' has-replay' : '') + '" role="listitem">' +
       '<button class="si-head" type="button" data-si-toggle="' + esc(m.matchId || '') + '" aria-expanded="' + open + '"' +
         (open ? ' aria-controls="siBody"' : '') + '>' +
         '<span class="si-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
         '<span class="si-champ-sm"><img src="' + esc(champImg(champKey(m.champ))) + '" alt="" loading="lazy"></span>' +
         '<span class="si-info">' +
-          '<span class="si-l1"><b>' + esc(champText(m.champ)) + '</b>' +
+          '<span class="si-l1">' + modeBadge + '<b>' + esc(champText(m.champ)) + '</b>' +
             (m.role ? '<span class="si-role">' + esc(roleText(m.role)) + '</span>' : '') + matchTagsHTML(m.matchId) +
             (open ? '<span class="si-open-tag">' + esc(T('solo.siOpenTag')) + '</span>' : '') + '</span>' +
           '<span class="si-l2">' + esc(matchDate(m.d)) + ' ' + esc(m.t || '') + (m.dur ? ' · ' + esc(m.dur) : '') + matchAgoHTML(m) + '</span>' +
@@ -10962,6 +11046,8 @@
 
   /* 아직 서버에 더 받을 판이 남았는지 */
   function siHasMore() {
+    /* v3.67.43 — 칼바람만 보기에서는 더 받을 칼바람 판이 없으니 '더 보기/다음'을 닫습니다. */
+    if (state.mode === 'aram') return false;
     return !siState.moreEnd[current().key];
   }
 
@@ -11008,11 +11094,31 @@
         (canNext ? '' : ' disabled') + '>' + chev('next') + '</button>';
   }
 
+  /* v3.67.43 — 모드 필터 탭 줄 (전체 N · 솔랭 N · ❄️ 칼바람 N) — 리플레이 탭 #rpModes 와 같은 .rp-chip */
+  function renderSiModes() {
+    var host = $('#siModes');
+    if (!host) return;
+    var base = siBaseRows();
+    var nAram = 0;
+    base.forEach(function (m) { if (siModeOf(m) === 'aram') nAram++; });
+    var opts = [
+      { k: 'all', label: T('solo.filter.all'), n: base.length, cls: '' },
+      { k: 'solo', label: T('video.replayModeSolo'), n: base.length - nAram, cls: '' },
+      { k: 'aram', label: '❄️ ' + T('video.replayModeAram'), n: nAram, cls: ' is-aram' }
+    ];
+    host.innerHTML = opts.map(function (o) {
+      var on = state.mode === o.k;
+      return '<button class="rp-chip' + o.cls + (on ? ' is-on' : '') + '" type="button" role="tab" aria-selected="' + on +
+        '" data-si-mode="' + o.k + '">' + esc(o.label) + '<span class="rp-n">' + o.n + '</span></button>';
+    }).join('');
+  }
+
   function renderSoloInline() {
     var host = $('#soloList');
     if (!host) return;
     var p = current();
     siSyncPlayer();
+    renderSiModes();
     var rows = siFiltered();
     var pages = siPageCount(rows);
     /* 필터·계정을 바꿔 판이 줄면 지금 페이지가 사라질 수 있습니다 — 마지막 페이지로 당깁니다. */
@@ -11054,7 +11160,8 @@
     }
     var end = $('#soloMoreEnd'), err = $('#soloMoreErr');
     if (end) {
-      end.hidden = siHasMore() || !rows.length;
+      /* v3.67.43 — 칼바람만 보기에는 더 받을 목록이 없으므로 '모두 봤어요' 안내를 숨깁니다. */
+      end.hidden = state.mode === 'aram' || siHasMore() || !rows.length;
       end.textContent = T('solo.moreEnd', { n: siRows().length });
     }
     if (err) {
@@ -11070,6 +11177,7 @@
    * 안 차는 경우에 요청이 끝없이 이어지지 않게 합니다. */
   function siAutoFill() {
     if (!siState.autoBudget || siState.moreBusy || siState.pendingPage) return;
+    if (state.mode === 'aram') return;   /* v3.67.43 — 칼바람만 보기: 더 받아도 칼바람 판이 늘지 않음 */
     if (siState.moreEnd[current().key]) return;
     if (siFiltered().length >= siState.page * SI_PER_PAGE) return;
     siState.autoBudget--;
@@ -11234,6 +11342,11 @@
     /* v3.67.8 — 페이지 넘김: 그 판이 2페이지 뒤에 있으면 그 페이지를 열어 줍니다. */
     var idx = -1;
     if (id) {
+      /* v3.67.43 — 모드 필터 때문에 그 판이 가려지면 '전체'로 돌려놓고 찾습니다. */
+      var allRows = siRows();
+      for (var j = 0; j < allRows.length; j++) {
+        if (allRows[j].matchId === id && state.mode !== 'all' && siModeOf(allRows[j]) !== state.mode) { state.mode = 'all'; break; }
+      }
       var rows = siFiltered();
       for (var i = 0; i < rows.length; i++) if (rows[i].matchId === id) { idx = i; break; }
     }
@@ -11588,6 +11701,8 @@
     var rec = $('#recordsPane');
     if (rec) rec.hidden = mtState.view !== 'records';
     if (mtState.view === 'official') renderOfficialPane();
+    /* v3.67.43 — 전적·기록 > 솔로랭크가 실제로 보일 때만 칼바람 목록을 확인합니다(120초 캐시). */
+    if (mtState.view === 'solo' && state.tab === 'solo') siAramEnsure();
   }
 
   function mtSetView(view) {
@@ -19745,6 +19860,17 @@
       renderSoloInline();
       return;
     }
+    /* v3.67.43 — 모드 필터 칩 (전체 | 솔랭 | ❄️ 칼바람) */
+    var siModeChip = e.target.closest('[data-si-mode]');
+    if (siModeChip) {
+      state.mode = siModeChip.getAttribute('data-si-mode') || 'all';
+      siState.page = 1;
+      siState.openId = '';
+      siState.closed = false;
+      siState.autoBudget = 4;
+      renderSoloInline();
+      return;
+    }
     /* 경기로그 계정 필터 칩 (v3.40.0) — '전체'가 기본, 고른 계정은 이 기기에 저장 */
     var acctChip = e.target.closest('[data-acct-filter]');
     if (acctChip) {
@@ -21525,6 +21651,8 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && Date.now() - LIVE.lastSync > LIVE_INTERVAL) refreshLive();
     if (!document.hidden && !livePollTimer) scheduleLivePoll();
+    /* v3.67.43 — 전적·기록 > 솔로랭크를 보던 중 앱으로 돌아오면 칼바람 목록을 120초 캐시로 확인 */
+    if (!document.hidden && state.tab === 'solo' && mtState.view === 'solo') siAramEnsure();
     /* v3.67.3 — 앱으로 다시 돌아왔을 때도 구독을 조용히 확인(하루 1회 · 중복 없음) */
     if (!document.hidden) verifyPush();
     /* v3.67.33 — 다시 돌아온 순간에도 마감 임박 팝업 확인 */

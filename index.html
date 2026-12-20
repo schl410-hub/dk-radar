@@ -532,7 +532,7 @@
           </div>
         <a class="yt-search-link" id="videoYtSearch" href="#" target="_blank" rel="noopener" hidden></a>
         <div class="chip-row champ-row is-scroll" id="videoChampChips" role="group" data-i18n-attr="aria-label:video.champAria" aria-label="추천 챔피언"></div>
-        <div class="chip-row vid-filters is-scroll" id="videoCats" role="tablist" data-i18n-attr="aria-label:video.catsAria" aria-label="영상 종류"></div>
+        <div class="chip-row vid-filters" id="videoCats" role="tablist" data-i18n-attr="aria-label:video.catsAria" aria-label="영상 종류"></div>
         <div class="fav-bar" id="favBar" hidden>
           <span class="fav-bar-ico" aria-hidden="true">▶</span>
           <span class="fav-bar-txt"><b data-i18n="video.favBarTitle">찜 목록 연속 재생</b><span id="favBarSub"></span></span>
@@ -540,7 +540,7 @@
         </div>
         <div class="pick-wrap">
           <span class="pick-label" aria-hidden="true">PICK</span>
-          <div class="chip-row vid-filters pick-row is-scroll" id="videoFilters" role="tablist" data-i18n-attr="aria-label:video.filtersAria" aria-label="선수별 필터"></div>
+          <div class="chip-row vid-filters pick-row" id="videoFilters" role="tablist" data-i18n-attr="aria-label:video.filtersAria" aria-label="선수별 필터"></div>
         </div>
         </div>
 
@@ -626,17 +626,19 @@
         <section class="card solo-card" id="soloInlineCard">
           <div class="card-head">
             <div>
-              <div class="eyebrow">RANKED SOLO / DUO</div>
-              <h2 class="section-title" id="soloTitle">최근 솔로랭크 전적</h2>
+              <div class="eyebrow">RANKED SOLO · ARAM</div>
+              <h2 class="section-title" id="soloTitle">최근 솔로랭크 · 칼바람 전적</h2>
             </div>
             <a class="ghost-btn" id="soloOpgg2" href="#" target="_blank" rel="noopener">OP.GG ↗</a>
           </div>
           <div class="acct-row" id="soloAcctRow"></div>
-          <p class="solo-scope" id="soloScope" data-i18n="solo.scopeNote">KR 계정 전적 통합 · 솔로랭크 기준</p>
+          <p class="solo-scope" id="soloScope" data-i18n="solo.scopeNote">KR 계정 전적 통합 · 티어·승패는 솔로랭크 기준 (칼바람 제외)</p>
           <p class="meta" id="soloMeta2"></p>
           <div class="link-row" id="soloLinks"></div>
           <p class="solo-note" id="soloNote"></p>
           <p class="live-line" id="soloLive"></p>
+          <!-- v3.67.43 — 모드 필터 탭 줄(전체 · 솔랭 · ❄️ 칼바람), 기존 결과 필터 줄 위 -->
+          <div class="rp-filters rp-modes si-modes" id="siModes" role="tablist" data-i18n-attr="aria-label:solo.modeAria" aria-label="모드별로 보기"></div>
           <div class="chip-row" id="filterRow">
             <button class="chip is-active" type="button" data-filter="all" data-i18n="solo.filter.all">전체</button>
             <button class="chip" type="button" data-filter="win" data-i18n="solo.filter.win">승리</button>

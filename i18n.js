@@ -31675,6 +31675,96 @@
     Object.keys(V36740[code]).forEach(function (k) { DICT[code][k] = V36740[code][k]; });
   });
 
+  /* ================= v3.67.43 — 전적·기록 > 솔로랭크: ❄️ 칼바람 표시 1안 (10개국어) =================
+   *  모드 필터 탭(전체 · 솔랭 · ❄️ 칼바람) + 모든 행 모드 배지 + 헤더·집계 문구.
+   *  모드 칩/배지의 '솔랭'·'칼바람' 은 기존 video.replayModeSolo / video.replayModeAram 재사용. */
+  var V36743 = {
+    ko: {
+      'solo.title': '최근 솔로랭크 · 칼바람 전적',
+      'solo.scopeNote': 'KR 계정 전적 통합 · 티어·승패는 솔로랭크 기준 (칼바람 제외)',
+      'solo.metaAcct': '{tier} · 솔로랭크 {n}경기 {w}승 {l}패 · {stamp} 확인{src}',
+      'solo.meta': '{riotId} · 솔로랭크 {n}경기 {w}승 {l}패 · {stamp} 확인{src}',
+      'solo.panelMetaMerged': '{name} 선수의 KR 계정 {c}개 전적을 최신순으로 모았어요. 솔로랭크·칼바람 전적을 모드·승패로 골라 볼 수 있어요.',
+      'solo.modeAria': '모드별로 보기'
+    },
+    en: {
+      'solo.title': 'Recent solo queue · ARAM',
+      'solo.scopeNote': 'KR accounts combined · tier & W/L based on ranked solo (ARAM excluded)',
+      'solo.metaAcct': '{tier} · ranked solo {n} games {w}W {l}L · checked {stamp}{src}',
+      'solo.meta': '{riotId} · ranked solo {n} games {w}W {l}L · checked {stamp}{src}',
+      'solo.panelMetaMerged': '{name}’s recent games across {c} KR accounts, newest first. Filter ranked solo · ARAM games by mode or result.',
+      'solo.modeAria': 'View by mode'
+    },
+    ja: {
+      'solo.title': '最近のソロランク・ARAM',
+      'solo.scopeNote': 'KRアカウント戦績統合 · ティア・勝敗はソロランク基準（ARAM除く）',
+      'solo.metaAcct': '{tier} · ソロランク{n}試合 {w}勝{l}敗 · {stamp} 確認{src}',
+      'solo.meta': '{riotId} · ソロランク{n}試合 {w}勝{l}敗 · {stamp} 確認{src}',
+      'solo.panelMetaMerged': '{name}選手のKRアカウント{c}件の戦績を新しい順にまとめました。ソロランク・ARAMの戦績をモード・勝敗で絞り込めます。',
+      'solo.modeAria': 'モード別に表示'
+    },
+    zh: {
+      'solo.title': '最近单双排 · 大乱斗战绩',
+      'solo.scopeNote': 'KR 账号战绩合并 · 段位·胜负按单双排计算（不含大乱斗）',
+      'solo.metaAcct': '{tier} · 单双排 {n} 局 {w}胜 {l}负 · {stamp} 确认{src}',
+      'solo.meta': '{riotId} · 单双排 {n} 局 {w}胜 {l}负 · {stamp} 确认{src}',
+      'solo.panelMetaMerged': '{name}选手的 {c} 个 KR 账号战绩，按最新排序。可按模式或胜负筛选单双排·大乱斗战绩。',
+      'solo.modeAria': '按模式查看'
+    },
+    tw: {
+      'solo.title': '最近單雙排 · 隨機單中戰績',
+      'solo.scopeNote': 'KR 帳號戰績合併 · 牌位·勝負以單雙排計算（不含隨機單中）',
+      'solo.metaAcct': '{tier} · 單雙排 {n} 場 {w}勝 {l}敗 · {stamp} 確認{src}',
+      'solo.meta': '{riotId} · 單雙排 {n} 場 {w}勝 {l}敗 · {stamp} 確認{src}',
+      'solo.panelMetaMerged': '{name} 選手的 {c} 個 KR 帳號戰績，依最新排序。可依模式或勝負篩選單雙排·隨機單中戰績。',
+      'solo.modeAria': '依模式檢視'
+    },
+    vi: {
+      'solo.title': 'Đơn/đôi gần đây · ARAM',
+      'solo.scopeNote': 'Gộp tài khoản KR · hạng & thắng/thua tính theo xếp hạng đơn/đôi (không gồm ARAM)',
+      'solo.metaAcct': '{tier} · xếp hạng đơn/đôi {n} trận {w} thắng {l} thua · kiểm tra {stamp}{src}',
+      'solo.meta': '{riotId} · xếp hạng đơn/đôi {n} trận {w} thắng {l} thua · kiểm tra {stamp}{src}',
+      'solo.panelMetaMerged': 'Đấu trường gần đây của {name} trên {c} tài khoản KR, mới nhất trước. Lọc xếp hạng đơn/đôi · ARAM theo chế độ hoặc kết quả.',
+      'solo.modeAria': 'Xem theo chế độ'
+    },
+    es: {
+      'solo.title': 'Historial reciente de soloQ · ARAM',
+      'solo.scopeNote': 'Cuentas de KR combinadas · rango y V/D según solo ranked (sin ARAM)',
+      'solo.metaAcct': '{tier} · solo ranked {n} partidas: {w}V {l}D · comprobado {stamp}{src}',
+      'solo.meta': '{riotId} · solo ranked {n} partidas: {w}V {l}D · comprobado {stamp}{src}',
+      'solo.panelMetaMerged': 'Partidas recientes de {name} en {c} cuentas de KR, de la más nueva a la más antigua. Filtra solo ranked · ARAM por modo o resultado.',
+      'solo.modeAria': 'Ver por modo'
+    },
+    pt: {
+      'solo.title': 'Histórico recente de soloQ · ARAM',
+      'solo.scopeNote': 'Contas de KR combinadas · elo e V/D conforme ranqueada solo (sem ARAM)',
+      'solo.metaAcct': '{tier} · ranqueada solo {n} partidas: {w}V {l}D · verificado {stamp}{src}',
+      'solo.meta': '{riotId} · ranqueada solo {n} partidas: {w}V {l}D · verificado {stamp}{src}',
+      'solo.panelMetaMerged': 'Partidas recentes de {name} nas {c} contas de KR, da mais nova para a mais antiga. Filtre ranqueada solo · ARAM por modo ou resultado.',
+      'solo.modeAria': 'Ver por modo'
+    },
+    th: {
+      'solo.title': 'บันทึกโซโลคิวล่าสุด · ARAM',
+      'solo.scopeNote': 'รวมบัญชี KR · แรงค์และผลชนะ/แพ้คิดตามแรงค์เดี่ยว (ไม่รวม ARAM)',
+      'solo.metaAcct': '{tier} · แรงค์เดี่ยว {n} แมตช์ ชนะ {w} แพ้ {l} · ตรวจสอบ {stamp}{src}',
+      'solo.meta': '{riotId} · แรงค์เดี่ยว {n} แมตช์ ชนะ {w} แพ้ {l} · ตรวจสอบ {stamp}{src}',
+      'solo.panelMetaMerged': 'รวมผลการเล่นของ {name} จาก {c} บัญชี KR เรียงใหม่สุดก่อน กรองแรงค์เดี่ยว·ARAM ตามโหมดหรือผลได้',
+      'solo.modeAria': 'ดูตามโหมด'
+    },
+    id: {
+      'solo.title': 'Catatan soloQ terakhir · ARAM',
+      'solo.scopeNote': 'Gabungan akun KR · peringkat & M/K berdasarkan ranked solo (tanpa ARAM)',
+      'solo.metaAcct': '{tier} · ranked solo {n} pertandingan {w}M {l}K · dicek {stamp}{src}',
+      'solo.meta': '{riotId} · ranked solo {n} pertandingan {w}M {l}K · dicek {stamp}{src}',
+      'solo.panelMetaMerged': 'Riwayat {name} dari {c} akun KR, terbaru dulu. Saring ranked solo · ARAM menurut mode atau hasil.',
+      'solo.modeAria': 'Lihat menurut mode'
+    }
+  };
+  Object.keys(V36743).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36743[code]).forEach(function (k) { DICT[code][k] = V36743[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

@@ -5411,14 +5411,14 @@ html[data-base="white"] .sup-row .hv-d { background: rgba(255, 158, 190, .28); c
    - 선택한 칩은 민트로 채워 명확하게, 각 칩에 그 계정의 경기 수
    ========================================================================= */
 #soloAcctRow {
-  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-  -webkit-overflow-scrolling: touch; padding-bottom: 2px; gap: 6px;
+  /* v3.67.43 — 칼바람 판이 합쳐져 계정 칩이 3개 이상이 되면 가로 스크롤 대신 자연 줄바꿈(잘림 0) */
+  flex-wrap: wrap; overflow-x: visible; padding-bottom: 2px; gap: 6px;
   /* v3.43.0 — 왼쪽 끝 칩의 첫 글자가 잘려 보이지 않게: 시작 정렬 + 좌우 여백 확보 */
   justify-content: flex-start; padding-left: 1px; padding-right: 2px;
   scroll-padding-inline: 10px;
 }
 #soloAcctRow::-webkit-scrollbar { display: none; }
-.acct-chips { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+.acct-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .acct-chip.is-filter { height: 27px; font-size: calc(10.3px * var(--fs)); gap: 4px; padding: 0 12px; }
 /* v3.43.0 — 라운드 끝에 닿아 '대' 같은 글자의 첫 획이 깎여 보이던 문제: 라벨 앞에 여유를 준다 */
 .acct-chip .acct-role, .acct-tag .acct-role { padding-inline-start: 1px; }
@@ -8981,11 +8981,15 @@ html[data-base="white"] .ann.cpw { color: #0C7E8B; background: rgba(14, 140, 155
   font-size: calc(9.6px * var(--fs)); font-weight: 800; font-family: var(--mono); letter-spacing: -.02em;
 }
 .rp-count:empty { display: none; }
+/* v3.67.43 — 필터 칩 줄은 가로 스크롤로 일부가 잘리지 않게 자연 줄바꿈 (리플레이 선수 6칩 · 영상 탭 선수/종류 칩) */
 .rp-filters {
-  display: flex; gap: 5px; margin: 11px 0 2px;
-  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  display: flex; flex-wrap: wrap; gap: 5px; margin: 11px 0 2px;
 }
-.rp-filters::-webkit-scrollbar { display: none; }
+.vid-filters { flex-wrap: wrap; }
+.vid-filters > .chip { flex: 0 0 auto; white-space: nowrap; }
+/* v3.67.43 — 선수 칩이 두 줄로 접힐 때 'PICK' 라벨은 첫 줄에 붙입니다. */
+.pick-wrap { align-items: flex-start; }
+.pick-wrap .pick-label { padding-top: 8px; }
 .rp-chip {
   flex: none; display: inline-flex; align-items: center; gap: 5px;
   padding: 6px 10px; border-radius: 999px;
@@ -9109,6 +9113,41 @@ html[data-base="white"] .rp-chip.is-aram { color: #0C4C74; border-color: rgba(30
 html[data-base="white"] .rp-thumb .rp-mode.is-aram { color: #FFFFFF; background: linear-gradient(180deg, rgba(24, 96, 158, .92), rgba(8, 44, 78, .94)); border-color: rgba(10, 74, 130, .55); }
 html[data-base="white"] .rp-thumb .rp-mode.is-solo { color: #FFFFFF; background: rgba(6, 18, 28, .66); border-color: rgba(255, 255, 255, .22); }
 html[data-base="white"] .rp-item .rp-tt .rp-brand { color: var(--muted); }
+
+/* =====================================================================
+   v3.67.43 · 전적·기록 > 솔로랭크 — ❄️ 칼바람 표시 1안
+   모드 필터 탭 줄(전체 N · 솔랭 N · ❄️ 칼바람 N) + 모든 행 모드 배지
+   (시안 work/dk-solo-aram-preview/mockup.css 그대로)
+   ===================================================================== */
+.rp-filters.si-modes { margin: 10px 0 0; }
+.rp-filters.si-modes + #filterRow { margin-top: 6px; }
+#soloList .si-l1 .si-mode {
+  flex: none; display: inline-flex; align-items: center; gap: 2px;
+  height: 17px; padding: 0 6px; border-radius: 999px;
+  font-style: normal; font-size: calc(8.6px * var(--fs)); font-weight: 900;
+  letter-spacing: -.01em; line-height: 1; white-space: nowrap;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+#soloList .si-l1 .si-mode.is-aram {
+  color: #E9FCFF;
+  background: linear-gradient(180deg, rgba(33, 101, 166, .84) 0%, rgba(9, 42, 74, .86) 100%);
+  border: 1px solid rgba(160, 220, 255, .62);
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .85), inset 0 0 10px rgba(120, 190, 255, .22);
+}
+#soloList .si-l1 .si-mode.is-solo {
+  color: #C9DCE4; background: rgba(4, 11, 17, .62); border: 1px solid rgba(255, 255, 255, .16);
+}
+#soloList .si-l1 .si-mode .sf {
+  font-family: 'Noto Color Emoji', 'Pretendard', sans-serif;
+  font-size: calc(9.2px * var(--fs)); line-height: 1;
+}
+html[data-base="white"] #soloList .si-l1 .si-mode.is-aram {
+  color: #FFFFFF; background: linear-gradient(180deg, rgba(24, 96, 158, .92), rgba(8, 44, 78, .94));
+  border-color: rgba(10, 74, 130, .55);
+}
+html[data-base="white"] #soloList .si-l1 .si-mode.is-solo {
+  color: #4A6268; background: rgba(18, 60, 52, .05); border-color: rgba(18, 60, 52, .16);
+}
 
 /* ---------- 인앱 바텀시트 플레이어 ---------- */
 .rp-sheet { position: fixed; inset: 0; z-index: 96; display: flex; align-items: flex-end; justify-content: center; }

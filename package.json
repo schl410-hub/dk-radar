@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.42",
+  "version": "3.67.43",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.42 — Android APK v1.0.2(versionCode 11): 알림 챔피언 아이콘 APK 내장·다운로드 타임아웃/재시도 · WebView 흰 화면 복구 · sw 초기 캐시 완만 설치 · sw 캐시 v175",
+  "description": "📱 딮기 시그널 v3.67.43 — 전적·기록 칼바람 표시 1안(모드 필터 · 전체 행 모드 배지 · /api/solo?aram=1 120초 캐시) · 리플레이·영상 탭 5인 칩 줄바꿈 · 개수 배지 동기화 · 10개국어 · sw 캐시 v176",
   "engines": {
     "node": ">=20"
   },
