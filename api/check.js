@@ -48,7 +48,7 @@ const accountsLib = require('./_lib/accounts');
 const { getDkOfficial } = require('./_lib/official');
 const { getLive } = require('./_lib/live');
 const { loadProIndex } = require('./_lib/pros');
-const { buildLiveGame } = require('./_lib/ingame');
+const { buildLiveGame, queueKey } = require('./_lib/ingame');
 const { championKey, championIcon, championSplash } = require('./_lib/champions');
 const { stationNotice } = require('./_lib/soop-notice');
 const notiftext = require('./_lib/notiftext');
@@ -68,6 +68,67 @@ const LASTCHECK_MIN_MS = 5 * 60 * 1000;
 /* v3.67.42 — 칼바람 인게임 감지 힌트(6시간). GET /api/solo?aram=1 이 이 계정을 먼저 조회합니다. */
 const ARAM_HINT_KEY_PREFIX = 'dk:aram:hint:';
 const ARAM_HINT_TTL = 6 * 3600;
+/* v3.67.44 — ❄️ 칼바람(450·2400 증강 칼바람 포함) 인게임 기록.
+ *  Riot Match-V5 는 증강 칼바람(ARAM: Mayhem · queue 2400) 경기 상세를 403 으로 막아(의도된 비공개) 끝나면
+ *  경기 번호를 다시 찾을 수 없습니다. 그래서 Spectator-V5 로 인게임을 감지한 순간 경기 번호·챔피언·시작 시각을
+ *  dk:aram:live_log 에 남기고, 인게임이 풀리면(경기 종료) endTs·durationSec 을 채웁니다.
+ *  /api/solo?aram=1 이 종료된 기록만 Match-V5 queue 450 목록과 합쳐 내려줍니다.
+ *  · JSON 배열 1개 키(최대 20건 · TTL 14일) — 쓰기는 판 시작·종료 때만(평상시 Redis 명령 0개). */
+const ARAM_LIVE_LOG_KEY = 'dk:aram:live_log';
+const ARAM_LIVE_LOG_TTL = 14 * 86400;
+const ARAM_LIVE_LOG_MAX = 20;
+
+function aramMatchId(region, gameId) {
+  const r = String(region || 'KR').toUpperCase();
+  const prefix = r === 'NA' ? 'NA1_' : (r === 'EUW' ? 'EUW1_' : 'KR_');
+  return prefix + String(gameId || '');
+}
+
+function aramDurationSec(startTs, endTs) {
+  const a = Number(startTs) || 0;
+  const b = Number(endTs) || 0;
+  if (!a || !b || b <= a) return 0;
+  return Math.min(86400, Math.round((b - a) / 1000));
+}
+
+/* 판 시작(또는 배포 직후 이미 진행 중이던 판 따라잡기) — 같은 matchId+player 는 한 번만. */
+async function aramLiveOpen(entry) {
+  if (!entry || !entry.matchId || !entry.player) return;
+  try {
+    const raw = await store.getJSON(ARAM_LIVE_LOG_KEY);
+    const list = Array.isArray(raw) ? raw.slice() : [];
+    let found = false;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e && e.matchId === entry.matchId && e.player === entry.player) {
+        list[i] = Object.assign({}, e, entry, { endTs: e.endTs || 0, durationSec: e.durationSec || 0 });
+        found = true;
+        break;
+      }
+    }
+    if (!found) list.unshift(entry);
+    await store.setJSON(ARAM_LIVE_LOG_KEY, list.slice(0, ARAM_LIVE_LOG_MAX), ARAM_LIVE_LOG_TTL);
+  } catch (e) { /* 기록 실패는 알림 발송에 영향을 주지 않습니다 */ }
+}
+
+/* 경기 종료 감지 — endTs·durationSec 을 한 번만 채웁니다(이미 닫힌 판은 쓰지 않음). */
+async function aramLiveClose(matchId, playerKey, endTs, startTs) {
+  if (!matchId || !playerKey) return;
+  const end = Number(endTs) || Date.now();
+  try {
+    const raw = await store.getJSON(ARAM_LIVE_LOG_KEY);
+    if (!Array.isArray(raw) || !raw.length) return;
+    let changed = false;
+    const list = raw.map(function (e) {
+      if (!e || e.matchId !== matchId || e.player !== playerKey) return e;
+      if (e.endTs) return e;
+      const st = Number(e.startTs) || Number(startTs) || 0;
+      changed = true;
+      return Object.assign({}, e, { endTs: end, durationSec: aramDurationSec(st, end) });
+    });
+    if (changed) await store.setJSON(ARAM_LIVE_LOG_KEY, list, ARAM_LIVE_LOG_TTL);
+  } catch (e) {}
+}
 
 /* v3.57.2 — 🗳️ SOOP 멸망전(SLL) 투표 마감 알림 (2026-12-09 하루만)
  *  수아 님 확정: "끝나기 1시간 전(23:00), 30분 전(23:30)에 알림이 울리게"
@@ -602,7 +663,13 @@ async function checkIngame(state, subs, dry, accountPlan) {
     if (row.error) { rec.status = row.error; rec.error = row.message; out.players.push(rec); continue; }
 
     const game = row.game;
+    const prev = state.ingame[player.riotId];
     if (!game || !game.gameId) {
+      /* v3.67.44 — 인게임이 풀리면(경기 종료) 칼바람 기록에 종료 시각·길이를 채웁니다.
+       *  마지막으로 인게임을 확인한 시각(prev.seen)을 끝으로 봐서 라운드로빈 계정도 실제 종료에 가깝게 남습니다. */
+      if (prev && prev.aram && prev.gameId) {
+        await aramLiveClose(prev.matchId || aramMatchId(prev.region, prev.gameId), player.key, Number(prev.seen) || Date.now(), Number(prev.startTs) || 0);
+      }
       state.ingame[player.riotId] = null;
       out.players.push(rec);
       continue;
@@ -610,13 +677,64 @@ async function checkIngame(state, subs, dry, accountPlan) {
 
     rec.inGame = true;
     rec.gameId = Number(game.gameId);
-    const prev = state.ingame[player.riotId];
     const prevId = prev && prev.gameId ? Number(prev.gameId) : 0;
     /* 계정을 처음 본 회차(prev === undefined)는 기준선만 저장 — 알림 없음. */
     const baseline = prev === undefined;
+    const isNewGame = rec.gameId !== prevId;
+    const qId = Number(game.gameQueueConfigId) || 0;
+    const modeKey = queueKey(qId, game.gameMode);
+    const isAramGame = modeKey === 'aram';
+    const startedTs = Number(game.gameStartTime) || Date.now();
 
-    if (!first && !baseline && rec.gameId !== prevId) {
-      const built = buildLiveGame(game, { mePuuid: row.puuid, meKey: player.key, dkByPuuid: dkByPuuid, proByPuuid: proIndex.byPuuid });
+    /* 이전 칼바람 판이 끝난 걸 못 본 채 새 판이 시작됐다면 이전 기록을 먼저 닫습니다. */
+    if (isNewGame && prev && prev.aram && prev.gameId) {
+      await aramLiveClose(prev.matchId || aramMatchId(prev.region, prev.gameId), player.key, Number(prev.seen) || Date.now(), Number(prev.startTs) || 0);
+    }
+
+    let built = null;
+    if (isNewGame) {
+      built = buildLiveGame(game, { mePuuid: row.puuid, meKey: player.key, dkByPuuid: dkByPuuid, proByPuuid: proIndex.byPuuid });
+      /* v3.67.44 — ❄️ 칼바람(450·2400 증강 칼바람) 인게임을 감지하면 경기 번호·챔피언·시작 시각을 기록합니다. */
+      if (isAramGame && built && built.me) {
+        await aramLiveOpen({
+          matchId: aramMatchId(player.region, rec.gameId),
+          gameId: rec.gameId,
+          player: player.key,
+          riotId: player.riotId,
+          role: player.role === 'alt' ? 'alt' : 'main',
+          region: player.region || 'KR',
+          championId: built.me.championId || 0,
+          championName: built.me.champion || '',
+          queueId: built.queueId || qId,
+          startTs: startedTs,
+          endTs: 0,
+          durationSec: 0,
+          mode: 'aram'
+        });
+      }
+    } else if (isAramGame && prev && prev.aram !== true) {
+      /* 배포 직후 이미 진행 중이던 칼바람 판도 한 번만 따라 잡아 기록합니다(그 뒤 회차는 aram:true 라 Redis 읽기 0회). */
+      built = buildLiveGame(game, { mePuuid: row.puuid, meKey: player.key, dkByPuuid: dkByPuuid, proByPuuid: proIndex.byPuuid });
+      if (built && built.me) {
+        await aramLiveOpen({
+          matchId: aramMatchId(player.region, rec.gameId),
+          gameId: rec.gameId,
+          player: player.key,
+          riotId: player.riotId,
+          role: player.role === 'alt' ? 'alt' : 'main',
+          region: player.region || 'KR',
+          championId: built.me.championId || 0,
+          championName: built.me.champion || '',
+          queueId: built.queueId || qId,
+          startTs: startedTs,
+          endTs: 0,
+          durationSec: 0,
+          mode: 'aram'
+        });
+      }
+    }
+
+    if (!first && !baseline && isNewGame) {
       const me = (built && built.me) || {};
       /* 같은 판에 있던 5인·프로 배지 — DK 5인은 그 언어의 이름으로, 타 팀 프로는 라틴 표기 그대로. */
       function extrasFor(lang) {
@@ -635,7 +753,6 @@ async function checkIngame(state, subs, dry, accountPlan) {
        * v3.67.41: 제목은 역할 라벨 없이 '🔴 스매쉬 · 빅토르 · 솔로랭크 게임 시작!' (이름만).
        * v3.39.0: 구독자 언어별 문구 — 챔피언·모드·포지션·5인 이름을 그 언어로. */
       const ck = championKey(me.championId, me.champion);
-      const modeKey = (built && built.queueKey) || 'other';
       /* v3.67.42 — 칼바람(ARAM) 인게임을 감지하면 /api/solo?aram=1 의 우선 조회 힌트를 남깁니다(6시간).
        *  녹화 봇(recorder.py)이 이 계정의 칼바람 판을 먼저 받아 갈 수 있게. */
       if (modeKey === 'aram') {
@@ -686,7 +803,12 @@ async function checkIngame(state, subs, dry, accountPlan) {
       out.pushes.push(Object.assign({ player: player.key, riotId: player.riotId, gameId: rec.gameId }, res));
     }
 
-    state.ingame[player.riotId] = { gameId: rec.gameId, riotId: player.riotId, since: new Date().toISOString() };
+    state.ingame[player.riotId] = {
+      gameId: rec.gameId, riotId: player.riotId, since: new Date().toISOString(),
+      /* v3.67.44 — 칼바람 종료 감지용: 마지막 확인 시각(seen)·시작 시각(startTs)·모드 */
+      region: player.region || 'KR', queueId: qId, aram: isAramGame,
+      matchId: aramMatchId(player.region, rec.gameId), startTs: startedTs, seen: Date.now()
+    };
     out.players.push(rec);
   }
 

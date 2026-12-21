@@ -3967,6 +3967,8 @@ html[data-base="white"] .si-item { background: rgba(255, 255, 255, .58); }
 }
 .si-res.win { color: #04241D; background: linear-gradient(150deg, var(--accent-fill), var(--accent-fill) 58%, var(--accent-fill-2)); }
 .si-res.lose { color: #2B0509; background: linear-gradient(150deg, #FFB3BB, #FF6B7A 58%, #E24C5C); }
+/* v3.67.44 — 결과 미확정(증강 칼바람 인게임 기록) '종료' 배지 */
+.si-res.ended { width: auto; min-width: 27px; padding: 0 5px; white-space: nowrap; font-size: calc(9px * var(--fs)); color: var(--muted); background: rgba(148, 163, 184, .18); border: 1px solid rgba(148, 163, 184, .35); }
 .si-champ-sm { flex: none; width: 27px; height: 27px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); }
 .si-champ-sm img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .si-info { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
@@ -4073,6 +4075,9 @@ html[data-base="white"] .si-replay-bar:hover { background: linear-gradient(180de
 .si-top-res { font-size: calc(10px * var(--fs)); font-weight: 900; padding: 2px 6px; border-radius: 5px; }
 .si-top-res.win { color: var(--accent-on); background: var(--accent-fill); }
 .si-top-res.lose { color: #2B0509; background: #FF6B7A; }
+.si-top-res.ended { color: var(--muted); background: rgba(148, 163, 184, .18); border: 1px solid rgba(148, 163, 184, .35); }
+.si-kda-v.is-none { color: var(--muted-2); }
+.si-src.si-ingame-note { text-align: left; line-height: 1.55; padding: 2px 2px 4px; }
 .si-top-k { display: inline-flex; align-items: baseline; gap: 2px; font-size: calc(11.8px * var(--fs)); font-weight: 900; color: var(--ink); }
 .si-top-k i { font-style: normal; color: var(--muted-2); font-weight: 800; }
 .si-top-k em { font-style: normal; font-size: calc(9px * var(--fs)); font-weight: 900; letter-spacing: .1em; color: var(--muted-2); margin-left: 3px; }

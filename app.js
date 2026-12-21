@@ -10763,6 +10763,20 @@
     return (m && (m.mode === 'aram' || m.queueKey === 'aram')) ? 'aram' : 'solo';
   }
 
+  /* v3.67.44 — 결과 미확정 행(증강 칼바람 인게임 기록 등) 안전 표시.
+   *  win === true 승 · win === false 패 · 그 외(null/undefined)는 '종료' 로 그립니다(패배로 오해되지 않게). */
+  function siResultKey(m) {
+    if (m && m.win === true) return 'win';
+    if (m && m.win === false) return 'lose';
+    return 'ended';
+  }
+  function siResultLabel(m) {
+    var k = siResultKey(m);
+    return k === 'win' ? T('result.win') : (k === 'lose' ? T('result.lose') : T('solo.aramEnded'));
+  }
+  /* Match-V5 상세가 없는 인게임 기반 행(check.js 가 인게임에서만 잡은 증강 칼바람 2400 등) */
+  function siIsIngameRow(m) { return !!(m && m.source === 'ingame'); }
+
   function siBaseRows() {
     var p = current();
     var rows = (p.riotMatches && p.riotMatches.length ? p.riotMatches : p.matches).slice();
@@ -10788,7 +10802,9 @@
     return siRows().filter(function (m) {
       if (state.mode !== 'all' && siModeOf(m) !== state.mode) return false;
       if (state.acct !== 'all' && !(m.acct && m.acct.riotId === state.acct)) return false;
-      return state.filter === 'all' || (state.filter === 'win' ? m.win : !m.win);
+      /* v3.67.44 — 결과 미확정(win === null) 행은 승리·패배 필터 어느 쪽에도 넣지 않습니다(전체에서만 보임). */
+      if (state.filter === 'all') return true;
+      return state.filter === 'win' ? m.win === true : m.win === false;
     });
   }
 
@@ -10979,8 +10995,20 @@
       (bans ? '' : '<p class="si-src">' + esc(T('solo.siBanNone')) + '</p>');
   }
 
+  /* v3.67.44 — 인게임에서만 잡은 칼바람 판(증강 칼바람 2400 등) 상세.
+   *  Riot 이 결과·KDA·10명 상세를 공개하지 않아(비공개 모드), 아는 것(챔피언·계정·시각·길이)만 깔끔하게 보여 줍니다. */
+  function siIngameRowBodyHTML(m) {
+    var info = [m.dur || '', ((m.d || '') + ' ' + (m.t || '')).trim()].filter(Boolean).join(' · ');
+    return '<div class="si-top">' +
+        '<span class="si-top-res ended">' + esc(T('solo.aramEnded')) + '</span>' +
+        '<span class="si-top-info">' + esc(champText(m.champ) + (info ? ' · ' + info : '')) + '</span>' +
+      '</div>' +
+      '<p class="si-src si-ingame-note">' + esc(T('solo.aramNoDetail')) + '</p>';
+  }
+
   function siBodyHTML(m) {
     if (!m || !m.matchId) return '<div class="si-state"><p>' + esc(T('solo.msgNoKey')) + '</p></div>';
+    if (siIsIngameRow(m)) return siIngameRowBodyHTML(m);   /* Match-V5 상세 요청 없이 바로 표시 */
     var d = siState.detail[m.matchId];
     if (!d) {
       if (siState.err[m.matchId]) {
@@ -10996,13 +11024,16 @@
     var open = !!m.matchId && m.matchId === siState.openId && !siState.closed;
     var bar = siReplayBarHTML(m);
     var isAram = siModeOf(m) === 'aram';
+    /* v3.67.44 — queueId 2400(증강 칼바람)은 '증강 칼바람 · ARAM: Mayhem' 배지로 구분합니다. */
+    var mayhem = isAram && Number(m.queueId) === 2400;
     var modeBadge = isAram
-      ? '<em class="si-mode is-aram"><span class="sf" aria-hidden="true">❄️</span>' + esc(T('video.replayModeAram')) + '</em>'
+      ? '<em class="si-mode is-aram"><span class="sf" aria-hidden="true">❄️</span>' + esc(mayhem ? T('solo.aramMayhem') : T('video.replayModeAram')) + '</em>'
       : '<em class="si-mode is-solo">' + esc(T('video.replayModeSolo')) + '</em>';
-    return '<article class="si-item' + (open ? ' is-open' : '') + (bar ? ' has-replay' : '') + '" role="listitem">' +
+    var hasKda = !!String(m.kda || '').trim();
+    return '<article class="si-item' + (open ? ' is-open' : '') + (bar ? ' has-replay' : '') + (siIsIngameRow(m) ? ' is-ingame' : '') + '" role="listitem">' +
       '<button class="si-head" type="button" data-si-toggle="' + esc(m.matchId || '') + '" aria-expanded="' + open + '"' +
         (open ? ' aria-controls="siBody"' : '') + '>' +
-        '<span class="si-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
+        '<span class="si-res ' + siResultKey(m) + '">' + esc(siResultLabel(m)) + '</span>' +
         '<span class="si-champ-sm"><img src="' + esc(champImg(champKey(m.champ))) + '" alt="" loading="lazy"></span>' +
         '<span class="si-info">' +
           '<span class="si-l1">' + modeBadge + '<b>' + esc(champText(m.champ)) + '</b>' +
@@ -11011,7 +11042,7 @@
           '<span class="si-l2">' + esc(matchDate(m.d)) + ' ' + esc(m.t || '') + (m.dur ? ' · ' + esc(m.dur) : '') + matchAgoHTML(m) + '</span>' +
           (m.acct && m.acct.riotId ? '<span class="si-l3">' + acctTagHTML(m.acct, 'is-row') + '</span>' : '') +
         '</span>' +
-        '<span class="si-kda">' + siKdaHTML(m.kda) + (m.perfect ? '<span class="perfect">P</span>' : '') + '</span>' +
+        '<span class="si-kda">' + (hasKda ? siKdaHTML(m.kda) : '<span class="si-kda-v is-none">—</span>') + (m.perfect ? '<span class="perfect">P</span>' : '') + '</span>' +
         '<span class="si-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
       '</button>' +
       bar +
@@ -11227,6 +11258,8 @@
 
   function siEnsureDetail(id) {
     if (!id || siState.detail[id] || siState.loading[id] || siState.err[id]) return;
+    /* v3.67.44 — 인게임 기반 행은 Match-V5 상세(403)를 부르지 않고 siBodyHTML 이 바로 그립니다. */
+    if (siIsIngameRow(siFind(id))) return;
     siState.loading[id] = true;
     apiGet('./api/solo?detail=' + encodeURIComponent(id)).then(function (d) {
       siState.loading[id] = false;

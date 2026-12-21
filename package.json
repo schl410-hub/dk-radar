@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.43",
+  "version": "3.67.44",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.43 — 전적·기록 칼바람 표시 1안(모드 필터 · 전체 행 모드 배지 · /api/solo?aram=1 120초 캐시) · 리플레이·영상 탭 5인 칩 줄바꿈 · 개수 배지 동기화 · 10개국어 · sw 캐시 v176",
+  "description": "📱 딮기 시그널 v3.67.44 — ❄️ 증강 칼바람(ARAM: Mayhem · queue 2400) 인게임 감지 기록(dk:aram:live_log) → /api/solo?aram=1 병합 · 전적·기록 2400 행(종료·? 안전 표시) · 10개국어 · sw 캐시 v177",
   "engines": {
     "node": ">=20"
   },

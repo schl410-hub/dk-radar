@@ -45,6 +45,10 @@ const ARAM_MAX_IDS_CALLS = 5;      /* v3.67.42 — 한 번의 갱신에서 새�
 const ARAM_MAX_NEW = 3;            /* v3.67.42 — 한 번의 갱신에서 새로 받는 판 상세 수(최대 5+3=8req / 2분) */
 const ARAM_HINT_NOTE_KEY = 'dk:notif:recent';   /* v3.67.42 지난 알림함 — 최근 칼바람 알림 힌트 */
 const ARAM_HINT_KEY_PREFIX = 'dk:aram:hint:';   /* v3.67.42 check.js 가 남기는 칼바람 인게임 힌트 */
+/* v3.67.44 — check.js 가 인게임(Spectator-V5)에서 잡은 칼바람 기록. Riot Match-V5 는 증강 칼바람(2400) 상세를
+ *  403 으로 막아(의도된 비공개) 끝나면 경기 번호를 다시 찾을 수 없어, 이 기록으로 2400 종료 판을 합칩니다. */
+const ARAM_LIVE_LOG_KEY = 'dk:aram:live_log';
+const ARAM_MAYHEM_QUEUE_ID = 2400;   /* 무작위 총력전: 아수라장(증강 칼바람) */
 
 /* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 계정(Riot ID) 단위 캐시 키를 쓰고
  * (api/_lib/accounts.js), 키를 바꾸면 새로 조회합니다. 선수 5인의 KR 계정 15개는 MGET 한 번으로 읽습니다. */
@@ -381,6 +385,51 @@ function aramGameNum(id) {
   return isFinite(n) ? n : 0;
 }
 
+/* 초 → 'MM:SS' (riot.js 의 duration 과 같은 모양 · 증강 칼바람 인게임 기록용) */
+function aramDurText(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+}
+
+/* check.js dk:aram:live_log 항목 → /api/solo?aram=1 의 한 행.
+ *  Riot 이 결과(승·패)·KDA 를 공개하지 않으므로 win 은 null, kda 는 빈 값으로 둡니다(앱은 '종료' 로 표시). */
+function aramLiveRow(e) {
+  const endMs = Number(e && e.endTs) || 0;
+  if (!e || !endMs || !e.matchId) return null;
+  const startMs = Number(e.startTs) || endMs;
+  const durSec = Number(e.durationSec) || Math.max(0, Math.round((endMs - startMs) / 1000));
+  const when = kst(new Date(endMs).toISOString());
+  const qId = Number(e.queueId) || ARAM_QUEUE_ID;
+  const region = String(e.region || 'KR').toUpperCase();
+  return {
+    matchId: String(e.matchId),
+    gameId: Number(e.gameId) || aramGameNum(e.matchId),
+    d: when ? when.shortDate : '',
+    t: when ? when.time : '',
+    ts: endMs,
+    champ: String(e.championName || ''),
+    champId: Number(e.championId) || 0,
+    role: '',
+    roleKey: '',
+    win: null,                 /* 결과 미공개(증강 칼바람) — 앱은 ?/종료 로 표시 */
+    kda: '',
+    dur: durSec > 0 ? aramDurText(durSec) : '',
+    perfect: false,
+    acct: { role: e.role === 'alt' ? 'alt' : 'main', riotId: String(e.riotId || ''), region: region },
+    region: region,
+    queueId: qId,
+    queueKey: 'aram',
+    mode: 'aram',
+    source: 'ingame',          /* Match-V5 상세가 없는 인게임 기반 행 */
+    mayhem: qId === ARAM_MAYHEM_QUEUE_ID,
+    durationSec: durSec,
+    startTs: startMs,
+    endTs: endMs
+  };
+}
+
 async function aramList(res, refresh) {
   if (!riot.hasKey()) {
     return json(res, 200, {
@@ -413,12 +462,19 @@ async function aramList(res, refresh) {
       krRows.map(function (r) { return aramIdsKey(r.account.riotId); })
         .concat([ARAM_HINT_NOTE_KEY])
         .concat(krRows.map(function (r) { return ARAM_HINT_KEY_PREFIX + r.account.riotId; }))
+        .concat([ARAM_LIVE_LOG_KEY])
     );
   } catch (e) { idReads = []; }
   const idHits = idReads.slice(0, nKr);
+  const liveLog = Array.isArray(idReads[2 * nKr + 1]) ? idReads[2 * nKr + 1] : [];
+  /* v3.67.44 — 인게임 기록도 최근 6시간 안이면 그 계정 우선 조회 힌트로 씁니다(collectAramHints 가 걸러 줌). */
+  const liveHints = liveLog.map(function (e) {
+    const at = e && (Number(e.endTs) || Number(e.startTs));
+    return { riotId: e && e.riotId, hit: e && at ? { player: e.player, at: new Date(at).toISOString() } : null };
+  });
   const aramHints = aramHint.collectAramHints({
     notifRecent: idReads[nKr],
-    hintKeys: krRows.map(function (r, i) { return { riotId: r.account.riotId, hit: idReads[nKr + 1 + i] }; }),
+    hintKeys: krRows.map(function (r, i) { return { riotId: r.account.riotId, hit: idReads[nKr + 1 + i] }; }).concat(liveHints),
     now: Date.now()
   });
 
@@ -534,6 +590,19 @@ async function aramList(res, refresh) {
       row.mode = 'aram';
       rows.push(row);
     });
+    /* v3.67.44 — check.js 가 인게임에서 잡은 칼바람(증강 칼바람 2400 포함) 종료 판을 합칩니다.
+     *  Match-V5 queue 450 목록에 이미 있는 판은 Match-V5 데이터를 우선(중복 matchId 제외),
+     *  endTs 가 찍힌 종료 판만 싣습니다(진행 중인 판은 recorder.py 가 받지 않게). */
+    const haveIds = {};
+    rows.forEach(function (m) { if (m.matchId) haveIds[m.matchId] = true; });
+    liveLog.forEach(function (e) {
+      if (!e || e.player !== p.key || !e.matchId || !Number(e.endTs)) return;
+      if (haveIds[e.matchId]) return;
+      const row = aramLiveRow(e);
+      if (!row) return;
+      haveIds[e.matchId] = true;
+      rows.push(row);
+    });
     rows.sort(function (a, b) {
       if (b.ts !== a.ts) return (b.ts || 0) - (a.ts || 0);
       return String(b.matchId).localeCompare(String(a.matchId));
@@ -555,6 +624,7 @@ async function aramList(res, refresh) {
     status: failed === 0 ? 'live' : (failed === acctRows.length ? 'error' : 'partial'),
     queueId: ARAM_QUEUE_ID,
     queueKey: 'aram',
+    queueIds: [ARAM_QUEUE_ID, ARAM_MAYHEM_QUEUE_ID],
     accounts: acctRows.length,
     accountErrors: failed,
     players: players,
