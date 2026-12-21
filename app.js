@@ -1275,11 +1275,16 @@
       ? supDate(s.messagebook.start) + ' ~ ' + supDate(s.messagebook.end)
       : '~ ' + supDate(s.messagebook.end);
   }
-  /* 팝업·캘린더 상세가 함께 쓰는 3줄(모금 · 메시지북 · 드랍 전달) */
+  /* 팝업·캘린더 상세가 함께 쓰는 줄(모금 · 메시지북 · (있으면) 팬아트·사진 · 드랍 전달) */
   function supLinesHTML(id) {
     var s = supportSrc(id);
     if (!s) return '';
     var fundDd = daysUntil(s.fund.end), msgDd = daysUntil(s.messagebook.end);
+    /* v3.67.46 — 팬아트·사진 마감은 있는 서포트만(쇼메이커 9주년 · 12.28 연장) */
+    var fanart = (s.fanart && s.fanart.end)
+      ? '<li><span>' + esc(T('sup.fanart')) + '</span><b>' + esc('~ ' + supDate(s.fanart.end)) + '</b>' +
+          '<i>' + esc(T('sup.due', { dday: ddayText(daysUntil(s.fanart.end)) })) + '</i></li>'
+      : '';
     var deliver = (s.deliver && s.deliver.date)
       ? '<li><span>' + esc(T('sup.deliverLabel')) + '</span><b>' + esc(supDate(s.deliver.date)) + '</b>' +
           '<i class="is-note">' + esc(L(s.deliver.note) || T('sup.deliverNote')) + '</i></li>'
@@ -1289,6 +1294,7 @@
         '<i>' + esc(T('sup.due', { dday: ddayText(fundDd) })) + '</i></li>' +
       '<li><span>' + esc(T('sup.messagebook')) + '</span><b>' + esc(supMbRange(s)) + '</b>' +
         '<i>' + esc(T('sup.due', { dday: ddayText(msgDd) })) + '</i></li>' +
+      fanart +
       deliver;
   }
 
@@ -1346,6 +1352,11 @@
         ? '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide1')) + '</b></div>' +
           '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guide2', { email: a.email })) + '</b></div>'
         : '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.guideDm', { host: L(s.host) })) + '</b></div>') +
+      /* v3.67.46 — 주최자 공지: 팬아트·사진은 폼 마감 후 이메일로 · 메시지북은 응원 메시지만 써도 OK */
+      (s.fanart && s.fanart.end
+        ? '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.fanartNote', { date: supMd(s.fanart.end), email: s.fanart.email || a.email })) + '</b></div>' +
+          '<div class="sup-kv"><span class="sup-dot">·</span><b>' + esc(T('sup.msgNote')) + '</b></div>'
+        : '') +
     '</div>';
     html += supFormsHTML(s);
     return html + '</div>';

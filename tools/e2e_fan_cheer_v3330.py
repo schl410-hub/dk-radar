@@ -15,7 +15,7 @@ from playwright.async_api import async_playwright
 # 메시지북 마감(D-0)은 날짜에 따라 달라지므로 data.js 의 SUPPORTS.messagebook.end 에서 계산합니다.
 _src = open(os.path.join(os.path.dirname(__file__), "..", "data.js"), encoding="utf-8").read()
 _mb = re.search(r"messagebook:\s*\{[^}]*end:\s*'([0-9]{4}-[0-9]{2}-[0-9]{2})'", _src)
-MB_END = _mb.group(1) if _mb else "2026-12-21"
+MB_END = _mb.group(1) if _mb else "2026-12-22"
 DDAY = "D-%d" % (datetime.date.fromisoformat(MB_END) - datetime.date.today()).days
 
 BASE = "http://127.0.0.1:8765"
@@ -236,7 +236,7 @@ async def main():
         vis2 = [await pg.is_visible('#fcBookTypes .bt[data-fc-book="general"]'),
                 await pg.is_visible('#fcBookTypes .bt[data-fc-book="birthday"]'),
                 await pg.is_visible('#fcBookTypes .bt[data-fc-book="debut"]')]
-        ck("📖 쇼메이커: 🎂 생일·🏆 데뷔 기념 태그 모두 열림(12.21까지)", vis2 == [True, True, True], vis2)
+        ck("📖 쇼메이커: 🎂 생일·🏆 데뷔 기념 태그 모두 열림(12.22까지)", vis2 == [True, True, True], vis2)
         await pg.click("#fcConsent")
 
         # G. 익명 / 닉네임 한 줄

@@ -31977,6 +31977,64 @@
     Object.keys(V36745[code]).forEach(function (k) { DICT[code][k] = V36745[code][k]; });
   });
 
+  /* ================= v3.67.46 🎁 쇼메이커 9주년 서포트 기간 연장 (메시지북 12.22 · 팬아트·사진 12.28 · 10개국어) ================= */
+  var V36746 = {
+    ko: {
+      'sup.fanart': '팬아트·사진',
+      'sup.fanartNote': '팬아트·사진은 {date}까지 · 폼 마감 후 {email}로 닉네임과 함께 보내 주세요',
+      'sup.msgNote': '문항이 많아요 · 필수 문항인 응원 메시지만 써도 괜찮아요'
+    },
+    en: {
+      'sup.fanart': 'Fan art·photos',
+      'sup.fanartNote': 'Fan art and photos until {date} · after the form closes, email them to {email} with your nickname',
+      'sup.msgNote': 'There are many questions · writing only the required cheering message is fine'
+    },
+    ja: {
+      'sup.fanart': 'ファンアート・写真',
+      'sup.fanartNote': 'ファンアート・写真は{date}まで · フォーム締切後は{email}へニックネームを添えて送ってください',
+      'sup.msgNote': '質問は多めです · 必須の応援メッセージだけでも大丈夫です'
+    },
+    zh: {
+      'sup.fanart': '同人图·照片',
+      'sup.fanartNote': '同人图·照片截至{date} · 表单截止后请附上昵称发送至{email}',
+      'sup.msgNote': '题目较多 · 只写必答的应援留言也可以'
+    },
+    tw: {
+      'sup.fanart': '同人圖·照片',
+      'sup.fanartNote': '同人圖·照片截至{date} · 表單截止後請附上暱稱寄至{email}',
+      'sup.msgNote': '題目較多 · 只寫必答的應援留言也可以'
+    },
+    vi: {
+      'sup.fanart': 'Fan art·ảnh',
+      'sup.fanartNote': 'Fan art·ảnh đến hết {date} · sau khi đóng form, hãy gửi đến {email} kèm biệt danh',
+      'sup.msgNote': 'Có nhiều câu hỏi · chỉ cần viết lời cổ vũ (câu bắt buộc) cũng được'
+    },
+    es: {
+      'sup.fanart': 'Fan art·fotos',
+      'sup.fanartNote': 'Fan art y fotos hasta el {date} · cuando cierre el formulario, envíalos a {email} con tu apodo',
+      'sup.msgNote': 'Hay muchas preguntas · basta con escribir solo el mensaje de ánimo (obligatorio)'
+    },
+    pt: {
+      'sup.fanart': 'Fan art·fotos',
+      'sup.fanartNote': 'Fan art e fotos até {date} · após o fechamento do formulário, envie para {email} com seu apelido',
+      'sup.msgNote': 'São muitas perguntas · basta escrever apenas a mensagem de apoio (obrigatória)'
+    },
+    th: {
+      'sup.fanart': 'แฟนอาร์ต·รูปภาพ',
+      'sup.fanartNote': 'แฟนอาร์ต·รูปภาพถึง {date} · หลังปิดฟอร์ม ส่งพร้อมชื่อเล่นมาที่ {email}',
+      'sup.msgNote': 'มีคำถามค่อนข้างเยอะ · เขียนแค่ข้อความเชียร์ซึ่งเป็นข้อบังคับก็ได้'
+    },
+    id: {
+      'sup.fanart': 'Fan art·foto',
+      'sup.fanartNote': 'Fan art·foto hingga {date} · setelah formulir ditutup, kirim ke {email} bersama nama panggilan',
+      'sup.msgNote': 'Pertanyaannya cukup banyak · cukup tulis pesan dukungan yang wajib saja'
+    }
+  };
+  Object.keys(V36746).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36746[code]).forEach(function (k) { DICT[code][k] = V36746[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

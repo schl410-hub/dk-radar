@@ -125,8 +125,9 @@ const ANNIV = {
   delight: { birthday: '09-12', debut: '01-15' }
 };
 const ANNIV_WINDOW = 30;          /* 기념일 30일 전부터 D-0 까지 태그를 열어 둡니다. */
-/* 진행 중인 서포트의 메시지북 마감 = 그 데뷔 기념 태그의 마감(D-0). data.js SUPPORTS.messagebook.end 와 같은 값입니다. */
-const DEBUT_UNTIL = { showmaker: '2026-12-21', smash: '2026-12-31' };
+/* 진행 중인 서포트의 메시지북 마감 = 그 데뷔 기념 태그의 마감(D-0). data.js SUPPORTS.messagebook.end 와 같은 값입니다.
+ *  v3.67.46 — 쇼메이커 9주년 메시지북 12.21 → 12.22(주최자 공지 연장) */
+const DEBUT_UNTIL = { showmaker: '2026-12-22', smash: '2026-12-31' };
 
 const KEYS = {
   rec: function (p) { return 'dk:cheer:h:' + p; },

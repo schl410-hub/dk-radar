@@ -8,6 +8,7 @@
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
  *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32 · secondVotes v3.67.40)
  *         - androidApp    : 안드로이드 앱 최신 버전·APK 다운로드 주소 (v3.67.36 · 구버전 앱에만 업데이트 팝업)
+ *  v3.67.46 — 앱: 🎁 쇼메이커 9주년 서포트 기간 연장(주최자 공지 12.21): 메시지북 ~12.22(1일) · 팬아트·사진 ~12.28(7일 · 폼 마감 후 이메일) · 서포트 팝업·캘린더에 팬아트·사진 줄·안내 · 데뷔 기념 태그 마감 동기화 · 10개국어 · sw v179
  *  v3.67.45 — 앱: ❄️ 칼바람 나락 업데이트 공지 팝업(#aramNoticePop · A안 전적·기록 미리보기 카드형 · 얼음파랑 포인트 · 360×640 축소 · 화이트 테마) · 진입 팝업 체인 마지막 순서(wkPop → supPop → votePop → upPop → apkUpPop → apkLaunchPop → aramNoticePop) · 닫기 버전당 1회/다시 보지 않기 영구 · 전적·기록 바로가기 · 10개국어 · sw v178
  *  v3.67.44 — ❄️ 증강 칼바람(ARAM: Mayhem · queue 2400) 인게임 기반 리플레이 연동: check.js 가 인게임 감지 시 dk:aram:live_log 에 경기 번호·챔피언 기록, 종료 시 endTs·durationSec · /api/solo?aram=1 이 Match-V5 queue 450 목록과 병합(종료 판만 · 중복은 Match-V5 우선) · 10개국어
  *  v3.67.43 — 앱: 전적·기록 > 솔로랭크 ❄️ 칼바람 표시 1안(모드 필터 전체·솔랭·❄️ 칼바람 + 모든 행 모드 배지 + /api/solo?aram=1 120초 캐시) · 리플레이 선수 6칩 줄바꿈 · 영상 탭 필터 칩 줄바꿈 · 개수 배지 replayAll 동기화 · 10개국어
@@ -63,7 +64,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.45';
+const VERSION = '3.67.46';
 /* v3.67.36 — 안드로이드 앱(APK) 최신 버전 안내. 앱은 이 값과 DKAndroid.getAppVersion()을 비교해
  * 구버전일 때만 업데이트 팝업을 띄웁니다. 웹·iOS·최신 버전에는 노출되지 않습니다. */
 const ANDROID_APP = {

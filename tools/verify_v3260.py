@@ -98,9 +98,11 @@ def static_checks():
     poster = ROOT / str(sm.get("poster", "")).replace("./", "")
     check("스매쉬 포스터 파일 존재 (원본 webp 그대로)", poster.exists() and poster.stat().st_size > 10000,
           [str(poster), poster.stat().st_size if poster.exists() else None])
-    check("쇼메이커 9주년 일정 그대로 (모금 ~12.28 · 메시지북 ~12.21 · 드랍 2027.01.19)",
+    check("쇼메이커 9주년 일정 (모금 ~12.28 · 메시지북 ~12.22 · 팬아트·사진 ~12.28 · 드랍 2027.01.19)",
           by.get("showmaker-9th", {}).get("fund", {}).get("end") == "2026-12-28"
-          and by.get("showmaker-9th", {}).get("messagebook", {}).get("end") == "2026-12-21"
+          and by.get("showmaker-9th", {}).get("messagebook", {}).get("end") == "2026-12-22"
+          and by.get("showmaker-9th", {}).get("fanart", {}).get("end") == "2026-12-28"
+          and by.get("showmaker-9th", {}).get("fanart", {}).get("email") == "smk23zip@gmail.com"
           and by.get("showmaker-9th", {}).get("deliver", {}).get("date") == "2027-01-19", by.get("showmaker-9th"))
 
     # i18n 키 10개국어
@@ -207,7 +209,7 @@ async def main():
             check("1/2 kicker 'FAN SUPPORT · 안내 1 / 2'", st1["kicker"] == "FAN SUPPORT · 안내 1 / 2", st1["kicker"])
             check("1/2 포스터 = showmaker jpg", st1["poster"].endswith("showmaker-9th-support.jpg"), st1["poster"])
             check("1/2 탭 UI 없음", st1["tabs"] is False, st1["tabs"])
-            check("1/2 세 줄 (모금·메시지북·드랍 전달)", len(st1["lines"]) == 3 and "2027.01.19" in st1["lines"][2], st1["lines"])
+            check("1/2 네 줄 (모금·메시지북·팬아트·사진·드랍 전달)", len(st1["lines"]) == 4 and "2027.01.19" in st1["lines"][3] and "2026.12.28" in st1["lines"][2], st1["lines"])
             check("1/2 부제에 주최·모금", "쇼랑단 구함" in st1["sub"] and "12.28" in st1["sub"], st1["sub"])
             vote_open_first = await page.evaluate("() => { const v = document.getElementById('votePop'); return !!v && !v.hidden; }")
             check("진입 — 서포트가 뜰 때 투표 팝업은 아직 닫혀 있음", vote_open_first is False, vote_open_first)
