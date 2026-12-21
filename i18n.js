@@ -31795,6 +31795,188 @@
     Object.keys(V36743[code]).forEach(function (k) { DICT[code][k] = V36743[code][k]; });
   });
 
+  /* ================= v3.67.45 ❄️ 칼바람 나락 업데이트 공지 팝업 (#aramNoticePop · A안 · 10개국어) =================
+   *  · 제목(aramNotice.title)·부제(aramNotice.sub)는 HTML 을 포함합니다(data-i18n-html).
+   *  · 미리보기 카드의 모드 칩·모드 배지는 기존 키를 재사용합니다:
+   *      solo.filter.all(전체) · video.replayModeSolo(솔랭) · video.replayModeAram(칼바람) · solo.aramMayhem(증강 칼바람)
+   *  · 미리보기 카드의 챔피언 이름은 app.js renderAramNoticePop() 이 champText() 로 화면 언어에 맞춰 채웁니다. */
+  var V36745 = {
+    ko: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ 칼바람 나락</span>도<br>이제 딮기 시그널에서!',
+      'aramNotice.sub': '전적·기록부터 리플레이까지, <b>칼바람 나락</b>을 지원해요',
+      'aramNotice.pvAria': '전적·기록 칼바람 표시 미리보기',
+      'aramNotice.pvCap': '전적·기록 미리보기 · 스매쉬',
+      'aramNotice.chipsAria': '모드별로 보기',
+      'aramNotice.f1t': '전적·기록에 칼바람이 함께',
+      'aramNotice.f1s': '솔로랭크 옆에 일반 칼바람 · 증강 칼바람(아수라장)까지 모드 배지로 구분해요',
+      'aramNotice.f2t': '영상 · 리플레이에서도 칼바람',
+      'aramNotice.f2s': '❄️ 칼바람 리플레이 필터와 앱 안 바로 재생을 지원해요',
+      'aramNotice.note1': '증강 칼바람(아수라장)은 승패·KDA 대신 챔피언·시간·길이만 보여요',
+      'aramNotice.note2': '새로 끝난 칼바람 판도 전적·기록에 자동으로 쌓여요',
+      'aramNotice.never': '다시 보지 않기',
+      'aramNotice.close': '닫기',
+      'aramNotice.go': '전적·기록 바로가기'
+    },
+    en: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ ARAM</span> is now<br>on DK SIGNAL!',
+      'aramNotice.sub': 'From records to replays, <b>ARAM</b> is now supported',
+      'aramNotice.pvAria': 'Preview of how ARAM appears in Records',
+      'aramNotice.pvCap': 'Records preview · Smash',
+      'aramNotice.chipsAria': 'View by mode',
+      'aramNotice.f1t': 'ARAM is now in Records',
+      'aramNotice.f1s': 'Next to solo queue, filter regular ARAM and ARAM: Mayhem with mode badges',
+      'aramNotice.f2t': 'ARAM in videos · replays too',
+      'aramNotice.f2s': 'ARAM replay filter and in-app playback are supported',
+      'aramNotice.note1': 'ARAM: Mayhem shows only champion, time and length instead of win/loss and KDA',
+      'aramNotice.note2': 'New ARAM games are added to Records automatically',
+      'aramNotice.never': 'Don\'t show again',
+      'aramNotice.close': 'Close',
+      'aramNotice.go': 'Go to Records'
+    },
+    ja: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ ARAM</span>も<br>DK SIGNALで！',
+      'aramNotice.sub': '戦績・記録からリプレイまで、<b>ARAM</b>をサポート',
+      'aramNotice.pvAria': '戦績・記録のARAM表示プレビュー',
+      'aramNotice.pvCap': '戦績・記録プレビュー · Smash',
+      'aramNotice.chipsAria': 'モード別に表示',
+      'aramNotice.f1t': '戦績・記録にARAMが仲間入り',
+      'aramNotice.f1s': 'ソロランクの隣に通常ARAM・ARAM: Mayhemまでモードバッジで区別します',
+      'aramNotice.f2t': '動画・リプレイでもARAM',
+      'aramNotice.f2s': '❄️ ARAMリプレイフィルターとアプリ内すぐ再生をサポート',
+      'aramNotice.note1': 'ARAM: Mayhemは勝敗・KDAの代わりにチャンピオン・時間・長さだけを表示します',
+      'aramNotice.note2': '新たに終わったARAMの試合も戦績・記録に自動で追加されます',
+      'aramNotice.never': '今後表示しない',
+      'aramNotice.close': '閉じる',
+      'aramNotice.go': '戦績・記録へ'
+    },
+    zh: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ 大乱斗</span>也<br>来到 DK SIGNAL 啦！',
+      'aramNotice.sub': '从战绩·记录到回放，都支持<b>大乱斗</b>',
+      'aramNotice.pvAria': '战绩·记录大乱斗显示预览',
+      'aramNotice.pvCap': '战绩·记录预览 · Smash',
+      'aramNotice.chipsAria': '按模式查看',
+      'aramNotice.f1t': '战绩·记录里也有大乱斗',
+      'aramNotice.f1s': '在单双排旁边，普通大乱斗和 ARAM: Mayhem 都能用模式徽章区分',
+      'aramNotice.f2t': '视频·回放里也有大乱斗',
+      'aramNotice.f2s': '支持❄️大乱斗回放筛选和应用内直接播放',
+      'aramNotice.note1': 'ARAM: Mayhem 不显示胜负·KDA，只显示英雄·时间·时长',
+      'aramNotice.note2': '新结束的大乱斗对局也会自动收录到战绩·记录',
+      'aramNotice.never': '不再显示',
+      'aramNotice.close': '关闭',
+      'aramNotice.go': '前往战绩·记录'
+    },
+    tw: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ 隨機單中</span>也<br>來到 DK SIGNAL 了！',
+      'aramNotice.sub': '從戰績·紀錄到回放，都支援<b>隨機單中</b>',
+      'aramNotice.pvAria': '戰績·紀錄隨機單中顯示預覽',
+      'aramNotice.pvCap': '戰績·紀錄預覽 · Smash',
+      'aramNotice.chipsAria': '依模式檢視',
+      'aramNotice.f1t': '戰績·紀錄裡也有隨機單中',
+      'aramNotice.f1s': '在單雙排旁邊，一般隨機單中和 ARAM: Mayhem 都能用模式徽章區分',
+      'aramNotice.f2t': '影片·回放裡也有隨機單中',
+      'aramNotice.f2s': '支援❄️隨機單中回放篩選和應用程式內直接播放',
+      'aramNotice.note1': 'ARAM: Mayhem 不顯示勝負·KDA，只顯示英雄·時間·長度',
+      'aramNotice.note2': '新結束的隨機單中對局也會自動加入戰績·紀錄',
+      'aramNotice.never': '不再顯示',
+      'aramNotice.close': '關閉',
+      'aramNotice.go': '前往戰績·紀錄'
+    },
+    vi: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ ARAM</span><br>đã có trên DK SIGNAL!',
+      'aramNotice.sub': 'Từ thành tích đến xem lại, đều hỗ trợ <b>ARAM</b>',
+      'aramNotice.pvAria': 'Xem trước hiển thị ARAM trong Thành tích',
+      'aramNotice.pvCap': 'Xem trước Thành tích · Smash',
+      'aramNotice.chipsAria': 'Xem theo chế độ',
+      'aramNotice.f1t': 'Thành tích có thêm ARAM',
+      'aramNotice.f1s': 'Bên cạnh đấu đơn/đôi, ARAM thường và ARAM: Mayhem được phân biệt bằng huy hiệu chế độ',
+      'aramNotice.f2t': 'Video · xem lại cũng có ARAM',
+      'aramNotice.f2s': 'Hỗ trợ lọc ❄️ ARAM xem lại và phát ngay trong ứng dụng',
+      'aramNotice.note1': 'ARAM: Mayhem chỉ hiện tướng · thời gian · độ dài thay cho thắng/thua · KDA',
+      'aramNotice.note2': 'Trận ARAM vừa kết thúc cũng tự động được thêm vào Thành tích',
+      'aramNotice.never': 'Không hiện lại',
+      'aramNotice.close': 'Đóng',
+      'aramNotice.go': 'Đến Thành tích'
+    },
+    es: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ ARAM</span><br>¡ya está en DK SIGNAL!',
+      'aramNotice.sub': 'Del historial a las repeticiones, ahora con <b>ARAM</b>',
+      'aramNotice.pvAria': 'Vista previa de ARAM en Récords',
+      'aramNotice.pvCap': 'Vista previa de Récords · Smash',
+      'aramNotice.chipsAria': 'Ver por modo',
+      'aramNotice.f1t': 'ARAM ya está en Récords',
+      'aramNotice.f1s': 'Junto a soloQ, ARAM normal y ARAM: Mayhem se distinguen con insignias de modo',
+      'aramNotice.f2t': 'ARAM también en vídeos · repeticiones',
+      'aramNotice.f2s': 'Filtro de repeticiones ❄️ ARAM y reproducción directa en la app',
+      'aramNotice.note1': 'ARAM: Mayhem muestra solo campeón · tiempo · duración en vez de victoria/derrota · KDA',
+      'aramNotice.note2': 'Las partidas de ARAM recién terminadas también se añaden a Récords automáticamente',
+      'aramNotice.never': 'No mostrar de nuevo',
+      'aramNotice.close': 'Cerrar',
+      'aramNotice.go': 'Ir a Récords'
+    },
+    pt: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ ARAM</span><br>já está no DK SIGNAL!',
+      'aramNotice.sub': 'Do histórico aos replays, agora com <b>ARAM</b>',
+      'aramNotice.pvAria': 'Prévia de ARAM em Recordes',
+      'aramNotice.pvCap': 'Prévia de Recordes · Smash',
+      'aramNotice.chipsAria': 'Ver por modo',
+      'aramNotice.f1t': 'ARAM já está em Recordes',
+      'aramNotice.f1s': 'Ao lado de soloQ, ARAM normal e ARAM: Mayhem são diferenciados por selos de modo',
+      'aramNotice.f2t': 'ARAM também em vídeos · replays',
+      'aramNotice.f2s': 'Filtro de replays ❄️ ARAM e reprodução direta no app',
+      'aramNotice.note1': 'ARAM: Mayhem mostra só campeão · tempo · duração em vez de vitória/derrota · KDA',
+      'aramNotice.note2': 'Partidas de ARAM recém-encerradas também entram em Recordes automaticamente',
+      'aramNotice.never': 'Não mostrar novamente',
+      'aramNotice.close': 'Fechar',
+      'aramNotice.go': 'Ir para Recordes'
+    },
+    th: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ ARAM</span><br>มาอยู่ใน DK SIGNAL แล้ว!',
+      'aramNotice.sub': 'จากสถิติถึงรีเพลย์ รองรับ <b>ARAM</b> แล้ว',
+      'aramNotice.pvAria': 'ตัวอย่างการแสดง ARAM ในสถิติ',
+      'aramNotice.pvCap': 'ตัวอย่างสถิติ · Smash',
+      'aramNotice.chipsAria': 'ดูตามโหมด',
+      'aramNotice.f1t': 'สถิติมี ARAM เพิ่มเข้ามา',
+      'aramNotice.f1s': 'ข้างโซโลคิว แยก ARAM ปกติและ ARAM: Mayhem ด้วยป้ายโหมด',
+      'aramNotice.f2t': 'วิดีโอ · รีเพลย์ก็มี ARAM',
+      'aramNotice.f2s': 'รองรับตัวกรองรีเพลย์ ❄️ ARAM และเล่นในแอปได้ทันที',
+      'aramNotice.note1': 'ARAM: Mayhem จะแสดงแค่แชมเปี้ยน · เวลา · ระยะเวลา แทนผลชนะ/แพ้ · KDA',
+      'aramNotice.note2': 'เกม ARAM ที่เพิ่งจบจะถูกเพิ่มในสถิติอัตโนมัติ',
+      'aramNotice.never': 'ไม่แสดงอีก',
+      'aramNotice.close': 'ปิด',
+      'aramNotice.go': 'ไปที่สถิติ'
+    },
+    id: {
+      'aramNotice.badge': 'ARAM UPDATE',
+      'aramNotice.title': '<span class="arn-em">❄️ ARAM</span><br>kini hadir di DK SIGNAL!',
+      'aramNotice.sub': 'Dari rekor hingga replay, kini mendukung <b>ARAM</b>',
+      'aramNotice.pvAria': 'Pratinjau tampilan ARAM di Rekor',
+      'aramNotice.pvCap': 'Pratinjau Rekor · Smash',
+      'aramNotice.chipsAria': 'Lihat menurut mode',
+      'aramNotice.f1t': 'ARAM kini ada di Rekor',
+      'aramNotice.f1s': 'Di samping soloQ, ARAM biasa dan ARAM: Mayhem dibedakan dengan lencana mode',
+      'aramNotice.f2t': 'ARAM juga di video · replay',
+      'aramNotice.f2s': 'Filter replay ❄️ ARAM dan pemutaran langsung di aplikasi didukung',
+      'aramNotice.note1': 'ARAM: Mayhem hanya menampilkan juara · waktu · durasi, bukan menang/kalah · KDA',
+      'aramNotice.note2': 'Pertandingan ARAM yang baru selesai juga otomatis masuk ke Rekor',
+      'aramNotice.never': 'Jangan tampilkan lagi',
+      'aramNotice.close': 'Tutup',
+      'aramNotice.go': 'Ke Rekor'
+    }
+  };
+  Object.keys(V36745).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36745[code]).forEach(function (k) { DICT[code][k] = V36745[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

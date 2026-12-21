@@ -9136,6 +9136,9 @@
     /* v3.67.37 — 안드로이드 앱 출시 안내 팝업과도 동시 노출 차단 */
     var apkLaunchNow = $('#apkLaunchPop');
     if (apkLaunchNow && !apkLaunchNow.hidden) return;
+    /* v3.67.45 — 칼바람 공지 팝업과도 동시 노출 차단 */
+    var arnNow = $('#aramNoticePop');
+    if (arnNow && !arnNow.hidden) return;
     voteLastMarkShown(hit.stage, id);
     openVotePop(false);
   }
@@ -9268,7 +9271,7 @@
     return isFinite(until) && until > Date.now();
   }
   function apkupBusy() {
-    var ids = ['#supPop', '#votePop', '#upPop', '#wkPop', '#apkLaunchPop'];
+    var ids = ['#supPop', '#votePop', '#upPop', '#wkPop', '#apkLaunchPop', '#aramNoticePop'];
     for (var i = 0; i < ids.length; i++) {
       var el = $(ids[i]);
       if (el && !el.hidden) return true;
@@ -9312,6 +9315,8 @@
     if (modal) modal.hidden = true;
     try { store.set(APKUP_HIDE_KEY, String(Date.now() + APKUP_HIDE_MS)); } catch (e) {}
     document.body.classList.remove('is-sheet');
+    /* v3.67.45 — 다음 순서는 칼바람 공지 팝업 */
+    queueAramNoticePop(400, 4);
   }
   function snoozeApkUpdatePop() {
     try { store.set(APKUP_HIDE_KEY, String(Date.now() + APKUP_HIDE_MS)); } catch (e) {}
@@ -9320,17 +9325,105 @@
       modal.hidden = true;
       document.body.classList.remove('is-sheet');
     }
+    /* v3.67.45 — 다음 순서는 칼바람 공지 팝업 */
+    queueAramNoticePop(400, 4);
   }
   function queueApkUpdatePop(delay, tries) {
     if (typeof window.DKAndroid === 'undefined' || !window.DKAndroid) return false;
     if (apkupShown || apkupSnoozed()) return false;
     var n = typeof tries === 'number' ? tries : 4;
     setTimeout(function () {
-      if (document.hidden || apkupShown || apkupSnoozed()) return;
-      if (!LIVE.config) { if (n > 0) queueApkUpdatePop(700, n - 1); return; }  /* 설정이 먼저 도착해야 판정할 수 있음 */
-      if (!apkupTarget()) return;                                              /* 최신 버전 · 웹 등 → 표시 안 함 */
-      if (apkupBusy()) { if (n > 0) queueApkUpdatePop(900, n - 1); return; }
+      if (document.hidden) return;
+      if (apkupShown || apkupSnoozed()) { entryChain('aramnotice', 0); return; }
+      if (!LIVE.config) { if (n > 0) queueApkUpdatePop(700, n - 1); else entryChain('apklaunch', 0); return; }  /* 설정이 먼저 도착해야 판정할 수 있음 */
+      /* v3.67.45 — 업데이트가 없어도 다음 단계(앱 출시 → 칼바람 공지)로 이어서 체인이 끊기지 않게 */
+      if (!apkupTarget()) { entryChain('apklaunch', 0); return; }              /* 최신 버전 · 웹 등 → 표시 안 함 */
+      if (apkupBusy()) { if (n > 0) queueApkUpdatePop(900, n - 1); else entryChain('aramnotice', 0); return; }
       openApkUpdatePop();
+    }, delay || 400);
+    return true;
+  }
+  /* ---------- v3.67.45 ❄️ 칼바람 나락 업데이트 공지 팝업 (#aramNoticePop · A안 전적·기록 미리보기 카드형) ----------
+   * · 모든 사용자(웹·PWA·안드로이드 앱) · 기기당 1회 — 진입 팝업 체인 마지막 순서:
+   *   wkPop → supPop → votePop → upPop → apkUpPop → apkLaunchPop → aramNoticePop (한 번에 하나씩 · 닫으면 다음)
+   * · 저장 키: 닫기(✕·닫기·배경·Esc) → dk.signal.aramnotice.seen = 'aram-26744' (버전당 1회 · 버전을 올리면 새 공지 가능)
+   *           [다시 보지 않기] → dk.signal.aramnotice.hideAll = '1' (앞으로 칼바람 공지도 영구 숨김)
+   * · [❄️ 전적·기록 바로가기 ›] → seen 저장 후 전적·기록 > 솔로랭크(switchTab('solo') · mtSetView('solo'))로 이동.
+   * · 미리보기 카드의 챔피언 이름은 champText() 로 화면 언어에 맞춰 채우고, 긴 언어에서 시트가 넘치면 .arn-tight 로 압축합니다. */
+  var ARAMNOTICE_KEY = 'dk.signal.aramnotice.seen';
+  var ARAMNOTICE_HIDE_KEY = 'dk.signal.aramnotice.hideAll';
+  var ARAMNOTICE_VER = 'aram-26744';
+  function aramNoticeSeen() { return store.get(ARAMNOTICE_KEY, '') === ARAMNOTICE_VER; }
+  function aramNoticeHideAll() { return store.get(ARAMNOTICE_HIDE_KEY, '') === '1'; }
+  function aramNoticeHidden() { return aramNoticeSeen() || aramNoticeHideAll(); }
+  function aramNoticeBusy() {
+    var ids = ['#supPop', '#votePop', '#upPop', '#wkPop', '#apkUpPop', '#apkLaunchPop'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (el && !el.hidden) return true;
+    }
+    return false;
+  }
+  function fitAramNoticePop() {
+    var modal = $('#aramNoticePop');
+    var sheet = $('#aramNoticeSheet');
+    if (!modal || !sheet || modal.hidden) return;
+    sheet.classList.remove('arn-tight');
+    if (sheet.scrollHeight > sheet.clientHeight + 1) sheet.classList.add('arn-tight');
+  }
+  function renderAramNoticePop() {
+    var c1 = $('#arnChamp1'); if (c1) c1.textContent = champText('조이');
+    var c2 = $('#arnChamp2'); if (c2) c2.textContent = champText('아지르');
+    fitAramNoticePop();
+    /* 태국어·베트남어 등 웹폰트가 늦게 붙어 높이가 달라질 수 있어 한 번 더 맞춥니다. */
+    setTimeout(fitAramNoticePop, 120);
+    setTimeout(fitAramNoticePop, 500);
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAramNoticePop); } catch (e) {}
+  }
+  function openAramNoticePop() {
+    var modal = $('#aramNoticePop');
+    if (!modal || !modal.hidden) return false;
+    if (aramNoticeHidden() || aramNoticeBusy()) return false;
+    renderAramNoticePop();
+    modal.hidden = false;
+    document.body.classList.add('is-sheet');
+    var sheet = modal.querySelector('.lg-sheet');
+    if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) {} }
+    fitAramNoticePop();
+    setTimeout(fitAramNoticePop, 80);
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAramNoticePop); } catch (e) {}
+    return true;
+  }
+  /* 닫기(✕·닫기·배경·Esc) — 이 버전 공지는 이 기기에서 다시 띄우지 않음 */
+  function closeAramNoticePop() {
+    var modal = $('#aramNoticePop');
+    if (modal) modal.hidden = true;
+    try { store.set(ARAMNOTICE_KEY, ARAMNOTICE_VER); } catch (e) {}
+    document.body.classList.remove('is-sheet');
+  }
+  /* [다시 보지 않기] — 앞으로 칼바람 공지도 영구 숨김 */
+  function neverAramNoticePop() {
+    var modal = $('#aramNoticePop');
+    if (modal) modal.hidden = true;
+    try { store.set(ARAMNOTICE_HIDE_KEY, '1'); } catch (e) {}
+    document.body.classList.remove('is-sheet');
+  }
+  /* [❄️ 전적·기록 바로가기 ›] — seen 저장 후 전적·기록 > 솔로랭크 */
+  function aramNoticeGo() {
+    var modal = $('#aramNoticePop');
+    if (modal) modal.hidden = true;
+    try { store.set(ARAMNOTICE_KEY, ARAMNOTICE_VER); } catch (e) {}
+    document.body.classList.remove('is-sheet');
+    switchTab('solo');
+    mtSetView('solo');
+  }
+  function queueAramNoticePop(delay, tries) {
+    if (aramNoticeHidden()) return false;
+    var n = typeof tries === 'number' ? tries : 4;
+    setTimeout(function () {
+      if (document.hidden || aramNoticeHidden()) return;
+      if (aramNoticeBusy()) { if (n > 0) queueAramNoticePop(900, n - 1); return; }
+      openAramNoticePop();
     }, delay || 400);
     return true;
   }
@@ -9353,7 +9446,7 @@
   }
   function apklaunchHidden() { return apklaunchSeen() || apklaunchSnoozed(); }
   function apklaunchBusy() {
-    var ids = ['#supPop', '#votePop', '#upPop', '#wkPop', '#apkUpPop'];
+    var ids = ['#supPop', '#votePop', '#upPop', '#wkPop', '#apkUpPop', '#aramNoticePop'];
     for (var i = 0; i < ids.length; i++) {
       var el = $(ids[i]);
       if (el && !el.hidden) return true;
@@ -9404,6 +9497,8 @@
     if (modal) modal.hidden = true;
     try { store.set(APKLAUNCH_KEY, '1'); } catch (e) {}
     document.body.classList.remove('is-sheet');
+    /* v3.67.45 — 다음 순서는 칼바람 공지 팝업 */
+    queueAramNoticePop(400, 4);
   }
   function snoozeApkLaunchPop() {
     try { store.set(APKLAUNCH_HIDE_KEY, String(Date.now() + APKLAUNCH_HIDE_MS)); } catch (e) {}
@@ -9412,6 +9507,8 @@
       modal.hidden = true;
       document.body.classList.remove('is-sheet');
     }
+    /* v3.67.45 — 다음 순서는 칼바람 공지 팝업 */
+    queueAramNoticePop(400, 4);
   }
   function queueApkLaunchPop(delay, tries) {
     if (!shouldShowAndroidApkBanner()) return false;
@@ -9420,7 +9517,7 @@
     setTimeout(function () {
       if (document.hidden || apklaunchHidden()) return;
       if (!shouldShowAndroidApkBanner()) return;
-      if (apklaunchBusy()) { if (n > 0) queueApkLaunchPop(900, n - 1); return; }
+      if (apklaunchBusy()) { if (n > 0) queueApkLaunchPop(900, n - 1); else queueAramNoticePop(400, 4); return; }
       openApkLaunchPop();
     }, delay || 400);
     return true;
@@ -9527,7 +9624,7 @@
     return store.get(wkPopSeenKey(t.phase), '') === t.week;
   }
   function wkPopBusy() {
-    var ids = ['#supPop', '#votePop', '#upPop', '#apkUpPop', '#apkLaunchPop'];
+    var ids = ['#supPop', '#votePop', '#upPop', '#apkUpPop', '#apkLaunchPop', '#aramNoticePop'];
     for (var i = 0; i < ids.length; i++) {
       var el = $(ids[i]);
       if (el && !el.hidden) return true;
@@ -9680,9 +9777,8 @@
      *  (이미 티켓을 받은 기기에서 조용히 닫는 경우에는 다른 진입 팝업을 막지 않습니다.) */
     if (!o.quiet) markEntryClosed();
     /* v3.67.36 — 주간 한정 팝업이 닫힌 뒤 구버전 앱 업데이트 안내를 이어서 */
-    queueApkUpdatePop(400, 4);
-    /* v3.67.37 — 안드로이드 웹 접속자면 그 다음으로 앱 출시 안내 팝업을 이어서 */
-    queueApkLaunchPop(400, 4);
+    /* v3.67.45 — 그 다음 앱 출시 안내 → 칼바람 공지 팝업까지 한 번에 하나씩 이어서 */
+    if (!queueApkUpdatePop(400, 4) && !queueApkLaunchPop(400, 4)) queueAramNoticePop(400, 4);
   }
   /* 팝업의 버튼 — 굿즈 화면을 열고 그 안 주간 한정 화면으로 들어갑니다(오픈이면 대기열부터). */
   function wkPopGo() {
@@ -9717,14 +9813,15 @@
   try { if (window.I18N && window.I18N.onChange) window.I18N.onChange(wkPopRepaint); } catch (e) {}
 
   /* 앱 진입 — 서포트 → 투표 → 업데이트 안내 순, 오늘 이미 닫았으면 아무것도 띄우지 않습니다. */
-  /* 진입 팝업을 순서대로 하나씩 — 닫으면 다음 안내로 이어집니다(최대 5개: 서포트 → 투표 → 업데이트 안내 → 앱 업데이트 → 앱 출시 안내). */
+  /* 진입 팝업을 순서대로 하나씩 — 닫으면 다음 안내로 이어집니다
+   * (최대 6개: 서포트 → 투표 → 업데이트 안내 → 앱 업데이트 → 앱 출시 안내 → 칼바람 공지). */
   var entryHops = 0;
   function entryChain(step, delay) {
-    if (entryHops >= 5) return;
+    if (entryHops >= 6) return;
     setTimeout(function () {
       if (document.hidden) return;
-      var v = $('#votePop'), s = $('#supPop'), u = $('#upPop'), a = $('#apkUpPop'), l = $('#apkLaunchPop');
-      if ((v && !v.hidden) || (s && !s.hidden) || (u && !u.hidden) || (a && !a.hidden) || (l && !l.hidden)) return;
+      var v = $('#votePop'), s = $('#supPop'), u = $('#upPop'), a = $('#apkUpPop'), l = $('#apkLaunchPop'), an = $('#aramNoticePop');
+      if ((v && !v.hidden) || (s && !s.hidden) || (u && !u.hidden) || (a && !a.hidden) || (l && !l.hidden) || (an && !an.hidden)) return;
       if (step === 'sup') {
         var id = nextSupId();
         if (id) { entryHops++; openSupportPop(id, true); return; }
@@ -9736,12 +9833,17 @@
         if (!updatePopSeen()) { entryHops++; openUpdatePop(); return; }
         entryChain('apkup', 0);
       } else if (step === 'apkup') {
-        /* v3.67.36 — 구버전 안드로이드 앱이면 마지막 순서로 업데이트 안내 팝업 (설정이 늦게 와도 기다렸다가 판정) */
+        /* v3.67.36 — 구버전 안드로이드 앱이면 업데이트 안내 팝업 (설정이 늦게 와도 기다렸다가 판정)
+         * v3.67.45 — 업데이트가 없어도 다음 단계(앱 출시 → 칼바람 공지)로 이어집니다(queueApkUpdatePop 안에서 처리) */
         if (queueApkUpdatePop(0, 8)) entryHops++;
         else entryChain('apklaunch', 0);
       } else if (step === 'apklaunch') {
-        /* v3.67.37 — 안드로이드 웹 접속자에게 앱 출시 안내 팝업 (진입 체인 마지막 순서) */
+        /* v3.67.37 — 안드로이드 웹 접속자에게 앱 출시 안내 팝업 */
         if (queueApkLaunchPop(0, 8)) entryHops++;
+        else entryChain('aramnotice', 0);
+      } else if (step === 'aramnotice') {
+        /* v3.67.45 — 모든 사용자에게 칼바람 공지 팝업 (진입 체인 마지막 순서) */
+        if (queueAramNoticePop(0, 8)) entryHops++;
       }
     }, delay || 0);
   }
@@ -19741,6 +19843,10 @@
     if (e.target.closest('#votePopClose') || e.target.closest('#votePopDone') || e.target.closest('#votePopVeil')) {
       closeVotePop(); return;
     }
+    /* v3.67.45 ❄️ 칼바람 공지 팝업 — [다시 보지 않기] → 영구 숨김 · 닫기(✕·닫기·배경) → 이 버전 1회 · [전적·기록 바로가기] → 솔로랭크 이동 */
+    if (e.target.closest('#arnNever')) { neverAramNoticePop(); return; }
+    if (e.target.closest('#arnClose') || e.target.closest('#arnX') || e.target.closest('#aramNoticeVeil')) { closeAramNoticePop(); return; }
+    if (e.target.closest('#arnGo')) { aramNoticeGo(); return; }
     /* v3.67.37 📱 안드로이드 앱 출시 안내 팝업 — [오늘 하루 보지 않기] → 24시간 스누즈 · 닫기(✕·닫기·배경) → 다시 띄우지 않음 */
     if (e.target.closest('#apkLaunchHide')) { snoozeApkLaunchPop(); return; }
     if (e.target.closest('#apkLaunchClose') || e.target.closest('#apkLaunchX') || e.target.closest('#apkLaunchVeil')) { closeApkLaunchPop(); return; }
@@ -20713,6 +20819,8 @@
     if (supPop && !supPop.hidden) { closeSupportPop(); return; }
     var apkLaunch = $('#apkLaunchPop');
     if (apkLaunch && !apkLaunch.hidden) { closeApkLaunchPop(); return; }
+    var arnNotice = $('#aramNoticePop');
+    if (arnNotice && !arnNotice.hidden) { closeAramNoticePop(); return; }
     var apkUp = $('#apkUpPop');
     if (apkUp && !apkUp.hidden) { closeApkUpdatePop(); return; }
     var upPop = $('#upPop');
@@ -20751,6 +20859,7 @@
     if ($('#supPop') && !$('#supPop').hidden) renderSupPop();
     if ($('#apkUpPop') && !$('#apkUpPop').hidden) renderApkUpdatePop();
     if ($('#apkLaunchPop') && !$('#apkLaunchPop').hidden) renderApkLaunchPop();
+    if ($('#aramNoticePop') && !$('#aramNoticePop').hidden) renderAramNoticePop();
     /* v3.41.0 — 번역은 화면 언어로 받으므로 언어를 바꾸면 번역 캐시를 비우고 다시 채웁니다 */
     FC.tr = {};
     /* v3.60.0 — 이전 언어 잔류 수정 (뮤즈 리포트 A-1 1번)
@@ -21699,6 +21808,9 @@
     /* v3.67.37 — 안드로이드 앱 출시 팝업이 열려 있으면 압축 여부를 다시 계산 */
     var apkLaunchM = $('#apkLaunchPop');
     if (apkLaunchM && !apkLaunchM.hidden) fitApkLaunchPop();
+    /* v3.67.45 — 칼바람 공지 팝업이 열려 있으면 압축 여부를 다시 계산 */
+    var arnM = $('#aramNoticePop');
+    if (arnM && !arnM.hidden) fitAramNoticePop();
   });
 
   /* ---------- 🎮 게임 탭 · 🎟️ 롤파크 티켓팅 연습 (v3.56.0) ----------

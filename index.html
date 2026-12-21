@@ -2138,6 +2138,62 @@
   </div>
 </div>
 
+<!-- v3.67.45 ❄️ 칼바람 나락 업데이트 공지 팝업 (A안 — 전적·기록 미리보기 카드형 · 모든 사용자 · 버전당 1회)
+     시안: downloads/dk-aram-notice-popup-preview.png · work/dk-aram-notice-preview/NOTES.md
+     · 별도 모달(#aramNoticePop) — 진입 팝업 체인 마지막 순서로 한 번에 하나씩:
+       wkPop → supPop → votePop → upPop → apkUpPop → apkLaunchPop → aramNoticePop
+     · 닫기(✕·닫기·배경·Esc) → dk.signal.aramnotice.seen = 'aram-26744' (이 공지는 이 기기에서 다시 안 띄움 · 버전을 올리면 새 공지 가능)
+     · [다시 보지 않기] → dk.signal.aramnotice.hideAll = '1' (앞으로 칼바람 공지도 영구 숨김)
+     · [❄️ 전적·기록 바로가기 ›] → seen 저장 후 전적·기록 > 솔로랭크로 이동
+     · 미리보기 카드의 챔피언 이름(#arnChamp1·#arnChamp2)은 app.js renderAramNoticePop() 이 화면 언어로 채웁니다. -->
+<div class="lg-modal vote-pop up-pop" id="aramNoticePop" hidden>
+  <div class="lg-veil" id="aramNoticeVeil"></div>
+  <div class="lg-sheet vp-sheet up-sheet arn-sheet" id="aramNoticeSheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="arnTitle" aria-describedby="arnSub">
+    <div class="up-top">
+      <span class="up-badge"><i aria-hidden="true">❄️</i><span data-i18n="aramNotice.badge">ARAM UPDATE</span></span>
+      <button class="up-x" id="arnX" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
+    </div>
+    <h2 class="up-title" id="arnTitle" data-i18n-html="aramNotice.title"><span class="arn-em">❄️ 칼바람 나락</span>도<br>이제 딮기 시그널에서!</h2>
+    <p class="up-sub" id="arnSub" data-i18n-html="aramNotice.sub">전적·기록부터 리플레이까지, <b>칼바람 나락</b>을 지원해요</p>
+
+    <div class="arn-pv" data-i18n-attr="aria-label:aramNotice.pvAria" aria-label="전적·기록 칼바람 표시 미리보기">
+      <div class="arn-pv-cap"><span data-i18n="aramNotice.pvCap">전적·기록 미리보기 · 스매쉬</span><b>❄️ <span data-i18n="video.replayModeAram">칼바람</span> 10</b></div>
+      <div class="arn-pv-card">
+        <div class="arn-chips" role="tablist" data-i18n-attr="aria-label:aramNotice.chipsAria" aria-label="모드별로 보기">
+          <span class="rp-chip"><span data-i18n="solo.filter.all">전체</span><span class="rp-n">20</span></span>
+          <span class="rp-chip"><span data-i18n="video.replayModeSolo">솔랭</span><span class="rp-n">10</span></span>
+          <span class="rp-chip is-aram is-on">❄️ <span data-i18n="video.replayModeAram">칼바람</span><span class="rp-n">10</span></span>
+        </div>
+        <div class="arn-row">
+          <em class="si-mode is-aram"><span class="sf" aria-hidden="true">❄️</span><span data-i18n="solo.aramMayhem">증강 칼바람</span></em>
+          <b class="arn-champ" id="arnChamp1">조이</b>
+          <span class="arn-meta">12.21. 02:18 · 12:59</span>
+        </div>
+        <div class="arn-row">
+          <em class="si-mode is-aram"><span class="sf" aria-hidden="true">❄️</span><span data-i18n="video.replayModeAram">칼바람</span></em>
+          <b class="arn-champ" id="arnChamp2">아지르</b>
+          <span class="arn-meta">6.24. 00:00 · 28:56</span>
+        </div>
+      </div>
+    </div>
+
+    <ul class="up-list arn-list">
+      <li class="up-row"><span class="up-ic" aria-hidden="true">📊</span><span class="up-tx"><b data-i18n="aramNotice.f1t">전적·기록에 칼바람이 함께</b><span data-i18n="aramNotice.f1s">솔로랭크 옆에 일반 칼바람 · 증강 칼바람(아수라장)까지 모드 배지로 구분해요</span></span></li>
+      <li class="up-row"><span class="up-ic" aria-hidden="true">🎬</span><span class="up-tx"><b data-i18n="aramNotice.f2t">영상 · 리플레이에서도 칼바람</b><span data-i18n="aramNotice.f2s">❄️ 칼바람 리플레이 필터와 앱 안 바로 재생을 지원해요</span></span></li>
+    </ul>
+
+    <p class="up-note"><em aria-hidden="true">•</em> <span data-i18n="aramNotice.note1">증강 칼바람(아수라장)은 승패·KDA 대신 챔피언·시간·길이만 보여요</span><br><em aria-hidden="true">•</em> <span data-i18n="aramNotice.note2">새로 끝난 칼바람 판도 전적·기록에 자동으로 쌓여요</span></p>
+
+    <div class="up-actions arn-actions">
+      <button class="up-hide" id="arnNever" type="button" data-i18n="aramNotice.never">다시 보지 않기</button>
+      <button class="up-hide" id="arnClose" type="button" data-i18n="aramNotice.close">닫기</button>
+    </div>
+    <div class="arn-cta">
+      <button class="up-ok arn-go" id="arnGo" type="button"><span class="arn-go-ic" aria-hidden="true">❄️</span><span data-i18n="aramNotice.go">전적·기록 바로가기</span><span class="arn-go-arrow" aria-hidden="true">›</span></button>
+    </div>
+  </div>
+</div>
+
 <!-- v3.64.0 🔒 주간 한정 히든 — 월 19:30~19:59 '오픈 30분 전' 안내 · v3.67.3 부터 20:00~24:00 '지금 오픈' 안내도 같은 팝업을 씁니다.
      · 제목·본문·버튼·안내 줄은 app.js 의 paintWeeklyPop() 이 상태(오픈 전/오픈/완판)에 맞게 채웁니다 → data-i18n 을 두지 않습니다.
      · 카운트다운(#wkPopCd) 은 오픈 전, 오픈 뒤에는 '⚡ 지금 오픈' 칩(#wkPopNow) 으로 바뀝니다. -->

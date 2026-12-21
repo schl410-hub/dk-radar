@@ -8347,6 +8347,193 @@ html[data-base="white"] #apkLaunchPop .apk-nv-tag { color: #EAFBF7; }
 #apkLaunchPop .apkl-tight .up-ok { height: 42px; border-radius: 13px; font-size: calc(13.2px * var(--fs)); }
 #apkLaunchPop .apkl-tight .apk-ok-ic { font-size: calc(12px * var(--fs)); }
 
+/* ===== v3.67.45 ❄️ 칼바람 나락 업데이트 공지 팝업 (#aramNoticePop · A안 전적·기록 미리보기 카드형) =====
+   시안: downloads/dk-aram-notice-popup-preview.png · work/dk-aram-notice-preview/NOTES.md (390×844 · 360×640 · 화이트 테마 검수)
+   · #apkLaunchPop 톤(.up-sheet·.up-badge·.up-title·.up-row·.up-note·.up-actions·.up-hide·.up-ok)을
+     그대로 물려받고, 포인트 색만 민트 → 얼음파랑(#8FD4FF · #5FB4FF)으로 바꿉니다.
+   · 미리보기 카드(.arn-pv/.arn-pv-card)의 칩·모드 배지는 앱 실제 부품(.rp-chip · .si-mode.is-aram)의 톤을 그대로 따릅니다.
+   · 360×640(≤700px) 축소 규칙 + 화이트 테마 보정 포함. */
+#aramNoticePop {
+  --pt: #8FD4FF; --pt2: #5FB4FF;
+  --accent: #8FD4FF; --accent-2: #C4ECFF;
+  --accent-fill: #8FD4FF; --accent-fill-2: #5FB4FF;
+  --accent-on: #062033;
+  --accent-soft: rgba(72, 162, 255, .14);
+  --accent-line: rgba(140, 205, 255, .42);
+}
+html[data-base="white"] #aramNoticePop {
+  --pt: #1668A8; --pt2: #0C4C74;
+  --accent: #0C4C74; --accent-2: #1668A8;
+  --accent-fill: #8FD4FF; --accent-fill-2: #5FB4FF;
+  --accent-on: #062033;
+}
+#aramNoticePop .up-sheet {
+  width: min(calc(100% - 24px), 436px);
+  margin: 0 12px calc(12px + env(safe-area-inset-bottom));
+  padding: 16px 15px 14px; border-radius: 26px;
+  background: linear-gradient(180deg, #131B1E 0%, #0F1416 30%, #0C1113 100%);
+  border: 1px solid color-mix(in srgb, var(--pt) 22%, transparent);
+  box-shadow:
+    0 26px 60px -20px rgba(0, 0, 0, .95), 0 22px 60px -34px color-mix(in srgb, var(--pt) 55%, transparent),
+    0 1px 0 rgba(255, 255, 255, .06) inset;
+}
+#aramNoticePop .up-sheet::before {
+  content: ""; position: absolute; left: -22%; top: -104px; width: 144%; height: 172px; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pt) 14%, transparent), color-mix(in srgb, var(--pt) 3.5%, transparent) 60%, transparent 80%);
+}
+#aramNoticePop .up-sheet::after {
+  content: ""; position: absolute; left: 16%; right: 16%; top: 0; height: 1.4px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pt) 85%, transparent), transparent);
+}
+html[data-base="white"] #aramNoticePop .up-sheet {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FFFD 34%, #EFFCF9 100%);
+  border-color: rgba(22, 104, 168, .18);
+  box-shadow: 0 20px 46px -20px rgba(8, 46, 40, .38), 0 1px 0 rgba(255, 255, 255, .9) inset;
+}
+html[data-base="white"] #aramNoticePop .up-sheet::after { opacity: .55; }
+
+#aramNoticePop .arn-em { color: var(--accent); }
+#aramNoticePop .up-title {
+  position: relative; margin: 11px 0 0;
+  font-size: calc(20.8px * var(--fs)); font-weight: 900; letter-spacing: -.04em; line-height: 1.24;
+  color: var(--ink); word-break: keep-all;
+}
+#aramNoticePop .up-sub {
+  position: relative; margin: 6px 0 0;
+  font-size: calc(11.2px * var(--fs)); font-weight: 700; letter-spacing: -.01em; line-height: 1.42;
+  color: var(--muted); word-break: keep-all;
+}
+#aramNoticePop .up-sub b { font-weight: 900; color: var(--accent); }
+
+/* 전적·기록 미리보기 — #apkLaunchPop 의 알림 미리보기(.apk-nv)와 같은 톤, 안쪽 판은 항상 어둡게 */
+#aramNoticePop .arn-pv {
+  position: relative; margin: 9px 0 0; padding: 8px 9px 9px; border-radius: 15px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+  border: 1px solid var(--line);
+}
+#aramNoticePop .arn-pv-cap {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0 2px 6px; font-size: calc(9.2px * var(--fs)); font-weight: 800; letter-spacing: -.005em; color: var(--muted);
+}
+#aramNoticePop .arn-pv-cap b { color: var(--accent); font-weight: 900; }
+html[data-base="white"] #aramNoticePop .arn-pv { background: linear-gradient(150deg, rgba(14, 140, 155, .05), rgba(14, 140, 155, .012)); }
+#aramNoticePop .arn-pv-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 7px 8px 8px;
+  border-radius: 12px; background: #0D161D; border: 1px solid rgba(255, 255, 255, .075);
+}
+#aramNoticePop .arn-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#aramNoticePop .arn-chips .rp-chip {
+  padding: 3px 8px; gap: 3px; border-radius: 999px; pointer-events: none;
+  font-size: calc(9.2px * var(--fs));
+}
+#aramNoticePop .arn-chips .rp-chip .rp-n { font-size: calc(8.2px * var(--fs)); margin-left: 0; }
+html[data-base="white"] #aramNoticePop .arn-pv-card .rp-chip { color: #7B93A0; border-color: rgba(255, 255, 255, .085); background: rgba(255, 255, 255, .05); }
+html[data-base="white"] #aramNoticePop .arn-pv-card .rp-chip.is-aram { color: #C4ECFF; border-color: rgba(140, 205, 255, .42); background: rgba(72, 162, 255, .12); }
+html[data-base="white"] #aramNoticePop .arn-pv-card .rp-chip.is-aram.is-on {
+  color: #E8FBFF; border-color: rgba(150, 210, 255, .68);
+  background: linear-gradient(140deg, rgba(72, 162, 255, .36), rgba(72, 162, 255, .14));
+}
+#aramNoticePop .arn-row {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 4px 6px; border-radius: 9px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .05);
+}
+#aramNoticePop .arn-champ { font-size: calc(10.6px * var(--fs)); font-weight: 800; letter-spacing: -.02em; color: #EAF6F8; white-space: nowrap; }
+#aramNoticePop .arn-meta {
+  margin-left: auto; font-family: var(--mono); font-size: calc(8.6px * var(--fs)); font-weight: 700;
+  letter-spacing: -.01em; color: #8FA6B0; white-space: nowrap;
+}
+/* 앱의 실제 모드 배지(#soloList .si-l1 .si-mode.is-aram)를 미리보기 카드용으로 그대로 */
+#aramNoticePop .si-mode {
+  flex: none; display: inline-flex; align-items: center; gap: 2px;
+  height: 17px; padding: 0 6px; border-radius: 999px;
+  font-style: normal; font-size: calc(8.6px * var(--fs)); font-weight: 900;
+  letter-spacing: -.01em; line-height: 1; white-space: nowrap;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+#aramNoticePop .si-mode.is-aram {
+  color: #E9FCFF;
+  background: linear-gradient(180deg, rgba(33, 101, 166, .84) 0%, rgba(9, 42, 74, .86) 100%);
+  border: 1px solid rgba(160, 220, 255, .62);
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .85), inset 0 0 10px rgba(120, 190, 255, .22);
+}
+#aramNoticePop .si-mode .sf { font-family: 'Noto Color Emoji', 'Pretendard', sans-serif; font-size: calc(9.2px * var(--fs)); line-height: 1; }
+
+#aramNoticePop .up-list { margin: 12px 0 0; gap: 6px; }
+#aramNoticePop .up-row {
+  gap: 10px; padding: 8px; border-radius: 15px;
+  border-color: color-mix(in srgb, var(--pt) 17%, transparent); cursor: default;
+}
+#aramNoticePop .up-ic {
+  width: 34px; height: 34px; border-radius: 11px; font-size: calc(16px * var(--fs));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 20%, transparent), color-mix(in srgb, var(--pt) 4%, transparent));
+  border-color: color-mix(in srgb, var(--pt) 26%, transparent);
+}
+#aramNoticePop .up-tx b { font-size: calc(12.6px * var(--fs)); letter-spacing: -.025em; line-height: 1.32; }
+#aramNoticePop .up-tx span { font-size: calc(10px * var(--fs)); line-height: 1.45; }
+#aramNoticePop .up-note {
+  position: relative; margin: 11px 1px 0;
+  font-size: calc(9.6px * var(--fs)); font-weight: 700; line-height: 1.55; letter-spacing: -.005em;
+}
+#aramNoticePop .up-note em { font-style: normal; font-weight: 900; color: var(--accent); }
+
+#aramNoticePop .up-actions { display: flex; gap: 6px; margin-top: 10px; }
+#aramNoticePop .up-hide {
+  flex: 1 1 0; min-width: 0; height: 42px; border-radius: 13px; cursor: pointer; font-family: inherit;
+  font-size: calc(11.4px * var(--fs)); font-weight: 800; letter-spacing: -.02em; color: var(--ink-2);
+  background: var(--chip-bg); border: 1px solid var(--line);
+}
+#aramNoticePop .arn-cta { display: flex; margin-top: 6px; }
+#aramNoticePop .up-ok {
+  flex: 1 1 auto; width: auto; height: 52px; border-radius: 15px; cursor: pointer; font-family: inherit;
+  font-size: calc(14.2px * var(--fs)); font-weight: 900; letter-spacing: -.015em;
+  color: var(--accent-on); border: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--pt) 70%, transparent), 0 1px 0 rgba(255, 255, 255, .5) inset;
+}
+#aramNoticePop .up-ok:active { transform: scale(.99); }
+#aramNoticePop .arn-go-ic { font-size: calc(13.2px * var(--fs)); line-height: 1; }
+#aramNoticePop .arn-go-arrow { font-size: calc(15px * var(--fs)); font-weight: 900; line-height: 1; opacity: .78; }
+
+@media (max-height: 700px) {
+  #aramNoticePop .up-sheet { padding: 10px 12px 9px; }
+  #aramNoticePop .up-title { margin-top: 7px; font-size: calc(17.2px * var(--fs)); }
+  #aramNoticePop .up-sub { margin-top: 3px; font-size: calc(10.4px * var(--fs)); line-height: 1.36; }
+  #aramNoticePop .arn-pv { margin-top: 6px; padding: 5px 7px 6px; }
+  #aramNoticePop .arn-pv-cap { margin-bottom: 4px; }
+  #aramNoticePop .arn-pv-card { gap: 3px; padding: 5px 7px 5px; }
+  #aramNoticePop .up-list { margin-top: 6px; gap: 4px; }
+  #aramNoticePop .up-row { padding: 4px 7px; gap: 8px; }
+  #aramNoticePop .up-ic { width: 26px; height: 26px; border-radius: 9px; font-size: calc(12.6px * var(--fs)); }
+  #aramNoticePop .up-tx b { font-size: calc(11.2px * var(--fs)); }
+  #aramNoticePop .up-tx span { font-size: calc(9px * var(--fs)); line-height: 1.3; }
+  #aramNoticePop .up-note { margin-top: 6px; font-size: calc(9px * var(--fs)); line-height: 1.34; }
+  #aramNoticePop .up-actions { gap: 5px; margin-top: 6px; }
+  #aramNoticePop .up-hide { height: 34px; border-radius: 11px; font-size: calc(10.6px * var(--fs)); }
+  #aramNoticePop .arn-cta { margin-top: 4px; }
+  #aramNoticePop .up-ok { height: 42px; border-radius: 13px; font-size: calc(13.2px * var(--fs)); }
+  #aramNoticePop .arn-go-ic { font-size: calc(12px * var(--fs)); }
+}
+/* 긴 문장 언어(es·pt·vi·id·en …)나 중국어·태국어 문장이 길어 660px 상한을 넘으면
+   배율과 간격을 압축해 스크롤·잘님 없이 한 화면에 들어가게 합니다(app.js fitAramNoticePop()). */
+#aramNoticePop .up-sheet.arn-tight { padding: 10px 12px 9px; }
+#aramNoticePop .arn-tight .up-title { margin-top: 7px; font-size: calc(17.2px * var(--fs)); }
+#aramNoticePop .arn-tight .up-sub { margin-top: 3px; font-size: calc(10.4px * var(--fs)); line-height: 1.36; }
+#aramNoticePop .arn-tight .arn-pv { margin-top: 6px; padding: 5px 7px 6px; }
+#aramNoticePop .arn-tight .arn-pv-cap { margin-bottom: 4px; }
+#aramNoticePop .arn-tight .arn-pv-card { gap: 3px; padding: 5px 7px 5px; }
+#aramNoticePop .arn-tight .up-list { margin-top: 6px; gap: 4px; }
+#aramNoticePop .arn-tight .up-row { padding: 4px 7px; gap: 8px; }
+#aramNoticePop .arn-tight .up-ic { width: 26px; height: 26px; border-radius: 9px; font-size: calc(12.6px * var(--fs)); }
+#aramNoticePop .arn-tight .up-tx b { font-size: calc(11.2px * var(--fs)); }
+#aramNoticePop .arn-tight .up-tx span { font-size: calc(9px * var(--fs)); line-height: 1.3; }
+#aramNoticePop .arn-tight .up-note { margin-top: 6px; font-size: calc(9px * var(--fs)); line-height: 1.34; }
+#aramNoticePop .arn-tight .up-actions { gap: 5px; margin-top: 6px; }
+#aramNoticePop .arn-tight .up-hide { height: 34px; border-radius: 11px; font-size: calc(10.6px * var(--fs)); }
+#aramNoticePop .arn-tight .arn-cta { margin-top: 4px; }
+#aramNoticePop .arn-tight .up-ok { height: 42px; border-radius: 13px; font-size: calc(13.2px * var(--fs)); }
+#aramNoticePop .arn-tight .arn-go-ic { font-size: calc(12px * var(--fs)); }
+
 /* 스포일러를 켠 직후 시트 안 선택형 안내 — 토스트가 시트에 가려지지 않게 안쪽에도 둡니다 */
 .sp-sugg {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;

@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.44",
+  "version": "3.67.45",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.44 — ❄️ 증강 칼바람(ARAM: Mayhem · queue 2400) 인게임 감지 기록(dk:aram:live_log) → /api/solo?aram=1 병합 · 전적·기록 2400 행(종료·? 안전 표시) · 10개국어 · sw 캐시 v177",
+  "description": "📱 딮기 시그널 v3.67.45 — ❄️ 칼바람 나락 업데이트 공지 팝업(#aramNoticePop · A안 전적·기록 미리보기 카드형): 진입 팝업 체인 마지막 순서 · 닫기 버전당 1회/다시 보지 않기 영구 · 전적·기록 바로가기 · 10개국어 · sw 캐시 v178",
   "engines": {
     "node": ">=20"
   },
