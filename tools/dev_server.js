@@ -34,6 +34,9 @@ if (FIXTURE !== 'live') {
  *  DK_E2E_TRANSLATE=1 일 때만 켜지고(메모리 저장소·로컬 서버 전용), 실제 번역 함수·캐시 경로는 그대로 탑니다. */
 if (process.env.DK_E2E_TRANSLATE === '1') {
   const baseFetch = global.fetch;
+  /* v3.67.47 — usable() 의 받는 언어 문자 확인(ko=한글 · zh/tw=한자)을 E2E 스텁도 통과하도록
+   *  대상 언어 글자를 한 조각 붙입니다(예전엔 ko·zh·tw 대상이면 스텁 결과가 문자 검사에서 걸러졌습니다). */
+  const E2E_FILL = { ko: ' 번역', zh: ' 翻译', tw: ' 翻譯' };
   global.fetch = async function (url, opts) {
     const u = String(url);
     /* v3.49.1 — 가사 번역은 MyMemory 를 1차로 부릅니다(응답 모양이 다릅니다). */
@@ -41,7 +44,7 @@ if (process.env.DK_E2E_TRANSLATE === '1') {
       let q = '', tl = 'ko';
       try { const p = new URL(u).searchParams; q = p.get('q') || ''; tl = (p.get('langpair') || 'ko|ko').split('|')[1]; } catch (e) {}
       const body = JSON.stringify({
-        responseData: { translatedText: '[E2E ' + tl + '] ' + q, match: 1 },
+        responseData: { translatedText: '[E2E ' + tl + '] ' + q + (E2E_FILL[tl] || ''), match: 1 },
         responseStatus: 200, quotaFinished: false
       });
       return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
@@ -49,7 +52,8 @@ if (process.env.DK_E2E_TRANSLATE === '1') {
     if (u.indexOf('translate.googleapis.com') > -1 || u.indexOf('clients5.google.com') > -1) {
       let q = '', tl = 'ko';
       try { const p = new URL(u).searchParams; q = p.get('q') || ''; tl = p.get('tl') || (p.get('langpair') || 'ko|ko').split('|')[1]; } catch (e) {}
-      const body = JSON.stringify([[['[E2E ' + tl + '] ' + q, q, null, null, 1]]]);
+      const t2 = '[E2E ' + tl + '] ' + q + (E2E_FILL[tl] || '');
+      const body = JSON.stringify([[[t2, q, null, null, 1]]]);
       return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
     }
     return baseFetch(url, opts);

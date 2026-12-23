@@ -8,6 +8,7 @@
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
  *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32 · secondVotes v3.67.40)
  *         - androidApp    : 안드로이드 앱 최신 버전·APK 다운로드 주소 (v3.67.36 · 구버전 앱에만 업데이트 팝업)
+ *  v3.67.47 — 앱: 자동 번역 오역 긴급 수정('Fighting Doran' → '도란과 싸우기' 직역 교정 · e스포츠·팬덤 용어집 확장 · 언어 태그가 실제 언어와 다를 때 본문 언어로 번역) · 메시지북 01 입덕 계기 자동번역 연결(Summer- 등 외국어 글) · 03 첫인상 수동 🌐 버튼 · 04 맛집 지도 한 줄 평 번역 · 번역 캐시 버전 갱신(서버 v36747 · 기기 v2) · 10개국어 · sw v180
  *  v3.67.46 — 앱: 🎁 쇼메이커 9주년 서포트 기간 연장(주최자 공지 12.21): 메시지북 ~12.22(1일) · 팬아트·사진 ~12.28(7일 · 폼 마감 후 이메일) · 서포트 팝업·캘린더에 팬아트·사진 줄·안내 · 데뷔 기념 태그 마감 동기화 · 10개국어 · sw v179
  *  v3.67.45 — 앱: ❄️ 칼바람 나락 업데이트 공지 팝업(#aramNoticePop · A안 전적·기록 미리보기 카드형 · 얼음파랑 포인트 · 360×640 축소 · 화이트 테마) · 진입 팝업 체인 마지막 순서(wkPop → supPop → votePop → upPop → apkUpPop → apkLaunchPop → aramNoticePop) · 닫기 버전당 1회/다시 보지 않기 영구 · 전적·기록 바로가기 · 10개국어 · sw v178
  *  v3.67.44 — ❄️ 증강 칼바람(ARAM: Mayhem · queue 2400) 인게임 기반 리플레이 연동: check.js 가 인게임 감지 시 dk:aram:live_log 에 경기 번호·챔피언 기록, 종료 시 endTs·durationSec · /api/solo?aram=1 이 Match-V5 queue 450 목록과 병합(종료 판만 · 중복은 Match-V5 우선) · 10개국어
@@ -64,7 +65,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.46';
+const VERSION = '3.67.47';
 /* v3.67.36 — 안드로이드 앱(APK) 최신 버전 안내. 앱은 이 값과 DKAndroid.getAppVersion()을 비교해
  * 구버전일 때만 업데이트 팝업을 띄웁니다. 웹·iOS·최신 버전에는 노출되지 않습니다. */
 const ANDROID_APP = {

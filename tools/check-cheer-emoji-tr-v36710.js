@@ -35,7 +35,7 @@ function check(name, cond, extra) {
 
   /* 3) 예전 오역 캐시를 심어 두고, 캐시를 건너뛰고 새로 번역하는지 */
   const crypto = require('crypto');
-  const h = crypto.createHash('sha256').update('v3642|' + 'ko' + '|' + SRC).digest('hex').slice(0, 24);
+  const h = crypto.createHash('sha256').update('v36747|' + 'ko' + '|' + SRC).digest('hex').slice(0, 24);
   await store.setJSON('dk:cheer:tr:' + h, { text: '도란이는 정말 행복하겠지 돼지🐱', at: new Date().toISOString() }, 86400);
   const c = await cheer.translate(SRC, 'ko', 'vi', 5000);
   console.log('\n3) 오역 캐시가 있는 상태:', JSON.stringify(c));

@@ -7304,6 +7304,16 @@ html[data-base="white"] .fi-pane .fi-orig { color: rgba(40, 60, 72, .55); }
 }
 .bk-story .bs-top em { font-style: normal; font-weight: 700; color: var(--muted-2); font-size: calc(9.4px * var(--fs)); margin-left: auto; }
 .bk-story p { margin-top: 5px; font-size: calc(11.8px * var(--fs)); font-weight: 600; line-height: 1.6; color: var(--ink-2); word-break: break-word; }
+/* v3.67.47 — 01 입덕 계기 자동번역(원문 아래 번역 박스 · 🌐 번역 보기/접기 버튼) */
+.bk-story .bs-top .tr-btn.bk-story-tr-btn {
+  flex: none; height: 22px; padding: 0 7px; font-size: calc(8.8px * var(--fs));
+  font-weight: 800; letter-spacing: -.01em; color: var(--ink-2);
+  background: var(--chip-bg); border: 1px solid var(--line); border-radius: 999px;
+}
+.bk-story .bs-top .tr-btn.bk-story-tr-btn.is-open { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.bk-story .bs-top .tr-btn.bk-story-tr-btn:disabled { opacity: .6; cursor: default; }
+.bk-story .tr-box.bk-story-tr { margin-top: 5px; padding: 6px 8px 7px; border-radius: 9px; }
+.bk-story .tr-box.bk-story-tr .tr-t { margin-top: 2px; font-size: calc(11px * var(--fs)); line-height: 1.55; }
 .bk-q { margin-top: 10px; font-size: calc(13.4px * var(--fs)); font-weight: 800; letter-spacing: -.03em; line-height: 1.45; word-break: keep-all; }
 .bk-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
 .bk-opt {
@@ -7407,6 +7417,14 @@ html[data-base="white"] .fi-pane .fi-orig { color: rgba(40, 60, 72, .55); }
 }
 .fi-card .ft-rep.is-on { opacity: .45; cursor: default; border-style: dashed; }
 .fi-card .ft-rep:not(.is-on):active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+/* v3.67.47 — 03 카드별 🌐 번역 보기/접기(일반 응원 카드와 같은 동작) */
+.fi-card .ft-tr {
+  flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  font-family: inherit; font-size: calc(9.4px * var(--fs)); line-height: 1;
+  color: var(--ink-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+}
+.fi-card .ft-tr.is-on { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.fi-card .ft-tr:not(.is-on):active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .fi-pair { display: flex; align-items: stretch; gap: 6px; margin-top: 7px; }
 .fi-pane { flex: 1 1 0; min-width: 0; padding: 7px 8px; border-radius: 10px; }
 .fi-pane i { display: block; font-style: normal; font-size: calc(8.4px * var(--fs)); font-weight: 900; letter-spacing: -.01em; margin-bottom: 3px; }
@@ -7598,6 +7616,15 @@ html[data-base="black"] .mp-card.is-seed .mp-badge, html[data-base="amoled"] .mp
 }
 .mp-like b { font-variant-numeric: tabular-nums; color: var(--accent); }
 .mp-like.is-on { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+/* v3.67.47 — 04 맛집 지도 한 줄 평 자동번역(원문 아래 번역 박스 · 🌐 번역 보기/접기) */
+.mp-tr-btn {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px; cursor: pointer;
+  font-family: inherit; font-size: calc(9.2px * var(--fs)); font-weight: 800; color: var(--ink-2);
+  background: var(--input-bg); border: 1px solid var(--line);
+}
+.mp-tr-btn.is-on { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.mp-tr-btn:disabled { opacity: .6; cursor: default; }
+.mp-tr-box { margin-top: 6px; }
 
 /* 등록 시트 */
 .mps .fcs-panel { max-height: 92dvh; }

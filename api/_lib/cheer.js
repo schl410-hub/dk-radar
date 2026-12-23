@@ -273,7 +273,12 @@ function guessLang(text) {
     if (sc > bestScore) { second = bestScore; bestScore = sc; best = k; }
     else if (sc > second) second = sc;
   });
-  return bestScore >= 2 && bestScore > second ? best : '';
+  /* v3.67.47 — 짧은 라틴 응원글('Fighting Doran'·'good morning!' 등)은 흔한 단어가 하나만 걸려도
+   *  그 언어로 보고, 하나도 안 걸려도 낱말이 2개 이상인 라틴 문장은 영어(en)로 봅니다.
+   *  (예전엔 '' → 작성자 언어 태그(tw 등)로 되돌아가 '繁中 태그 + 영어 원문'을 중국어쌍으로 번역했습니다) */
+  if (bestScore >= 1 && bestScore > second) return best;
+  if (words.length >= 2) return 'en';
+  return '';
 }
 
 /* ---------- v3.41.0 🎵 노래 추천 ---------- */
@@ -2082,8 +2087,9 @@ function lowSongText(t) {
 
 function trHash(text, to) {
   /* v3.64.2 — 번역 규칙이 바뀌면 캐시도 새로 (예전 오역이 그대로 남지 않게 접두어를 붙입니다)
-   *  이번 판: 쇼메이커 별명 'Sumika' 오역 교정 */
-  return crypto.createHash('sha256').update('v3642|' + String(to) + '|' + String(text)).digest('hex').slice(0, 24);
+   *  v3.67.47 — 이번 판: 'Fighting Doran' → '도란과 싸우기' 직역·e스포츠 용어('入圍賽'→인비테이셔널)
+   *  교정 + 용어집 확장 → 예전 24시간 캐시(오역 포함)를 통째로 건너뜁니다. */
+  return crypto.createHash('sha256').update('v36747|' + String(to) + '|' + String(text)).digest('hex').slice(0, 24);
 }
 
 /* ---------- v3.60.0 번역 용어집 · 후처리 ----------------------------------
@@ -2104,7 +2110,21 @@ const GLOSSARY = [
    *  다른 사람 이름처럼 한글 음차되던 문제. 번역기에 넣기 전에 선수 이름으로 바꿔 둡니다. */
   [/Sumika/gi, 'ShowMaker'],
   [/도란/g, 'Doran'], [/카나비/g, 'Kanavi'], [/쇼메이커/g, 'ShowMaker'],
-  [/스매쉬/g, 'Smash'], [/스매시/g, 'Smash'], [/딜라이트/g, 'Delight']
+  [/스매쉬/g, 'Smash'], [/스매시/g, 'Smash'], [/딜라이트/g, 'Delight'],
+  /* v3.67.47 — e스포츠·한국 팬덤 용어집.
+   *  · 'Fighting' 은 영어 '싸우다'가 아니라 한국식 응원 구호(화이팅)입니다.
+   *    MyMemory·Google 모두 'Fighting Doran' 을 '도란과 싸우기 / 도란과의 싸움' 으로 직역하던 문제.
+   *    번역기에는 한국식 표기 'Hwaiting' 으로 넘기고, 한국어 결과는 postFix 에서 '도란 화이팅' 으로 맞춥니다. */
+  [/\bfightin'?g*(?![a-z])/gi, 'Hwaiting'],
+  [/ファイティン/g, 'Hwaiting'], [/ファイト/g, 'Hwaiting'],
+  [/ドーラン|ドラン/g, 'Doran'], [/ショーメーカー|ショウメーカー/g, 'ShowMaker'],
+  [/カナビ/g, 'Kanavi'], [/スマッシュ/g, 'Smash'], [/ディライト/g, 'Delight'],
+  [/入圍賽|入围赛/g, 'Play-In'], [/世界賽|世界赛/g, 'Worlds'], [/季後賽|季后赛/g, 'Playoffs'],
+  [/多蘭|多兰/g, 'Doran'],
+  /* 한국 팬덤 말('란며들다' = 도란에게 입덕하다 · '월즈' · '플레이인' · '직관')은 풀어 쓴 말로 바꿔
+   *  어느 언어로 번역해도 뜻이 통하게 합니다. */
+  [/란며들었/g, 'Doran에게 빠졌'], [/란며들다/g, 'Doran에게 빠지다'], [/란며들/g, 'Doran에게 빠지'],
+  [/롤드컵|월즈/g, 'Worlds'], [/플레이인/g, 'Play-In'], [/직관/g, '현장 관람']
 ];
 const PLAYER_WORDS = /(도란|카나비|쇼메이커|스매쉬|스매시|딜라이트|Doran|Kanavi|ShowMaker|Smash|Delight|DOKASYOSDEAL)/i;
 const FEMININE = {
@@ -2130,6 +2150,21 @@ function glossary(text) {
   GLOSSARY.forEach(function (pair) { out = out.replace(pair[0], pair[1]); });
   return out;
 }
+/* v3.67.47 — 응원 구호가 든 원문인지(직역 교정은 응원 구호가 있을 때만) · 한국어 결과의 선수·팀 표기 */
+const CHEER_SRC = /fightin'?g*|hwaiting|ファイティン|ファイト|加油|cố\s*lên|ánimo|semangat/i;
+const KO_NAMES = [
+  [/\bDplus\s*KIA\b/gi, '디플러스 기아'],
+  [/\bDoran\b/gi, '도란'],
+  [/\bKanavi\b/gi, '카나비'],
+  [/\bShow\s?Maker\b/gi, '쇼메이커'],
+  [/\bSmash\b/gi, '스매쉬'],
+  [/\bDelight\b/gi, '딜라이트']
+];
+const KO_PLAYER = '도란|카나비|쇼메이커|스매쉬|딜라이트|디플러스\\s*기아|DK';
+const KO_NAME_CHEER = new RegExp('(' + KO_PLAYER + ')\\s*(?:님|선수)?\\s*[!~,.，！。]*\\s*화이팅', 'g');
+const KO_CHEER_NAME = new RegExp('화이팅\\s*[,，!~]*\\s*(' + KO_PLAYER + ')(?![가-힣])', 'g');
+const KO_FIGHT_MIS = /([가-힣A-Za-z0-9]+)(?:과|와)\s*(?:의\s*)?(?:싸우기|싸움|싸우다|싸워|싸우는|대결하기|대결|전투)(?:하기)?/g;
+const KO_NAME_FIGHT = new RegExp('(' + KO_PLAYER + ')(?:이|가|의|은|는)?\\s*(?:싸우는|싸우기|싸움|싸울|대결하는|대결하기|전투)', 'g');
 function postFix(out, to, src) {
   let t = String(out || '');
   /* 딮기 → DPG 같은 축약 오역(베트남어) */
@@ -2137,6 +2172,25 @@ function postFix(out, to, src) {
   /* v3.64.2 — 'Sumika' 를 번역기가 다른 이름(스미카·Sumika 등)으로 남겼을 때 선수 이름으로 되돌립니다.
    *  한국어는 쇼메이커, 그 밖의 언어는 ShowMaker(선수 로마자 이름)로 통일합니다. */
   t = t.replace(/스미카/g, '쇼메이커').replace(/\bSumika\b/gi, to === 'ko' ? '쇼메이커' : 'ShowMaker');
+  if (to === 'ko') {
+    /* v3.67.47 — 5인·팀 이름은 한국어 표기로 되돌립니다.
+     *  (번역기가 'Delight' 를 로마자 그대로 두거나 DK 를 '도겸' 같은 다른 이름으로 옮기던 문제) */
+    KO_NAMES.forEach(function (pair) { t = t.replace(pair[0], pair[1]); });
+    t = t.replace(/도겸/g, 'DK');
+    if (CHEER_SRC.test(String(src || ''))) {
+      /* 응원 구호('Fighting'·'加油'·'ファイティン'·'Hwaiting')가 든 글:
+       *  ① '파이팅' → '화이팅'
+       *  ② '도란과 싸우기 / 도란과의 싸움 / 쇼메이커와 대결하기' 같은 직역 → '도란 화이팅'
+       *  ③ '도란 님, 화이팅!' · '화이팅 도란!' → '도란 화이팅!' */
+      t = t.replace(/파이팅/g, '화이팅');
+      t = t.replace(KO_FIGHT_MIS, '$1 화이팅');
+      t = t.replace(KO_NAME_FIGHT, '$1 화이팅');
+      t = t.replace(KO_NAME_CHEER, '$1 화이팅');
+      t = t.replace(KO_CHEER_NAME, '$1 화이팅');
+    }
+    /* 繁中·簡中 '線下'(오프라인 현장) → 한국 팬덤 말 '현장' */
+    if (/線下|线下/.test(String(src || ''))) t = t.replace(/오프라인/g, '현장');
+  }
   /* 5인 이름이 나온 글에서만 성별 표현을 바로잡습니다(다른 사람을 가리키는 글은 건드리지 않음) */
   if (PLAYER_WORDS.test(src) && FEMININE[to]) {
     FEMININE[to].forEach(function (pair) { t = t.replace(pair[0], pair[1]); });
@@ -2303,9 +2357,14 @@ async function translate(text, to, from, ms) {
   const target = LANGS.indexOf(String(to)) > -1 ? String(to) : 'ko';
   const source = LANGS.indexOf(String(from)) > -1 ? String(from) : 'auto';
   if (!src.trim()) return { ok: false, error: 'empty' };
+  /* v3.67.47 — 작성자 언어 태그(from)보다 본문에서 읽은 실제 언어를 먼저 믿습니다.
+   *  예: 繁中 태그를 단 영어 원문 'Fighting Doran' → 실제 언어 en 쌍으로 번역합니다.
+   *  (예전엔 tw 쌍(zh-TW|ko)으로 넘겨 '도란과 싸우기' 직역이 나왔습니다) */
+  const detected = guessLang(src);
+  const eff = (detected && detected !== source) ? detected : source;
   /* v3.60.0 — 같은 언어끼리 번역을 부르면 번역기가 'PLEASE SELECT TWO DISTINCT LANGUAGES' 를
    * 돌려주고 그것이 화면에 그대로 노출됐습니다. 같은 언어면 원문을 그대로 씁니다. */
-  if (source === target) return { ok: true, text: src, same: true, to: target };
+  if (eff === target) return { ok: true, text: src, same: true, to: target };
 
   const key = KEYS.tr(trHash(src, target));
   /* v3.64.0 — ① 관리자 다듬기 → ② 배포본 고정 교정 → ③ 24시간 기계번역 캐시 */
@@ -2327,10 +2386,11 @@ async function translate(text, to, from, ms) {
   const sendSrc = glossary(prot.send);
   let out = '';
 
-  /* 1차 · MyMemory — 하루 5,000자 무료, 언어쌍을 직접 지정합니다. */
+  /* 1차 · MyMemory — 하루 5,000자 무료, 언어쌍을 직접 지정합니다(확정하지 못하면 autodetect). */
   const gtxTo = MYMEMORY_LANG[target] || target;   /* v3.67.11 — tw → zh-TW (gtx 가 tw 를 Twi 로 읽지 않게) */
-  if (source !== 'auto') {
-    const pair = MYMEMORY_LANG[source] + '|' + MYMEMORY_LANG[target];
+  {
+    const mmFrom = eff === 'auto' ? 'autodetect' : MYMEMORY_LANG[eff];
+    const pair = mmFrom + '|' + MYMEMORY_LANG[target];
     const raw = await fetchText('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(sendSrc) +
       '&langpair=' + encodeURIComponent(pair) + '&de=dk-signal@users.noreply.github.com', timeout);
     if (raw) {

@@ -13142,9 +13142,17 @@
    *  FC.tr/BD.tr 메모리 캐시는 세션 한정이라, 앱을 다시 열면 같은 글을 또 번역(?tr=1)했습니다.
    *  번역은 텍스트+받는 언어로만 정해지므로 그 키로 localStorage 에 24시간 보관해
    *  재방문 때 요청 자체를 0으로 만듭니다(서버 번역 캐시와 같은 24시간 TTL).
-   *  · 서버 번역 규칙이 바뀌면 TRC_KEY 의 버전(v1)을 올려 예전 값을 버립니다.
+   *  · 서버 번역 규칙이 바뀌면 TRC_KEY 의 버전을 올려 예전 값을 버립니다.
+   *    v3.67.47 — 'Fighting Doran' → '도란과 싸우기' 오역 등이 기기에 24시간 남지 않게 v2 로 올렸습니다.
    *  · 용량 안전: 항목 수(240)·전체 글자 수(18만) 상한 · 넘치면 오래된 것부터 · 500자 초과 결과는 안 담습니다. */
-  var TRC_KEY = 'dk.signal.tr.cache.v1';
+  var TRC_KEY = 'dk.signal.tr.cache.v2';
+  /* v3.67.47 — 번역 API 주소에 붙이는 규칙 버전. 서버 CDN 캐시(1시간)도 URL 마다 따로 잡히므로
+   *  값을 올리면 예전 오역이 CDN 에 남아 있어도 즉시 새 번역을 받아 옵니다. */
+  var TRV = '2';
+  function trApiUrl(src, to, from) {
+    return '?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(from || '') +
+      '&text=' + encodeURIComponent(src) + '&v=' + TRV;
+  }
   var TRC_TTL = 24 * 3600 * 1000;
   var TRC_MAX = 240;
   var TRC_CHARS = 180000;
@@ -13167,7 +13175,7 @@
     TRC = {};
     try {
       var raw = JSON.parse(store.get(TRC_KEY, '{}'));
-      if (raw && raw.v === 1 && raw.m && typeof raw.m === 'object') TRC = raw.m;
+      if (raw && raw.v === 2 && raw.m && typeof raw.m === 'object') TRC = raw.m;
     } catch (e) { TRC = {}; }
     return TRC;
   }
@@ -13189,7 +13197,7 @@
       try {
         var m = TRC || {};
         if (!Object.keys(m).length) { store.del(TRC_KEY); return; }
-        store.set(TRC_KEY, JSON.stringify({ v: 1, m: m }));
+        store.set(TRC_KEY, JSON.stringify({ v: 2, m: m }));
       } catch (e) { /* 저장 실패(용량·사생활 모드)는 무시 — 메모리 캐시는 그대로 */ }
     }, 400);
   }
@@ -13711,7 +13719,11 @@
       if (sc > bestScore) { second = bestScore; bestScore = sc; best = k; }
       else if (sc > second) second = sc;
     });
-    return bestScore >= 2 && bestScore > second ? best : '';
+    /* v3.67.47 — 서버 guessLang 과 같은 규칙: 짧은 라틴 응원글('Fighting Doran' 등)은 흔한 단어가
+     *  하나만 걸려도 그 언어로, 하나도 안 걸려도 낱말 2개 이상인 라틴 문장은 영어(en)로 봅니다. */
+    if (bestScore >= 1 && bestScore > second) return best;
+    if (words.length >= 2) return 'en';
+    return '';
   }
 
   function fcTrNeeded(it) {
@@ -13756,7 +13768,8 @@
     }
     FC.tr[id] = { state: 'loading', text: '', open: true, to: to, auto: auto };
     fcRenderList();
-    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(src))
+    /* v3.67.47 — from 은 작성자 태그(it.lang)가 아니라 본문에서 읽은 실제 언어를 보냅니다 */
+    return fcFetch(trApiUrl(src, to, fcLangGuess(src) || it.lang || ''))
       .then(function (d) {
         if (lang() !== to) return;   /* 그사이 언어를 바꿨으면 버립니다 */
         if (d && d.ok && d.text) trcPut(src, to, d.text);
@@ -14739,7 +14752,7 @@
     }
     BD.tr[id] = { state: 'loading', text: '', open: true, to: to };
     bdRender();
-    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(src))
+    return fcFetch(trApiUrl(src, to, fcLangGuess(src) || it.lang || ''))
       .then(function (d) {
         if (lang() !== to) return;
         if (d && d.ok && d.text) trcPut(src, to, d.text);
@@ -14764,7 +14777,7 @@
     }
     BD.ctr[id] = { state: 'loading', text: '' };
     bdRender();
-    return fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(c.lang || '') + '&text=' + encodeURIComponent(src))
+    return fcFetch(trApiUrl(src, to, fcLangGuess(src) || c.lang || ''))
       .then(function (d) {
         if (lang() !== to) return;
         if (d && d.ok && d.text) trcPut(src, to, d.text);
@@ -15698,7 +15711,7 @@
     if (!plTrNeeded(it)) return;
     PL.tr[it.id] = { state: 'loading', to: to, text: '' };
     var src = fcTrSource(it);
-    fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(it.lang || '') + '&text=' + encodeURIComponent(src))
+    fcFetch(trApiUrl(src, to, fcLangGuess(src) || it.lang || ''))
       .then(function (d) {
         if (lang() !== to) return;
         PL.tr[it.id] = { state: d && d.ok ? 'ok' : 'fail', to: to, text: d && d.ok ? String(d.text || '') : '' };
@@ -16264,6 +16277,10 @@
     fi: [], fiCounts: {}, fiTotal: 0, fiTab: 'all', fiShow: 4, fiSending: false,
     /* v3.63.4 — 카드 두 칸('처음 봤을 땐'·'지금은') 자동번역 캐시 (id:필드 → {state,to,text}) */
     fiTr: {},
+    /* v3.67.47 — 01 입덕 계기 자동번역 캐시 (id → {state,to,text,open,auto}) */
+    storyTr: {},
+    /* v3.67.47 — 03 첫인상 카드별 번역 열기/접기 상태(id → bool) */
+    fiOpen: {},
     /* v3.52.0 ④ 팬들이 모으는 맛집 지도 */
     map: { items: [], counts: {}, total: 0, mine: [] },
     week: '', showStory: 4,
@@ -16303,7 +16320,7 @@
     }
     BK.player = FC.player;
     BK.loading = true;
-    if (reset) { BK.stories = []; }
+    if (reset) { BK.stories = []; BK.storyTr = {}; }
     var seq = ++BK.seq;
     fcFetch(fcQuery('?book=1&player=' + encodeURIComponent(FC.player)))
       .then(function (d) {
@@ -16488,17 +16505,113 @@
     var b = $('#bkView');
     if (b && b.focus) { try { b.focus({ preventScroll: true }); } catch (err) {} }
   }
+  /* ---------- v3.67.47 01 입덕 계기 자동번역 ----------
+   * 일반 팬 응원 카드와 같은 파이프라인(/api/cheer?tr=1 · 언어별 캐시 · 자동번역 ON일 때만 자동 펼침)
+   * 을 입덕 계기 글에도 그대로 씁니다. 작성자 언어 태그(it.lang)가 없거나 틀려도 본문 글자로
+   * 먼저 실제 언어를 읽어(fcLangGuess) 번역합니다 — 예: 繁中/zh 태그 Summer- 글 → 한국어. */
+  function bkStoryTrNeeded(it) {
+    if (!it || !String(it.text || '').trim()) return false;
+    var actual = fcLangGuess(it.text) || it.lang || '';
+    return !!actual && actual !== lang();
+  }
+  function bkStoryTrSkipped(it) {
+    var actual = fcLangGuess(it.text) || it.lang || '';
+    return !!actual && TR.skip.indexOf(actual) > -1;
+  }
+  function bkStoryFill(it) {
+    if (!it || BK.storyTr[it.id] || !TR.on || !bkStoryTrNeeded(it) || bkStoryTrSkipped(it)) return false;
+    var to = lang();
+    var hit = trcGet(String(it.text || ''), to);
+    if (!hit) return false;
+    BK.storyTr[it.id] = { state: 'ok', text: hit, open: true, to: to, auto: true, cached: true };
+    return true;
+  }
+  function bkPrefillStories() {
+    var all = BK.stories.slice(0, BK.showStory);
+    for (var i = 0; i < all.length; i++) bkStoryFill(all[i]);
+  }
+  function bkStoryFetchTr(it) {
+    if (!bkStoryTrNeeded(it)) return Promise.resolve();
+    var id = it.id;
+    var to = lang();
+    var auto = TR.on && !bkStoryTrSkipped(it);
+    var src = String(it.text || '');
+    var hitC = trcGet(src, to);
+    if (hitC) {
+      BK.storyTr[id] = { state: 'ok', text: hitC, open: true, to: to, auto: auto, cached: true };
+      bkRenderStories();
+      return Promise.resolve();
+    }
+    BK.storyTr[id] = { state: 'loading', text: '', open: true, to: to, auto: auto };
+    bkRenderStories();
+    return fcFetch(trApiUrl(src, to, fcLangGuess(src) || it.lang || ''))
+      .then(function (d) {
+        if (lang() !== to) return;
+        if (d && d.ok && d.text) trcPut(src, to, d.text);
+        BK.storyTr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', open: true, to: to, auto: auto };
+        bkRenderStories();
+      })
+      .catch(function () {
+        BK.storyTr[id] = { state: 'fail', text: '', open: true, to: to, auto: auto };
+        bkRenderStories();
+      });
+  }
+  function bkStoryAutoTr() {
+    if (!TR.on) return;
+    var all = BK.stories.slice(0, BK.showStory);
+    var queue = [];
+    for (var i = 0; i < all.length && queue.length < 8; i++) {
+      var it = all[i];
+      if (bkStoryTrNeeded(it) && !BK.storyTr[it.id] && !bkStoryTrSkipped(it)) queue.push(it);
+    }
+    if (!queue.length) return;
+    var k = 0;
+    var pump = function () {
+      if (k >= queue.length) return;
+      var it = queue[k++];
+      if (BK.storyTr[it.id]) { pump(); return; }
+      bkStoryFetchTr(it).then(pump, pump);
+    };
+    setTimeout(pump, 100);
+  }
+  function bkStoryToggleTr(id) {
+    var it = BK.stories.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    var cur = BK.storyTr[id];
+    if (!cur || cur.state === 'fail') { bkStoryFetchTr(it); return; }
+    if (cur.state === 'loading') return;
+    cur.open = cur.open === false;
+    bkRenderStories();
+  }
   function bkRenderStories() {
     var list = $('#bkStoryList');
     var total = $('#bkStoryTotal');
     if (total) total.textContent = T(pk('bk.storyCount', Number(BK.storyTotal) || 0), { n: fcNum(BK.storyTotal) });
+    bkPrefillStories();
     if (list) {
       list.innerHTML = BK.stories.slice(0, BK.showStory).map(function (it) {
         var nick = it.nick ? esc(it.nick) : esc(T('fc.anon'));
         var av = it.nick ? esc(Array.from(it.nick)[0] || '?') : '·';
-        return '<li class="bk-story"><div class="bs-top"><i aria-hidden="true">' + av + '</i>' + nick +
-          '<em>' + esc(relTime(Number(it.ts) || Date.now())) + '</em></div>' +
-          '<p>' + esc(it.text).replace(/\n/g, '<br>') + '</p></li>';
+        var need = bkStoryTrNeeded(it);
+        var skipped = bkStoryTrSkipped(it);
+        var tr = BK.storyTr[it.id];
+        var open = tr && tr.open !== undefined ? tr.open !== false : (TR.on && !skipped);
+        var trBtn = '';
+        if (need) {
+          var loading = tr && tr.state === 'loading';
+          trBtn = '<button class="act tr-btn bk-story-tr-btn' + (open && tr && tr.state === 'ok' ? ' is-open' : '') + (open ? ' is-auto' : '') + '" type="button" data-bk-story-tr="' + esc(it.id) + '"' +
+            (loading ? ' disabled' : '') + '>🌐 ' + esc(loading ? T('fc.trLoading') : (open ? T('fc.trHide') : T('fc.trShow'))) + '</button>';
+        }
+        var trBox = '';
+        if (need && open && tr && tr.state === 'ok' && tr.text) {
+          trBox = '<div class="tr-box is-auto bk-story-tr"><span class="tr-k">' + esc(T('fc.trLabel', { lang: fcLangLabel(lang()) })) +
+            ' <em>· ' + esc(T('fc.trAuto')) + '</em></span><p class="tr-t">' + fcText(tr.text) + '</p></div>';
+        } else if (need && open && tr && tr.state === 'fail') {
+          trBox = '<p class="fc-msg is-err">' + esc(T('fc.trFail')) + '</p>';
+        }
+        return '<li class="bk-story' + (need && open && tr && tr.state === 'ok' ? ' has-tr' : '') + '" data-bk-story="' + esc(it.id) + '"><div class="bs-top"><i aria-hidden="true">' + av + '</i>' + nick +
+          '<em>' + esc(relTime(Number(it.ts) || Date.now())) + '</em>' + trBtn + '</div>' +
+          '<p>' + fcText(it.text) + '</p>' + trBox + '</li>';
       }).join('');
     }
     var empty = $('#bkStoryEmpty');
@@ -16510,6 +16623,7 @@
       more.innerHTML = '<span>' + esc(T('bk.more')) + ' (' + fcNum(rest) + ')</span>' +
         '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
+    bkStoryAutoTr();
   }
   function bkRenderPoll() {
     var keys = bkPollKeys();
@@ -16679,10 +16793,26 @@
     return fcLangGuess(text) || it.lang || '';
   }
   function bkFiTrNeeded(it, text) {
-    if (!TR.on || !text) return false;
-    if (fcTrSkipped({ text: text, lang: it.lang })) return false;
+    if (!text) return false;
     var actual = bkFiTextLang(it, text);
     return !!actual && actual !== lang();
+  }
+  /* v3.67.47 — 카드별 🌐 번역 보기/접기(기본: 자동번역 ON 이고 빼기로 고른 언어가 아니면 펼침) */
+  function bkFiSkipped(it) {
+    var a = bkFiTextLang(it, it.before || '');
+    var b = bkFiTextLang(it, it.after || '');
+    return (!!a && TR.skip.indexOf(a) > -1) || (!!b && TR.skip.indexOf(b) > -1);
+  }
+  function bkFiNeeded(it) { return bkFiTrNeeded(it, it.before) || bkFiTrNeeded(it, it.after); }
+  function bkFiOpenOf(it) {
+    var v = BK.fiOpen[it.id];
+    return v !== undefined ? v !== false : (TR.on && !bkFiSkipped(it));
+  }
+  function bkFiToggleTr(id) {
+    var it = BK.fi.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    BK.fiOpen[id] = !bkFiOpenOf(it);
+    bkRenderFirstImp();
   }
   function bkFiTrGet(it, field, text) {
     var hit = BK.fiTr[it.id + ':' + field];
@@ -16698,19 +16828,22 @@
       if (!text || !bkFiTrNeeded(it, text)) return;
       var hit = BK.fiTr[key];
       if (hit && (hit.to === to || hit.state === 'loading')) return;
+      /* v3.67.47 — 기기 번역 캐시(24시간) 재사용 */
+      var cached = trcGet(text, to);
+      if (cached) { BK.fiTr[key] = { state: 'ok', to: to, text: cached, cached: true }; return; }
       BK.fiTr[key] = { state: 'loading', to: to, text: '' };
-      fcFetch('?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(bkFiTextLang(it, text)) +
-        '&text=' + encodeURIComponent(text))
+      fcFetch(trApiUrl(text, to, bkFiTextLang(it, text)))
         .then(function (d) {
           if (lang() !== to) return;
+          if (d && d.ok && d.text) trcPut(text, to, d.text);
           BK.fiTr[key] = { state: d && d.ok ? 'ok' : 'fail', to: to, text: d && d.ok ? String(d.text || '') : '' };
           bkRenderFirstImp();
         })
         .catch(function () { BK.fiTr[key] = { state: 'fail', to: to, text: '' }; });
     });
   }
-  function bkFiPaneHTML(it, field, text, tagKey) {
-    var tr = bkFiTrGet(it, field, text);
+  function bkFiPaneHTML(it, field, text, tagKey, open) {
+    var tr = open ? bkFiTrGet(it, field, text) : '';
     return '<div class="fi-pane ' + field + '"><i>' + esc(T(tagKey)) + '</i>' +
       (tr ? '<p>' + esc(tr) + '</p><em class="fi-orig">' + esc(text) + '</em>'
           : '<p>' + esc(text) + '</p>') + '</div>';
@@ -16736,7 +16869,9 @@
     var list = $('#bkFiList');
     var all = bkFiFiltered();
     if (list) {
-      all.slice(0, BK.fiShow).forEach(function (it) { try { bkFiTrFetch(it); } catch (e) {} });
+      all.slice(0, BK.fiShow).forEach(function (it) {
+        try { if (bkFiOpenOf(it)) bkFiTrFetch(it); } catch (e) {}
+      });
       list.innerHTML = all.slice(0, BK.fiShow).map(function (it) {
         var nick = it.nick ? esc(it.nick) : esc(T('fc.anon'));
         var av = it.nick ? esc(Array.from(it.nick)[0] || '?') : '·';
@@ -16745,6 +16880,11 @@
         var h = Math.max(0, Number(it.hearts) || 0);
         /* v3.51.3 — 신고(일반 응원·노래 추천과 같은 팝업 · 같은 기기 1회) */
         var rep = fcReported(it.id);
+        var fiNeed = bkFiNeeded(it);
+        var fiOpen = bkFiOpenOf(it);
+        var fiTrBtn = fiNeed
+          ? '<button class="ft-tr' + (fiOpen ? ' is-on' : '') + '" type="button" data-fi-tr="' + esc(it.id) + '" aria-pressed="' + fiOpen + '" aria-label="' + esc(T(fiOpen ? 'fc.trHide' : 'fc.trShow')) + '">🌐</button>'
+          : '';
         return '<li class="fi-card" style="--fi-acc:' + (BK_FI_ACC[it.player] || '') + '">' +
           '<div class="ft-top"><i aria-hidden="true">' + av + '</i><b>' + nick + '</b>' +
             '<span class="ft-pp">' + esc(pName(p)) + '</span>' +
@@ -16753,11 +16893,11 @@
               '<span aria-hidden="true">' + (on ? '♥' : '♡') + '</span>' + fcNum(h) + '</button>' +
             '<button class="ft-rep' + (rep ? ' is-on' : '') + '" type="button" data-fi-rep="' + esc(it.id) + '" data-fi-player="' + esc(it.player) + '"' +
               (rep ? ' disabled' : '') + ' aria-label="' + esc(T(rep ? 'bk.fiReported' : 'bk.fiReportAria')) + '">' +
-              '<span aria-hidden="true">🚩</span></button></div>' +
+              '<span aria-hidden="true">🚩</span></button>' + fiTrBtn + '</div>' +
           '<div class="fi-pair">' +
-            bkFiPaneHTML(it, 'before', it.before, 'bk.fiBeforeTag') +
+            bkFiPaneHTML(it, 'before', it.before, 'bk.fiBeforeTag', fiOpen) +
             '<span class="fi-parr" aria-hidden="true">→</span>' +
-            bkFiPaneHTML(it, 'after', it.after, 'bk.fiAfterTag') +
+            bkFiPaneHTML(it, 'after', it.after, 'bk.fiAfterTag', fiOpen) +
           '</div></li>';
       }).join('');
     }
@@ -16902,6 +17042,8 @@
   var MP_PIN_POS = [[26, 22], [46, 40], [66, 20], [80, 56], [58, 64], [16, 56], [88, 34], [38, 78], [64, 82], [10, 36], [86, 74], [30, 54]];
   var MP = {
     items: [], counts: {}, total: 0, mine: [], area: 'all', show: 4,
+    /* v3.67.47 — 04 맛집 지도 한 줄 평 자동번역 캐시 (id → {state,to,text,open,auto}) */
+    tr: {},
     sending: false, msg: '', msgErr: false,
     form: { name: '', area: 'rollpark', menus: [], note: '', player: 'all', nick: '' }
   };
@@ -16956,6 +17098,85 @@
     }).join('');
   }
 
+  /* ---------- v3.67.47 04 맛집 지도 한 줄 평 자동번역 ----------
+   * 팬이 쓴 '한 줄 평'(note)이 내 UI 언어와 다른 언어면 응원 카드와 같은 번역 파이프라인
+   * (/api/cheer?tr=1 · 언어별 캐시)으로 옮깁니다. 가게 이름·메뉴는 고유명사라 원문 그대로 두고
+   * 한 줄 평만 번역해 원문 아래에 보여 줍니다. */
+  function mpTrNeeded(it) {
+    if (!it || it.seed || !String(it.note || '').trim()) return false;
+    var actual = fcLangGuess(it.note) || '';
+    return !!actual && actual !== lang();
+  }
+  function mpTrSkipped(it) {
+    var actual = fcLangGuess(it && it.note || '') || '';
+    return !!actual && TR.skip.indexOf(actual) > -1;
+  }
+  function mpTrOpenOf(it) {
+    var tr = MP.tr[it.id];
+    return tr && tr.open !== undefined ? tr.open !== false : (TR.on && !mpTrSkipped(it));
+  }
+  function mpTrFill(it) {
+    if (!it || MP.tr[it.id] || !TR.on || !mpTrNeeded(it) || mpTrSkipped(it)) return false;
+    var to = lang();
+    var hit = trcGet(String(it.note || ''), to);
+    if (!hit) return false;
+    MP.tr[it.id] = { state: 'ok', text: hit, open: true, to: to, auto: true, cached: true };
+    return true;
+  }
+  function mpFetchTr(it) {
+    if (!mpTrNeeded(it)) return Promise.resolve();
+    var id = it.id;
+    var to = lang();
+    var auto = TR.on && !mpTrSkipped(it);
+    var src = String(it.note || '');
+    var hitC = trcGet(src, to);
+    if (hitC) {
+      MP.tr[id] = { state: 'ok', text: hitC, open: true, to: to, auto: auto, cached: true };
+      mpRenderList();
+      return Promise.resolve();
+    }
+    MP.tr[id] = { state: 'loading', text: '', open: true, to: to, auto: auto };
+    mpRenderList();
+    return fcFetch(trApiUrl(src, to, fcLangGuess(src) || ''))
+      .then(function (d) {
+        if (lang() !== to) return;
+        if (d && d.ok && d.text) trcPut(src, to, d.text);
+        MP.tr[id] = { state: d && d.ok ? 'ok' : 'fail', text: d && d.ok ? d.text : '', open: true, to: to, auto: auto };
+        mpRenderList();
+      })
+      .catch(function () {
+        MP.tr[id] = { state: 'fail', text: '', open: true, to: to, auto: auto };
+        mpRenderList();
+      });
+  }
+  function mpAutoTr() {
+    if (!TR.on) return;
+    var all = mpFiltered().slice(0, MP.show);
+    var queue = [];
+    for (var i = 0; i < all.length && queue.length < 6; i++) {
+      var it = all[i];
+      if (mpTrNeeded(it) && !MP.tr[it.id] && !mpTrSkipped(it)) queue.push(it);
+    }
+    if (!queue.length) return;
+    var k = 0;
+    var pump = function () {
+      if (k >= queue.length) return;
+      var it = queue[k++];
+      if (MP.tr[it.id]) { pump(); return; }
+      mpFetchTr(it).then(pump, pump);
+    };
+    setTimeout(pump, 100);
+  }
+  function mpToggleTr(id) {
+    var it = MP.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    var cur = MP.tr[id];
+    if (!cur || cur.state === 'fail') { mpFetchTr(it); return; }
+    if (cur.state === 'loading') return;
+    cur.open = cur.open === false;
+    mpRenderList();
+  }
+
   function mpCardHTML(it, i) {
     var liked = mpLiked(it.id);
     var hearts = Math.max(0, Number(it.hearts) || 0);
@@ -16967,6 +17188,20 @@
       return '<span class="mp-tag">' + esc(m) + '</span>';
     }).join('');
     var noteText = it.seed ? T('bk.mapSeedNote') : it.note;
+    var mNeed = mpTrNeeded(it);
+    var mtr = MP.tr[it.id];
+    var mOpen = mpTrOpenOf(it);
+    var noteBox = noteText ? '<p class="mp-note"><em>' + esc(T('bk.mapNoteTag')) + '</em>' + esc(noteText) + '</p>' : '';
+    if (mNeed && mOpen && mtr && mtr.state === 'ok' && mtr.text) {
+      noteBox += '<div class="tr-box is-auto mp-tr-box"><span class="tr-k">' + esc(T('fc.trLabel', { lang: fcLangLabel(lang()) })) +
+        ' <em>· ' + esc(T('fc.trAuto')) + '</em></span><p class="tr-t">' + fcText(mtr.text) + '</p></div>';
+    } else if (mNeed && mOpen && mtr && mtr.state === 'fail') {
+      noteBox += '<p class="fc-msg is-err">' + esc(T('fc.trFail')) + '</p>';
+    }
+    var mTrBtn = mNeed
+      ? '<button class="mp-tr-btn' + (mOpen && mtr && mtr.state === 'ok' ? ' is-on' : '') + '" type="button" data-mp-tr="' + esc(it.id) + '"' +
+        (mtr && mtr.state === 'loading' ? ' disabled' : '') + '>🌐 ' + esc(mtr && mtr.state === 'loading' ? T('fc.trLoading') : (mOpen ? T('fc.trHide') : T('fc.trShow'))) + '</button>'
+      : '';
     var pl = it.player && it.player !== 'all' ? player(it.player) : null;
     var fan = pl ? '<span class="mp-fan">' + esc(T('bk.mapFanOf', { name: pName(pl) })) + '</span>' : '';
     var where = it.seed ? esc(T('bk.mapSeedSpot')) : (it.spot ? esc(it.spot) : esc(mpAreaName(it.area)));
@@ -16980,10 +17215,10 @@
       '<div class="mp-top"><span class="mp-num">' + (i + 1) + '</span><b>' + esc(it.name) + '</b>' +
         '<span class="mp-badge">' + esc(T('bk.mapFanPick')) + '</span>' + rep + '</div>' +
       '<div class="mp-meta">' + menus + '<span class="mp-where">' + where + '</span>' + fan + '</div>' +
-      (noteText ? '<p class="mp-note"><em>' + esc(T('bk.mapNoteTag')) + '</em>' + esc(noteText) + '</p>' : '') +
+      noteBox +
       '<div class="mp-acts">' +
         '<a class="mp-lnk" href="' + naver + '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📍</span> ' + esc(T('bk.mapOpenNaver')) + '</a>' +
-        '<a class="mp-lnk" href="' + kakao + '" target="_blank" rel="noopener noreferrer">' + esc(T('bk.mapOpenKakao')) + '</a>' +
+        '<a class="mp-lnk" href="' + kakao + '" target="_blank" rel="noopener noreferrer">' + esc(T('bk.mapOpenKakao')) + '</a>' + mTrBtn +
         '<button class="mp-like' + (liked ? ' is-on' : '') + '" type="button" data-mp-like="' + esc(it.id) + '" aria-pressed="' + liked + '" aria-label="' + esc(T('bk.mapLikeAria', { n: hearts })) + '">' +
           '<span aria-hidden="true">👍</span> ' + esc(T('bk.mapLike')) + ' <b>' + fcNum(hearts) + '</b></button>' +
       '</div></li>';
@@ -16992,7 +17227,9 @@
   function mpRenderList() {
     var host = $('#mpList');
     var all = mpFiltered();
+    all.slice(0, MP.show).forEach(function (it) { try { mpTrFill(it); } catch (e) {} });
     if (host) host.innerHTML = all.slice(0, MP.show).map(mpCardHTML).join('');
+    mpAutoTr();
     var empty = $('#mpEmpty');
     if (empty) { empty.hidden = !(BK.loaded && !all.length); empty.textContent = T('bk.mapEmpty'); }
     var more = $('#mpMore');
@@ -17460,6 +17697,9 @@
     if (e.target.closest('#bkViewClose') || e.target.closest('#bkViewVeil')) { bkCloseView(); return; }
     if (e.target.closest('#bkSend')) { bkSend(); return; }
     if (e.target.closest('#bkStoryMore')) { BK.showStory += 10; bkRenderStories(); return; }
+    /* v3.67.47 — 01 입덕 계기 🌐 번역 보기/접기 */
+    var bkStoryTrBtn = e.target.closest('[data-bk-story-tr]');
+    if (bkStoryTrBtn) { bkStoryToggleTr(bkStoryTrBtn.getAttribute('data-bk-story-tr')); return; }
     var bkOpt = e.target.closest('[data-bk-opt]');
     if (bkOpt) { bkVote(Number(bkOpt.getAttribute('data-bk-opt')) || 0); return; }
 
@@ -17487,6 +17727,9 @@
       bkFiHeart(fiHeart.getAttribute('data-fi-player'), fiHeart.getAttribute('data-fi-heart'));
       return;
     }
+    /* v3.67.47 — 03 첫인상 vs 현인상 🌐 번역 보기/접기 */
+    var fiTrBtn = e.target.closest('[data-fi-tr]');
+    if (fiTrBtn) { bkFiToggleTr(fiTrBtn.getAttribute('data-fi-tr')); return; }
     var fiRep = e.target.closest('[data-fi-rep]');
     if (fiRep) {
       bkFiOpenReport(fiRep.getAttribute('data-fi-player'), fiRep.getAttribute('data-fi-rep'));
@@ -17502,6 +17745,9 @@
     if (mpPin) { mpFocus(mpPin.getAttribute('data-mp-pin')); return; }
     var mpLikeBtn = e.target.closest('[data-mp-like]');
     if (mpLikeBtn) { mpLike(mpLikeBtn.getAttribute('data-mp-like')); return; }
+    /* v3.67.47 — 04 맛집 지도 한 줄 평 🌐 번역 보기/접기 */
+    var mpTrBtn = e.target.closest('[data-mp-tr]');
+    if (mpTrBtn) { mpToggleTr(mpTrBtn.getAttribute('data-mp-tr')); return; }
     var mpRep = e.target.closest('[data-mp-rep]');
     if (mpRep) {
       var mpRepId = mpRep.getAttribute('data-mp-rep');
@@ -20873,6 +21119,11 @@
     if ($('#aramNoticePop') && !$('#aramNoticePop').hidden) renderAramNoticePop();
     /* v3.41.0 — 번역은 화면 언어로 받으므로 언어를 바꾸면 번역 캐시를 비우고 다시 채웁니다 */
     FC.tr = {};
+    /* v3.67.47 — 메시지북(입덕 계기 · 첫인상 vs 현인상) 번역 캐시도 함께 비웁니다 */
+    BK.storyTr = {};
+    BK.fiTr = {};
+    if (typeof BK.fiOpen === 'object' && BK.fiOpen) BK.fiOpen = {};
+    if (typeof MP.tr === 'object' && MP.tr) MP.tr = {};
     /* v3.60.0 — 이전 언어 잔류 수정 (뮤즈 리포트 A-1 1번)
      *  · 지금 보고 있지 않은 탭의 동적 카드(1초 응원·오늘의 질문·메시지북 표지)까지
      *    탭과 상관없이 새 언어로 다시 그리고, 응원·메시지북 데이터도 새로 받아 옵니다.
