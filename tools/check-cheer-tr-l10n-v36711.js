@@ -30,7 +30,7 @@ function check(name, cond, extra) {
   /* 오역이 캐시에 남아 있어도 걸러지는지 — 번체 자리에 Twi 문장을 심어 봄 */
   const crypto = require('crypto');
   const store = require(path.resolve(__dirname, '../api/_lib/store.js'));
-  const h = crypto.createHash('sha256').update('v36747|' + 'tw' + '|' + SRC).digest('hex').slice(0, 24);
+  const h = crypto.createHash('sha256').update('v36747b|' + 'tw' + '|' + SRC).digest('hex').slice(0, 24);
   await store.setJSON('dk:cheer:tr:' + h, { text: 'Ɛbɛyɛ sɛ Doran ani gye paa 🍀🍀🍀', at: new Date().toISOString() }, 86400);
   const fixed = await cheer.translate(SRC, 'tw', 'vi', 6000);
   check('Twi 오역 캐시를 건너뛰고 중국어로 새 번역', fixed.ok && HAN.test(fixed.text || ''), fixed.text);

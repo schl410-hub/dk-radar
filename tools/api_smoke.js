@@ -5067,7 +5067,7 @@ async function main() {
     const appSrc47 = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
     const idx47 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     check('v3.67.47 번역 캐시 버전 갱신(서버 v36747 · 기기 v2 · CDN v2)',
-      /update\('v36747\|'/.test(cheerSrc47) && /TRC_KEY = 'dk\.signal\.tr\.cache\.v2'/.test(appSrc47) &&
+      /update\('v36747b?\|'/.test(cheerSrc47) && /TRC_KEY = 'dk\.signal\.tr\.cache\.v2'/.test(appSrc47) &&
       /var TRV = '2'/.test(appSrc47) && /function trApiUrl\(src, to, from\)/.test(appSrc47), null);
     check('v3.67.47 짧은 라틴 글 감지(서버·앱 같은 규칙) — 낱말 2개 이상 라틴 문장 → en',
       /if \(bestScore >= 1 && bestScore > second\) return best;/.test(cheerSrc47) &&

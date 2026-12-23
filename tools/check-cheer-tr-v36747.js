@@ -93,6 +93,10 @@ function lastCall() { return calls[calls.length - 1] || {}; }
   const one = await cheer.translate('Fighting!', 'ko', 'en', 3000);
   check("'Fighting!' → '화이팅'", one.ok && one.text === '화이팅', JSON.stringify(one));
 
+  responder = function (q, pair) { return q === 'Hwaiting Smash' ? '스매쉬 홧팅!' : null; };
+  const hw = await cheer.translate('Fighting Smash', 'ko', 'en', 3000);
+  check("'Fighting Smash' 홧팅 → '스매쉬 화이팅!'", hw.ok && hw.text === '스매쉬 화이팅!', JSON.stringify(hw));
+
   /* 번역기가 그래도 '도란과 싸우기 / 카나비와 대결하기' 로 돌려준 경우 후처리 */
   responder = function (q, pair) { return q === 'Hwaiting Kanavi' ? '카나비와 대결하기' : null; };
   const mis = await cheer.translate('Fighting Kanavi', 'ko', 'en', 3000);

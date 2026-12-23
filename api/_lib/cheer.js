@@ -2089,7 +2089,7 @@ function trHash(text, to) {
   /* v3.64.2 — 번역 규칙이 바뀌면 캐시도 새로 (예전 오역이 그대로 남지 않게 접두어를 붙입니다)
    *  v3.67.47 — 이번 판: 'Fighting Doran' → '도란과 싸우기' 직역·e스포츠 용어('入圍賽'→인비테이셔널)
    *  교정 + 용어집 확장 → 예전 24시간 캐시(오역 포함)를 통째로 건너뜁니다. */
-  return crypto.createHash('sha256').update('v36747|' + String(to) + '|' + String(text)).digest('hex').slice(0, 24);
+  return crypto.createHash('sha256').update('v36747b|' + String(to) + '|' + String(text)).digest('hex').slice(0, 24);
 }
 
 /* ---------- v3.60.0 번역 용어집 · 후처리 ----------------------------------
@@ -2182,7 +2182,7 @@ function postFix(out, to, src) {
        *  ① '파이팅' → '화이팅'
        *  ② '도란과 싸우기 / 도란과의 싸움 / 쇼메이커와 대결하기' 같은 직역 → '도란 화이팅'
        *  ③ '도란 님, 화이팅!' · '화이팅 도란!' → '도란 화이팅!' */
-      t = t.replace(/파이팅/g, '화이팅');
+      t = t.replace(/파이팅/g, '화이팅').replace(/홧팅/g, '화이팅');
       t = t.replace(KO_FIGHT_MIS, '$1 화이팅');
       t = t.replace(KO_NAME_FIGHT, '$1 화이팅');
       t = t.replace(KO_NAME_CHEER, '$1 화이팅');
