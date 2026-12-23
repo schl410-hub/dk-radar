@@ -2177,6 +2177,8 @@ function postFix(out, to, src) {
      *  (번역기가 'Delight' 를 로마자 그대로 두거나 DK 를 '도겸' 같은 다른 이름으로 옮기던 문제) */
     KO_NAMES.forEach(function (pair) { t = t.replace(pair[0], pair[1]); });
     t = t.replace(/도겸/g, 'DK');
+    /* v3.67.47 — 번역기가 음차한 '스매시'를 공식 표기 '스매쉬'로 (예: 'Smassshhhiiieee!' → '스매시!' → '스매쉬!') */
+    t = t.replace(/스매시/g, '스매쉬');
     if (CHEER_SRC.test(String(src || ''))) {
       /* 응원 구호('Fighting'·'加油'·'ファイティン'·'Hwaiting')가 든 글:
        *  ① '파이팅' → '화이팅'

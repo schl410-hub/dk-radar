@@ -93,9 +93,13 @@ function lastCall() { return calls[calls.length - 1] || {}; }
   const one = await cheer.translate('Fighting!', 'ko', 'en', 3000);
   check("'Fighting!' → '화이팅'", one.ok && one.text === '화이팅', JSON.stringify(one));
 
-  responder = function (q, pair) { return q === 'Hwaiting Smash' ? '스매쉬 홧팅!' : null; };
+  responder = function (q, pair) { return q === 'Hwaiting Smash' ? '화이팅 스매시' : null; };
   const hw = await cheer.translate('Fighting Smash', 'ko', 'en', 3000);
-  check("'Fighting Smash' 홧팅 → '스매쉬 화이팅!'", hw.ok && hw.text === '스매쉬 화이팅!', JSON.stringify(hw));
+  check("'Fighting Smash' → 스매시 음차 교정 + '스매쉬 화이팅'", hw.ok && hw.text === '스매쉬 화이팅', JSON.stringify(hw));
+
+  responder = function (q, pair) { return q.indexOf('Smassshhhiiieee') > -1 ? '스매시! 앞으로 긴 커리어가 기다리고 있습니다!' : null; };
+  const sm = await cheer.translate('Smassshhhiiieee! Long career ahead!', 'ko', 'en', 3000);
+  check("'Smassshhhiiieee!' → '스매쉬!' (스매시 음차 교정)", sm.ok && sm.text.indexOf('스매쉬!') === 0, JSON.stringify(sm));
 
   /* 번역기가 그래도 '도란과 싸우기 / 카나비와 대결하기' 로 돌려준 경우 후처리 */
   responder = function (q, pair) { return q === 'Hwaiting Kanavi' ? '카나비와 대결하기' : null; };
