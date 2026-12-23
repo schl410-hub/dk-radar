@@ -13148,7 +13148,7 @@
   var TRC_KEY = 'dk.signal.tr.cache.v2';
   /* v3.67.47 — 번역 API 주소에 붙이는 규칙 버전. 서버 CDN 캐시(1시간)도 URL 마다 따로 잡히므로
    *  값을 올리면 예전 오역이 CDN 에 남아 있어도 즉시 새 번역을 받아 옵니다. */
-  var TRV = '2';
+  var TRV = '2b';
   function trApiUrl(src, to, from) {
     return '?tr=1&to=' + encodeURIComponent(to) + '&from=' + encodeURIComponent(from || '') +
       '&text=' + encodeURIComponent(src) + '&v=' + TRV;

@@ -4520,8 +4520,8 @@ async function main() {
       /function heartPopItemHTML\(v\)/.test(appSrc32) && /is-daily/.test(appSrc32), null);
     check('v3.67.32 스타일: 후보 2줄(.vrank-duo) · 후보 색 --who · 매일 체크(.hbn-ck)',
       /\.vrank-duo\s*\{/.test(cssSrc32) && /\.vrank\.is-who \.vrank-p/.test(cssSrc32) && /\.hbn-ck\b/.test(cssSrc32), null);
-    check('v3.67.36 버전 표기(3.67.47 · sw v180)', pkg32.version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(swSrc32) && /const VERSION = '3\.67\.47'/.test(cfgSrc32), pkg32.version);
+    check('v3.67.36 버전 표기(3.67.47 · sw v181)', pkg32.version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(swSrc32) && /const VERSION = '3\.67\.47'/.test(cfgSrc32), pkg32.version);
   }
 
   /* --- v3.67.35 📱 FCM data-only + 안드로이드 알림 썸네일 · 홈 인게임 카드 v2 원복 --- */
@@ -4601,8 +4601,8 @@ async function main() {
     check('v3.67.36 앱 업데이트 팝업 문구 24키 × 10개국어 + 최신 버전 치환', miss36.length === 0, miss36.slice(0, 10).join(','));
     check('v3.67.36 스타일: 화이트 테마 보정 · 700px 이하 압축', /html\[data-base="white"\] #apkUpPop \.apk-nv-card/.test(cssSrc36) &&
       /html\[data-base="white"\] #apkUpPop \.apk-nv-tx b/.test(cssSrc36) && /@media \(max-height: 700px\)[\s\S]*?#apkUpPop \.apk-ver/.test(cssSrc36), null);
-    check('v3.67.36 버전 표기(3.67.47 · sw v180)', pkg36.version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(swSrc36) && /const VERSION = '3\.67\.47'/.test(cfgSrc36), pkg36.version);
+    check('v3.67.36 버전 표기(3.67.47 · sw v181)', pkg36.version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(swSrc36) && /const VERSION = '3\.67\.47'/.test(cfgSrc36), pkg36.version);
   }
 
   /* --- v3.67.37 📱 안드로이드 웹 접속자용 앱 출시 안내 팝업 (#apkLaunchPop) --- */
@@ -4647,8 +4647,8 @@ async function main() {
     check('v3.67.37 스타일: 시안(#apkLaunchPop) · 화이트 테마 보정 · 700px 이하 압축',
       /#apkLaunchPop \.up-sheet/.test(cssSrc37) && /html\[data-base="white"\] #apkLaunchPop \.apk-nv-card/.test(cssSrc37) &&
       /@media \(max-height: 700px\)[\s\S]*?#apkLaunchPop \.up-note/.test(cssSrc37), null);
-    check('v3.67.37 버전 표기(3.67.47 · sw v180)', pkg37.version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(swSrc37) && /const VERSION = '3\.67\.47'/.test(cfgSrc37), pkg37.version);
+    check('v3.67.37 버전 표기(3.67.47 · sw v181)', pkg37.version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(swSrc37) && /const VERSION = '3\.67\.47'/.test(cfgSrc37), pkg37.version);
   }
 
   /* --- v3.67.38 🎮 게임 디벨롭(오늘의 시나리오·내 최고 기록 고스트·돌발 상황 토글) + 💬 팬 응원 3단 통합 --- */
@@ -4752,8 +4752,8 @@ async function main() {
           });
         });
       })(), null);
-    check('v3.67.38 버전 표기(3.67.47 · sw v180)', pkg38.version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(swSrc38) && /const VERSION = '3\.67\.47'/.test(cfgSrc38), pkg38.version);
+    check('v3.67.38 버전 표기(3.67.47 · sw v181)', pkg38.version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(swSrc38) && /const VERSION = '3\.67\.47'/.test(cfgSrc38), pkg38.version);
   }
 
   /* --- v3.67.39 ❄️ 칼바람 나락(ARAM) 리플레이 표시 + GET /api/solo?aram=1 + 색인 mode/kda --- */
@@ -4835,8 +4835,8 @@ async function main() {
     const oldIdx = (idxOld.json.replays || {})['KR_8599000004'] || {};
     check('v3.67.39 예전 항목(mode 없음) → 기본 solo · kda 없음', oldIdx.mode === 'solo' && oldIdx.kda === '', JSON.stringify({ m: oldIdx.mode, k: oldIdx.kda }));
 
-    check('v3.67.39 버전 표기(3.67.47 · sw v180)', pkg39.version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(swSrc39) && /const VERSION = '3\.67\.47'/.test(cfgSrc39), pkg39.version);
+    check('v3.67.39 버전 표기(3.67.47 · sw v181)', pkg39.version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(swSrc39) && /const VERSION = '3\.67\.47'/.test(cfgSrc39), pkg39.version);
   }
 
   /* --- v3.67.40 🗳️ 최애돌셀럽 1위·2위와 표 차이 칩 + API heartChoiceVote.secondVotes --- */
@@ -4889,8 +4889,8 @@ async function main() {
       /second = sorted\[1\]\.votes;/.test(cfgSrc40) && /secondVotes: second/.test(cfgSrc40) &&
       /Number\.isFinite\(secondVotes\) && secondVotes >= 0 && secondVotes <= topVotes\) result\.secondVotes = Math\.round\(secondVotes\)/.test(cfgSrc40),
       null);
-    check('v3.67.40 버전 표기(3.67.47 · sw v180)', pkg40.version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(swSrc40) && /const VERSION = '3\.67\.47'/.test(cfgSrc40), pkg40.version);
+    check('v3.67.40 버전 표기(3.67.47 · sw v181)', pkg40.version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(swSrc40) && /const VERSION = '3\.67\.47'/.test(cfgSrc40), pkg40.version);
   }
 
   /* --- v3.67.41 🏷️ 푸시·알림함·화면의 '(부계정)' 등 역할 라벨 제거 (5인 전원 · 10개국어) --- */
@@ -4939,8 +4939,8 @@ async function main() {
     });
     check('v3.67.41 notiflog: 저장된 옛 제목의 역할 라벨만 제거 · 정상 제목은 그대로', badLegacy41.length === 0,
       badLegacy41.map(function (x) { return nl41.clean({ id: 'l', at: new Date().toISOString(), kind: 'solo', player: 'smash', title: x[0] }).title; }).join(' | '));
-    check('v3.67.41 버전 표기(3.67.47 · sw v180)', require('../package.json').version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+    check('v3.67.41 버전 표기(3.67.47 · sw v181)', require('../package.json').version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
       /const VERSION = '3\.67\.47'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')), require('../package.json').version);
   }
 
@@ -5027,8 +5027,8 @@ async function main() {
       P42('Smash#KR2', 'smash', null) === 100 && P42('어리고싶다#KR1', 'doran', { ids: ['KR_100'], has: true }) === 20 &&
       P42('Smash#KR2', 'smash', { ids: ['KR_200'], has: true }) === 120 && P42('vinaka#KR1', 'kanavi', null) === 0 &&
       aramHint42.newestGameNum({ ids: ['KR_100', 'KR_900', 'KR_500'] }) === 900, null);
-    check('v3.67.42 버전 표기(3.67.47 · sw v180)', pkg42.version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(swSrc42) && /const VERSION = '3\.67\.47'/.test(cfgSrc42), pkg42.version);
+    check('v3.67.42 버전 표기(3.67.47 · sw v181)', pkg42.version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(swSrc42) && /const VERSION = '3\.67\.47'/.test(cfgSrc42), pkg42.version);
   }
 
   /* --- v3.67.46 🎁 쇼메이커 9주년 서포트 기간 연장 (메시지북 ~12.22 · 팬아트·사진 ~12.28) --- */
@@ -5056,8 +5056,8 @@ async function main() {
     check('v3.67.46 i18n — sup.fanart·sup.fanartNote·sup.msgNote 10개국어',
       i18nCount46('sup.fanart') === 10 && i18nCount46('sup.fanartNote') === 10 && i18nCount46('sup.msgNote') === 10,
       [i18nCount46('sup.fanart'), i18nCount46('sup.fanartNote'), i18nCount46('sup.msgNote')]);
-    check('v3.67.46 버전 표기(3.67.47 · sw v180)', require('../package.json').version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+    check('v3.67.46 버전 표기(3.67.47 · sw v181)', require('../package.json').version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
       /const VERSION = '3\.67\.47'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')), require('../package.json').version);
   }
 
@@ -5068,7 +5068,7 @@ async function main() {
     const idx47 = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     check('v3.67.47 번역 캐시 버전 갱신(서버 v36747 · 기기 v2 · CDN v2)',
       /update\('v36747b?\|'/.test(cheerSrc47) && /TRC_KEY = 'dk\.signal\.tr\.cache\.v2'/.test(appSrc47) &&
-      /var TRV = '2'/.test(appSrc47) && /function trApiUrl\(src, to, from\)/.test(appSrc47), null);
+      /var TRV = '2b?'/.test(appSrc47) && /function trApiUrl\(src, to, from\)/.test(appSrc47), null);
     check('v3.67.47 짧은 라틴 글 감지(서버·앱 같은 규칙) — 낱말 2개 이상 라틴 문장 → en',
       /if \(bestScore >= 1 && bestScore > second\) return best;/.test(cheerSrc47) &&
       /if \(words.length >= 2\) return 'en';/.test(cheerSrc47) &&
@@ -5122,8 +5122,8 @@ async function main() {
       i18nCount47('fc.trShow') >= 10 && i18nCount47('fc.trHide') >= 10 && i18nCount47('fc.trLabel') >= 10 &&
       i18nCount47('fc.trAuto') >= 10 && i18nCount47('fc.trLoading') >= 10 && i18nCount47('fc.trFail') >= 10,
       [i18nCount47('fc.trShow'), i18nCount47('fc.trLabel'), i18nCount47('fc.trFail')].join(','));
-    check('v3.67.47 버전 표기(3.67.47 · sw v180)', require('../package.json').version === '3.67.47' &&
-      /const CACHE = 'dk-signal-v180'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
+    check('v3.67.47 버전 표기(3.67.47 · sw v181)', require('../package.json').version === '3.67.47' &&
+      /const CACHE = 'dk-signal-v181'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) &&
       /const VERSION = '3\.67\.47'/.test(fs.readFileSync(path.join(root, 'api/config.js'), 'utf8')), require('../package.json').version);
   }
 
