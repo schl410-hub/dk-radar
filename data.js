@@ -889,7 +889,9 @@ const SPELLS = {
   'Exhaust': ['탈진', 'Exhaust', '疲労', '虚弱'],
   'Cleanse': ['정화', 'Cleanse', 'クレンズ', '净化'],
   'Mark': ['표식', 'Mark', 'マーク', '标记'],
-  'Snowball': ['눈덩이', 'Snowball', 'スノーボール', '雪球']
+  'Snowball': ['눈덩이', 'Snowball', 'スノーボール', '雪球'],
+  /* 시안 — 아레나 3v3 도주 스펠(2201) */
+  'Flee': ['도주', 'Flee', 'Flee', 'Flee']
 };
 
 /* 홈 상단 이벤트 · D-DAY (2026-11-28 확인)
@@ -1784,7 +1786,9 @@ const SPELL_IMG = {
   'Flash': 'SummonerFlash', 'Teleport': 'SummonerTeleport', 'Ignite': 'SummonerDot',
   'Ghost': 'SummonerHaste', 'Heal': 'SummonerHeal', 'Smite': 'SummonerSmite',
   'Barrier': 'SummonerBarrier', 'Exhaust': 'SummonerExhaust', 'Cleanse': 'SummonerBoost',
-  'Mark': 'SummonerSnowball', 'Snowball': 'SummonerSnowball'
+  'Mark': 'SummonerSnowball', 'Snowball': 'SummonerSnowball',
+  /* 시안 — Data Dragon 의 아레나 도주(Flee) 파일명 (기존: Flee → 403 깨짐) */
+  'Flee': 'SummonerCherryHold'
 };
 
 /* 팬 추천 유튜브 'DK Insight' — 2026-12-04 22:2x 직접 확인

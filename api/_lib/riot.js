@@ -24,6 +24,12 @@ const ROUTES = {
   EUW: process.env.RIOT_EUROPE_BASE || 'https://europe.api.riotgames.com'
 };
 const RANKED_SOLO_QUEUE = '420';
+/* v3.67.48 — 전적 행에 붙는 모드 키(화면 siModeOf·배지용 · api/_lib/ingame.js QUEUES 와 같은 표). */
+const QUEUE_KEY = {
+  400: 'normal', 420: 'solo', 430: 'normal', 440: 'flex', 450: 'aram', 2400: 'aram',
+  490: 'normal', 700: 'clash', 720: 'clash', 900: 'urf', 1020: 'ofa',
+  1700: 'arena', 1710: 'arena', 1740: 'arena', 1750: 'arena', 0: 'custom'
+};
 const MATCH_TTL = 21600; /* 6시간 · 끝난 경기 상세는 다시 받지 않음 */
 
 function normRegion(region) {
@@ -167,8 +173,11 @@ function rowFromSummary(summary, puuid) {
   const me = summary.participants.filter(function (p) { return p.puuid === puuid; })[0];
   if (!me) return null;
   const when = kst(new Date(summary.at || 0).toISOString());
+  const qId = Number(summary.queueId) || 0;
   return {
     matchId: summary.matchId,
+    queueId: qId,
+    queueKey: QUEUE_KEY[qId] || '',
     d: when ? when.shortDate : '',
     t: when ? when.time : '',
     ts: summary.at || 0,
@@ -302,6 +311,6 @@ async function playerSnapshot(player, options) {
 
 module.exports = {
   hasKey, accountPuuid, accountByPuuid, summoner, leagueEntries, spectator, matchIds, matchDetail,
-  playerSnapshot, mapMatch, summarizeMatch, rowFromSummary, summaryCache,
+  playerSnapshot, mapMatch, summarizeMatch, rowFromSummary, summaryCache, QUEUE_KEY,
   tierLabel, recordLabel, PLAYERS, byKey, normRegion, platformBase, routeBase
 };

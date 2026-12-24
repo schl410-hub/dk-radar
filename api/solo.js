@@ -49,6 +49,12 @@ const ARAM_HINT_KEY_PREFIX = 'dk:aram:hint:';   /* v3.67.42 check.js 가 남기�
  *  403 으로 막아(의도된 비공개) 끝나면 경기 번호를 다시 찾을 수 없어, 이 기록으로 2400 종료 판을 합칩니다. */
 const ARAM_LIVE_LOG_KEY = 'dk:aram:live_log';
 const ARAM_MAYHEM_QUEUE_ID = 2400;   /* 무작위 총력전: 아수라장(증강 칼바람) */
+/* v3.67.48 — 🏟️ 아레나(1700/1710/1740/1750 · CHERRY). check.js 가 인게임에서 기록한
+ *  dk:arena:live_log 를 합칩니다(Upstash 읽기 1회 · 판 상세는 캐시에 없을 때만 요청당 최대 2판). */
+const ARENA_CACHE_KEY = 'dk:cache:solo:arena';
+const ARENA_CACHE_TTL = 120;
+const ARENA_LIVE_LOG_KEY = 'dk:arena:live_log';
+const ARENA_MAX_NEW = 2;
 
 /* PUUID 는 Riot 키(앱)마다 다르게 암호화되어 발급됩니다 — 계정(Riot ID) 단위 캐시 키를 쓰고
  * (api/_lib/accounts.js), 키를 바꾸면 새로 조회합니다. 선수 5인의 KR 계정 15개는 MGET 한 번으로 읽습니다. */
@@ -360,6 +366,138 @@ async function replaysIndex(res) {
  *                  matches:[{ matchId, d, t, ts, champ, champId, role, roleKey, win, kda, dur, perfect,
  *                              acct, region, queueId:450, queueKey:'aram', mode:'aram' }] }] }
  *  기본 GET /api/solo(솔로랭크)의 응답·캐시·Riot 호출 수에는 관여하지 않습니다. */
+/* check.js dk:arena:live_log 종료 항목 → /api/solo?arena=1 의 한 행.
+ *  Match-V5 요약이 있으면 승패·KDA·길이까지, 없으면(상세 비공개·미수집) 인게임 기록만 아는 '종료' 행. */
+function arenaLiveRow(e, summary, puuid) {
+  if (!e || !e.matchId) return null;
+  const qId = Number(e.queueId) || 1750;
+  const region = String(e.region || 'KR').toUpperCase();
+  let row = null;
+  if (summary && summary.participants && puuid) row = riot.rowFromSummary(summary, puuid);
+  if (row) {
+    row.acct = { role: e.role === 'alt' ? 'alt' : 'main', riotId: String(e.riotId || ''), region: region };
+    row.region = region;
+    row.queueId = Number(summary.queueId) || qId;
+    row.queueKey = 'arena';
+    row.mode = 'arena';
+    return row;
+  }
+  const endMs = Number(e.endTs) || 0;
+  if (!endMs) return null;
+  const startMs = Number(e.startTs) || endMs;
+  const durSec = Number(e.durationSec) || Math.max(0, Math.round((endMs - startMs) / 1000));
+  const when = kst(new Date(endMs).toISOString());
+  return {
+    matchId: String(e.matchId),
+    gameId: Number(e.gameId) || aramGameNum(e.matchId),
+    d: when ? when.shortDate : '',
+    t: when ? when.time : '',
+    ts: endMs,
+    champ: String(e.championName || ''),
+    champId: Number(e.championId) || 0,
+    role: '',
+    roleKey: '',
+    win: null,
+    kda: '',
+    dur: durSec > 0 ? aramDurText(durSec) : '',
+    perfect: false,
+    acct: { role: e.role === 'alt' ? 'alt' : 'main', riotId: String(e.riotId || ''), region: region },
+    region: region,
+    queueId: qId,
+    queueKey: 'arena',
+    mode: 'arena',
+    source: 'ingame',
+    durationSec: durSec,
+    startTs: startMs,
+    endTs: endMs
+  };
+}
+
+function arenaPuuidFor(summary, riotId) {
+  if (!summary || !Array.isArray(summary.participants)) return '';
+  const raw = String(riotId || '');
+  const i = raw.lastIndexOf('#');
+  const name = i > 0 ? raw.slice(0, i) : raw;
+  const tag = i > 0 ? raw.slice(i + 1) : '';
+  for (let k = 0; k < summary.participants.length; k++) {
+    const p = summary.participants[k];
+    if (p.gameName === name && String(p.tagLine || '').toLowerCase() === tag.toLowerCase()) return p.puuid;
+  }
+  return '';
+}
+
+async function arenaList(res, refresh) {
+  if (!riot.hasKey()) {
+    return json(res, 200, {
+      ok: false, source: 'snapshot', status: 'no_key', queueKey: 'arena',
+      players: [], fetchedAt: new Date().toISOString(), serverTime: new Date().toISOString(),
+      message: 'RIOT_API_KEY 가 없어서 아레나 경기를 불러올 수 없어요.'
+    });
+  }
+  if (!refresh) {
+    try {
+      const cached = await store.getJSON(ARENA_CACHE_KEY);
+      if (cached && cached.serverTime && (Date.now() - Date.parse(cached.serverTime) < ARENA_CACHE_TTL * 1000)) {
+        return json(res, 200, Object.assign({}, cached, { servedFrom: 'cache' }));
+      }
+    } catch (e) {}
+  }
+  let log = [];
+  try { log = await store.getJSON(ARENA_LIVE_LOG_KEY); } catch (e) { log = []; }
+  const entries = (Array.isArray(log) ? log : []).filter(function (e) { return e && e.matchId && e.player; });
+  const done = entries.filter(function (e) { return Number(e.endTs) > 0; });
+  let summaries = [];
+  try { summaries = await store.getJSONMany(done.map(function (e) { return 'dk:riot:mv5:' + e.matchId; })); } catch (e) { summaries = []; }
+  const summaryOf = {};
+  const missing = [];
+  done.forEach(function (e, i) {
+    const hit = summaries[i];
+    if (hit && hit.matchId) summaryOf[e.matchId] = hit; else if (missing.indexOf(e) < 0) missing.push(e);
+  });
+  missing.sort(function (a, b) { return (Number(b.endTs) || 0) - (Number(a.endTs) || 0); });
+  const cache = riot.summaryCache(store, ROW_TTL);
+  let fetched = 0;
+  for (let i = 0; i < missing.length && fetched < ARENA_MAX_NEW; i++) {
+    const e = missing[i];
+    fetched++;
+    try {
+      const detail = await riot.matchDetail(e.matchId, String(e.region || 'KR').toUpperCase() === 'NA' ? 'NA' : (String(e.region || 'KR').toUpperCase() === 'EUW' ? 'EUW' : 'KR'));
+      const summary = detail ? riot.summarizeMatch(detail) : null;
+      if (!summary) continue;
+      summaryOf[e.matchId] = summary;
+      try { await cache.set(e.matchId, summary); } catch (e2) {}
+    } catch (e2) { /* 상세를 못 받으면 인게임 기록 행으로 표시 */ }
+  }
+  const byPlayer = {};
+  done.forEach(function (e) {
+    const sum = summaryOf[e.matchId] || null;
+    const row = arenaLiveRow(e, sum, arenaPuuidFor(sum, e.riotId));
+    if (!row) return;
+    if (!byPlayer[e.player]) byPlayer[e.player] = [];
+    byPlayer[e.player].push(row);
+  });
+  const players = PLAYERS.map(function (p) {
+    const rows = (byPlayer[p.key] || []).slice();
+    rows.sort(function (a, b) {
+      if (b.ts !== a.ts) return (b.ts || 0) - (a.ts || 0);
+      return String(b.matchId).localeCompare(String(a.matchId));
+    });
+    return { key: p.key, nameKo: p.nameKo, riotId: p.riotId, acct: acctOf(activeAccount(p) || { riotId: p.riotId, role: 'main' }), matches: rows.slice(0, 10) };
+  });
+  const out = {
+    ok: true,
+    source: 'riot',
+    status: 'live',
+    queueKey: 'arena',
+    queueIds: [1750, 1740, 1700, 1710],
+    players: players,
+    fetchedAt: new Date().toISOString(),
+    serverTime: new Date().toISOString()
+  };
+  try { await store.setJSON(ARENA_CACHE_KEY, out, ARENA_CACHE_TTL); } catch (e) {}
+  return json(res, 200, Object.assign({ servedFrom: 'live' }, out));
+}
+
 function aramIdsKey(riotId) {
   return 'dk:riot:aram:ids:' + accountsLib.KEY_FP + ':' + String(riotId || '');
 }
@@ -770,6 +908,8 @@ module.exports = async function handler(req, res) {
   if (url.searchParams.get('replays') === '1') return replaysIndex(res);
   /* v3.67.39 — ❄️ 칼바람 나락 경기 목록(녹화 봇 후보용 · 120초 캐시). 기본 솔랭 경로는 그대로입니다. */
   if (url.searchParams.get('aram') === '1') return aramList(res, url.searchParams.get('refresh') === '1');
+  /* v3.67.48 — 🏟️ 아레나 경기 목록(전적·기록 · 120초 캐시). 기본 솔랭 경로는 그대로입니다. */
+  if (url.searchParams.get('arena') === '1') return arenaList(res, url.searchParams.get('refresh') === '1');
 
   if (!riot.hasKey()) {
     if (detailId || playerKey) {

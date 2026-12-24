@@ -32035,6 +32035,124 @@
     Object.keys(V36746[code]).forEach(function (k) { DICT[code][k] = V36746[code][k]; });
   });
 
+  /* ================= v3.67.48 🏟️ 아레나 3v3 배지·알림 · 전적 필터 (10개국어) ================= */
+  var V36748 = {
+    ko: {
+      'ingame.participants': '참가자',
+      'ingame.mode.arena3': '아레나 3v3',
+      'nf.mArena3': '아레나 3v3',
+      'nf.tmArena3': '아레나 3v3',
+      'solo.modeArena': '아레나',
+      'ig.tenArena': '지금 판 {n}인 보기',
+      'ig.tenSubArena': '{t}팀 × {s}인 · {n}명',
+      'ig.arenaNote': '아레나 · 시작 알림만 제공',
+      'ig.arenaNoteSub': '결과 알림은 아직 없어요'
+    },
+    en: {
+      'ingame.participants': 'Players',
+      'ingame.mode.arena3': 'Arena 3v3',
+      'nf.mArena3': 'Arena 3v3',
+      'nf.tmArena3': 'Arena 3v3',
+      'solo.modeArena': 'Arena',
+      'ig.tenArena': 'See all {n} players',
+      'ig.tenSubArena': '{t} teams × {s} · {n} players',
+      'ig.arenaNote': 'Arena · start alerts only',
+      'ig.arenaNoteSub': 'no result alerts yet'
+    },
+    ja: {
+      'ingame.participants': '参加者',
+      'ingame.mode.arena3': 'アリーナ 3v3',
+      'nf.mArena3': 'アリーナ 3v3',
+      'nf.tmArena3': 'アリーナ 3v3',
+      'solo.modeArena': 'アリーナ',
+      'ig.tenArena': 'この試合の{n}人を見る',
+      'ig.tenSubArena': '{t}チーム × {s}人 · 計{n}人',
+      'ig.arenaNote': 'アリーナ · 開始通知のみ',
+      'ig.arenaNoteSub': '結果通知はまだありません'
+    },
+    zh: {
+      'ingame.participants': '参赛者',
+      'ingame.mode.arena3': '斗魂竞技场 3v3',
+      'nf.mArena3': '斗魂竞技场 3v3',
+      'nf.tmArena3': '斗魂竞技场 3v3',
+      'solo.modeArena': '斗魂竞技场',
+      'ig.tenArena': '查看本局 {n} 人',
+      'ig.tenSubArena': '{t}队 × {s}人 · 共{n}人',
+      'ig.arenaNote': '斗魂竞技场 · 仅提供开局通知',
+      'ig.arenaNoteSub': '暂无结算通知'
+    },
+    tw: {
+      'ingame.participants': '參賽者',
+      'ingame.mode.arena3': '競技場 3v3',
+      'nf.mArena3': '競技場 3v3',
+      'nf.tmArena3': '競技場 3v3',
+      'solo.modeArena': '競技場',
+      'ig.tenArena': '查看本場 {n} 人',
+      'ig.tenSubArena': '{t}隊 × {s}人 · 共{n}人',
+      'ig.arenaNote': '競技場 · 僅提供開局通知',
+      'ig.arenaNoteSub': '暫無結算通知'
+    },
+    vi: {
+      'ingame.participants': 'Người chơi',
+      'ingame.mode.arena3': 'Arena 3v3',
+      'nf.mArena3': 'Arena 3v3',
+      'nf.tmArena3': 'Arena 3v3',
+      'solo.modeArena': 'Arena',
+      'ig.tenArena': 'Xem {n} người trong trận',
+      'ig.tenSubArena': '{t} đội × {s} người · {n} người',
+      'ig.arenaNote': 'Arena · chỉ thông báo bắt đầu',
+      'ig.arenaNoteSub': 'chưa có thông báo kết quả'
+    },
+    es: {
+      'ingame.participants': 'Jugadores',
+      'ingame.mode.arena3': 'Arena 3v3',
+      'nf.mArena3': 'Arena 3v3',
+      'nf.tmArena3': 'Arena 3v3',
+      'solo.modeArena': 'Arena',
+      'ig.tenArena': 'Ver los {n} jugadores',
+      'ig.tenSubArena': '{t} equipos × {s} · {n} jugadores',
+      'ig.arenaNote': 'Arena · solo aviso de inicio',
+      'ig.arenaNoteSub': 'aún no hay aviso de resultado'
+    },
+    pt: {
+      'ingame.participants': 'Jogadores',
+      'ingame.mode.arena3': 'Arena 3v3',
+      'nf.mArena3': 'Arena 3v3',
+      'nf.tmArena3': 'Arena 3v3',
+      'solo.modeArena': 'Arena',
+      'ig.tenArena': 'Ver os {n} jogadores',
+      'ig.tenSubArena': '{t} equipes × {s} · {n} jogadores',
+      'ig.arenaNote': 'Arena · apenas aviso de início',
+      'ig.arenaNoteSub': 'ainda sem aviso de resultado'
+    },
+    th: {
+      'ingame.participants': 'ผู้เล่น',
+      'ingame.mode.arena3': 'อารีน่า 3v3',
+      'nf.mArena3': 'อารีน่า 3v3',
+      'nf.tmArena3': 'อารีน่า 3v3',
+      'solo.modeArena': 'อารีน่า',
+      'ig.tenArena': 'ดูผู้เล่น {n} คนในเกมนี้',
+      'ig.tenSubArena': '{t} ทีม × {s} คน · {n} คน',
+      'ig.arenaNote': 'อารีน่า · แจ้งเตือนแค่เริ่มเกม',
+      'ig.arenaNoteSub': 'ยังไม่มีการแจ้งผลจบเกม'
+    },
+    id: {
+      'ingame.participants': 'Pemain',
+      'ingame.mode.arena3': 'Arena 3v3',
+      'nf.mArena3': 'Arena 3v3',
+      'nf.tmArena3': 'Arena 3v3',
+      'solo.modeArena': 'Arena',
+      'ig.tenArena': 'Lihat {n} pemain di game ini',
+      'ig.tenSubArena': '{t} tim × {s} · {n} pemain',
+      'ig.arenaNote': 'Arena · hanya notifikasi mulai',
+      'ig.arenaNoteSub': 'belum ada notifikasi hasil'
+    }
+  };
+  Object.keys(V36748).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36748[code]).forEach(function (k) { DICT[code][k] = V36748[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

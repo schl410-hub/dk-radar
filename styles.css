@@ -9499,3 +9499,20 @@ html[data-base="white"] .rp-sheet-close { background: #F1F6F8; }
 .vgap .vgap-ic { flex: none; width: 8px; height: 8px; display: block; }
 .vgap .vgap-t { min-width: 0; overflow-wrap: anywhere; }
 html[data-base="white"] .vgap { color: color-mix(in srgb, var(--who, var(--accent)) 72%, #102028); }
+
+/* =========================================================================
+   시안 — 🏟️ 아레나 필터 칩 · 전적 모드 배지 (전적·기록 · 시안 전용)
+   ========================================================================= */
+.rp-chip.is-arena { color: #C9B4FF; border-color: rgba(177, 140, 255, .46); background: rgba(124, 77, 234, .16); }
+.rp-chip.is-arena.is-on { color: #F5EFFF; border-color: rgba(206, 182, 255, .70); background: linear-gradient(140deg, rgba(124, 77, 234, .72), rgba(91, 51, 196, .54)); }
+html[data-base="white"] .rp-chip.is-arena { color: #5B33C4; border-color: rgba(124, 77, 234, .38); background: rgba(177, 140, 255, .16); }
+html[data-base="white"] .rp-chip.is-arena.is-on { color: #FFFFFF; border-color: rgba(124, 77, 234, .62); background: linear-gradient(140deg, #7C4DEA, #5B33C4); }
+#soloList .si-l1 .si-mode.is-arena {
+  color: #FFFFFF; background: linear-gradient(180deg, rgba(124, 77, 234, .94) 0%, rgba(74, 38, 153, .96) 100%);
+  border: 1px solid rgba(214, 194, 255, .68);
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .85), inset 0 0 10px rgba(177, 140, 255, .26);
+}
+html[data-base="white"] #soloList .si-l1 .si-mode.is-arena {
+  color: #FFFFFF; background: linear-gradient(180deg, #7C4DEA 0%, #4E2A9E 100%);
+  border-color: rgba(91, 51, 196, .55);
+}

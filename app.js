@@ -2720,7 +2720,7 @@
     solo: { key: 'nf.mSolo', cls: 'is-solo', icon: '⚔️' },
     flex: { key: 'nf.mFlex', cls: 'is-flex', icon: '🛡️' },
     aram: { key: 'nf.mAram', cls: 'is-aram', icon: '❄️' },
-    arena: { key: 'nf.mArena', cls: 'is-aram', icon: '🏅' },
+    arena: { key: 'nf.mArena', cls: 'is-arena', icon: '🏟️' },
     normal: { key: 'nf.mNormal', cls: 'is-flex', icon: '🎮' },
     other: { key: 'nf.mIngame', cls: '', icon: '🎮' }
   };
@@ -2742,6 +2742,8 @@
   };
   function nfBadge(e) {
     if (e.kind === 'ingame' || e.kind === 'solo') {
+      /* 시안 — 아레나 3v3(queueId 1750)는 '🏟️ 아레나 3v3' 배지 */
+      if (e.mode === 'arena' && Number(e.queueId) === 1750) return { key: 'nf.mArena3', cls: 'is-arena', icon: '🏟️' };
       var m = NF_MODE[e.mode] || (e.kind === 'solo' ? NF_MODE.solo : NF_MODE.other);
       return m;
     }
@@ -2756,6 +2758,7 @@
    * 모드 정보가 없는 옛 기록은 '· {mode}' 없이 '{선수} · {챔피언} 게임 시작'으로 그립니다. */
   function nfModeText(e) {
     var key = e && NF_TMODE[e.mode];
+    if (e && e.mode === 'arena' && Number(e.queueId) === 1750) key = 'nf.tmArena3';
     return key ? T(key) : '';
   }
   /* v3.28.3 — 예전에 저장된 알림 제목에 영문 챔피언명이 그대로 남아 있으면 화면 언어의 이름으로 바꿔 그립니다.
@@ -4523,13 +4526,29 @@
     var mode = liveModeText(g);
     return champ ? T('ingame.badge', { mode: mode, champ: champText(champ), n: n }) : T('ingame.modeTime', { mode: mode, n: n });
   }
-  /* 게임 모드 — queueId(420 솔랭 · 440 자유랭 · 450/2400 칼바람 · 1700 아레나 · 그 외 일반/기타) */
+  /* 게임 모드 — queueId(420 솔랭 · 440 자유랭 · 450/2400 칼바람 · 1700/1710/1740/1750 아레나 · 그 외 일반/기타)
+   * 시안 — 아레나 변종(1700 2v2 · 1710 16인 · 1740 Bravery · 1750 3v3)을 모두 'arena' 로 묶습니다. */
+  var ARENA_QS = { 1700: 1, 1710: 1, 1740: 1, 1750: 1 };
+  function isArenaGame(g) {
+    if (!g) return false;
+    return g.queueKey === 'arena' || !!ARENA_QS[Number(g.queueId)];
+  }
+  function isArena3(g) { return Number(g && g.queueId) === 1750; }
+  /* 1750 Arena 3x6·1740 Bravery Arena = 6팀×3인(18명) / 1700·1710 = 8팀×2인(16명) */
+  function arenaFormat(g) {
+    var q = Number(g && g.queueId) || 0;
+    return (q === 1750 || q === 1740) ? { teams: 6, size: 3, n: 18 } : { teams: 8, size: 2, n: 16 };
+  }
   function liveModeKey(g) {
+    if (isArenaGame(g)) return 'arena';
     var k = (g && g.queueKey) || 'other';
     if (k === 'solo' || k === 'flex' || k === 'aram' || k === 'arena' || k === 'normal') return k;
     return 'other';
   }
-  function liveModeText(g) { return T('ingame.mode.' + liveModeKey(g)); }
+  function liveModeText(g) {
+    if (isArenaGame(g)) return T(isArena3(g) ? 'ingame.mode.arena3' : 'ingame.mode.arena');
+    return T('ingame.mode.' + liveModeKey(g));
+  }
   function champImg(name) {
     if (!name) return '';
     /* 한글·일본어·중국어 챔피언 이름이 들어와도 Data Dragon 파일 이름으로 바꿔 부릅니다.
@@ -5104,7 +5123,7 @@
 
   /* 인게임 시트(모달) */
   var lgOpenKey = null;
-  function lgTeamHTML(team, ally) {
+  function lgTeamHTML(team, ally, arenaLab) {
     var rows = (team.players || []).map(function (pl) {
       var cls = 'lg-p';
       var who = '';
@@ -5123,7 +5142,7 @@
       '</li>';
     }).join('');
     return '<section class="lg-team ' + (ally ? 'is-ally' : 'is-enemy') + ' is-' + (team.side === 'blue' ? 'blue' : (team.side === 'red' ? 'red' : 'other')) + '">' +
-      '<div class="lg-team-head"><span>' + T(ally ? 'ingame.ally' : 'ingame.enemy') + '</span><em>' + (team.side === 'blue' ? 'BLUE' : (team.side === 'red' ? 'RED' : 'TEAM')) + '</em></div>' +
+      '<div class="lg-team-head"><span>' + T(arenaLab ? 'ingame.participants' : (ally ? 'ingame.ally' : 'ingame.enemy')) + '</span><em>' + (arenaLab ? 'ARENA' : (team.side === 'blue' ? 'BLUE' : (team.side === 'red' ? 'RED' : 'TEAM'))) + '</em></div>' +
       '<ul>' + rows + '</ul>' +
     '</section>';
   }
@@ -5145,8 +5164,8 @@
       '<p class="lg-live"><i class="lg-dot" aria-hidden="true"></i><b>' + esc(liveModeText(g)) + '</b><span>' + esc(T('ingame.elapsed', { n: liveMinutes(g) })) + '</span></p>' +
       (tags ? '<div class="lg-tags">' + tags + '</div>' : '') +
       '<div class="lg-grid">' +
-        (ally ? lgTeamHTML(ally, true) : '') +
-        foes.map(function (t) { return lgTeamHTML(t, false); }).join('') +
+        (ally ? lgTeamHTML(ally, true, isArenaGame(g)) : '') +
+        foes.map(function (t) { return lgTeamHTML(t, false, isArenaGame(g)); }).join('') +
       '</div>' +
       '<p class="lg-note">' + esc(T('ingame.note')) + '</p>';
     host.hidden = false;
@@ -5386,6 +5405,7 @@
       '<span class="vb-veil" aria-hidden="true"></span>' +
       '<div class="vb-top">' +
         (liveModeKey(g) === 'aram' ? '<span class="vb-mode">❄️ ' + esc(T('nf.mAram')) + '</span>' : '') +
+        (isArenaGame(g) ? '<span class="vb-mode is-arena">🏟️ ' + esc(T(isArena3(g) ? 'nf.mArena3' : 'nf.mArena')) + '</span>' : '') +
         '<span class="vb-live"><i class="live-dot" aria-hidden="true"></i>LIVE <b>' + esc(igClock(g)) + '</b></span>' +
         (igStartClock(g) ? '<span class="vb-start">' + esc(T('ig.start', { time: igStartClock(g) })) + '</span>' : '') +
       '</div>' +
@@ -5395,7 +5415,9 @@
       '<div class="vb-stack">' +
         (champName ? '<b class="vb-champ">' + esc(champName) + '</b>' : '') +
         '<span class="vb-tags' + (igMatchPros(g).length > 1 ? ' is-wide' : '') + '">' + vsHTML +
-          (liveModeKey(g) === 'aram' ? '' : '<i>' + esc(pos) + '</i><i>' + esc(liveModeText(g)) + '</i>') + '</span>' +
+          (liveModeKey(g) === 'aram' ? '' : (isArenaGame(g)
+            ? '<i>' + esc(pos) + '</i><i class="is-arena-tag">🏟️ ' + esc(T(isArena3(g) ? 'nf.mArena3' : 'nf.mArena')) + '</i>'
+            : '<i>' + esc(pos) + '</i><i>' + esc(liveModeText(g)) + '</i>')) + '</span>' +
         '<div class="vb-center">' +
           '<span class="vb-pos" title="' + esc(pos) + '" aria-label="' + esc(pos) + '">' + igPosIcon(p.pos) + '</span>' +
           '<div class="vb-id"><b class="vb-tm">DK</b>' + esc(pName(p)) + '<img class="vb-dk" src="./logo/dpluskia.svg" alt="" aria-hidden="true">' + '</div>' +
@@ -5414,12 +5436,22 @@
       '<span class="vb-upd">' + esc(T('ig.updated', { time: igUpdatedClock() })) + '</span>' +
     '</div>';
 
+    /* 시안 — 아레나(6팀×3인=18명 등)는 10인 고정 문구 대신 모드 인원으로 셉니다
+     * (Spectator-V5 는 아레나에서 팀 구분을 주지 않아 참가자 18명을 한 팀으로 내려줌 → '아군 5 · 적군 0' 오류). */
+    var arenaF = isArenaGame(g) ? arenaFormat(g) : null;
+    var tenLbl = arenaF ? T('ig.tenArena', { n: arenaF.n }) : T('ig.ten');
+    var tenSub = arenaF ? T('ig.tenSubArena', { t: arenaF.teams, s: arenaF.size, n: arenaF.n })
+                         : T('ig.tenSub', { a: 5, b: foes.length });
+
     /* v3.22.0 — 홈 안에서 펼치지 않고 경기로그 탭의 그 선수 '지금 인게임' 섹션으로 보냅니다. */
     var ten = '<button class="vb-ten" type="button" data-ig-log="' + esc(g.playerKey) + '">' +
-      IG_TEN_IC + '<b>' + esc(T('ig.ten')) + '</b>' +
-      '<span class="n">' + esc(T('ig.tenSub', { a: 5, b: foes.length })) + '</span>' +
+      IG_TEN_IC + '<b>' + esc(tenLbl) + '</b>' +
+      '<span class="n">' + esc(tenSub) + '</span>' +
       '<span class="go">' + esc(T('ig.tenGo')) + '<i aria-hidden="true">→</i></span>' +
     '</button>';
+    var arenaNote = arenaF
+      ? '<p class="ig-arena-note"><span class="ian-ic" aria-hidden="true">🏟️</span><b>' + esc(T('ig.arenaNote')) + '</b><span class="sub">' + esc(T('ig.arenaNoteSub')) + '</span></p>'
+      : '';
 
     /* v3.22.0 — 📸 이미지 저장 · 𝕏 X 바로 올리기 (경기가 끝나면 카드 전체와 함께 사라집니다) */
     var acts = '<div class="ig-acts">' +
@@ -5429,7 +5461,7 @@
         IG_X_IC + '<span>' + esc(T('ig.share')) + '</span></button>' +
     '</div>';
 
-    html += '<div class="ig-body"' + (fold ? ' hidden' : '') + '>' + hero + meta + ten + acts +
+    html += '<div class="ig-body"' + (fold ? ' hidden' : '') + '>' + hero + arenaNote + meta + ten + acts +
       '<p class="ig-auto">' + IG_INFO_IC + '<span>' + esc(T('ig.auto')) + '</span></p>' +
     '</div>';
     return html;
@@ -5485,8 +5517,8 @@
       '</div>' +
       (vsHTML ? '<div class="log-ig-vs">' + vsHTML + '</div>' : '') +
       '<div class="lg-grid">' +
-        (ally ? lgTeamHTML(ally, true) : '') +
-        foes.map(function (t) { return lgTeamHTML(t, false); }).join('') +
+        (ally ? lgTeamHTML(ally, true, isArenaGame(g)) : '') +
+        foes.map(function (t) { return lgTeamHTML(t, false, isArenaGame(g)); }).join('') +
       '</div>' +
       '<p class="ig-auto">' + IG_INFO_IC + '<span>' + esc(T('logig.note')) + '</span></p>';
     host.hidden = false;
@@ -10871,9 +10903,73 @@
     return [];
   }
 
-  /* ❄️ 칼바람 나락 판인지(서버가 mode/queueKey 'aram' 을 붙입니다 · 예전 솔랭 행은 없음) */
+  /* ---------- v3.67.48 · 🏟️ 아레나(1700/1710/1740/1750) 전적 합치기 ----------
+   * GET /api/solo?arena=1 (서버 120초 캐시 · check.js 인게임 기록 dk:arena:live_log 기반)을
+   * 칼바람과 같은 방식으로 이 기기에서도 120초 캐시합니다. */
+  var SI_ARENA_KEY = 'dk.signal.arena.v1';
+  var siArena = { data: null, at: 0, busy: false, read: false };
+
+  function siArenaReadCache() {
+    if (siArena.read) return;
+    siArena.read = true;
+    try {
+      var raw = store.get(SI_ARENA_KEY, '');
+      if (!raw) return;
+      var box = JSON.parse(raw);
+      if (box && box.at && Array.isArray(box.players)) {
+        siArena.data = { ok: true, players: box.players };
+        siArena.at = Number(box.at) || 0;
+      }
+    } catch (e) {}
+  }
+
+  function siArenaStale() {
+    siArenaReadCache();
+    return !siArena.data || !siArena.at || (Date.now() - siArena.at >= SI_ARAM_TTL);
+  }
+
+  function siArenaEnsure(force) {
+    siArenaReadCache();
+    if (siArena.busy) return;
+    if (!force && !siArenaStale()) return;
+    if (document.hidden) return;
+    if (!canUseApi()) return;
+    siArena.busy = true;
+    apiGet('./api/solo?arena=1').then(function (d) {
+      siArena.busy = false;
+      if (!d || !d.ok || !Array.isArray(d.players)) return;
+      siArena.data = { ok: true, players: d.players };
+      siArena.at = Date.now();
+      store.set(SI_ARENA_KEY, JSON.stringify({ at: siArena.at, players: d.players }));
+      var p = current();
+      if (p && state.tab === 'solo' && mtState.view === 'solo') {
+        renderSoloInline();
+        renderAcctRow(p);
+        if ($('#soloPanelMeta')) {
+          $('#soloPanelMeta').textContent = T('solo.panelMetaMerged', {
+            name: pName(p), c: mergedAcctCount(p), n: siRows().length
+          });
+        }
+      }
+    });
+  }
+
+  function siArenaMatches(p) {
+    siArenaReadCache();
+    var list = (siArena.data && siArena.data.players) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && p && list[i].key === p.key) return (list[i].matches || []).slice();
+    }
+    return [];
+  }
+
+  /* ❄️ 칼바람 나락 판인지 / 🏟️ 아레나 판인지 (서버가 mode·queueKey·queueId 를 붙입니다)
+   * 시안 — 지금은 mode/queueKey 가 없고 queueId 도 안 내려와 아레나 판이 '솔로랭크' 로 보입니다. */
   function siModeOf(m) {
-    return (m && (m.mode === 'aram' || m.queueKey === 'aram')) ? 'aram' : 'solo';
+    if (!m) return 'solo';
+    if (m.mode === 'aram' || m.queueKey === 'aram') return 'aram';
+    if (m.mode === 'arena' || m.queueKey === 'arena' || !!ARENA_QS[Number(m.queueId)]) return 'arena';
+    return 'solo';
   }
 
   /* v3.67.44 — 결과 미확정 행(증강 칼바람 인게임 기록 등) 안전 표시.
@@ -10900,6 +10996,12 @@
     });
     /* v3.67.43 — ❄️ 칼바람 판을 합칩니다(같은 판은 한 번만). */
     siAramMatches(p).forEach(function (m) {
+      if (!m) return;
+      for (var i = 0; i < rows.length; i++) if (m.matchId && rows[i].matchId === m.matchId) return;
+      rows.push(m);
+    });
+    /* v3.67.48 — 🏟️ 아레나 판도 합칩니다(같은 판은 한 번만). */
+    siArenaMatches(p).forEach(function (m) {
       if (!m) return;
       for (var i = 0; i < rows.length; i++) if (m.matchId && rows[i].matchId === m.matchId) return;
       rows.push(m);
@@ -11089,10 +11191,24 @@
     var red = d.red || { players: [], bans: [] };
     var maxDmg = 0;
     [blue, red].forEach(function (t) { (t.players || []).forEach(function (p) { if (p.dmg > maxDmg) maxDmg = p.dmg; }); });
-    var info = [siModeOf(m) === 'aram' ? T('video.replayModeAram') : T('mt.tabSolo'), d.duration ? mtDur(d.duration) : '', d.patch ? T('solo.siPatch', { v: d.patch }) : '', ((d.d || m.d) + ' ' + (d.t || m.t)).trim()]
+    var modeKeyD = siModeOf(m);
+    var info = [modeKeyD === 'aram' ? T('video.replayModeAram') : (modeKeyD === 'arena' ? '🏟️ ' + T('solo.modeArena') : T('mt.tabSolo')), d.duration ? mtDur(d.duration) : '', d.patch ? T('solo.siPatch', { v: d.patch }) : '', ((d.d || m.d) + ' ' + (d.t || m.t)).trim()]
       .filter(Boolean).join(' · ');
     var bans = (blue.bans || []).length + (red.bans || []).length;
     var allyTeamId = siAllyTeamId(d);
+    /* v3.67.48 — 🏟️ 아레나 판: 팀 구분(subteam)이 없거나 여러 팀이 섞여 한 목록으로 보여 줍니다(밴 없음). */
+    if (modeKeyD === 'arena' || d.arena) {
+      return '<div class="si-top">' +
+          '<span class="si-top-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
+          '<span class="si-top-info">' + esc(info) + '</span>' +
+        '</div>' +
+        siReplayHTML(m.matchId) +
+        '<div class="si-team is-arena">' +
+          '<div class="si-thead"><span class="si-side is-blue"><i></i>' + esc(T('ingame.participants')) + '</span><em class="si-arena-em">ARENA</em>' +
+            (d.subteams ? '<span class="si-tstat"><b>' + d.subteams + '</b> teams</span>' : '') + '</div>' +
+          (blue.players || []).map(function (p) { return siPlayerHTML(p, maxDmg, p.teamId != null ? p.teamId : 100, allyTeamId); }).join('') +
+        '</div>';
+    }
     return '<div class="si-top">' +
         '<span class="si-top-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
         '<span class="si-top-k"><b>' + (blue.kills || 0) + '</b><i>:</i><b>' + (red.kills || 0) + '</b><em>KILLS</em></span>' +
@@ -11137,11 +11253,15 @@
     var open = !!m.matchId && m.matchId === siState.openId && !siState.closed;
     var bar = siReplayBarHTML(m);
     var isAram = siModeOf(m) === 'aram';
+    var isArena = siModeOf(m) === 'arena';
     /* v3.67.44 — queueId 2400(증강 칼바람)은 '증강 칼바람 · ARAM: Mayhem' 배지로 구분합니다. */
     var mayhem = isAram && Number(m.queueId) === 2400;
-    var modeBadge = isAram
+    /* 시안 — 아레나(1700·1710·1740·1750)는 '🏟️ 아레나' 배지 */
+    var modeBadge = isArena
+      ? '<em class="si-mode is-arena"><span class="sf" aria-hidden="true">🏟️</span>' + esc(T('solo.modeArena')) + '</em>'
+      : (isAram
       ? '<em class="si-mode is-aram"><span class="sf" aria-hidden="true">❄️</span>' + esc(mayhem ? T('solo.aramMayhem') : T('video.replayModeAram')) + '</em>'
-      : '<em class="si-mode is-solo">' + esc(T('video.replayModeSolo')) + '</em>';
+      : '<em class="si-mode is-solo">' + esc(T('video.replayModeSolo')) + '</em>');
     var hasKda = !!String(m.kda || '').trim();
     return '<article class="si-item' + (open ? ' is-open' : '') + (bar ? ' has-replay' : '') + (siIsIngameRow(m) ? ' is-ingame' : '') + '" role="listitem">' +
       '<button class="si-head" type="button" data-si-toggle="' + esc(m.matchId || '') + '" aria-expanded="' + open + '"' +
@@ -11191,7 +11311,8 @@
   /* 아직 서버에 더 받을 판이 남았는지 */
   function siHasMore() {
     /* v3.67.43 — 칼바람만 보기에서는 더 받을 칼바람 판이 없으니 '더 보기/다음'을 닫습니다. */
-    if (state.mode === 'aram') return false;
+    /* v3.67.48 — 아레나만 보기도 마찬가지(더 보기는 솔랭 목록만 이어 받음). */
+    if (state.mode === 'aram' || state.mode === 'arena') return false;
     return !siState.moreEnd[current().key];
   }
 
@@ -11238,17 +11359,18 @@
         (canNext ? '' : ' disabled') + '>' + chev('next') + '</button>';
   }
 
-  /* v3.67.43 — 모드 필터 탭 줄 (전체 N · 솔랭 N · ❄️ 칼바람 N) — 리플레이 탭 #rpModes 와 같은 .rp-chip */
+  /* v3.67.43 — 모드 필터 탭 줄 (전체 N · 솔랭 N · ❄️ 칼바람 N · 🏟️ 아레나 N) — 리플레이 탭 #rpModes 와 같은 .rp-chip */
   function renderSiModes() {
     var host = $('#siModes');
     if (!host) return;
     var base = siBaseRows();
-    var nAram = 0;
-    base.forEach(function (m) { if (siModeOf(m) === 'aram') nAram++; });
+    var nAram = 0, nArena = 0;
+    base.forEach(function (m) { var k = siModeOf(m); if (k === 'aram') nAram++; else if (k === 'arena') nArena++; });
     var opts = [
       { k: 'all', label: T('solo.filter.all'), n: base.length, cls: '' },
-      { k: 'solo', label: T('video.replayModeSolo'), n: base.length - nAram, cls: '' },
-      { k: 'aram', label: '❄️ ' + T('video.replayModeAram'), n: nAram, cls: ' is-aram' }
+      { k: 'solo', label: T('video.replayModeSolo'), n: base.length - nAram - nArena, cls: '' },
+      { k: 'aram', label: '❄️ ' + T('video.replayModeAram'), n: nAram, cls: ' is-aram' },
+      { k: 'arena', label: '🏟️ ' + T('solo.modeArena'), n: nArena, cls: ' is-arena' }
     ];
     host.innerHTML = opts.map(function (o) {
       var on = state.mode === o.k;
@@ -11305,7 +11427,7 @@
     var end = $('#soloMoreEnd'), err = $('#soloMoreErr');
     if (end) {
       /* v3.67.43 — 칼바람만 보기에는 더 받을 목록이 없으므로 '모두 봤어요' 안내를 숨깁니다. */
-      end.hidden = state.mode === 'aram' || siHasMore() || !rows.length;
+      end.hidden = state.mode === 'aram' || state.mode === 'arena' || siHasMore() || !rows.length;
       end.textContent = T('solo.moreEnd', { n: siRows().length });
     }
     if (err) {
@@ -11321,7 +11443,7 @@
    * 안 차는 경우에 요청이 끝없이 이어지지 않게 합니다. */
   function siAutoFill() {
     if (!siState.autoBudget || siState.moreBusy || siState.pendingPage) return;
-    if (state.mode === 'aram') return;   /* v3.67.43 — 칼바람만 보기: 더 받아도 칼바람 판이 늘지 않음 */
+    if (state.mode === 'aram' || state.mode === 'arena') return;   /* v3.67.43 — 칼바람만 보기: 더 받아도 칼바람 판이 늘지 않음 · v3.67.48 아레나 동일 */
     if (siState.moreEnd[current().key]) return;
     if (siFiltered().length >= siState.page * SI_PER_PAGE) return;
     siState.autoBudget--;
@@ -11848,7 +11970,7 @@
     if (rec) rec.hidden = mtState.view !== 'records';
     if (mtState.view === 'official') renderOfficialPane();
     /* v3.67.43 — 전적·기록 > 솔로랭크가 실제로 보일 때만 칼바람 목록을 확인합니다(120초 캐시). */
-    if (mtState.view === 'solo' && state.tab === 'solo') siAramEnsure();
+    if (mtState.view === 'solo' && state.tab === 'solo') { siAramEnsure(); siArenaEnsure(); }
   }
 
   function mtSetView(view) {
@@ -22056,7 +22178,7 @@
     if (!document.hidden && Date.now() - LIVE.lastSync > LIVE_INTERVAL) refreshLive();
     if (!document.hidden && !livePollTimer) scheduleLivePoll();
     /* v3.67.43 — 전적·기록 > 솔로랭크를 보던 중 앱으로 돌아오면 칼바람 목록을 120초 캐시로 확인 */
-    if (!document.hidden && state.tab === 'solo' && mtState.view === 'solo') siAramEnsure();
+    if (!document.hidden && state.tab === 'solo' && mtState.view === 'solo') { siAramEnsure(); siArenaEnsure(); }
     /* v3.67.3 — 앱으로 다시 돌아왔을 때도 구독을 조용히 확인(하루 1회 · 중복 없음) */
     if (!document.hidden) verifyPush();
     /* v3.67.33 — 다시 돌아온 순간에도 마감 임박 팝업 확인 */

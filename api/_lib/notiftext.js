@@ -40,6 +40,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} 게임 시작!',
     ingameTitleNoChamp: '{name} · {mode} 게임 시작!',
     ingameNow: '지금 인게임에 들어갔어요',
+    ingameStartOnly: '시작 알림만 제공',
     liveTitle: '{name} · {platform} 방송 시작',
     liveBody: '{title} · 지금 바로 보러 가기',
     liveBodyNoTitle: '지금 바로 보러 가기',
@@ -58,6 +59,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} game started!',
     ingameTitleNoChamp: '{name} · {mode} game started!',
     ingameNow: 'just went in game',
+    ingameStartOnly: 'start alerts only',
     liveTitle: '{name} · live on {platform}',
     liveBody: '{title} · Watch now',
     liveBodyNoTitle: 'Watch now',
@@ -76,6 +78,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} ゲーム開始！',
     ingameTitleNoChamp: '{name} · {mode} ゲーム開始！',
     ingameNow: 'いまゲームに入りました',
+    ingameStartOnly: '開始通知のみ',
     liveTitle: '{name} · {platform} で配信開始',
     liveBody: '{title} · 今すぐ見る',
     liveBodyNoTitle: '今すぐ見る',
@@ -94,6 +97,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} 开始游戏！',
     ingameTitleNoChamp: '{name} · {mode} 开始游戏！',
     ingameNow: '刚刚进入游戏',
+    ingameStartOnly: '仅提供开局通知',
     liveTitle: '{name} · {platform} 开播了',
     liveBody: '{title} · 马上去看',
     liveBodyNoTitle: '马上去看',
@@ -112,6 +116,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} 開始遊戲！',
     ingameTitleNoChamp: '{name} · {mode} 開始遊戲！',
     ingameNow: '剛剛進入遊戲',
+    ingameStartOnly: '僅提供開局通知',
     liveTitle: '{name} · {platform} 開台了',
     liveBody: '{title} · 馬上去看',
     liveBodyNoTitle: '馬上去看',
@@ -130,6 +135,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} bắt đầu trận!',
     ingameTitleNoChamp: '{name} · {mode} bắt đầu trận!',
     ingameNow: 'vừa vào trận',
+    ingameStartOnly: 'chỉ thông báo bắt đầu',
     liveTitle: '{name} · lên sóng trên {platform}',
     liveBody: '{title} · Xem ngay',
     liveBodyNoTitle: 'Xem ngay',
@@ -148,6 +154,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} ¡partida iniciada!',
     ingameTitleNoChamp: '{name} · {mode} ¡partida iniciada!',
     ingameNow: 'acaba de entrar en partida',
+    ingameStartOnly: 'solo aviso de inicio',
     liveTitle: '{name} · en directo en {platform}',
     liveBody: '{title} · Ver ahora',
     liveBodyNoTitle: 'Ver ahora',
@@ -166,6 +173,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} partida iniciada!',
     ingameTitleNoChamp: '{name} · {mode} partida iniciada!',
     ingameNow: 'acabou de entrar na partida',
+    ingameStartOnly: 'apenas aviso de início',
     liveTitle: '{name} · ao vivo na {platform}',
     liveBody: '{title} · Assistir agora',
     liveBodyNoTitle: 'Assistir agora',
@@ -184,6 +192,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} เริ่มเกม!',
     ingameTitleNoChamp: '{name} · {mode} เริ่มเกม!',
     ingameNow: 'เพิ่งเข้าเกม',
+    ingameStartOnly: 'แจ้งเตือนแค่เริ่มเกม',
     liveTitle: '{name} · ไลฟ์บน {platform}',
     liveBody: '{title} · ไปดูเลย',
     liveBodyNoTitle: 'ไปดูเลย',
@@ -202,6 +211,7 @@ const TEXT = {
     ingameTitle: '{name} · {champ} · {mode} mulai bermain!',
     ingameTitleNoChamp: '{name} · {mode} mulai bermain!',
     ingameNow: 'baru masuk game',
+    ingameStartOnly: 'hanya notifikasi mulai',
     liveTitle: '{name} · live di {platform}',
     liveBody: '{title} · Tonton sekarang',
     liveBodyNoTitle: 'Tonton sekarang',
@@ -218,6 +228,7 @@ const MODES = {
   flex:   { ko: '자유랭크', en: 'Flex', ja: 'フレックス', zh: '灵活组排', tw: '彈性積分', vi: 'Đấu linh hoạt', es: 'Flex', pt: 'Flex', th: 'เฟล็กซ์', id: 'Flex' },
   aram:   { ko: '칼바람', en: 'ARAM', ja: 'ARAM', zh: '极地大乱斗', tw: '隨機單中', vi: 'ARAM', es: 'ARAM', pt: 'ARAM', th: 'ARAM', id: 'ARAM' },
   arena:  { ko: '아레나', en: 'Arena', ja: 'アリーナ', zh: '斗魂竞技场', tw: '競技場', vi: 'Arena', es: 'Arena', pt: 'Arena', th: 'อารีนา', id: 'Arena' },
+  arena3: { ko: '아레나 3v3', en: 'Arena 3v3', ja: 'アリーナ 3v3', zh: '斗魂竞技场 3v3', tw: '競技場 3v3', vi: 'Arena 3v3', es: 'Arena 3v3', pt: 'Arena 3v3', th: 'อารีน่า 3v3', id: 'Arena 3v3' },
   normal: { ko: '일반 게임', en: 'Normal', ja: 'ノーマル', zh: '匹配模式', tw: '一般對戰', vi: 'Thường', es: 'Normal', pt: 'Normal', th: 'นอร์มอล', id: 'Normal' },
   clash:  { ko: '격전', en: 'Clash', ja: 'クラッシュ', zh: '冠军杯赛', tw: '峽谷之巔', vi: 'Clash', es: 'Clash', pt: 'Clash', th: 'แคลช', id: 'Clash' },
   other:  { ko: '인게임', en: 'In game', ja: 'ゲーム中', zh: '游戏中', tw: '遊戲中', vi: 'Trong trận', es: 'En partida', pt: 'Em partida', th: 'กำลังเล่น', id: 'Dalam game' }
@@ -462,13 +473,16 @@ function ingameStart(lang, o) {
   const l = normLang(lang);
   const name = pushName(l, o.player, o.isAlt);
   const champ = champName(l, o.champId, o.champ);
-  const mode = modeName(l, o.mode);
+  /* v3.67.48 — queueId 1750(아레나 3v3)은 '아레나 3v3' 문구 + 본문 끝 '시작 알림만 제공' 안내(결과 알림 없음). */
+  const arena3 = Number(o.queueId) === 1750;
+  const mode = modeName(l, arena3 ? 'arena3' : o.mode);
   const title = champ
     ? t(l, 'ingameTitle', { name: name, champ: champ, mode: mode })
     : t(l, 'ingameTitleNoChamp', { name: name, mode: mode });
   const extras = Array.isArray(o.extras) ? o.extras.filter(Boolean) : [];
   const line = [mode, posName(l, o.role)].filter(Boolean).join(' · ') +
     (extras.length ? ' · ' + extras.join(' · ') : ' · ' + t(l, 'ingameNow')) +
+    (arena3 ? ' · ' + t(l, 'ingameStartOnly') : '') +
     (o.isAlt && o.riotId ? ' · ' + o.riotId : '');
   return { title: charPrefix('🔴', title), body: line, lang: l };
 }

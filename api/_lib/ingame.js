@@ -10,12 +10,14 @@ const { championName, spellName } = require('./champions');
 
 const QUEUES = {
   400: 'normal', 420: 'solo', 430: 'normal', 440: 'flex', 450: 'aram', 2400: 'aram',
-  490: 'normal', 700: 'clash', 720: 'clash', 900: 'urf', 1020: 'ofa', 1700: 'arena', 0: 'custom'
+  490: 'normal', 700: 'clash', 720: 'clash', 900: 'urf', 1020: 'ofa', 1700: 'arena', 1710: 'arena', 1740: 'arena', 1750: 'arena', 0: 'custom'
 };
 
 function queueKey(queueId, mode) {
   if (QUEUES[queueId]) return QUEUES[queueId];
   if (mode === 'ARAM') return 'aram';
+  /* v3.67.48 — 아레나 변종(1700/1710/1740/1750) 공통 gameMode CHERRY */
+  if (mode === 'CHERRY') return 'arena';
   if (mode === 'CLASSIC') return 'normal';
   return 'other';
 }

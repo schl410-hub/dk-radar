@@ -130,6 +130,52 @@ async function aramLiveClose(matchId, playerKey, endTs, startTs) {
   } catch (e) {}
 }
 
+/* v3.67.48 — 🏟️ 아레나(1700/1710/1740/1750 · CHERRY) 인게임 기록.
+ *  증강 칼바람과 같은 방식(Spectator-V5 인게임 감지 → 판 시작에 open · 끝나면 close)으로
+ *  dk:arena:live_log 에 경기 번호·챔피언·시작 시각·종료 시각을 남깁니다.
+ *  /api/solo?arena=1 이 종료된 기록을 전적·기록 목록에 합칩니다. 결과 알림은 보내지 않습니다(기존 queue=420 유지).
+ *  · JSON 배열 1개 키(최대 30건 · TTL 14일) — 쓰기는 판 시작·종료 때만(평상시 Redis 명령 0개). */
+const ARENA_LIVE_LOG_KEY = 'dk:arena:live_log';
+const ARENA_LIVE_LOG_TTL = 14 * 86400;
+const ARENA_LIVE_LOG_MAX = 30;
+
+async function arenaLiveOpen(entry) {
+  if (!entry || !entry.matchId || !entry.player) return;
+  try {
+    const raw = await store.getJSON(ARENA_LIVE_LOG_KEY);
+    const list = Array.isArray(raw) ? raw.slice() : [];
+    let found = false;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e && e.matchId === entry.matchId && e.player === entry.player) {
+        list[i] = Object.assign({}, e, entry, { endTs: e.endTs || 0, durationSec: e.durationSec || 0 });
+        found = true;
+        break;
+      }
+    }
+    if (!found) list.unshift(entry);
+    await store.setJSON(ARENA_LIVE_LOG_KEY, list.slice(0, ARENA_LIVE_LOG_MAX), ARENA_LIVE_LOG_TTL);
+  } catch (e) { /* 기록 실패는 알림 발송에 영향을 주지 않습니다 */ }
+}
+
+async function arenaLiveClose(matchId, playerKey, endTs, startTs) {
+  if (!matchId || !playerKey) return;
+  const end = Number(endTs) || Date.now();
+  try {
+    const raw = await store.getJSON(ARENA_LIVE_LOG_KEY);
+    if (!Array.isArray(raw) || !raw.length) return;
+    let changed = false;
+    const list = raw.map(function (e) {
+      if (!e || e.matchId !== matchId || e.player !== playerKey) return e;
+      if (e.endTs) return e;
+      const st = Number(e.startTs) || Number(startTs) || 0;
+      changed = true;
+      return Object.assign({}, e, { endTs: end, durationSec: aramDurationSec(st, end) });
+    });
+    if (changed) await store.setJSON(ARENA_LIVE_LOG_KEY, list, ARENA_LIVE_LOG_TTL);
+  } catch (e) {}
+}
+
 /* v3.57.2 — 🗳️ SOOP 멸망전(SLL) 투표 마감 알림 (2026-12-09 하루만)
  *  수아 님 확정: "끝나기 1시간 전(23:00), 30분 전(23:30)에 알림이 울리게"
  *   · 12/09 23:00~23:29 에 1건, 23:30~23:59 에 1건 — Redis 키(dk:sll2026w:1h · :30m)로 딱 1회만
@@ -670,6 +716,10 @@ async function checkIngame(state, subs, dry, accountPlan) {
       if (prev && prev.aram && prev.gameId) {
         await aramLiveClose(prev.matchId || aramMatchId(prev.region, prev.gameId), player.key, Number(prev.seen) || Date.now(), Number(prev.startTs) || 0);
       }
+      /* v3.67.48 — 아레나 판도 끝나면 종료 시각·길이를 기록합니다. */
+      if (prev && prev.arena && prev.gameId) {
+        await arenaLiveClose(prev.matchId || aramMatchId(prev.region, prev.gameId), player.key, Number(prev.seen) || Date.now(), Number(prev.startTs) || 0);
+      }
       state.ingame[player.riotId] = null;
       out.players.push(rec);
       continue;
@@ -684,11 +734,34 @@ async function checkIngame(state, subs, dry, accountPlan) {
     const qId = Number(game.gameQueueConfigId) || 0;
     const modeKey = queueKey(qId, game.gameMode);
     const isAramGame = modeKey === 'aram';
+    const isArenaGame = modeKey === 'arena';
     const startedTs = Number(game.gameStartTime) || Date.now();
 
     /* 이전 칼바람 판이 끝난 걸 못 본 채 새 판이 시작됐다면 이전 기록을 먼저 닫습니다. */
     if (isNewGame && prev && prev.aram && prev.gameId) {
       await aramLiveClose(prev.matchId || aramMatchId(prev.region, prev.gameId), player.key, Number(prev.seen) || Date.now(), Number(prev.startTs) || 0);
+    }
+    /* v3.67.48 — 아레나 판도 마찬가지로 닫습니다. */
+    if (isNewGame && prev && prev.arena && prev.gameId) {
+      await arenaLiveClose(prev.matchId || aramMatchId(prev.region, prev.gameId), player.key, Number(prev.seen) || Date.now(), Number(prev.startTs) || 0);
+    }
+
+    function arenaEntry(b) {
+      return {
+        matchId: aramMatchId(player.region, rec.gameId),
+        gameId: rec.gameId,
+        player: player.key,
+        riotId: player.riotId,
+        role: player.role === 'alt' ? 'alt' : 'main',
+        region: player.region || 'KR',
+        championId: b.me.championId || 0,
+        championName: b.me.champion || '',
+        queueId: b.queueId || qId,
+        startTs: startedTs,
+        endTs: 0,
+        durationSec: 0,
+        mode: 'arena'
+      };
     }
 
     let built = null;
@@ -712,6 +785,10 @@ async function checkIngame(state, subs, dry, accountPlan) {
           mode: 'aram'
         });
       }
+      /* v3.67.48 — 🏟️ 아레나(1700/1710/1740/1750) 인게임도 기록합니다. */
+      if (isArenaGame && built && built.me) {
+        await arenaLiveOpen(arenaEntry(built));
+      }
     } else if (isAramGame && prev && prev.aram !== true) {
       /* 배포 직후 이미 진행 중이던 칼바람 판도 한 번만 따라 잡아 기록합니다(그 뒤 회차는 aram:true 라 Redis 읽기 0회). */
       built = buildLiveGame(game, { mePuuid: row.puuid, meKey: player.key, dkByPuuid: dkByPuuid, proByPuuid: proIndex.byPuuid });
@@ -732,6 +809,10 @@ async function checkIngame(state, subs, dry, accountPlan) {
           mode: 'aram'
         });
       }
+    } else if (isArenaGame && prev && prev.arena !== true) {
+      /* 배포 직후 이미 진행 중이던 아레나 판도 한 번만 따라 잡아 기록합니다(그 뒤 회차는 arena:true 라 Redis 읽기 0회). */
+      built = buildLiveGame(game, { mePuuid: row.puuid, meKey: player.key, dkByPuuid: dkByPuuid, proByPuuid: proIndex.byPuuid });
+      if (built && built.me) await arenaLiveOpen(arenaEntry(built));
     }
 
     if (!first && !baseline && isNewGame) {
@@ -769,6 +850,7 @@ async function checkIngame(state, subs, dry, accountPlan) {
           champId: me.championId,
           champ: me.champion,
           mode: modeKey,
+          queueId: Number(built && built.queueId) || qId,
           role: player.posKo || player.pos || '',
           extras: extrasFor(lang),
           riotId: player.riotId
@@ -786,6 +868,7 @@ async function checkIngame(state, subs, dry, accountPlan) {
           player: player.key,
           acct: { role: player.role === 'alt' ? 'alt' : 'main', riotId: player.riotId },
           mode: modeKey,
+          queueId: Number(built && built.queueId) || qId,
           champ: me.champion || '',
           pros: built ? built.pros.slice(0, 8).map(function (p) {
             return { name: p.name || p.nameKo || '', team: p.team || '', ally: !!p.ally };
@@ -806,7 +889,7 @@ async function checkIngame(state, subs, dry, accountPlan) {
     state.ingame[player.riotId] = {
       gameId: rec.gameId, riotId: player.riotId, since: new Date().toISOString(),
       /* v3.67.44 — 칼바람 종료 감지용: 마지막 확인 시각(seen)·시작 시각(startTs)·모드 */
-      region: player.region || 'KR', queueId: qId, aram: isAramGame,
+      region: player.region || 'KR', queueId: qId, aram: isAramGame, arena: isArenaGame,
       matchId: aramMatchId(player.region, rec.gameId), startTs: startedTs, seen: Date.now()
     };
     out.players.push(rec);

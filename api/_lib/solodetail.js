@@ -14,7 +14,8 @@
 const { championName, spellName } = require('./champions');
 const { PLAYERS } = require('./players');
 
-const QUEUE_KEY = { 420: 'solo', 440: 'flex', 450: 'aram', 400: 'normal', 430: 'normal', 490: 'quick', 700: 'clash' };
+const QUEUE_KEY = { 420: 'solo', 440: 'flex', 450: 'aram', 400: 'normal', 430: 'normal', 490: 'quick', 700: 'clash', 1700: 'arena', 1710: 'arena', 1740: 'arena', 1750: 'arena' };
+const ARENA_QUEUE = { 1700: 1, 1710: 1, 1740: 1, 1750: 1 };
 const POS_ORDER = { TOP: 0, JUNGLE: 1, MIDDLE: 2, BOTTOM: 3, UTILITY: 4 };
 
 function num(v) { return Number(v) || 0; }
@@ -45,6 +46,9 @@ function playerRow(p, ids) {
     tag: p.riotIdTagline || '',
     champion: p.championName || championName(num(p.championId)) || '',
     championId: num(p.championId),
+    /* v3.67.48 — 아레나(1700/1710/1740/1750): subteam(1..8) 과 최종 순위 */
+    subteam: num(p.playerSubteamId),
+    placement: num(p.subteamPlacement || p.placement),
     role: roleOf(p),
     lane: p.lane || '',
     level: num(p.champLevel),
@@ -70,13 +74,19 @@ function normalize(match) {
   const ids = match.metadata && Array.isArray(match.metadata.participants) ? match.metadata.participants : null;
   const teams = Array.isArray(info.teams) ? info.teams : [];
 
+  const queueId = num(info.queueId);
+  /* v3.67.48 — 아레나(CHERRY) 판: Spectator/Match-V5 모두 팀 구분이 없다면 참가자 전원을 한 목록으로 */
+  const isArena = !!ARENA_QUEUE[queueId] || String(info.gameMode || '').toUpperCase() === 'CHERRY';
   const blocks = { 100: [], 200: [] };
+  const arenaRows = [];
   info.participants.forEach(function (p) {
     const teamId = num(p.teamId) === 200 ? 200 : 100;
     const row = playerRow(p, ids);
     /* 10인 상세에서 '같은 팀(with) / 상대 팀(vs)' 배지를 가릴 수 있게 참가자의 팀을 남깁니다. */
-    row.teamId = teamId;
+    /* 아레나 참가자는 playerSubteamId 기준(없으면 단일 ARENA 참가자 목록)으로 묶습니다. */
+    row.teamId = (isArena && row.subteam) ? (100 + row.subteam) : teamId;
     blocks[teamId].push(row);
+    if (isArena) arenaRows.push(row);
   });
   Object.keys(blocks).forEach(function (k) {
     blocks[k].sort(function (x, y) {
@@ -106,9 +116,34 @@ function normalize(match) {
     };
   }
 
-  const queueId = num(info.queueId);
   const startMs = num(info.gameStartTimestamp) || num(info.gameCreation);
   const endMs = num(info.gameEndTimestamp) || (startMs ? startMs + num(info.gameDuration) * 1000 : 0);
+  if (isArena) {
+    /* 아레나: subteam 이 있으면 subteam 순(같은 subteam = 같은 팀), 없으면 단일 ARENA 목록.
+     *  화면은 blue 블록 하나에 전원을 그립니다(red 는 빈 블록 · 경기로그 아레나 상세용). */
+    arenaRows.sort(function (x, y) {
+      const sx = x.subteam || 99, sy = y.subteam || 99;
+      if (sx !== sy) return sx - sy;
+      return (x.placement || 99) - (y.placement || 99);
+    });
+    const sumK = arenaRows.reduce(function (n, p) { return n + p.k; }, 0);
+    const sumG = arenaRows.reduce(function (n, p) { return n + p.gold; }, 0);
+    const subteams = {};
+    arenaRows.forEach(function (p) { if (p.subteam) subteams[p.subteam] = true; });
+    return {
+      matchId: (match.metadata && match.metadata.matchId) || String(info.gameId || ''),
+      queueId: queueId,
+      queueKey: 'arena',
+      arena: true,
+      subteams: Object.keys(subteams).length,
+      patch: patchOf(info.gameVersion),
+      duration: num(info.gameDuration),
+      startedAt: startMs ? new Date(startMs).toISOString() : '',
+      endedAt: endMs ? new Date(endMs).toISOString() : '',
+      blue: { side: 'blue', teamId: 100, win: false, kills: sumK, gold: sumG, dragons: 0, barons: 0, towers: 0, bans: [], players: arenaRows },
+      red: { side: 'red', teamId: 200, win: false, kills: 0, gold: 0, dragons: 0, barons: 0, towers: 0, bans: [], players: [] }
+    };
+  }
   return {
     matchId: (match.metadata && match.metadata.matchId) || String(info.gameId || ''),
     queueId: queueId,

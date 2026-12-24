@@ -1280,3 +1280,27 @@ html[data-base="white"] .sv-bn {
     overflow: hidden;
   }
 }
+
+/* =========================================================================
+   시안 — 🏟️ 아레나 3v3 모드 배지 · 시작 알림만 제공 안내 (홈 인게임 카드 · 시안 전용)
+   ========================================================================= */
+.vb-mode.is-arena {
+  color: #F3ECFF;
+  background: linear-gradient(180deg, rgba(124, 77, 234, .94) 0%, rgba(69, 36, 140, .96) 100%);
+  border: 1px solid rgba(214, 194, 255, .68);
+  box-shadow: 0 4px 14px -8px rgba(0, 0, 0, .8), inset 0 0 12px rgba(177, 140, 255, .30);
+}
+html[data-base="white"] .vb-mode.is-arena {
+  color: #FFFFFF; background: linear-gradient(180deg, #7C4DEA 0%, #4E2A9E 100%);
+  border-color: rgba(91, 51, 196, .55);
+}
+.vb-tags i.is-arena-tag { color: #EADFFF; background: rgba(124, 77, 234, .72); border-color: rgba(214, 194, 255, .55); }
+html[data-base="white"] .vb-tags i.is-arena-tag { color: #4A258F; background: rgba(177, 140, 255, .30); border-color: rgba(124, 77, 234, .42); }
+.ig-arena-note {
+  display: flex; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 9px;
+  font-size: calc(9.4px * var(--fs)); font-weight: 700; letter-spacing: -.01em; color: #4A258F;
+  background: rgba(177, 140, 255, .16); border: 1px solid rgba(124, 77, 234, .28);
+}
+.ig-arena-note .ian-ic { font-family: 'Noto Color Emoji', 'Pretendard', sans-serif; font-size: calc(10px * var(--fs)); line-height: 1; }
+.ig-arena-note b { font-weight: 900; }
+.ig-arena-note .sub { margin-left: auto; font-size: calc(8.6px * var(--fs)); font-weight: 600; color: #7A5AB8; white-space: nowrap; }

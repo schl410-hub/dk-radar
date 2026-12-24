@@ -67,6 +67,9 @@ function clean(row) {
     body: clip(r.body, BODY_MAX),
     url: /^https?:\/\//.test(String(r.url || '')) || /^\.?\//.test(String(r.url || '')) ? String(r.url).slice(0, 300) : ''
   };
+  /* v3.67.48 — 아레나 3v3(queueId 1750) 배지·문구를 알림함에서도 구분할 수 있게 queueId 를 보존합니다. */
+  const queueId = Number(r.queueId) || 0;
+  if (queueId > 0) out.queueId = Math.round(queueId);
   const champ = clip(r.champ, 40);
   if (champ) out.champ = champ;
   /* v3.39.0 — 지난 알림함이 화면 언어로 제목을 다시 그릴 때 쓰는 값들.
@@ -134,6 +137,7 @@ async function note(payload) {
     kind: kind,
     player: p.player || '',
     mode: p.mode || '',
+    queueId: p.queueId || 0,
     champ: p.champ || '',
     kda: p.kda || '',
     win: typeof p.win === 'boolean' ? p.win : null,
