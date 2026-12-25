@@ -9703,7 +9703,7 @@ html[data-base="white"] .si-item.av2, html[data-base="white"] .av2-detail {
 .av2-rate { font-size: calc(11px * var(--fs)); color: var(--av-muted); font-weight: 600; }
 .av2-rate b { color: var(--av-ink2); font-weight: 800; }
 .av2-rate.is-perf { color: var(--av-win); font-weight: 900; }
-.av2-r2 { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.av2-r2 { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .av2-it2 { display: flex; gap: 2px; flex: none; }
 /* 상세 행 2줄은 390폭에서 아이템 7칸 + 증강 4칸 + 막대 + 딜량을 한 줄에 넣어야 해 16px 로 줄입니다
  * (목록 카드는 시안 그대로 아이템 20px · 증강 24px) */
