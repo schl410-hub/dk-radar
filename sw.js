@@ -1,5 +1,5 @@
 /* 딮기 시그널 서비스 워커 · 오프라인 캐시 + 웹 푸시 */
-const CACHE = 'dk-signal-v182';
+const CACHE = 'dk-signal-v183';
 const IMG_CACHE = 'dk-push-img-v1';
 const ASSETS = [
   './',
@@ -61,6 +61,14 @@ const ASSETS = [
   './assets/friends/car.webp',
   './assets/friends/fan.webp',
   './assets/game/ticketing-thumb.webp',
+  './assets/arena/poro.svg',
+  './assets/arena/minion.svg',
+  './assets/arena/scuttle.svg',
+  './assets/arena/krug.svg',
+  './assets/arena/gromp.svg',
+  './assets/arena/raptor.svg',
+  './assets/arena/sentinel.svg',
+  './assets/arena/wolf.svg',
   './i18n.js',
   './data.js',
   './career.js',

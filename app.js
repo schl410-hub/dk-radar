@@ -10963,6 +10963,246 @@
     return [];
   }
 
+  /* ==========================================================================
+   * v3.67.49 · 🏟️ 아레나 OP.GG형 v2 (수아 님 승인 시안 work/dk-arena-opgg-mockup-v2)
+   *   목록 카드 : 등수·팀 → 챔프(44·레벨) → KDA·평점 → 증강 2×2(24) → 아이템 6칸+장신구(20)
+   *   상세      : 고정 요약 바 + #1~#6 점프 칩 + 전체 펼치기/접기 + 6팀 등수순 아코디언
+   *               (내 픽이 있는 팀만 기본 펼침 · 나머지 팀은 48px 요약 행 · 행은 2줄 62px)
+   * ======================================================================== */
+  var AV_TEAMS = { 1: 'poro', 2: 'minion', 3: 'scuttle', 4: 'krug', 5: 'gromp', 6: 'raptor', 7: 'sentinel', 8: 'wolf' };
+  var avOpen = {};   /* matchId → { kind: 'one'|'all'|'none', rank } — 다시 그려도 펼침 상태를 유지 */
+
+  function avTeamSlug(id) { return AV_TEAMS[Number(id)] || ''; }
+  function avTeamName(id) { var s = avTeamSlug(id); return s ? T('arena.team.' + s) : ''; }
+  function avTeamIcon(id) { var s = avTeamSlug(id); return s ? './assets/arena/' + s + '.svg' : ''; }
+  function avAugName(a) { return (lang() === 'ko' ? (a.name || a.nameEn) : (a.nameEn || a.name)) || ''; }
+  function avItemImg(id) { return (typeof DD_CDN !== 'undefined' ? DD_CDN : '') + '/img/item/' + encodeURIComponent(id) + '.png'; }
+
+  function avDurText(m) {
+    var sec = Number(m && m.durationSec) || 0;
+    if (sec > 0) return mtDur(sec);
+    var mm = /^(\d+):(\d{1,2})$/.exec(String((m && m.dur) || ''));
+    if (mm) return mtDur(Number(mm[1]) * 60 + Number(mm[2]));
+    return (m && m.dur) || '';
+  }
+  function avKdaOf(m) {
+    var p = String((m && m.kda) || '').split('/');
+    if (p.length < 3) return null;
+    return { k: Number(p[0]) || 0, d: Number(p[1]) || 0, a: Number(p[2]) || 0 };
+  }
+  function avResKey(m) { return m && m.win === true ? 'win' : (m && m.win === false ? 'lose' : 'ended'); }
+  function avResLabel(m) { var k = avResKey(m); return k === 'win' ? T('arena.win') : (k === 'lose' ? T('arena.lose') : T('solo.aramEnded')); }
+  function avRankCls(rank, win) {
+    if (win === false) return 'r46';
+    if (Number(rank) === 1) return 'r1';
+    return win === true ? 'r23' : 'r46';
+  }
+  function avSyncSticky() {
+    try {
+      var ab = document.querySelector('.appbar');
+      if (ab) document.documentElement.style.setProperty('--av-sticky', Math.round(ab.getBoundingClientRect().height) + 'px');
+    } catch (e) {}
+  }
+
+  /* 증강 2×2(24px) · 5~6개면 2×3 — 빈 칸은 점선 원 */
+  function avAugCells(list, min) {
+    list = Array.isArray(list) ? list : [];
+    var total = list.length > 4 ? 6 : (min || 4);
+    var html = '';
+    for (var i = 0; i < total; i++) {
+      var a = list[i];
+      if (!a) { html += '<i class="av2-augc emp"></i>'; continue; }
+      var nm = avAugName(a);
+      html += '<i class="av2-augc ' + esc(a.cls || ('rar-' + (a.tier || 's'))) + '" title="' + esc(nm) + '">' +
+        (a.icon ? '<img src="' + esc(a.icon) + '" alt="' + esc(nm) + '" loading="lazy" referrerpolicy="no-referrer">' : '<b>' + esc(String(nm || '?').slice(0, 1)) + '</b>') + '</i>';
+    }
+    return '<span class="av2-aug' + (total > 4 ? ' is-6' : '') + '" role="img" aria-label="' + esc(T('arena.augAria') + (list.length ? ' ' + list.map(avAugName).join(', ') : '')) + '">' + html + '</span>';
+  }
+
+  /* 아이템 6칸 + 장신구(4열×2행) — 빈 칸도 1px 프레임 */
+  function avItemGridHTML(m) {
+    var slots = Array.isArray(m && m.items) ? m.items : [];
+    var out = '';
+    for (var i = 0; i < 6; i++) {
+      var id = Number(slots[i]) || 0;
+      out += id ? '<i class="av2-itc"><img src="' + esc(avItemImg(id)) + '" alt="" loading="lazy"></i>' : '<i class="av2-itc emp"></i>';
+    }
+    var tr = Number(m && m.trinket) || 0;
+    out += tr ? '<i class="av2-itc trk"><img src="' + esc(avItemImg(tr)) + '" alt="" loading="lazy"></i>' : '<i class="av2-itc trk emp"></i>';
+    return '<span class="av2-it" role="img" aria-label="' + esc(T('arena.itemAria')) + '">' + out + '</span>';
+  }
+
+  /* 🏟️ 아레나 목록 카드 (v2) */
+  function siArenaCardHTML(m, open, bar) {
+    var rk = Number(m.placement) || 0;
+    var sub = Number(m.subteam) || 0;
+    var resKey = avResKey(m);
+    var dur = avDurText(m);
+    var ago = matchAgoText(m);
+    var qid = Number(m.queueId);
+    var modeTxt = T(qid === 1750 ? 'ingame.mode.arena3' : 'solo.modeArena');
+    var top = '<span class="av2-top">' +
+        '<span class="av2-res ' + resKey + '">' + esc(avResLabel(m)) + '</span>' +
+        (dur ? '<span class="av2-dur">' + esc(dur) + '</span>' : '') +
+        '<span class="sp"></span>' +
+        '<span class="av2-mode">🏟️ ' + esc(modeTxt) + '</span>' +
+        (ago ? '<span class="av2-dot">·</span><span class="av2-ago">' + esc(ago) + '</span>' : '') +
+      '</span>';
+    var tSlug = avTeamSlug(sub);
+    var rkHtml = rk > 0
+      ? '<span class="av2-rk ' + avRankCls(rk, m.win) + '"><b>#' + rk + '</b>' +
+          (tSlug ? '<span><img src="' + esc(avTeamIcon(sub)) + '" alt="" loading="lazy">' + esc(avTeamName(sub)) + '</span>' : '') + '</span>'
+      : '<span class="av2-rk is-none"><b>—</b></span>';
+    var champHtml = '<span class="av2-ch"><img src="' + esc(champImg(champKey(m.champ))) + '" alt="' + esc(champText(m.champ)) + '" loading="lazy">' +
+      (m.level ? '<b class="av2-lvl">' + esc(m.level) + '</b>' : '') + '</span>';
+    var kda = avKdaOf(m);
+    var kdaHtml;
+    if (kda) {
+      var rate = kda.d === 0
+        ? '<span class="av2-rate is-perf"><b>' + esc(T('arena.perfect')) + '</b></span>'
+        : '<span class="av2-rate"><b>' + esc(T('arena.rating', { r: ((kda.k + kda.a) / kda.d).toFixed(2) })) + '</b></span>';
+      kdaHtml = '<span class="av2-kda"><span class="k"><b>' + kda.k + '</b><i>/</i><em>' + kda.d + '</em><i>/</i><b>' + kda.a + '</b></span>' + rate + '</span>';
+    } else {
+      kdaHtml = '<span class="av2-kda"><span class="k is-none">—</span></span>';
+    }
+    return '<button class="av2-btn" type="button" data-si-toggle="' + esc(m.matchId || '') + '" aria-expanded="' + open + '"' +
+        (open ? ' aria-controls="siBody"' : '') + '>' + top +
+        '<span class="av2-body">' + rkHtml + champHtml + kdaHtml + avAugCells(m.augments, 4) + avItemGridHTML(m) + '</span>' +
+      '</button>' + (bar || '') +
+      (open ? '<div class="si-body av2-bodywrap" id="siBody" role="region" aria-label="' + esc(T('solo.siDetailAria')) + '">' + siBodyHTML(m) + '</div>' : '');
+  }
+
+  /* 상세 참가자 → 등수(placement)별 팀 묶음 (등수 오름차순 · 팀 안은 딜량 내림차순) */
+  function avTeamGroups(players) {
+    var map = {}, order = [];
+    (players || []).forEach(function (p) {
+      var r = Number(p.placement) || 0;
+      if (!r) return;
+      if (!map[r]) { map[r] = []; order.push(r); }
+      map[r].push(p);
+    });
+    order.sort(function (a, b) { return a - b; });
+    return order.map(function (r) {
+      return { rank: r, players: map[r].slice().sort(function (x, y) { return (Number(y.dmg) || 0) - (Number(x.dmg) || 0); }) };
+    });
+  }
+  function avDefaultRank(groups) {
+    var anyDk = 0;
+    for (var i = 0; i < groups.length; i++) {
+      for (var j = 0; j < groups[i].players.length; j++) {
+        var p = groups[i].players[j];
+        if (p.dkKey && p.dkKey === state.player) return groups[i].rank;
+        if (p.dkKey && !anyDk) anyDk = groups[i].rank;
+      }
+    }
+    return anyDk || (groups[0] ? groups[0].rank : 1);
+  }
+  function avOpenOf(matchId, defRank) {
+    var st = avOpen[matchId];
+    if (!st) { st = { kind: 'one', rank: defRank }; avOpen[matchId] = st; }
+    return st;
+  }
+  function avIsOpen(st, rank) { return st.kind === 'all' || (st.kind === 'one' && st.rank === rank); }
+
+  /* 상세 한 줄(2줄 62px): 챔프 40·레벨 / 이름·배지·KDA·평점 / 아이템 7칸·증강 4·딜량 막대·딜량 */
+  function avPlayerRowHTML(p, maxDmg) {
+    var star = p.dkKey && p.dkKey === state.player;
+    var isDk = !!p.dkKey;
+    var badges = '';
+    if (star) badges += '<span class="av2-bdg me">' + esc(T('arena.myPick')) + '</span>';
+    else if (isDk) badges += '<span class="av2-bdg">DK</span>';
+    if (p.pro && (p.pro.name || p.pro.nameKo)) badges += '<span class="av2-bdg">' + esc(lang() === 'ko' ? (p.pro.nameKo || p.pro.name) : p.pro.name) + '</span>';
+    var k = Number(p.k) || 0, dd = Number(p.d) || 0, a = Number(p.a) || 0;
+    var rate = dd === 0
+      ? '<span class="av2-rate is-perf">' + esc(T('arena.perfect')) + '</span>'
+      : '<span class="av2-rate"><b>' + esc(((k + a) / dd).toFixed(2)) + ':1</b></span>';
+    var pct = maxDmg > 0 ? Math.max(3, Math.round((Number(p.dmg) || 0) / maxDmg * 100)) : 0;
+    var slots = Array.isArray(p.itemSlots) ? p.itemSlots : (Array.isArray(p.items) ? p.items : []);
+    var itemsHtml = '';
+    for (var i = 0; i < 6; i++) {
+      var id = Number(slots[i]) || 0;
+      itemsHtml += id ? '<i class="av2-itc"><img src="' + esc(avItemImg(id)) + '" alt="" loading="lazy"></i>' : '<i class="av2-itc emp"></i>';
+    }
+    var tr = Number(p.trinket) || 0;
+    itemsHtml += tr ? '<i class="av2-itc trk"><img src="' + esc(avItemImg(tr)) + '" alt="" loading="lazy"></i>' : '<i class="av2-itc trk emp"></i>';
+    var augList = Array.isArray(p.augments) ? p.augments : [];
+    var augs = !augList.length ? '' : '<span class="av2-aug2" role="img" aria-label="' + esc(T('arena.augAria') + ' ' + augList.map(avAugName).join(', ')) + '">' +
+      augList.slice(0, 4).map(function (x) {
+        var nm = avAugName(x);
+        return '<i class="av2-augc ' + esc(x.cls || ('rar-' + (x.tier || 's'))) + '" title="' + esc(nm) + '">' +
+          (x.icon ? '<img src="' + esc(x.icon) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</i>';
+      }).join('') + '</span>';
+    return '<div class="av2-pr' + (star ? ' is-me' : (isDk ? ' is-dk' : '')) + '">' +
+      '<span class="av2-pch"><img src="' + esc(champImg(champKey(p.champion))) + '" alt="' + esc(champText(p.champion)) + '" loading="lazy">' +
+        (p.level ? '<b>' + esc(p.level) + '</b>' : '') + '</span>' +
+      '<span class="av2-r1"><span class="av2-nm">' + esc(p.name || '') + (p.tag ? '<em>#' + esc(p.tag) + '</em>' : '') + '</span>' + badges +
+        '<span class="av2-rt"><span class="av2-kd"><b>' + k + '</b><i>/</i><em>' + dd + '</em><i>/</i><b>' + a + '</b></span>' + rate + '</span></span>' +
+      '<span class="av2-r2"><span class="av2-it2" role="img" aria-label="' + esc(T('arena.itemAria')) + '">' + itemsHtml + '</span>' + augs +
+        '<span class="av2-bar"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="av2-dmgv"><b>' + esc(siShort(p.dmg)) + '</b> ' + esc(T('solo.siDmg')) + '</span></span>' +
+    '</div>';
+  }
+
+  /* 🏟️ 아레나 상세 (v2) — 등수 순 아코디언. 등수 정보가 없으면 '' 를 돌려 옛 상세로 폴백합니다. */
+  function avDetailHTML(m, d) {
+    var players = [];
+    ['blue', 'red'].forEach(function (side) {
+      var b = d && d[side];
+      if (b && Array.isArray(b.players)) b.players.forEach(function (p) { players.push(p); });
+    });
+    var groups = avTeamGroups(players);
+    if (!groups.length) return '';
+    var teamCount = groups.length;
+    var maxDmg = 0;
+    players.forEach(function (p) { var v = Number(p.dmg) || 0; if (v > maxDmg) maxDmg = v; });
+    var defRank = avDefaultRank(groups);
+    var st = avOpenOf(m.matchId, defRank);
+    var resKey = avResKey(m);
+    var resShort = resKey === 'win' ? T('result.win') : (resKey === 'lose' ? T('result.lose') : T('solo.aramEnded'));
+    var dur = avDurText(m);
+    var dt = ((d.d || m.d || '') + ' ' + (d.t || m.t || '')).trim();
+    var modeTxt = T(Number(m.queueId) === 1750 ? 'ingame.mode.arena3' : 'solo.modeArena');
+    avSyncSticky();
+    var bar = '<div class="av2-sum">' +
+        '<span class="av2-dres ' + resKey + '">' + esc(resShort) + '</span>' +
+        '<span class="av2-dtl">' + esc([modeTxt, dur, dt].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="av2-dtotal">' + esc(T('arena.teamsPlayers', { t: teamCount, n: players.length })) + '</span>' +
+      '</div>';
+    var jumps = groups.map(function (g) {
+      var win = g.players[0] && g.players[0].win === true;
+      var on = st.kind === 'one' && st.rank === g.rank;
+      return '<button class="av2-jchip' + (win ? '' : ' lose') + (on ? ' is-on' : '') + '" type="button" data-av-jump="' + g.rank + '" aria-pressed="' + on + '">#' + g.rank + '</button>';
+    }).join('');
+    var jumpBar = '<div class="av2-jump" role="group" aria-label="' + esc(T('arena.jumpAria')) + '">' + jumps +
+      '<button class="av2-all" type="button" data-av-all="1">' + esc(st.kind === 'all' ? T('arena.collapseAll') : T('arena.expandAll')) + '</button></div>';
+    var teams = groups.map(function (g) {
+      var t = g.players;
+      var open = avIsOpen(st, g.rank);
+      var win = t[0] && t[0].win === true;
+      var sub = Number(t[0] && t[0].subteam) || 0;
+      var tname = avTeamName(sub) || ('#' + g.rank);
+      var ticon = avTeamIcon(sub);
+      var kills = 0, tdmg = 0;
+      t.forEach(function (p) { kills += Number(p.k) || 0; tdmg += Number(p.dmg) || 0; });
+      var minis = open ? '' : '<span class="av2-mini" aria-hidden="true">' + t.slice(0, 3).map(function (p) {
+        return '<img src="' + esc(champImg(champKey(p.champion))) + '" alt="" loading="lazy">';
+      }).join('') + '</span>';
+      var head = '<button class="av2-th" type="button" data-av-team="' + g.rank + '" aria-expanded="' + open + '" aria-label="' + esc(T('arena.teamAria', { name: tname })) + '">' +
+          '<span class="av2-rk ' + avRankCls(g.rank, win) + '">#' + g.rank + '</span>' +
+          (ticon ? '<img class="av2-tic" src="' + esc(ticon) + '" alt="" loading="lazy">' : '') +
+          '<span class="av2-tn">' + esc(tname) + '</span>' +
+          '<span class="av2-rchip">' + esc(T(win ? 'arena.win' : 'arena.lose')) + '</span>' +
+          minis +
+          '<span class="av2-tsum">' + esc(T('arena.teamSum', { k: kills, d: siShort(tdmg) })) + '</span>' +
+          '<span class="av2-chev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span>' +
+        '</button>';
+      var rows = open ? '<div class="av2-plist">' + t.map(function (p) { return avPlayerRowHTML(p, maxDmg); }).join('') + '</div>' : '';
+      return '<div class="av2-team ' + (win ? 'win' : 'lose') + (open ? ' is-open' : '') + '" data-av-rank="' + g.rank + '">' + head + rows + '</div>';
+    }).join('');
+    return '<div class="av2-detail" data-av-match="' + esc(m.matchId || '') + '">' + bar + jumpBar + '<div class="av2-teams">' + teams + '</div></div>';
+  }
+
+
   /* ❄️ 칼바람 나락 판인지 / 🏟️ 아레나 판인지 (서버가 mode·queueKey·queueId 를 붙입니다)
    * 시안 — 지금은 mode/queueKey 가 없고 queueId 도 안 내려와 아레나 판이 '솔로랭크' 로 보입니다. */
   function siModeOf(m) {
@@ -11196,8 +11436,10 @@
       .filter(Boolean).join(' · ');
     var bans = (blue.bans || []).length + (red.bans || []).length;
     var allyTeamId = siAllyTeamId(d);
-    /* v3.67.48 — 🏟️ 아레나 판: 팀 구분(subteam)이 없거나 여러 팀이 섞여 한 목록으로 보여 줍니다(밴 없음). */
+    /* v3.67.49 — 🏟️ 아레나 판: 6팀 등수순 아코디언(v2). 등수 정보가 없는 예전 상세만 한 목록으로 폴백합니다. */
     if (modeKeyD === 'arena' || d.arena) {
+      var av = avDetailHTML(m, d);
+      if (av) return av;
       return '<div class="si-top">' +
           '<span class="si-top-res ' + (m.win ? 'win' : 'lose') + '">' + esc(T(m.win ? 'result.win' : 'result.lose')) + '</span>' +
           '<span class="si-top-info">' + esc(info) + '</span>' +
@@ -11228,10 +11470,14 @@
    *  Riot 이 결과·KDA·10명 상세를 공개하지 않아(비공개 모드), 아는 것(챔피언·계정·시각·길이)만 깔끔하게 보여 줍니다. */
   function siIngameRowBodyHTML(m) {
     var info = [m.dur || '', ((m.d || '') + ' ' + (m.t || '')).trim()].filter(Boolean).join(' · ');
+    /* v3.67.49 — 증강 칼바람(2400)은 Riot 이 비공개(403)라 증강 자리를 빈 원 4개 + '증강 비공개' 로만 둡니다. */
+    var priv = Number(m.queueId) === 2400
+      ? '<div class="av2-augpriv"><span class="av2-augpriv-c" aria-hidden="true"><i></i><i></i><i></i><i></i></span><em>' + esc(T('arena.augPrivate')) + '</em></div>'
+      : '';
     return '<div class="si-top">' +
         '<span class="si-top-res ended">' + esc(T('solo.aramEnded')) + '</span>' +
         '<span class="si-top-info">' + esc(champText(m.champ) + (info ? ' · ' + info : '')) + '</span>' +
-      '</div>' +
+      '</div>' + priv +
       '<p class="si-src si-ingame-note">' + esc(T('solo.aramNoDetail')) + '</p>';
   }
 
@@ -11254,6 +11500,11 @@
     var bar = siReplayBarHTML(m);
     var isAram = siModeOf(m) === 'aram';
     var isArena = siModeOf(m) === 'arena';
+    /* v3.67.49 — 🏟️ 아레나 카드는 OP.GG형 v2 카드(등수·팀·증강·아이템)로 따로 그립니다. */
+    if (isArena) {
+      return '<article class="si-item av2 is-' + avResKey(m) + (open ? ' is-open' : '') + (bar ? ' has-replay' : '') + '" role="listitem">' +
+        siArenaCardHTML(m, open, bar) + '</article>';
+    }
     /* v3.67.44 — queueId 2400(증강 칼바람)은 '증강 칼바람 · ARAM: Mayhem' 배지로 구분합니다. */
     var mayhem = isAram && Number(m.queueId) === 2400;
     /* 시안 — 아레나(1700·1710·1740·1750)는 '🏟️ 아레나' 배지 */
@@ -20442,6 +20693,37 @@
       return;
     }
     if (e.target.closest('[data-vid-close]')) { siVidClose(); return; }
+    /* v3.67.49 — 🏟️ 아레나 v2: 팀 아코디언 · #등수 점프 · 전체 펼치기/접기 */
+    var avEl = e.target.closest('[data-av-jump],[data-av-team],[data-av-all]');
+    if (avEl) {
+      var avBox = avEl.closest('.av2-detail');
+      var avMid = avBox ? avBox.getAttribute('data-av-match') : '';
+      if (avMid) {
+        var cur = avOpen[avMid] || { kind: 'one', rank: 0 };
+        var wantScroll = 0;
+        if (avEl.hasAttribute('data-av-all')) {
+          avOpen[avMid] = { kind: cur.kind === 'all' ? 'none' : 'all', rank: 0 };
+        } else {
+          var avRank = Number(avEl.getAttribute('data-av-jump') || avEl.getAttribute('data-av-team')) || 0;
+          if (avEl.hasAttribute('data-av-jump')) {
+            avOpen[avMid] = { kind: 'one', rank: avRank };
+            wantScroll = avRank;
+          } else {
+            avOpen[avMid] = (cur.kind === 'one' && cur.rank === avRank) ? { kind: 'none', rank: 0 } : { kind: 'one', rank: avRank };
+          }
+        }
+        renderSoloInline();
+        if (wantScroll) {
+          setTimeout(function () {
+            try {
+              var target = document.querySelector('.av2-detail[data-av-match="' + avMid + '"] .av2-team[data-av-rank="' + wantScroll + '"]');
+              if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (e2) {}
+          }, 30);
+        }
+      }
+      return;
+    }
     /* 솔로랭크 인라인 상세: 판 펼치기/접기 · 더 보기 · 다시 시도 · 홈에서 그 판 열기 */
     var siToggleBtn = e.target.closest('[data-si-toggle]');
     if (siToggleBtn) {

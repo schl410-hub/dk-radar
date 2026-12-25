@@ -9516,3 +9516,223 @@ html[data-base="white"] #soloList .si-l1 .si-mode.is-arena {
   color: #FFFFFF; background: linear-gradient(180deg, #7C4DEA 0%, #4E2A9E 100%);
   border-color: rgba(91, 51, 196, .55);
 }
+
+/* ==========================================================================
+ * v3.67.49 · 🏟️ 아레나 OP.GG형 v2 (수아 님 승인 시안 work/dk-arena-opgg-mockup-v2)
+ *   - 목록 카드 .si-item.av2 : 승/패 띠 4px · 헤더 · 등수·팀 · 챔프44 · KDA/평점 · 증강(24) · 아이템(20)
+ *   - 상세 .av2-detail : 고정 요약 바 · #1~#6 점프 · 전체 펼치기/접기 · 6팀 아코디언 · 2줄 62px 행
+ *   - 다크(블랙·AMOLED) / 라이트(화이트) : 라이트 승리 #0B6B75 · 패배 #B02F3B
+ * ========================================================================== */
+.si-item.av2, .av2-detail {
+  --av-win: var(--accent); --av-win-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+  --av-lose: var(--lose); --av-lose-soft: color-mix(in srgb, var(--lose) 14%, transparent);
+  --av-onwin: var(--accent-on); --av-onlose: #1A0A0D;
+  --av-tile: var(--tile-bg); --av-line: var(--line); --av-line-soft: var(--line-soft);
+  --av-ink: var(--ink); --av-ink2: var(--ink-2); --av-muted: var(--muted); --av-muted2: var(--muted-2);
+  --av-chip: var(--chip-bg);
+  --av-it-bg: #0B1218; --av-aug-bg: #1C2B36; --av-bar-bg: #263640;
+  --av-lvl-bg: #0B1117; --av-lvl-bd: rgba(255, 255, 255, .32);
+}
+html[data-base="white"] .si-item.av2, html[data-base="white"] .av2-detail {
+  --av-win: #0B6B75; --av-win-soft: rgba(11, 107, 117, .12);
+  --av-lose: #B02F3B; --av-lose-soft: rgba(176, 47, 59, .10);
+  --av-onwin: #FFFFFF; --av-onlose: #FFFFFF;
+  --av-tile: linear-gradient(165deg, #FFFFFF 0%, #F8FBFB 100%);
+  --av-line: rgba(14, 27, 34, .14); --av-line-soft: rgba(14, 27, 34, .075);
+  --av-ink: #12232A; --av-ink2: #3E535C; --av-muted: #52656D; --av-muted2: #7C909A;
+  --av-chip: #FFFFFF; --av-it-bg: #E6EEF1; --av-aug-bg: #1C2B36; --av-bar-bg: #D5E3E6;
+  --av-lvl-bg: #0E1B22; --av-lvl-bd: rgba(255, 255, 255, .45);
+}
+
+/* ---- 목록 카드 ---- */
+.si-item.av2 {
+  position: relative; overflow: clip; border-radius: 16px;
+  border: 1px solid var(--av-line); background: var(--av-tile); box-shadow: var(--card-shadow);
+}
+.si-item.av2::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--av-win); z-index: 2; }
+.si-item.av2.is-lose::before { background: var(--av-lose); }
+.si-item.av2.is-ended::before { background: var(--av-muted2); }
+.si-item.av2.is-open { border-color: color-mix(in srgb, var(--av-win) 55%, transparent); }
+.av2-btn {
+  display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit;
+  font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.av2-top {
+  display: flex; align-items: center; gap: 5px; padding: 6px 10px 6px 13px;
+  font-size: calc(12px * var(--fs)); font-weight: 700; color: var(--av-ink2);
+  border-bottom: 1px solid var(--av-line-soft);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--av-win) 15%, transparent), transparent 78%);
+}
+.si-item.av2.is-lose .av2-top { background: linear-gradient(90deg, color-mix(in srgb, var(--av-lose) 16%, transparent), transparent 78%); }
+.av2-res { font-size: calc(13.5px * var(--fs)); font-weight: 900; color: var(--av-win); letter-spacing: .1px; white-space: nowrap; }
+.si-item.av2.is-lose .av2-res { color: var(--av-lose); }
+.si-item.av2.is-ended .av2-res { color: var(--av-muted); }
+.av2-dur { font-weight: 700; color: var(--av-ink2); font-size: calc(12px * var(--fs)); white-space: nowrap; }
+.av2-top .sp { flex: 1; }
+.av2-mode { color: var(--av-ink2); font-size: calc(12px * var(--fs)); white-space: nowrap; }
+.av2-dot { color: var(--av-muted2); }
+.av2-ago { color: var(--av-muted); font-size: calc(12px * var(--fs)); white-space: nowrap; }
+.av2-body { display: flex; align-items: center; gap: 3px; padding: 8px 6px 9px 12px; }
+.av2-rk { flex: none; width: 62px; display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1; }
+.av2-rk b {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 25px; min-width: 38px; padding: 0 7px; border-radius: 8px;
+  font-size: calc(17px * var(--fs)); font-weight: 900; letter-spacing: -.2px;
+}
+.av2-rk.r1 b { background: var(--av-win); color: var(--av-onwin); }
+.av2-rk.r23 b { color: var(--av-win); border: 1.5px solid color-mix(in srgb, var(--av-win) 60%, transparent); background: var(--av-win-soft); }
+.av2-rk.r46 b { color: var(--av-lose); border: 1.5px solid color-mix(in srgb, var(--av-lose) 55%, transparent); background: var(--av-lose-soft); }
+.av2-rk.is-none b { color: var(--av-muted); border: 1.5px dashed var(--av-line); }
+.av2-rk > span { display: inline-flex; align-items: center; gap: 2px; font-size: calc(11px * var(--fs)); font-weight: 700; color: var(--av-ink2); white-space: nowrap; }
+.av2-rk > span img { width: 14px; height: 14px; display: block; flex: none; }
+.av2-ch { position: relative; width: 44px; height: 44px; flex: none; }
+.av2-ch img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--av-line); display: block; }
+.av2-ch .av2-lvl {
+  position: absolute; right: -4px; bottom: -4px; min-width: 19px; height: 17px; line-height: 15px; text-align: center;
+  font-size: calc(11px * var(--fs)); font-weight: 900; border-radius: 9px;
+  background: var(--av-lvl-bg); color: #EAF6F3; border: 1px solid var(--av-lvl-bd); padding: 0 3px;
+}
+.av2-kda { flex: 1; min-width: 70px; text-align: center; line-height: 1; display: flex; flex-direction: column; align-items: center; }
+.av2-kda .k { font-size: calc(17px * var(--fs)); font-weight: 900; letter-spacing: -.4px; white-space: nowrap; color: var(--av-ink); }
+.av2-kda .k i { font-style: normal; color: var(--av-muted2); font-weight: 600; margin: 0 1px; font-size: calc(13px * var(--fs)); }
+.av2-kda .k em { font-style: normal; color: var(--av-lose); }
+.av2-kda .k.is-none { color: var(--av-muted2); }
+.av2-kda .av2-rate { font-size: calc(11px * var(--fs)); color: var(--av-muted); margin-top: 4px; white-space: nowrap; font-weight: 600; }
+.av2-kda .av2-rate b { color: var(--av-ink2); font-weight: 800; }
+.av2-kda .av2-rate.is-perf b { color: var(--av-muted2); font-weight: 900; }
+/* 증강 2×2 (5~6개면 2×3) — 다크·라이트 공용 어두운 원판 #1C2B36 + 등급 테두리 */
+.av2-aug { display: grid; grid-template-columns: repeat(2, 24px); grid-auto-rows: 24px; gap: 3px; flex: none; }
+.av2-augc {
+  width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: var(--av-aug-bg); border: 1.5px solid var(--av-line); font-style: normal;
+  font-size: calc(11px * var(--fs)); font-weight: 900; color: #EAF6F3; flex: none; box-sizing: border-box;
+}
+.av2-augc img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
+.av2-augc.emp { background: transparent; border: 1.5px dashed var(--av-line); opacity: .8; }
+.av2-augc.rar-s { border-color: #A9B8C4; } .av2-augc.rar-g { border-color: #E8C35A; }
+.av2-augc.rar-p { border-color: #C08CFF; } .av2-augc.rar-e { border-color: #FF9C6B; }
+/* 아이템 4열×2행(윗줄 0·1·2·장신구 / 아랫줄 3·4·5) — 빈 칸 1px 프레임 */
+.av2-it { display: grid; grid-template-columns: repeat(4, 20px); grid-auto-rows: 20px; gap: 2px; flex: none; }
+.av2-it > .av2-itc:nth-child(1) { grid-area: 1 / 1; }
+.av2-it > .av2-itc:nth-child(2) { grid-area: 1 / 2; }
+.av2-it > .av2-itc:nth-child(3) { grid-area: 1 / 3; }
+.av2-it > .av2-itc:nth-child(4) { grid-area: 2 / 1; }
+.av2-it > .av2-itc:nth-child(5) { grid-area: 2 / 2; }
+.av2-it > .av2-itc:nth-child(6) { grid-area: 2 / 3; }
+.av2-it > .av2-itc:nth-child(7) { grid-area: 1 / 4; }
+.av2-itc { width: 20px; height: 20px; border-radius: 4px; overflow: hidden; background: var(--av-it-bg); border: 1px solid var(--av-line); display: block; box-sizing: border-box; }
+.av2-itc img { width: 100%; height: 100%; display: block; }
+.av2-itc.trk { border-radius: 50%; }
+.av2-itc.emp { background: transparent; border-color: var(--av-line-soft); }
+
+/* ---- 상세 (6팀 등수순 아코디언) ---- */
+.si-item.av2 .av2-bodywrap { padding: 6px 5px 8px; border-top: 1px solid var(--av-line-soft); }
+.av2-detail { display: block; }
+.av2-sum {
+  display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 10px; border-radius: 12px;
+  background: var(--av-tile); border: 1px solid var(--av-line);
+  font-size: calc(12.5px * var(--fs)); color: var(--av-ink2); font-weight: 700;
+  position: sticky; top: var(--av-sticky, 0px); z-index: 5;
+}
+.av2-dres { display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 9px; border-radius: 8px; background: var(--av-win); color: var(--av-onwin); font-weight: 900; font-size: calc(12.5px * var(--fs)); flex: none; }
+.av2-dres.lose { background: var(--av-lose); color: var(--av-onlose); }
+.av2-dres.ended { background: var(--chip-bg); color: var(--av-muted); border: 1px solid var(--av-line); }
+.av2-dtl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--av-ink2); }
+.av2-dtotal { color: var(--av-muted); font-weight: 700; font-size: calc(11.5px * var(--fs)); white-space: nowrap; flex: none; }
+.av2-jump { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+.av2-jchip {
+  display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 34px; padding: 0 7px;
+  border-radius: 9px; font-family: inherit; font-size: calc(12px * var(--fs)); font-weight: 900;
+  border: 1px solid var(--av-line); background: var(--av-chip); color: var(--av-ink2); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.av2-jchip.lose { color: var(--av-lose); border-color: color-mix(in srgb, var(--av-lose) 48%, transparent); }
+.av2-jchip.is-on { background: var(--av-win); color: var(--av-onwin); border-color: transparent; }
+.av2-jchip.lose.is-on { background: var(--av-lose); color: var(--av-onlose); border-color: transparent; }
+.av2-jump .av2-all {
+  margin-left: auto; height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--av-line);
+  background: var(--av-chip); color: var(--av-ink2); font-family: inherit; font-size: calc(11.5px * var(--fs));
+  font-weight: 800; display: inline-flex; align-items: center; white-space: nowrap; cursor: pointer;
+}
+.av2-teams { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.av2-team { border-radius: 14px; border: 1px solid var(--av-line); background: var(--av-tile); overflow: hidden; scroll-margin-top: calc(var(--av-sticky, 0px) + 62px); }
+.av2-th {
+  display: flex; align-items: center; gap: 5px; width: 100%; min-height: 48px; padding: 0 9px 0 10px;
+  border: 0; font-family: inherit; text-align: left; cursor: pointer; color: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--av-win) 11%, transparent), transparent 80%);
+  -webkit-tap-highlight-color: transparent;
+}
+.av2-team.lose .av2-th { background: linear-gradient(90deg, color-mix(in srgb, var(--av-lose) 12%, transparent), transparent 80%); }
+.av2-rk { }
+.av2-th .av2-rk { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 32px; height: 24px; padding: 0 6px; border-radius: 8px; font-size: calc(12.5px * var(--fs)); font-weight: 900; letter-spacing: .1px; flex: none; }
+.av2-th .av2-rk.r1 { background: var(--av-win); color: var(--av-onwin); }
+.av2-th .av2-rk.r23 { color: var(--av-win); border: 1px solid color-mix(in srgb, var(--av-win) 60%, transparent); background: var(--av-win-soft); }
+.av2-th .av2-rk.r46 { color: var(--av-lose); border: 1px solid color-mix(in srgb, var(--av-lose) 50%, transparent); background: var(--av-lose-soft); }
+.av2-tic { width: 20px; height: 20px; display: block; flex: none; }
+.av2-tn { font-size: calc(13px * var(--fs)); font-weight: 900; color: var(--av-ink); white-space: nowrap; }
+.av2-rchip { font-size: calc(11px * var(--fs)); font-weight: 900; padding: 2px 7px; border-radius: 999px; background: var(--av-win-soft); color: var(--av-win); white-space: nowrap; }
+.av2-team.lose .av2-rchip { background: var(--av-lose-soft); color: var(--av-lose); }
+.av2-mini { display: flex; gap: 2px; margin-left: auto; }
+.av2-mini img { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--av-line); display: block; object-fit: cover; }
+.av2-tsum { font-size: calc(11.5px * var(--fs)); color: var(--av-ink2); font-weight: 600; white-space: nowrap; }
+.av2-team.is-open .av2-tsum { margin-left: auto; }
+.av2-chev { width: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: var(--av-muted); flex: none; }
+/* 플레이어 행 — 2줄 62px */
+.av2-pr {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; row-gap: 4px;
+  min-height: 62px; padding: 9px 8px 9px 10px; border-top: 1px solid var(--av-line-soft); align-items: center; box-sizing: border-box;
+}
+.av2-pr.is-me { background: linear-gradient(90deg, color-mix(in srgb, var(--av-win) 13%, transparent), transparent 72%); box-shadow: inset 3px 0 0 var(--av-win); }
+.av2-pr.is-dk { background: color-mix(in srgb, var(--av-win) 5.5%, transparent); }
+.av2-pch { grid-row: 1 / 3; position: relative; width: 40px; height: 40px; align-self: center; }
+.av2-pch img { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--av-line); display: block; object-fit: cover; }
+.av2-pch b {
+  position: absolute; right: -4px; bottom: -4px; min-width: 17px; height: 15px; line-height: 13px; text-align: center;
+  font-size: calc(11px * var(--fs)); font-weight: 900; border-radius: 8px; padding: 0 2px;
+  background: var(--av-lvl-bg); color: #EAF6F3; border: 1px solid var(--av-lvl-bd);
+}
+.av2-r1 { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.av2-nm { font-size: calc(13px * var(--fs)); font-weight: 800; color: var(--av-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.av2-nm em { font-style: normal; color: var(--av-muted); font-weight: 600; font-size: calc(11px * var(--fs)); margin-left: 1px; }
+.av2-bdg { font-size: calc(11px * var(--fs)); font-weight: 900; padding: 2px 4px; border-radius: 5px; letter-spacing: -.01em; background: var(--av-chip); color: var(--av-ink2); border: 1px solid var(--av-line-soft); white-space: nowrap; flex: none; }
+.av2-bdg.me { background: var(--av-win); color: var(--av-onwin); border-color: transparent; }
+.av2-rt { margin-left: auto; display: flex; align-items: baseline; gap: 5px; white-space: nowrap; flex: none; }
+.av2-kd { font-size: calc(14.5px * var(--fs)); font-weight: 900; color: var(--av-ink); }
+.av2-kd i { font-style: normal; color: var(--av-muted2); font-weight: 600; margin: 0 1px; font-size: calc(12px * var(--fs)); }
+.av2-kd em { font-style: normal; color: var(--av-lose); }
+.av2-rate { font-size: calc(11px * var(--fs)); color: var(--av-muted); font-weight: 600; }
+.av2-rate b { color: var(--av-ink2); font-weight: 800; }
+.av2-rate.is-perf { color: var(--av-win); font-weight: 900; }
+.av2-r2 { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.av2-it2 { display: flex; gap: 2px; flex: none; }
+/* 상세 행 2줄은 390폭에서 아이템 7칸 + 증강 4칸 + 막대 + 딜량을 한 줄에 넣어야 해 16px 로 줄입니다
+ * (목록 카드는 시안 그대로 아이템 20px · 증강 24px) */
+.av2-it2 .av2-itc { width: 16px; height: 16px; border-radius: 3px; flex: none; }
+.av2-aug2 { display: flex; gap: 2px; flex: none; }
+.av2-aug2 .av2-augc { width: 16px; height: 16px; }
+.av2-bar { flex: 1; height: 5px; border-radius: 3px; background: var(--av-bar-bg); overflow: hidden; min-width: 8px; }
+.av2-bar i { display: block; height: 100%; border-radius: 3px; background: var(--av-win); }
+.av2-team.lose .av2-bar i { background: var(--av-lose); opacity: .82; }
+.av2-dmgv { font-size: calc(11px * var(--fs)); color: var(--av-muted); font-weight: 700; white-space: nowrap; flex: none; }
+.av2-dmgv b { color: var(--av-ink2); font-weight: 800; }
+
+/* 증강 칼바람(2400) — Riot 비공개: 빈 원 4개 + 라벨 */
+.av2-augpriv { display: flex; align-items: center; gap: 7px; margin: 6px 2px 4px; }
+.av2-augpriv-c { display: inline-flex; gap: 3px; }
+.av2-augpriv-c i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px dashed var(--line); display: block; opacity: .8; }
+.av2-augpriv em { font-style: normal; font-size: calc(11px * var(--fs)); font-weight: 800; color: var(--muted); }
+
+/* 터치·가독성 상향 (v2): 모드 칩 36 · 승/패 칩 34 · 탭 바 44 */
+#siModes .rp-chip { min-height: 36px; padding: 0 9px; gap: 4px; font-size: calc(12px * var(--fs)); }
+#siModes .rp-chip .rp-n { font-size: calc(11px * var(--fs)); opacity: .82; margin-left: 0; }
+#filterRow .chip { min-height: 34px; display: inline-flex; align-items: center; padding: 0 15px; font-size: calc(12px * var(--fs)); }
+.tabs { min-height: 44px; }
+.tab { min-height: 36px; }
+
+/* 좁은 화면(≤640px)에서 아레나 카드가 카드 여백을 조금 물려 390폭 시안과 같은 정보량을 담습니다 */
+@media (max-width: 640px) {
+  #soloList .si-item.av2 { margin-left: -16px; margin-right: -16px; }
+}
+@media (max-width: 360px) {
+  .av2-aug2 { display: none; }
+}

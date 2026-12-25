@@ -32153,6 +32153,104 @@
     Object.keys(V36748[code]).forEach(function (k) { DICT[code][k] = V36748[code][k]; });
   });
 
+  /* ================= v3.67.49 🏟️ 아레나 OP.GG형 v2 — 등수·팀·증강·상세 아코디언 (10개국어) ================= */
+  var V36749 = {
+    ko: {
+      'arena.win': '승리', 'arena.lose': '패배', 'arena.rating': '{r}:1 평점', 'arena.perfect': 'Perfect',
+      'arena.team.poro': '포로팀', 'arena.team.minion': '미니언팀', 'arena.team.scuttle': '집게발팀', 'arena.team.krug': '크루그팀',
+      'arena.team.gromp': '그롬프팀', 'arena.team.raptor': '랩터팀', 'arena.team.sentinel': '센티넬팀', 'arena.team.wolf': '늑대팀',
+      'arena.teamSum': '{k}킬 · {d}', 'arena.teamsPlayers': '{t}팀 · {n}명',
+      'arena.expandAll': '▾ 전체 펼치기', 'arena.collapseAll': '▴ 전체 접기',
+      'arena.augAria': '증강', 'arena.itemAria': '아이템', 'arena.augPrivate': '증강 비공개', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': '등수별 팀으로 바로 가기', 'arena.teamAria': '{name} 펼치기'
+    },
+    en: {
+      'arena.win': 'Win', 'arena.lose': 'Loss', 'arena.rating': '{r}:1 rating', 'arena.perfect': 'Perfect',
+      'arena.team.poro': 'Poro', 'arena.team.minion': 'Minion', 'arena.team.scuttle': 'Scuttle', 'arena.team.krug': 'Krug',
+      'arena.team.gromp': 'Gromp', 'arena.team.raptor': 'Raptor', 'arena.team.sentinel': 'Sentinel', 'arena.team.wolf': 'Wolf',
+      'arena.teamSum': '{k} kills · {d}', 'arena.teamsPlayers': '{t} teams · {n} players',
+      'arena.expandAll': '▾ Expand all', 'arena.collapseAll': '▴ Collapse all',
+      'arena.augAria': 'Augments', 'arena.itemAria': 'Items', 'arena.augPrivate': 'Augments private', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': 'Jump to a team by placement', 'arena.teamAria': 'Toggle {name}'
+    },
+    ja: {
+      'arena.win': '勝利', 'arena.lose': '敗北', 'arena.rating': '{r}:1 レーティング', 'arena.perfect': 'Perfect',
+      'arena.team.poro': 'ポロ', 'arena.team.minion': 'ミニオン', 'arena.team.scuttle': 'スカトル', 'arena.team.krug': 'クルーグ',
+      'arena.team.gromp': 'グロンプ', 'arena.team.raptor': 'ラプター', 'arena.team.sentinel': 'センチネル', 'arena.team.wolf': 'ウルフ',
+      'arena.teamSum': '{k}キル · {d}', 'arena.teamsPlayers': '{t}チーム · {n}人',
+      'arena.expandAll': '▾ すべて開く', 'arena.collapseAll': '▴ すべて閉じる',
+      'arena.augAria': 'オーグメント', 'arena.itemAria': 'アイテム', 'arena.augPrivate': 'オーグメント非公開', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': '順位ごとのチームへ移動', 'arena.teamAria': '{name} を開く'
+    },
+    zh: {
+      'arena.win': '胜利', 'arena.lose': '失败', 'arena.rating': '{r}:1 评分', 'arena.perfect': 'Perfect',
+      'arena.team.poro': '魄罗', 'arena.team.minion': '小兵', 'arena.team.scuttle': '迅捷蟹', 'arena.team.krug': '石甲虫',
+      'arena.team.gromp': '魔沼蛙', 'arena.team.raptor': '锋喙鸟', 'arena.team.sentinel': '哨兵', 'arena.team.wolf': '暗影狼',
+      'arena.teamSum': '{k}击杀 · {d}', 'arena.teamsPlayers': '{t}队 · {n}人',
+      'arena.expandAll': '▾ 全部展开', 'arena.collapseAll': '▴ 全部收起',
+      'arena.augAria': '强化符文', 'arena.itemAria': '装备', 'arena.augPrivate': '强化符文未公开', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': '按名次跳转到队伍', 'arena.teamAria': '展开 {name}'
+    },
+    tw: {
+      'arena.win': '勝利', 'arena.lose': '敗北', 'arena.rating': '{r}:1 評分', 'arena.perfect': 'Perfect',
+      'arena.team.poro': '魄羅', 'arena.team.minion': '小兵', 'arena.team.scuttle': '迅捷蟹', 'arena.team.krug': '石甲蟲',
+      'arena.team.gromp': '魔沼蛙', 'arena.team.raptor': '鋒喙鳥', 'arena.team.sentinel': '哨兵', 'arena.team.wolf': '暗影狼',
+      'arena.teamSum': '{k}擊殺 · {d}', 'arena.teamsPlayers': '{t}隊 · {n}人',
+      'arena.expandAll': '▾ 全部展開', 'arena.collapseAll': '▴ 全部收合',
+      'arena.augAria': '強化符文', 'arena.itemAria': '裝備', 'arena.augPrivate': '強化符文未公開', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': '依名次跳至隊伍', 'arena.teamAria': '展開 {name}'
+    },
+    vi: {
+      'arena.win': 'Thắng', 'arena.lose': 'Thua', 'arena.rating': '{r}:1 đánh giá', 'arena.perfect': 'Perfect',
+      'arena.team.poro': 'Poro', 'arena.team.minion': 'Lính', 'arena.team.scuttle': 'Scuttle', 'arena.team.krug': 'Krug',
+      'arena.team.gromp': 'Gromp', 'arena.team.raptor': 'Raptor', 'arena.team.sentinel': 'Sentinel', 'arena.team.wolf': 'Sói',
+      'arena.teamSum': '{k} mạng · {d}', 'arena.teamsPlayers': '{t} đội · {n} người',
+      'arena.expandAll': '▾ Mở tất cả', 'arena.collapseAll': '▴ Thu gọn tất cả',
+      'arena.augAria': 'Nâng cấp', 'arena.itemAria': 'Trang bị', 'arena.augPrivate': 'Nâng cấp không công khai', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': 'Chuyển đến đội theo thứ hạng', 'arena.teamAria': 'Mở {name}'
+    },
+    es: {
+      'arena.win': 'Victoria', 'arena.lose': 'Derrota', 'arena.rating': '{r}:1 valoración', 'arena.perfect': 'Perfect',
+      'arena.team.poro': 'Poro', 'arena.team.minion': 'Minion', 'arena.team.scuttle': 'Scuttle', 'arena.team.krug': 'Krug',
+      'arena.team.gromp': 'Gromp', 'arena.team.raptor': 'Raptor', 'arena.team.sentinel': 'Sentinel', 'arena.team.wolf': 'Lobo',
+      'arena.teamSum': '{k} bajas · {d}', 'arena.teamsPlayers': '{t} equipos · {n} jugadores',
+      'arena.expandAll': '▾ Expandir todo', 'arena.collapseAll': '▴ Contraer todo',
+      'arena.augAria': 'Mejoras', 'arena.itemAria': 'Objetos', 'arena.augPrivate': 'Mejoras privadas', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': 'Ir a un equipo por puesto', 'arena.teamAria': 'Abrir {name}'
+    },
+    pt: {
+      'arena.win': 'Vitória', 'arena.lose': 'Derrota', 'arena.rating': '{r}:1 avaliação', 'arena.perfect': 'Perfect',
+      'arena.team.poro': 'Poro', 'arena.team.minion': 'Minion', 'arena.team.scuttle': 'Scuttle', 'arena.team.krug': 'Krug',
+      'arena.team.gromp': 'Gromp', 'arena.team.raptor': 'Raptor', 'arena.team.sentinel': 'Sentinela', 'arena.team.wolf': 'Lobo',
+      'arena.teamSum': '{k} abates · {d}', 'arena.teamsPlayers': '{t} equipes · {n} jogadores',
+      'arena.expandAll': '▾ Expandir tudo', 'arena.collapseAll': '▴ Recolher tudo',
+      'arena.augAria': 'Aprimoramentos', 'arena.itemAria': 'Itens', 'arena.augPrivate': 'Aprimoramentos privados', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': 'Ir para uma equipe pela colocação', 'arena.teamAria': 'Abrir {name}'
+    },
+    th: {
+      'arena.win': 'ชนะ', 'arena.lose': 'แพ้', 'arena.rating': '{r}:1 คะแนน', 'arena.perfect': 'Perfect',
+      'arena.team.poro': 'โพโร', 'arena.team.minion': 'มินเนียน', 'arena.team.scuttle': 'สแคทเทิล', 'arena.team.krug': 'ครู๊ก',
+      'arena.team.gromp': 'กรอมป์', 'arena.team.raptor': 'แรปเตอร์', 'arena.team.sentinel': 'เซนติเนล', 'arena.team.wolf': 'หมาป่า',
+      'arena.teamSum': '{k} คิล · {d}', 'arena.teamsPlayers': '{t} ทีม · {n} คน',
+      'arena.expandAll': '▾ ขยายทั้งหมด', 'arena.collapseAll': '▴ ย่อทั้งหมด',
+      'arena.augAria': 'อัปเกรด', 'arena.itemAria': 'ไอเทม', 'arena.augPrivate': 'อัปเกรดไม่เปิดเผย', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': 'ไปยังทีมตามอันดับ', 'arena.teamAria': 'เปิด {name}'
+    },
+    id: {
+      'arena.win': 'Menang', 'arena.lose': 'Kalah', 'arena.rating': '{r}:1 rating', 'arena.perfect': 'Perfect',
+      'arena.team.poro': 'Poro', 'arena.team.minion': 'Minion', 'arena.team.scuttle': 'Scuttle', 'arena.team.krug': 'Krug',
+      'arena.team.gromp': 'Gromp', 'arena.team.raptor': 'Raptor', 'arena.team.sentinel': 'Sentinel', 'arena.team.wolf': 'Serigala',
+      'arena.teamSum': '{k} kill · {d}', 'arena.teamsPlayers': '{t} tim · {n} pemain',
+      'arena.expandAll': '▾ Buka semua', 'arena.collapseAll': '▴ Tutup semua',
+      'arena.augAria': 'Augment', 'arena.itemAria': 'Item', 'arena.augPrivate': 'Augment dirahasiakan', 'arena.myPick': '★ MY PICK',
+      'arena.jumpAria': 'Lompat ke tim berdasarkan peringkat', 'arena.teamAria': 'Buka {name}'
+    }
+  };
+  Object.keys(V36749).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36749[code]).forEach(function (k) { DICT[code][k] = V36749[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

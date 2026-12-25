@@ -51,7 +51,8 @@ const ARAM_LIVE_LOG_KEY = 'dk:aram:live_log';
 const ARAM_MAYHEM_QUEUE_ID = 2400;   /* 무작위 총력전: 아수라장(증강 칼바람) */
 /* v3.67.48 — 🏟️ 아레나(1700/1710/1740/1750 · CHERRY). check.js 가 인게임에서 기록한
  *  dk:arena:live_log 를 합칩니다(Upstash 읽기 1회 · 판 상세는 캐시에 없을 때만 요청당 최대 2판). */
-const ARENA_CACHE_KEY = 'dk:cache:solo:arena';
+const ARENA_CACHE_KEY = 'dk:cache:solo:arena:v2';   /* v3.67.49 — 아레나 v2(등수·팀·증강·아이템) 응답 */
+const ARENA_SUMMARY_VER = 2;   /* v3.67.49 — 요약 캐시 키 dk:riot:mv5:v2:{id} (예전 요약은 증강·등수가 비어 있음) */
 const ARENA_CACHE_TTL = 120;
 const ARENA_LIVE_LOG_KEY = 'dk:arena:live_log';
 const ARENA_MAX_NEW = 2;
@@ -244,6 +245,8 @@ async function matchDetail(res, matchId) {
   let detail = null;
   let fromCache = true;
   try { detail = await store.getJSON(key); } catch (e) { detail = null; }
+  /* v3.67.49 — 예전 아레나 상세 캐시에는 증강·itemSlots 가 없고 role 이 'INVALID' 입니다. 한 번만 다시 받습니다. */
+  if (detail && detail.arena && detail.v !== 2) { detail = null; fromCache = false; }
   if (!detail) {
     fromCache = false;
     try {
@@ -407,6 +410,12 @@ function arenaLiveRow(e, summary, puuid) {
     queueKey: 'arena',
     mode: 'arena',
     source: 'ingame',
+    placement: 0,
+    subteam: 0,
+    level: 0,
+    augments: [],
+    items: [],
+    trinket: 0,
     durationSec: durSec,
     startTs: startMs,
     endTs: endMs
@@ -447,7 +456,7 @@ async function arenaList(res, refresh) {
   const entries = (Array.isArray(log) ? log : []).filter(function (e) { return e && e.matchId && e.player; });
   const done = entries.filter(function (e) { return Number(e.endTs) > 0; });
   let summaries = [];
-  try { summaries = await store.getJSONMany(done.map(function (e) { return 'dk:riot:mv5:' + e.matchId; })); } catch (e) { summaries = []; }
+  try { summaries = await store.getJSONMany(done.map(function (e) { return 'dk:riot:mv5:v' + ARENA_SUMMARY_VER + ':' + e.matchId; })); } catch (e) { summaries = []; }
   const summaryOf = {};
   const missing = [];
   done.forEach(function (e, i) {
@@ -455,7 +464,7 @@ async function arenaList(res, refresh) {
     if (hit && hit.matchId) summaryOf[e.matchId] = hit; else if (missing.indexOf(e) < 0) missing.push(e);
   });
   missing.sort(function (a, b) { return (Number(b.endTs) || 0) - (Number(a.endTs) || 0); });
-  const cache = riot.summaryCache(store, ROW_TTL);
+  const cache = riot.summaryCache(store, ROW_TTL, ARENA_SUMMARY_VER);
   let fetched = 0;
   for (let i = 0; i < missing.length && fetched < ARENA_MAX_NEW; i++) {
     const e = missing[i];

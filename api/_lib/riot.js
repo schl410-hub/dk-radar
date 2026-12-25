@@ -12,6 +12,7 @@
 
 const { fetchJson, kst } = require('./http');
 const { PLAYERS, POS_KO, TIER_KO, splitRiotId, byKey, activeAccount } = require('./players');
+const arena = require('./arena');   /* v3.67.49 — 🏟️ 아레나 증강·팀 표 (추가 Riot 호출 0회) */
 
 const PLATFORMS = {
   KR: process.env.RIOT_KR_BASE || 'https://kr.api.riotgames.com',
@@ -144,13 +145,17 @@ function summarizeMatch(match) {
   const info = match && match.info;
   if (!info || !Array.isArray(info.participants)) return null;
   const endMs = info.gameEndTimestamp || info.gameCreation || 0;
-  return {
+  /* v3.67.49 — 🏟️ 아레나(CHERRY) 판이면 이미 받은 응답의 아레나 필드도 요약에 남깁니다.
+   *  playerSubteamId · subteamPlacement · champLevel · item0~6 · playerAugment1~6 은
+   *  Match-V5 참가자에 이미 들어 있어 추가 Riot 호출이 없습니다. (다른 모드 요약은 그대로 두어 캐시를 가볍게 유지) */
+  const isArena = arena.isArenaQueue(info.queueId, info.gameMode);
+  const out = {
     matchId: (match.metadata && match.metadata.matchId) || String(info.gameId || ''),
     at: endMs,
     queueId: info.queueId || 0,
     gameDuration: info.gameDuration || 0,
     participants: info.participants.map(function (p) {
-      return {
+      const row = {
         puuid: p.puuid || '',
         gameName: p.riotIdGameName || p.summonerName || '',
         tagLine: p.riotIdTagline || '',
@@ -163,8 +168,21 @@ function summarizeMatch(match) {
         assists: p.assists || 0,
         win: !!p.win
       };
+      if (isArena) {
+        row.subteam = Number(p.playerSubteamId) || 0;
+        row.placement = Number(p.subteamPlacement || p.placement) || 0;
+        row.level = Number(p.champLevel) || 0;
+        row.items = [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5].map(function (v) { return Number(v) || 0; });
+        row.trinket = Number(p.item6) || 0;
+        row.augmentIds = [p.playerAugment1, p.playerAugment2, p.playerAugment3, p.playerAugment4, p.playerAugment5, p.playerAugment6]
+          .map(function (v) { return Number(v) || 0; })
+          .filter(function (v) { return v > 0; });
+      }
+      return row;
     })
   };
+  if (isArena) out.arena = true;
+  return out;
 }
 
 /* 참가자 요약 → 한 선수의 전적 행 */
@@ -174,7 +192,8 @@ function rowFromSummary(summary, puuid) {
   if (!me) return null;
   const when = kst(new Date(summary.at || 0).toISOString());
   const qId = Number(summary.queueId) || 0;
-  return {
+  const isArena = QUEUE_KEY[qId] === 'arena' || summary.arena === true;
+  const row = {
     matchId: summary.matchId,
     queueId: qId,
     queueKey: QUEUE_KEY[qId] || '',
@@ -183,13 +202,26 @@ function rowFromSummary(summary, puuid) {
     ts: summary.at || 0,
     champ: me.championName || '',
     champId: Number(me.championId) || 0,
-    role: POS_KO[me.teamPosition] || '',
-    roleKey: me.teamPosition || '',
+    role: isArena ? '' : (POS_KO[me.teamPosition] || ''),
+    roleKey: isArena ? '' : (me.teamPosition || ''),
     win: !!me.win,
     kda: me.kills + '/' + me.deaths + '/' + me.assists,
     dur: duration(summary.gameDuration),
     perfect: me.deaths === 0 && me.kills > 0
   };
+  if (isArena) {
+    /* v3.67.49 — 목록 카드용: 등수·팀·증강·아이템·레벨·길이(초) */
+    row.mode = 'arena';
+    row.queueKey = 'arena';
+    row.placement = Number(me.placement) || 0;
+    row.subteam = Number(me.subteam) || 0;
+    row.level = Number(me.level) || 0;
+    row.augments = arena.augmentsFromIds(me.augmentIds || []);
+    row.items = Array.isArray(me.items) ? me.items.slice(0, 6) : [];
+    row.trinket = Number(me.trinket) || 0;
+    row.durationSec = Number(summary.gameDuration) || 0;
+  }
+  return row;
 }
 
 /* Match-V5 응답 → 앱의 전적 행 모양 (한 판만 볼 때 쓰는 예전 경로 · /api/check 등) */
@@ -199,11 +231,15 @@ function mapMatch(match, puuid) {
 
 /* 끝난 경기 상세를 한 번만 받아 공용 캐시에 두는 도우미
  *  ttl 을 주면 그만큼 길게 둡니다(솔로랭크 '더 보기'는 끝난 판이라 30일). */
-function summaryCache(store, ttl) {
+function summaryCache(store, ttl, version) {
   const life = Number(ttl) || MATCH_TTL;
+  /* v3.67.49 — version 을 주면 캐시 키에 접미사가 붙습니다(예: v2 → dk:riot:mv5:v2:{id}).
+   *  아레나 요약에 증강·등수 같은 새 필드가 늘었는데 예전 요약이 남아 있으면 갱신되지 않으므로,
+   *  아레나 목록만 v2 키로 옮겨 기존 캐시(솔랭·칼바람)는 그대로 둡니다. */
+  const prefix = version ? ('dk:riot:mv5:v' + version + ':') : 'dk:riot:mv5:';
   return {
-    get: function (id) { return store.getJSON('dk:riot:mv5:' + id); },
-    set: function (id, summary) { return store.setJSON('dk:riot:mv5:' + id, summary, life); }
+    get: function (id) { return store.getJSON(prefix + id); },
+    set: function (id, summary) { return store.setJSON(prefix + id, summary, life); }
   };
 }
 

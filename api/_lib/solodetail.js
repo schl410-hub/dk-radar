@@ -13,6 +13,7 @@
 
 const { championName, spellName } = require('./champions');
 const { PLAYERS } = require('./players');
+const arena = require('./arena');   /* v3.67.49 — 🏟️ 아레나 증강·팀 표 */
 
 const QUEUE_KEY = { 420: 'solo', 440: 'flex', 450: 'aram', 400: 'normal', 430: 'normal', 490: 'quick', 700: 'clash', 1700: 'arena', 1710: 'arena', 1740: 'arena', 1750: 'arena' };
 const ARENA_QUEUE = { 1700: 1, 1710: 1, 1740: 1, 1750: 1 };
@@ -33,14 +34,15 @@ function patchOf(version) {
   return parts.slice(0, 3).join('.') || '';
 }
 
-function playerRow(p, ids) {
+function playerRow(p, ids, isArena) {
   const k = num(p.kills), d = num(p.deaths), a = num(p.assists);
   const styles = p.perks && Array.isArray(p.perks.styles) ? p.perks.styles : [];
   const primary = styles.filter(function (s) { return s && s.description === 'primaryStyle'; })[0] || styles[0] || null;
   const keystone = primary && Array.isArray(primary.selections) && primary.selections[0] ? num(primary.selections[0].perk) : 0;
   const spells = [num(p.summoner1Id || p.spell1Id), num(p.summoner2Id || p.spell2Id)];
-  const items = [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5].map(num).filter(Boolean);
-  return {
+  const slots = [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5].map(num);
+  const items = slots.filter(Boolean);
+  const row = {
     puuid: p.puuid || '',
     name: p.riotIdGameName || p.summonerName || (ids && ids[p.participantId - 1]) || '',
     tag: p.riotIdTagline || '',
@@ -49,22 +51,26 @@ function playerRow(p, ids) {
     /* v3.67.48 — 아레나(1700/1710/1740/1750): subteam(1..8) 과 최종 순위 */
     subteam: num(p.playerSubteamId),
     placement: num(p.subteamPlacement || p.placement),
-    role: roleOf(p),
+    /* v3.67.49 — 아레나에는 포지션(role)이 없습니다. Riot 이 'INVALID' 를 주므로 빈 값으로 둡니다. */
+    role: isArena ? '' : roleOf(p),
     lane: p.lane || '',
     level: num(p.champLevel),
     spells: spells,
     spellKeys: spells.map(function (id) { return id ? spellName(id) : ''; }),
-    rune: keystone,
-    runeTree: primary ? num(primary.style) : 0,
+    rune: isArena ? 0 : keystone,
+    runeTree: (isArena || !primary) ? 0 : num(primary.style),
     k: k, d: d, a: a,
     kda: kdaRatio(k, d, a),
-    cs: num(p.totalMinionsKilled) + num(p.neutralMinionsKilled),
+    cs: isArena ? 0 : (num(p.totalMinionsKilled) + num(p.neutralMinionsKilled)),
     dmg: num(p.totalDamageDealtToChampions),
     gold: num(p.goldEarned),
     items: items,
+    itemSlots: slots,          /* v3.67.49 — 빈 칸까지 6칸 고정(아레나 v2 카드·상세의 빈 칸 프레임용) */
     trinket: num(p.item6),
     win: !!p.win
   };
+  if (isArena) row.augments = arena.augmentsFrom(p);   /* v3.67.49 — playerAugment1~6 → 이름·희귀도·아이콘 */
+  return row;
 }
 
 /* Match-V5 응답 → { matchId, queueId, patch, duration, startedAt, teams:{blue,red} } */
@@ -81,7 +87,7 @@ function normalize(match) {
   const arenaRows = [];
   info.participants.forEach(function (p) {
     const teamId = num(p.teamId) === 200 ? 200 : 100;
-    const row = playerRow(p, ids);
+    const row = playerRow(p, ids, isArena);
     /* 10인 상세에서 '같은 팀(with) / 상대 팀(vs)' 배지를 가릴 수 있게 참가자의 팀을 남깁니다. */
     /* 아레나 참가자는 playerSubteamId 기준(없으면 단일 ARENA 참가자 목록)으로 묶습니다. */
     row.teamId = (isArena && row.subteam) ? (100 + row.subteam) : teamId;
@@ -135,6 +141,7 @@ function normalize(match) {
       queueId: queueId,
       queueKey: 'arena',
       arena: true,
+      v: 2,               /* v3.67.49 — 증강·itemSlots·role 빈 값 포함 상세 (이 값이 없는 예전 아레나 캐시는 다시 받습니다) */
       subteams: Object.keys(subteams).length,
       patch: patchOf(info.gameVersion),
       duration: num(info.gameDuration),
