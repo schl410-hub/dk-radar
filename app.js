@@ -11139,7 +11139,7 @@
         '<span class="av2-rt"><span class="av2-kd"><b>' + k + '</b><i>/</i><em>' + dd + '</em><i>/</i><b>' + a + '</b></span>' + rate + '</span></span>' +
       '<span class="av2-r2"><span class="av2-it2" role="img" aria-label="' + esc(T('arena.itemAria')) + '">' + itemsHtml + '</span>' + augs +
         '<span class="av2-bar"><i style="width:' + pct + '%"></i></span>' +
-        '<span class="av2-dmgv"><b>' + esc(siShort(p.dmg)) + '</b> ' + esc(T('solo.siDmg')) + '</span></span>' +
+        '<span class="av2-dmgv"><b>' + esc(siShort(p.dmg)) + '</b> ' + esc(T('arena.dmg')) + '</span></span>' +
     '</div>';
   }
 

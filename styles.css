@@ -9639,7 +9639,7 @@ html[data-base="white"] .si-item.av2, html[data-base="white"] .av2-detail {
 .av2-dres.ended { background: var(--chip-bg); color: var(--av-muted); border: 1px solid var(--av-line); }
 .av2-dtl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--av-ink2); }
 .av2-dtotal { color: var(--av-muted); font-weight: 700; font-size: calc(11.5px * var(--fs)); white-space: nowrap; flex: none; }
-.av2-jump { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+.av2-jump { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
 .av2-jchip {
   display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 34px; padding: 0 7px;
   border-radius: 9px; font-family: inherit; font-size: calc(12px * var(--fs)); font-weight: 900;
@@ -9650,7 +9650,7 @@ html[data-base="white"] .si-item.av2, html[data-base="white"] .av2-detail {
 .av2-jchip.is-on { background: var(--av-win); color: var(--av-onwin); border-color: transparent; }
 .av2-jchip.lose.is-on { background: var(--av-lose); color: var(--av-onlose); border-color: transparent; }
 .av2-jump .av2-all {
-  margin-left: auto; height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--av-line);
+  margin-left: auto; height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--av-line);
   background: var(--av-chip); color: var(--av-ink2); font-family: inherit; font-size: calc(11.5px * var(--fs));
   font-weight: 800; display: inline-flex; align-items: center; white-space: nowrap; cursor: pointer;
 }
@@ -9669,12 +9669,12 @@ html[data-base="white"] .si-item.av2, html[data-base="white"] .av2-detail {
 .av2-th .av2-rk.r23 { color: var(--av-win); border: 1px solid color-mix(in srgb, var(--av-win) 60%, transparent); background: var(--av-win-soft); }
 .av2-th .av2-rk.r46 { color: var(--av-lose); border: 1px solid color-mix(in srgb, var(--av-lose) 50%, transparent); background: var(--av-lose-soft); }
 .av2-tic { width: 20px; height: 20px; display: block; flex: none; }
-.av2-tn { font-size: calc(13px * var(--fs)); font-weight: 900; color: var(--av-ink); white-space: nowrap; }
+.av2-tn { font-size: calc(13px * var(--fs)); font-weight: 900; color: var(--av-ink); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .av2-rchip { font-size: calc(11px * var(--fs)); font-weight: 900; padding: 2px 7px; border-radius: 999px; background: var(--av-win-soft); color: var(--av-win); white-space: nowrap; }
 .av2-team.lose .av2-rchip { background: var(--av-lose-soft); color: var(--av-lose); }
 .av2-mini { display: flex; gap: 2px; margin-left: auto; }
 .av2-mini img { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--av-line); display: block; object-fit: cover; }
-.av2-tsum { font-size: calc(11.5px * var(--fs)); color: var(--av-ink2); font-weight: 600; white-space: nowrap; }
+.av2-tsum { font-size: calc(11.5px * var(--fs)); color: var(--av-ink2); font-weight: 600; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .av2-team.is-open .av2-tsum { margin-left: auto; }
 .av2-chev { width: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: var(--av-muted); flex: none; }
 /* 플레이어 행 — 2줄 62px */
