@@ -9182,6 +9182,9 @@
     /* v3.67.45 — 칼바람 공지 팝업과도 동시 노출 차단 */
     var arnNow = $('#aramNoticePop');
     if (arnNow && !arnNow.hidden) return;
+    /* v3.67.50 — 팬 서포트 팝업(마감 1시간 전 포함)과도 겹치지 않게 15초 뒤 점검에서 다시 시도 */
+    var supNow = $('#supPop');
+    if (supNow && !supNow.hidden) return;
     voteLastMarkShown(hit.stage, id);
     openVotePop(false);
   }
@@ -9931,12 +9934,22 @@
     /* 팝업에는 계좌·안내·참여 링크까지 — 특전은 캘린더 상세에만 (팝업이 길어지지 않게) */
     var info = $('#supPopInfo');
     if (info) info.innerHTML = supInfoHTML(s.id, { perks: false });
-    if (dd) dd.textContent = ddayText(daysUntil(s.messagebook.end));
+    /* v3.67.50 — 마감 1시간 전 구간이면 메시지북 마감(D-DAY) 대신 '⏰ 마감 1시간 전' 배지와 독려 문구로.
+     *  쇼메이커 9주년처럼 메시지북이 이미 끝난 서포트도 이 구간에는 D-DAY 오표시 없이 '마감 1시간 전'만 보입니다. */
+    var lastHit = supLastTarget();
+    var lastHour = !!(lastHit && lastHit.id === s.id);
+    if (dd) {
+      dd.textContent = lastHour ? T('sup.lastHourBadge') : ddayText(daysUntil(s.messagebook.end));
+      dd.classList.toggle('is-last-hour', lastHour);
+    }
+    var supModal = $('#supPop');
+    if (supModal) supModal.setAttribute('data-last-hour', lastHour ? '1' : '0');
     var go = $('#supPopGo'); if (go) go.href = s.url;
     var kick = $('#supPopKicker'); if (kick) kick.textContent = supKickerText(s.id);
     var title = $('#supPopTitleText'); if (title) title.textContent = L(s.name);
     var em = $('#supPopTitleEm'); if (em) em.textContent = '(' + L(s.host) + ')';
-    var sub = $('#supPopSub'); if (sub) sub.textContent = T('sup.subPop', { host: L(s.host), fund: supMd(s.fund.end) });
+    var sub = $('#supPopSub');
+    if (sub) sub.textContent = lastHour ? T(lastHit.copyKey) : T('sup.subPop', { host: L(s.host), fund: supMd(s.fund.end) });
     var link = $('#supPosterLink'), img = $('#supPoster');
     if (link) link.href = s.poster;
     if (img && img.getAttribute('src') !== s.poster) img.src = s.poster;
@@ -10024,6 +10037,85 @@
       if (!next) return;
       openSupportPop(next, true);
     }, delay || 400);
+  }
+
+  /* ---------- v3.67.50 ⏰ 팬 서포트 마감 1시간 전 재노출 팝업 ----------
+   *  · b.stage 대상 본선 마감 임박 팝업(v3.67.33)과 같은 패턴을 SUPPORTS(fund · messagebook · fanart)에 이식했습니다.
+   *  · 마감은 날짜만 적혀 있어 하루 끝(KST 23:59)으로 보고, 남은 시간이 0 < rem <= 60분이면
+   *    그 서포트(id + kind: fund / msg / fanart)를 '마감 1시간 전'으로 판정합니다.
+   *  · 기기 시간대와 무관하게 Date.parse('YYYY-MM-DDT23:59:00+09:00') 와 Date.now() 차이로 계산합니다.
+   *  · 쇼메이커 9주년처럼 모금과 팬아트·사진이 같은 날 끝나면 하나의 통합 문구로 한 번만 띄웁니다.
+   *  · '오늘 하루 보지 않기'(dk.signal.supPop.hide.{id})로 이미 닫았어도 구간마다 한 번은 다시 열고,
+   *    dk.signal.supPop.lastHour = 'KST날짜|id|kind' 로 같은 구간에서 두 번 열리지 않게 합니다. */
+  var SUP_LAST_KEY = 'dk.signal.supPop.lastHour';
+  var SUP_LAST_WINDOW_MS = 60 * 60000;
+  function supLastEndMs(iso) {
+    if (!iso) return NaN;
+    return Date.parse(String(iso).slice(0, 10) + 'T23:59:00+09:00');
+  }
+  /* 이 서포트에서 지금 '마감 1시간 전' 구간에 들어온 갈래들 (fund · msg · fanart) */
+  function supLastKinds(s, now) {
+    var kinds = [];
+    if (!s) return kinds;
+    var ends = [['fund', s.fund && s.fund.end], ['msg', s.messagebook && s.messagebook.end], ['fanart', s.fanart && s.fanart.end]];
+    for (var i = 0; i < ends.length; i++) {
+      var t = supLastEndMs(ends[i][1]);
+      if (isNaN(t)) continue;
+      var rem = t - now;
+      if (rem > 0 && rem <= SUP_LAST_WINDOW_MS) kinds.push(ends[i][0]);
+    }
+    return kinds;
+  }
+  /* 마감 1시간 전 팝업에 쓸 문구 키 — 갈래 조합별로 확정 문구
+   *  · 쇼메이커 9주년은 모금·팬아트·사진이 같은 날 마감이라 하나의 통합 문구로만 띄웁니다. */
+  function supLastCopyKey(id, kinds) {
+    if (id === 'showmaker-9th') return 'sup.lastHourSubShowmaker';
+    if (kinds.indexOf('msg') >= 0) return 'sup.lastHourSubMsg';
+    return 'sup.lastHourSubFund';
+  }
+  function supLastTarget(now) {
+    var t0 = typeof now === 'number' ? now : Date.now();
+    var list = supportList();
+    for (var i = 0; i < list.length; i++) {
+      var kinds = supLastKinds(list[i], t0);
+      if (!kinds.length) continue;
+      return {
+        sup: list[i], id: list[i].id, kinds: kinds,
+        kind: kinds.join('+'), copyKey: supLastCopyKey(list[i].id, kinds)
+      };
+    }
+    return null;
+  }
+  function supLastSeenValue(hit) { return voteDayKey() + '|' + hit.id + '|' + hit.kind; }
+  function supLastAlreadyShown(hit) {
+    return store.get(SUP_LAST_KEY, '') === supLastSeenValue(hit);
+  }
+  function supLastMarkShown(hit) {
+    try { store.set(SUP_LAST_KEY, supLastSeenValue(hit)); } catch (e) {}
+  }
+  /* 다른 팝업(투표 · 업데이트 · 주간 한정 · 앱 업데이트 · 앱 출시 · 칼바람 공지)이 떠 있으면 다음 틱으로 미룹니다. */
+  function supLastBusy() {
+    var ids = ['#votePop', '#upPop', '#wkPop', '#apkUpPop', '#apkLaunchPop', '#aramNoticePop'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (el && !el.hidden) return true;
+    }
+    return false;
+  }
+  function supLastDeadlineCheck() {
+    if (document.hidden) return;
+    var hit = supLastTarget();
+    if (!hit) return;
+    var modal = $('#supPop');
+    if (modal && !modal.hidden) {
+      /* 이미 이 서포트 팝업이 열려 있으면 마감 1시간 전 배지·문구로 다시 그립니다. */
+      if (supActiveId === hit.id) { supLastMarkShown(hit); renderSupPop(); }
+      return;
+    }
+    if (supLastAlreadyShown(hit)) return;
+    if (supLastBusy()) return;
+    supLastMarkShown(hit);
+    openSupportPop(hit.id, false);
   }
 
   /* ---------- 인앱 유튜브 플레이어 (찜 목록 연속 재생 · 다음 영상 · MY LIST) ---------- */
@@ -22434,6 +22526,9 @@
   /* v3.67.33 — 앱이 열려 있는 상태에서도 22:59 · 23:29 정각이 지나면 마감 임박 팝업을 한 번 엽니다. */
   setTimeout(voteLastDeadlineCheck, 2500);
   setInterval(voteLastDeadlineCheck, 15000);
+  /* v3.67.50 — 팬 서포트(모금 · 메시지북 · 팬아트·사진)도 마감 1시간 전이 되면 팝업을 다시 엽니다. */
+  setTimeout(supLastDeadlineCheck, 2500);
+  setInterval(supLastDeadlineCheck, 15000);
   dkfInit();
   setInterval(function () {
     if (!document.hidden && !LIVE.offline) refreshLive();
@@ -22465,6 +22560,8 @@
     if (!document.hidden) verifyPush();
     /* v3.67.33 — 다시 돌아온 순간에도 마감 임박 팝업 확인 */
     if (!document.hidden) voteLastDeadlineCheck();
+    /* v3.67.50 — 팬 서포트 마감 1시간 전 팝업도 다시 확인 */
+    if (!document.hidden) supLastDeadlineCheck();
   });
 
   /* 창 폭이 바뀌면 지난 알림 머리말도 한 줄/두 줄을 다시 정합니다 */

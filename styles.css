@@ -3463,6 +3463,17 @@ html[data-base="white"] .sup-event { color: #A8305A; }
   border-radius: 999px; padding: 2px 7px;
 }
 html[data-base="white"] .sup-dd { color: #A8305A; background: rgba(255, 158, 190, .20); }
+/* v3.67.50 — 팬 서포트 마감 1시간 전 강조 배지 (b.stage v3.67.33 과 같은 주황 그라디언트) */
+#supPop .sup-top .sup-event { flex: 1 1 auto; min-width: 0; }
+#supPop .sup-dd.is-last-hour {
+  background: linear-gradient(135deg, #FF9A3D 0%, #FF5E3A 100%); border-color: transparent; color: #FFFFFF;
+  font-weight: 900; letter-spacing: -.01em; box-shadow: 0 3px 10px rgba(255, 94, 58, .38);
+  animation: vpLastPulse 1.8s ease-in-out infinite;
+}
+html[data-base="white"] #supPop .sup-dd.is-last-hour { background: linear-gradient(135deg, #F08A2C 0%, #E2482A 100%); color: #FFFFFF; }
+@media (prefers-reduced-motion: reduce) {
+  #supPop .sup-dd.is-last-hour { animation: none; }
+}
 .sup-name { font-size: calc(12.8px * var(--fs)); font-weight: 900; letter-spacing: -.02em; color: var(--ink); }
 .sup-lines {
   list-style: none; margin: 2px 0 1px; padding: 8px 9px;

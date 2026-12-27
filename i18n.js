@@ -32251,6 +32251,74 @@
     Object.keys(V36749[code]).forEach(function (k) { DICT[code][k] = V36749[code][k]; });
   });
 
+  /* ================= v3.67.50 ⏰ 팬 서포트 마감 1시간 전 재노출 팝업 (10개국어) ================= */
+  var V36750 = {
+    ko: {
+      'sup.lastHourBadge': '⏰ 마감 1시간 전',
+      'sup.lastHourSubShowmaker': '마감까지 1시간! 쇼메이커 9주년 서포트 모금·팬아트·사진, 지금 함께해 주세요 🎁',
+      'sup.lastHourSubMsg': '마감까지 1시간! 스매쉬 2주년 메시지북, 지금 마음을 남겨 주세요 💌',
+      'sup.lastHourSubFund': '마감까지 1시간! 스매쉬 2주년 모금, 지금 함께해 주세요 🎁'
+    },
+    en: {
+      'sup.lastHourBadge': '⏰ 1 hour left',
+      'sup.lastHourSubShowmaker': '1 hour left! ShowMaker 9th anniversary support — donations, fan art·photos. Join in now 🎁',
+      'sup.lastHourSubMsg': '1 hour left! Smash 2nd anniversary message book — leave your message now 💌',
+      'sup.lastHourSubFund': '1 hour left! Smash 2nd anniversary donations — join in now 🎁'
+    },
+    ja: {
+      'sup.lastHourBadge': '⏰ 締切まで1時間',
+      'sup.lastHourSubShowmaker': '締切まであと1時間！ShowMaker 9周年サポートの募金・ファンアート・写真、今すぐ一緒に参加しよう 🎁',
+      'sup.lastHourSubMsg': '締切まであと1時間！Smash デビュー2周年のメッセージブック、今すぐ気持ちを残してね 💌',
+      'sup.lastHourSubFund': '締切まであと1時間！Smash デビュー2周年の募金、今すぐ一緒に参加しよう 🎁'
+    },
+    zh: {
+      'sup.lastHourBadge': '⏰ 距截止1小时',
+      'sup.lastHourSubShowmaker': '距截止还有1小时！ShowMaker 9周年应援的募捐·同人图·照片，快来一起参与吧 🎁',
+      'sup.lastHourSubMsg': '距截止还有1小时！Smash 出道2周年留言册，快来留下你的心意吧 💌',
+      'sup.lastHourSubFund': '距截止还有1小时！Smash 出道2周年募捐，快来一起参与吧 🎁'
+    },
+    tw: {
+      'sup.lastHourBadge': '⏰ 距截止1小時',
+      'sup.lastHourSubShowmaker': '距截止還有1小時！ShowMaker 9週年應援的募款·同人圖·照片，快來一起參與吧 🎁',
+      'sup.lastHourSubMsg': '距截止還有1小時！Smash 出道2週年留言冊，快來留下你的心意吧 💌',
+      'sup.lastHourSubFund': '距截止還有1小時！Smash 出道2週年募款，快來一起參與吧 🎁'
+    },
+    vi: {
+      'sup.lastHourBadge': '⏰ Còn 1 giờ',
+      'sup.lastHourSubShowmaker': 'Còn 1 giờ nữa! Ủng hộ ShowMaker 9 năm — đóng góp, fan art·ảnh. Hãy cùng tham gia ngay 🎁',
+      'sup.lastHourSubMsg': 'Còn 1 giờ nữa! Sổ lời nhắn ủng hộ Smash 2 năm ra mắt — hãy để lại lời nhắn ngay 💌',
+      'sup.lastHourSubFund': 'Còn 1 giờ nữa! Đóng góp ủng hộ Smash 2 năm ra mắt — hãy cùng tham gia ngay 🎁'
+    },
+    es: {
+      'sup.lastHourBadge': '⏰ Queda 1 hora',
+      'sup.lastHourSubShowmaker': '¡Queda 1 hora! Apoyo por el 9.º aniversario de ShowMaker — donación, fan art·fotos. ¡Participa ahora! 🎁',
+      'sup.lastHourSubMsg': '¡Queda 1 hora! Libro de mensajes del 2.º aniversario de Smash — deja tu mensaje ahora 💌',
+      'sup.lastHourSubFund': '¡Queda 1 hora! Donación por el 2.º aniversario de Smash — ¡participa ahora! 🎁'
+    },
+    pt: {
+      'sup.lastHourBadge': '⏰ Falta 1 hora',
+      'sup.lastHourSubShowmaker': 'Falta 1 hora! Apoio de 9 anos do ShowMaker — doação, fan art·fotos. Participe agora! 🎁',
+      'sup.lastHourSubMsg': 'Falta 1 hora! Livro de mensagens do 2.º aniversário do Smash — deixe sua mensagem agora 💌',
+      'sup.lastHourSubFund': 'Falta 1 hora! Doação de 2 anos do Smash — participe agora! 🎁'
+    },
+    th: {
+      'sup.lastHourBadge': '⏰ เหลือ 1 ชั่วโมง',
+      'sup.lastHourSubShowmaker': 'เหลืออีก 1 ชั่วโมง! ซัพพอร์ตครบ 9 ปีของ ShowMaker — ระดมทุน·แฟนอาร์ต·รูปภาพ ร่วมด้วยเลยตอนนี้ 🎁',
+      'sup.lastHourSubMsg': 'เหลืออีก 1 ชั่วโมง! สมุดข้อความซัพพอร์ตครบ 2 ปีของ Smash — ฝากข้อความไว้เลยตอนนี้ 💌',
+      'sup.lastHourSubFund': 'เหลืออีก 1 ชั่วโมง! ระดมทุนซัพพอร์ตครบ 2 ปีของ Smash — ร่วมด้วยเลยตอนนี้ 🎁'
+    },
+    id: {
+      'sup.lastHourBadge': '⏰ Sisa 1 jam',
+      'sup.lastHourSubShowmaker': 'Sisa 1 jam lagi! Dukungan 9 tahun ShowMaker — donasi, fan art·foto. Ikut sekarang juga 🎁',
+      'sup.lastHourSubMsg': 'Sisa 1 jam lagi! Buku pesan 2 tahun Smash — tinggalkan pesanmu sekarang 💌',
+      'sup.lastHourSubFund': 'Sisa 1 jam lagi! Donasi 2 tahun Smash — ikut sekarang juga 🎁'
+    }
+  };
+  Object.keys(V36750).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36750[code]).forEach(function (k) { DICT[code][k] = V36750[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;
