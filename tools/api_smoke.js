@@ -1175,6 +1175,9 @@ async function main() {
   check('live soop url', !!lvDoran && lvDoran.url === 'https://ch.sooplive.co.kr/choi15778', lvDoran && lvDoran.url);
   check('live soop thumb normalized', !!lvDoran && lvDoran.thumb === 'https://thumbs.sooplive.co.kr/choi15778/broad.jpg', lvDoran && lvDoran.thumb);
   check('live soop category', !!lvDoran && lvDoran.category === '리그 오브 레전드', lvDoran && lvDoran.category);
+  /* v3.67.51 — 멀티뷰 탭 SOOP 공식 임베드용 방송 번호 */
+  check('live soop broadNo', !!lvDoran && lvDoran.broadNo === 1 && lvDoran.station === 'choi15778', lvDoran && JSON.stringify({ broadNo: lvDoran.broadNo, station: lvDoran.station }));
+  check('live chzzk has no broadNo', !!lvKanavi && !('broadNo' in lvKanavi), lvKanavi && JSON.stringify(lvKanavi));
   check('live chzzk parsed', !!lvKanavi && lvKanavi.live === true && lvKanavi.platform === 'chzzk' && lvKanavi.viewers === 880,
         lvKanavi && JSON.stringify(lvKanavi));
   check('live chzzk thumb template resolved', !!lvKanavi && /\/480_\d+\.jpg/.test(lvKanavi.thumb || ''), lvKanavi && lvKanavi.thumb);

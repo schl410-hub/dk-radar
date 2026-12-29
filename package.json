@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.50",
+  "version": "3.67.51",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.50 — ⏰ 팬 서포트 마감 1시간 전 재노출 팝업: SUPPORTS 의 모금·메시지북·팬아트·사진 마감(KST 23:59)까지 1시간 안이면 팝업 재노출(쇼메이커 9주년은 모금·팬아트·사진 통합 문구 1회 · 스매쉬 메시지북·모금 별도 문구) · 배지 ⏰ 마감 1시간 전 · dk.signal.supPop.lastHour 구간당 1회 · '오늘 하루 보지 않기' 무시 · 2.5초 뒤+15초 간격+visibilitychange · 다른 팝업 있으면 다음 틱 · 10개국어 · sw v184",
+  "description": "📱 딮기 시그널 v3.67.51 — 🎥 멀티뷰 탭(영상 ↔ 경기로그 사이, 7탭): 지금 켜진 5인 SOOP 방송을 한 화면에 — SOOP 공식 임베드(play.sooplive.com/{station}/{broadNo}/embed) · /api/live broadNo 추가 · 모바일 2분할(위·아래)/1인 크게·LIVE 칩·45초 자동 갱신·하단 고정 전환 바 / PC 바둑판 2×2/하나 크게·LIVE 도크·오른쪽 안내 패널(크롬 확장 준비 중·비교표·오프라인 선수 알림) · 치지직은 예외 fallback(새 창 카드) · 10개국어 · sw v185",
   "engines": {
     "node": ">=20"
   },

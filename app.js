@@ -6066,6 +6066,377 @@
     }
   }
 
+  /* =========================================================================
+     v3.67.51 🎥 멀티뷰 탭 — 지금 켜진 5인 SOOP 방송을 한 화면에서 바로
+     · 데이터: 기존 /api/live (45초 캐시) 그대로. 멀티뷰 탭을 보는 동안 45초마다 다시 확인합니다.
+     · SOOP: 공식 임베드 https://play.sooplive.com/{station}/{broadNo}/embed 를 타일에 그대로 띄웁니다.
+       broadNo(방송 번호)는 v3.67.51 /api/live 가 soopStream() 에서 함께 내려줍니다.
+     · CHZZK(예외 fallback): 생방송 공식 임베드가 없어 '새 창에서 보기' 카드로만 가볍게 남겨 둡니다.
+     · 화면의 모든 문구는 I18N 키(mv.* / tab.multiview)만 씁니다(10개국어).
+     ========================================================================= */
+  var MV_LAYOUT_KEY = 'dk.signal.mvLayout';
+  var MV_SEL_KEY = 'dk.signal.mvSel';
+  var MV_FOCUS_KEY = 'dk.signal.mvFocus';
+  var MV_POLL_MS = 45000;
+  var MV_CHZZK_COLOR = { chzzk: '#3BE58C', soop: '#43D9C8' };
+  var mv = {
+    layout: store.get(MV_LAYOUT_KEY, 'grid') === 'focus' ? 'focus' : 'grid',
+    /* null 이면 '지금 라이브인 선수 전원' 자동. 사용자가 칩으로 고른 뒤에는 고른 목록만. */
+    sel: (function () {
+      var raw = store.get(MV_SEL_KEY, null);
+      if (raw == null) return null;
+      try {
+        var a = JSON.parse(raw);
+        if (!Array.isArray(a)) return null;
+        return a.filter(function (k) { return typeof k === 'string'; });
+      } catch (e) { return null; }
+    })(),
+    focus: store.get(MV_FOCUS_KEY, '') || '',
+    extOpen: false,
+    pollTimer: null,
+    lastPoll: 0
+  };
+  var MV_IC = {
+    grid: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6" stroke="currentColor" stroke-width="1.8"/></svg>',
+    focus: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="11" rx="1.8" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="17.5" width="4.6" height="3" rx=".8" fill="currentColor"/><rect x="9.7" y="17.5" width="4.6" height="3" rx=".8" fill="currentColor" opacity=".55"/><rect x="15.9" y="17.5" width="4.6" height="3" rx=".8" fill="currentColor" opacity=".55"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.4 5.2h15.2v9.6H11l-4.3 3.5v-3.5H4.4V5.2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.5 9h7M8.5 11.6h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    ext: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="2" fill="currentColor" opacity=".65"/><rect x="3" y="13" width="8" height="8" rx="2" fill="currentColor" opacity=".65"/><rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  function mvInitial(p) { var n = pName(p) || '?'; return n.charAt(0); }
+  function mvColor(key) { return RP_P_COLOR[key] || '#88DBE1'; }
+  function mvLiveKeys() {
+    return PLAYERS.filter(function (p) { return !!liveOf(p.key); }).map(function (p) { return p.key; });
+  }
+  /* 지금 화면에 올릴 선수 — 초점 보기는 한 명, 바둑판/2분할은 고른 선수 전부(기본 = 라이브 전원) */
+  function mvSelectedKeys() {
+    var live = mvLiveKeys();
+    if (mv.layout === 'focus') {
+      if (mv.focus && live.indexOf(mv.focus) > -1) return [mv.focus];
+      return live.length ? [live[0]] : [];
+    }
+    if (mv.sel === null) return live;
+    return live.filter(function (k) { return mv.sel.indexOf(k) > -1; });
+  }
+  /* SOOP 방송국 아이디 — /api/live 의 station, 없으면 data.js 방송국 주소에서 */
+  function mvSoopId(p, lv) {
+    if (lv && lv.station) return String(lv.station);
+    var s = (p.streams || []).filter(function (x) { return x.platform === 'soop'; })[0];
+    if (!s) return '';
+    var m = /sooplive\.(?:co\.kr|com)\/([^\/?#]+)/i.exec(s.url || '');
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  /* v3.67.51 — SOOP 공식 임베드 주소. broadNo 가 있으면 그 방송 번호로, 없으면 아이디만으로(현재 방송). */
+  function mvEmbedUrl(p, lv) {
+    if (!lv || lv.platform !== 'soop') return '';
+    var id = mvSoopId(p, lv);
+    if (!id) return '';
+    var bno = lv.broadNo != null && lv.broadNo !== '' ? '/' + encodeURIComponent(String(lv.broadNo)) : '';
+    return 'https://play.sooplive.com/' + encodeURIComponent(id) + bno + '/embed';
+  }
+  function mvTitleOf(lv) {
+    if (!lv) return '';
+    var tr = (lv.titleTr && (!lv.titleTrLang || lv.titleTrLang === lang())) ? lv.titleTr : '';
+    return tr || lv.title || '';
+  }
+
+  function mvTileHTML(p, lv, first) {
+    var name = pName(p);
+    var pc = mvColor(p.key);
+    var isSoop = lv.platform === 'soop';
+    var embed = mvEmbedUrl(p, lv);
+    var url = lv.url || '';
+    var title = mvTitleOf(lv);
+    var viewers = Number(lv.viewers) > 0
+      ? '<span class="mv-view">👁 <span data-mv-view="' + p.key + '">' + esc(T('video.liveViewers', { n: fmtCount(lv.viewers) })) + '</span></span>'
+      : '';
+    var top = '<div class="mv-top">' +
+        '<span class="mv-live"><i aria-hidden="true"></i>' + esc(T('live.badge')) + '</span>' +
+        viewers +
+        '<span class="mv-src ' + (isSoop ? 'is-soop' : 'is-chzzk') + '">' + (isSoop ? esc(T('mv.playInApp')) : 'CHZZK') + '</span>' +
+      '</div>';
+    var video, infoBtn = '';
+    if (embed) {
+      video = '<div class="mv-frame-wrap">' +
+          '<div class="mv-ph" aria-hidden="true"><span class="mv-ph-av">' + esc(mvInitial(p)) + '</span><span class="mv-ph-tx">SOOP</span></div>' +
+          '<iframe class="mv-frame" src="' + esc(embed) + '" title="' + esc(T('mv.frameTitle', { name: name })) + '"' +
+            ' loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture"' +
+            ' referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
+          top +
+        '</div>';
+      infoBtn = '<a class="mv-btn is-mint" href="' + esc(url) + '" target="_blank" rel="noopener">' +
+        '<span class="only-m">' + esc(T('mv.watchSoop')) + '</span><span class="only-d">' + esc(T('mv.openNew')) + '</span></a>';
+    } else {
+      /* 치지직 등 공식 임베드가 없는 방송 — 새 창으로 여는 카드 (예외 fallback) */
+      var fallbackTitle = T('mv.chzzkNoEmbed');
+      video = '<div class="mv-frame-wrap mv-fallback">' + top +
+          '<div class="mv-fb">' +
+            '<span class="mv-fb-av" aria-hidden="true">' + esc(mvInitial(p)) + '</span>' +
+            '<b class="mv-fb-t">' + esc(fallbackTitle) + '</b>' +
+            '<span class="mv-fb-s">' + esc(T('mv.chzzkSub1', { name: name, pos: pPos(p) })) + '<br>' + esc(T('mv.chzzkSub2')) + '</span>' +
+            '<a class="mv-btn is-mint" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(isSoop ? T('mv.watchSoop') : T('mv.watchChzzk')) + '</a>' +
+          '</div>' +
+        '</div>';
+    }
+    var info = '<div class="mv-info">' +
+        '<div class="mv-tx">' +
+          '<div class="mv-name"><i aria-hidden="true"></i>' + esc(name) + '<em>' + esc(pPos(p)) + ' · ' + (isSoop ? 'SOOP' : 'CHZZK') + '</em></div>' +
+          (title ? '<div class="mv-title">' + esc(title) + '</div>' : '') +
+        '</div>' + infoBtn +
+      '</div>';
+    return '<section class="mv-tile' + (embed ? ' is-embed' : ' is-card') + (first ? ' is-first' : '') + '" style="--pc:' + pc + '"' +
+      ' data-mv-tile="' + p.key + '" role="group" aria-label="' + esc(T('mv.tileAria', { name: name })) + '">' +
+      video + info + '</section>';
+  }
+
+  /* 시그니처가 같을 때(45초 갱신에서 시청자 수만 바뀐 경우) iframe 을 다시 만들지 않고 숫자만 바꿉니다. */
+  function mvUpdateViewers(host) {
+    $$('[data-mv-view]', host).forEach(function (el) {
+      var lv = liveOf(el.getAttribute('data-mv-view'));
+      if (lv && Number(lv.viewers) > 0) el.textContent = T('video.liveViewers', { n: fmtCount(lv.viewers) });
+    });
+  }
+
+  function renderMultiview() {
+    var host = $('#mvRoot');
+    if (!host) return;
+    /* 다른 탭을 보는 동안에는 그리지 않습니다 — 숨은 화면의 임베드(iframe)가 소리를 계속 내지 않게 */
+    if (state.tab !== 'multiview') return;
+    var hasData = !!(LIVE.live && LIVE.live.ok);
+    var liveKeys = mvLiveKeys();
+    var selected = mvSelectedKeys();
+    var activeKey = (mv.focus && selected.indexOf(mv.focus) > -1) ? mv.focus : (selected[0] || '');
+
+    var tileSig = selected.map(function (k) {
+      var lv = liveOf(k);
+      if (!lv) return null;
+      return [lv.platform || '', lv.station || '', lv.broadNo != null ? String(lv.broadNo) : '', mvTitleOf(lv), lv.url || '', Number(lv.viewers) > 0 ? 1 : 0];
+    });
+    var sig = JSON.stringify([lang(), mv.layout, mv.extOpen ? 1 : 0, hasData ? 1 : 0, LIVE.offline ? 1 : 0, liveKeys, selected, activeKey, tileSig]);
+    if (host.getAttribute('data-mv-sig') === sig) { mvUpdateViewers(host); return; }
+    host.setAttribute('data-mv-sig', sig);
+
+    /* ---------- 머리말 ---------- */
+    var head = '<div class="mv-head">' +
+      '<div class="mv-head-tx">' +
+        '<div class="mv-eyebrow">DK MULTIVIEW</div>' +
+        '<h2 class="mv-h1">' + esc(T('tab.multiview')) +
+          (liveKeys.length ? '<em class="mv-count">' + esc(T('live.badge')) + ' ' + liveKeys.length + '</em>' : '') + '</h2>' +
+        '<p class="mv-sub">' + esc(T('mv.sub')) + '</p>' +
+      '</div>' +
+      '<div class="mv-head-r">' +
+        '<span class="mv-upd"><i aria-hidden="true"></i>' + esc(T('mv.autoRefresh')) + '</span>' +
+        '<div class="mv-seg" role="tablist" aria-label="' + esc(T('mv.layoutAria')) + '">' +
+          '<button type="button" role="tab" data-mv-layout="grid" aria-selected="' + (mv.layout === 'grid') + '" class="' + (mv.layout === 'grid' ? 'is-on' : '') + '">' +
+            MV_IC.grid + '<span class="only-m">' + esc(T('mv.layoutGridMobile')) + '</span><span class="only-d">' + esc(T('mv.layoutGridDesktop')) + '</span></button>' +
+          '<button type="button" role="tab" data-mv-layout="focus" aria-selected="' + (mv.layout === 'focus') + '" class="' + (mv.layout === 'focus' ? 'is-on' : '') + '">' +
+            MV_IC.focus + '<span class="only-m">' + esc(T('mv.layoutFocusMobile')) + '</span><span class="only-d">' + esc(T('mv.layoutFocusDesktop')) + '</span></button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+    /* ---------- LIVE 도크 (선수 선택 칩) ---------- */
+    var chips = PLAYERS.map(function (p) {
+      var lv = liveOf(p.key);
+      var nm = pName(p);
+      var av = '<span class="mv-av" aria-hidden="true">' + esc(mvInitial(p)) + '</span>';
+      if (!lv) {
+        return '<button type="button" class="mv-chip is-off" style="--pc:' + mvColor(p.key) + '" data-mv-off="' + p.key + '"' +
+          ' aria-label="' + esc(T('mv.chipOffAria', { name: nm })) + '">' + av + esc(nm) +
+          '<span class="mv-st">' + esc(T('video.liveOffline')) + '</span></button>';
+      }
+      var on = selected.indexOf(p.key) > -1;
+      var aria = mv.layout === 'focus' ? T('mv.chipFocusAria', { name: nm }) : T(on ? 'mv.chipRemoveAria' : 'mv.chipAddAria', { name: nm });
+      return '<button type="button" class="mv-chip is-live' + (on ? ' is-on' : '') + '" style="--pc:' + mvColor(p.key) + '" data-mv-toggle="' + p.key + '"' +
+        ' aria-pressed="' + on + '" aria-label="' + esc(aria) + '">' + av + esc(nm) +
+        (on ? '<span class="mv-chk" aria-hidden="true">' + MV_IC.check + '</span>' : '<span class="mv-plus" aria-hidden="true">＋</span>') +
+        '</button>';
+    }).join('');
+    var dock = '<div class="mv-dockrow">' +
+      '<span class="mv-docklbl"><i aria-hidden="true"></i>' + esc(T('mv.dock')) + '</span>' +
+      '<div class="mv-dock" role="group" aria-label="' + esc(T('mv.dock')) + '">' + chips + '</div>' +
+      '<span class="mv-dockhint">' + esc(T('mv.dockHint')) + '</span>' +
+    '</div>';
+
+    /* ---------- 무대 ---------- */
+    var stageInner;
+    if (!hasData && !LIVE.offline) {
+      stageInner = '<div class="mv-empty"><b>' + esc(T('mv.loading')) + '</b></div>';
+    } else if (!liveKeys.length) {
+      stageInner = '<div class="mv-empty"><span class="mv-empty-ic" aria-hidden="true">📺</span><b>' + esc(T('mv.emptyTitle')) + '</b>' +
+        '<span>' + esc(T('mv.emptySub')) + '</span></div>';
+    } else if (!selected.length) {
+      stageInner = '<div class="mv-empty"><b>' + esc(T('mv.noSelTitle')) + '</b><span>' + esc(T('mv.noSelSub')) + '</span></div>';
+    } else {
+      stageInner = selected.map(function (k, i) { return mvTileHTML(player(k), liveOf(k), i === 0); }).join('');
+    }
+    var stageCol = '<div class="mv-stagecol">' +
+      '<div class="mv-stage mv-stage-' + mv.layout + '" data-mv-count="' + selected.length + '">' + stageInner + '</div>' +
+      '<p class="mv-note mv-note-d">' + esc(T('mv.note')) + '</p>' +
+    '</div>';
+
+    /* ---------- 오른쪽 안내 패널 (PC) ---------- */
+    var extItems = [
+      ['💬', 'mv.extItem1', 'mv.extItem1s'],
+      ['🎚', 'mv.extItem2', 'mv.extItem2s'],
+      ['🧩', 'mv.extItem3', 'mv.extItem3s'],
+      ['📸', 'mv.extItem4', 'mv.extItem4s']
+    ].map(function (r) {
+      return '<li><span class="mv-ext-ui" aria-hidden="true">' + r[0] + '</span>' +
+        '<span class="mv-ext-ut"><b>' + esc(T(r[1])) + '</b><em>' + esc(T(r[2])) + '</em></span></li>';
+    }).join('');
+    var extCard = '<section class="mv-ext">' +
+      '<div class="mv-ext-top">' +
+        '<span class="mv-ext-tag">' + MV_IC.ext + esc(T('mv.extTag')) + '</span>' +
+        '<span class="mv-ext-badge">' + esc(T('mv.extBadge')) + '</span>' +
+      '</div>' +
+      '<h3 class="mv-ext-h">' + esc(T('mv.extTitle1')) + '<br><b>' + esc(T('mv.extTitle2')) + '</b></h3>' +
+      '<p class="mv-ext-sub">' + esc(T('mv.extSub')) + '</p>' +
+      '<ul class="mv-ext-list">' + extItems + '</ul>' +
+      '<button type="button" class="mv-ext-btn" data-mv-ext aria-expanded="' + (mv.extOpen ? 'true' : 'false') + '">' +
+        esc(T(mv.extOpen ? 'mv.extBtnClose' : 'mv.extBtn')) + '</button>' +
+      (mv.extOpen ? '<p class="mv-ext-more">' + esc(T('mv.extMore')) + '</p>' : '') +
+    '</section>';
+
+    var cmpCard = '<section class="mv-cmp">' +
+      '<div class="mv-cmp-y"><h4>' + esc(T('mv.cmpHere')) + '</h4><ul>' +
+        [1, 2, 3, 4].map(function (i) { return '<li>' + esc(T('mv.cmpHere' + i)) + '</li>'; }).join('') +
+      '</ul></div>' +
+      '<div class="mv-cmp-n"><h4>' + esc(T('mv.cmpExt')) + '</h4><ul>' +
+        [1, 2, 3, 4].map(function (i) { return '<li>' + esc(T('mv.cmpExt' + i)) + '</li>'; }).join('') +
+      '</ul></div>' +
+    '</section>';
+
+    var offline = PLAYERS.filter(function (p) { return !liveOf(p.key); });
+    var alertCard;
+    if (hasData && !offline.length) {
+      alertCard = '<section class="mv-alert-all">' + esc(T('mv.allLive')) + '</section>';
+    } else if (offline.length) {
+      var op = offline[0];
+      alertCard = '<section class="mv-alert" style="--pc:' + mvColor(op.key) + '">' +
+        '<span class="mv-alert-av" aria-hidden="true">' + esc(mvInitial(op)) + '</span>' +
+        '<div class="mv-alert-tx"><b>' + esc(T('mv.offNow', { name: pName(op) })) + '</b><em>' + esc(T('mv.offSub')) + '</em></div>' +
+        '<button type="button" class="mv-alert-btn" data-sheet="1">' + esc(T('mv.offBtn')) + '</button>' +
+      '</section>';
+    } else alertCard = '';
+
+    var side = '<aside class="mv-side">' + extCard + cmpCard + alertCard +
+      '<p class="mv-note mv-note-side">' + esc(T('mv.note')) + '</p></aside>';
+
+    /* ---------- 모바일 안내 배너 ---------- */
+    var notice = '<div class="mv-notice">' +
+      '<div class="mv-notice-h"><span class="mv-notice-ic" aria-hidden="true">' + MV_IC.chat + '</span>' + esc(T('mv.noticeTitle')) + '</div>' +
+      '<p class="mv-notice-s">' + esc(T('mv.noticeA')) + ' <b>' + esc(T('mv.noticeB')) + '</b></p>' +
+    '</div>';
+
+    /* ---------- 하단 고정 전환 바 (모바일) ---------- */
+    var quick = '';
+    if (liveKeys.length && selected.length) {
+      var fkey = activeKey || selected[0];
+      var fp = player(fkey);
+      var flv = liveOf(fkey);
+      quick = '<nav class="mv-quick" aria-label="' + esc(T('mv.quickAria')) + '">' +
+        liveKeys.map(function (k) {
+          var p = player(k);
+          var nm = pName(p);
+          var on = k === fkey;
+          return '<button type="button" class="mv-qtab' + (on ? ' is-on' : '') + '" style="--pc:' + mvColor(k) + '" data-mv-focus="' + k + '"' +
+            ' aria-pressed="' + on + '" aria-label="' + esc(T('mv.chipFocusAria', { name: nm })) + '">' +
+            '<span class="mv-qav" aria-hidden="true">' + esc(mvInitial(p)) + '<i></i></span>' +
+            '<span class="mv-qn">' + esc(nm) + '</span></button>';
+        }).join('') +
+        '<span class="mv-qdiv" aria-hidden="true"></span>' +
+        '<a class="mv-qtab is-chat" href="' + esc(flv && flv.url ? flv.url : '#') + '" target="_blank" rel="noopener"' +
+          ' aria-label="' + esc(T('mv.quickNewAria', { name: pName(fp) })) + '">' +
+          '<span class="mv-qc">' + MV_IC.chat + '<b aria-hidden="true">↗</b></span>' +
+          '<span class="mv-qn">' + esc(T('mv.quickNew')) + '</span></a>' +
+      '</nav>';
+    }
+
+    host.innerHTML = head + dock + '<div class="mv-cols">' + stageCol + side + '</div>' + notice + quick;
+  }
+
+  /* ---------- 멀티뷰 조작 ---------- */
+  function mvSetLayout(lay) {
+    mv.layout = lay === 'focus' ? 'focus' : 'grid';
+    store.set(MV_LAYOUT_KEY, mv.layout);
+    renderMultiview();
+  }
+  function mvToggleChip(key) {
+    if (!liveOf(key)) { openAlertSheet(); return; }
+    if (mv.layout === 'focus') {
+      mv.focus = key;
+      store.set(MV_FOCUS_KEY, key);
+      renderMultiview();
+      return;
+    }
+    var cur = mvSelectedKeys().slice();
+    var i = cur.indexOf(key);
+    if (i > -1) cur.splice(i, 1); else cur.push(key);
+    mv.sel = PLAYERS.map(function (p) { return p.key; }).filter(function (k) { return cur.indexOf(k) > -1; });
+    store.set(MV_SEL_KEY, JSON.stringify(mv.sel));
+    renderMultiview();
+  }
+  /* 하단 전환 탭: 초점 보기면 그 선수로 전환, 바둑판/2분할이면 그 타일로 스크롤(숨김이면 추가) */
+  function mvFocusOn(key) {
+    if (!liveOf(key)) return;
+    mv.focus = key;
+    store.set(MV_FOCUS_KEY, key);
+    if (mv.layout === 'focus') { renderMultiview(); return; }
+    var sel = mvSelectedKeys();
+    if (sel.indexOf(key) < 0) {
+      mv.sel = PLAYERS.map(function (p) { return p.key; }).filter(function (k) { return sel.indexOf(k) > -1 || k === key; });
+      store.set(MV_SEL_KEY, JSON.stringify(mv.sel));
+      renderMultiview();
+    }
+    $$('#mvRoot .mv-qtab[data-mv-focus]').forEach(function (b) {
+      var on = b.getAttribute('data-mv-focus') === key;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    var tile = document.querySelector('#mvRoot [data-mv-tile="' + key + '"]');
+    if (tile && tile.scrollIntoView) {
+      try { tile.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { tile.scrollIntoView(); }
+    }
+  }
+  /* 45초마다 자동 갱신 — 기존 /api/live 그대로(서버 45초 캐시)를 다시 받아 숫자·상태만 맞춥니다. */
+  function mvPollOnce() {
+    if (!canUseApi() || LIVE.offline) return Promise.resolve();
+    var now = Date.now();
+    if (now - mv.lastPoll < MV_POLL_MS - 1500) return Promise.resolve();
+    mv.lastPoll = now;
+    var reqLang = lang();
+    return apiGet('./api/live?lang=' + reqLang, 'default').then(function (d) {
+      if (!d || !d.ok || reqLang !== lang()) return;
+      var was = LIVE.live && LIVE.live.liveCount;
+      LIVE.live = d;
+      LIVE.lastSync = Date.now();
+      renderMultiview();
+      if (was !== d.liveCount) {
+        try { renderLiveHero(); renderBoard(); renderVideoStations(); } catch (e) {}
+        applyLiveStatus();
+      }
+    });
+  }
+  function mvEnter() {
+    renderMultiview();
+    mv.lastPoll = 0;
+    mvPollOnce();
+    if (mv.pollTimer) clearInterval(mv.pollTimer);
+    mv.pollTimer = setInterval(function () {
+      if (document.hidden || state.tab !== 'multiview') return;
+      mvPollOnce();
+    }, 15000);
+  }
+  function mvLeave() {
+    if (mv.pollTimer) clearInterval(mv.pollTimer);
+    mv.pollTimer = null;
+    /* v3.67.51 — 탭을 떠나면 임베드를 내려 재생·소리를 멈춥니다. 다시 들어오면 그 자리에서 새로 띄워요. */
+    var host = $('#mvRoot');
+    if (host && host.firstChild) { host.innerHTML = ''; host.removeAttribute('data-mv-sig'); }
+  }
+
   function renderVideoStations() {
     var host = $('#videoStations');
     if (!host) return;
@@ -19664,6 +20035,7 @@
           var was = LIVE.live && LIVE.live.liveCount;
           LIVE.live = d;
           renderLiveHero();
+          renderMultiview();
           if (was !== d.liveCount) { renderBoard(); renderVideoStations(); }
         }
         scheduleLivePoll();
@@ -20309,6 +20681,7 @@
     renderDdayBanner();
     renderHomeCards();
     renderVideoPanel();
+    renderMultiview();
     renderCheer();
     renderSolo();
     renderLogIg();
@@ -20955,6 +21328,16 @@
     /* v3.62.0 — 🛍️ DK 굿즈 오픈런 연습 */
     if (e.target.closest('[data-goods-open]')) { gdOpen(); return; }
     if (e.target.closest('#gdBack')) { gdClose(); return; }
+    /* v3.67.51 — 🎥 멀티뷰 탭: 배치 전환·선수 칩 토글·크게 보기·확장 카드 펼치기 */
+    var mvLay = e.target.closest('[data-mv-layout]');
+    if (mvLay) { mvSetLayout(mvLay.getAttribute('data-mv-layout')); return; }
+    var mvTog = e.target.closest('[data-mv-toggle]');
+    if (mvTog) { mvToggleChip(mvTog.getAttribute('data-mv-toggle')); return; }
+    var mvOffBtn = e.target.closest('[data-mv-off]');
+    if (mvOffBtn) { openAlertSheet(); return; }
+    var mvFocusBtn = e.target.closest('[data-mv-focus]');
+    if (mvFocusBtn) { mvFocusOn(mvFocusBtn.getAttribute('data-mv-focus')); return; }
+    if (e.target.closest('[data-mv-ext]')) { mv.extOpen = !mv.extOpen; renderMultiview(); return; }
     var tab = e.target.closest('[data-tab]');
     if (tab) {
       var tabName = tab.getAttribute('data-tab');
@@ -21093,6 +21476,8 @@
       fcSetView('cheer');
     }
     if (intoRecords) mtSetView('records');
+    /* v3.67.51 — 멀티뷰 탭: 열면 바로 그리고 45초 자동 갱신 시작, 다른 탭으로 가면 멈춤 */
+    if (name === 'multiview') mvEnter(); else mvLeave();
     if (opts && opts.keepScroll) return;
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
   }
@@ -22663,7 +23048,7 @@
     if ((initial === 'records' || initial === 'cheer') && (params.get('cheer') === '1' || params.get('sub') || initial === 'cheer')) {
       initial = 'cheer';
     }
-    if (initial && ['feed', 'official', 'cheer', 'video', 'solo', 'records', 'game'].indexOf(initial) > -1) switchTab(initial);
+    if (initial && ['feed', 'official', 'cheer', 'video', 'multiview', 'solo', 'records', 'game'].indexOf(initial) > -1) switchTab(initial);
     var sub = params.get('sub') || params.get('cheer');
     if (initial === 'cheer') {
       /* ?tab=records&cheer=1 로 오던 옛 링크는 늘 응원·질문 칸으로 (마지막 칸 기억보다 우선) */

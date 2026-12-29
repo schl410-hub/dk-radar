@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="./v362/weekly.css">
 <link rel="stylesheet" href="./v362/fanart.css">
 <link rel="stylesheet" href="./v367/board.css">
+<link rel="stylesheet" href="./v367/multiview.css">
 <script>
 /* 저장된 테마(베이스·포인트)·언어를 첫 페인트 전에 적용해 깜빡임을 막습니다. */
 (function () {
@@ -129,6 +130,11 @@
       <button class="tab" role="tab" aria-selected="false" data-tab="video">
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><rect x="3.2" y="5.6" width="17.6" height="12.8" rx="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M10.3 9.4v5.2l4.3-2.6-4.3-2.6Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>
         <span data-i18n="tab.video">영상</span>
+      </button>
+      <!-- v3.67.51 — 멀티뷰: 지금 켜진 선수들의 SOOP 방송을 한 화면에서 바로 봅니다 (영상 ↔ 경기로그 사이, 7탭) -->
+      <button class="tab" role="tab" aria-selected="false" data-tab="multiview">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="7.6" height="7.6" rx="1.8" stroke="currentColor" stroke-width="1.8"/><rect x="13.2" y="3.2" width="7.6" height="7.6" rx="1.8" stroke="currentColor" stroke-width="1.8"/><rect x="3.2" y="13.2" width="7.6" height="7.6" rx="1.8" stroke="currentColor" stroke-width="1.8"/><rect x="13.2" y="13.2" width="7.6" height="7.6" rx="1.8" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span data-i18n="tab.multiview">멀티뷰</span>
       </button>
       <button class="tab" role="tab" aria-selected="false" data-tab="solo">
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M4 19.5V13M9.3 19.5V8.5M14.7 19.5v-7M20 19.5V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -589,6 +595,13 @@
         </section>
       </div>
       <footer class="foot"><p data-i18n="foot.video">공식 경기 영상은 LoL Esports 공개 일정과 LCK 유튜브에서 받아옵니다.</p></footer>
+    </section>
+
+    <!-- ================= 멀티뷰 (v3.67.51) =================
+         /api/live 로 지금 켜진 선수를 확인해 SOOP 공식 임베드(play.sooplive.com/{id}/{broadNo}/embed)를
+         한 화면에 바로 띄웁니다. 전부 app.js 의 renderMultiview() 가 그립니다. -->
+    <section class="panel mv-panel" id="panel-multiview" role="tabpanel" data-i18n-attr="aria-label:tab.multiview" aria-label="멀티뷰" hidden>
+      <div class="mv-root" id="mvRoot"></div>
     </section>
 
     <!-- ================= 경기로그 ================= -->

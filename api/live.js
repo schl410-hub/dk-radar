@@ -1,7 +1,9 @@
 /* GET /api/live — 5인 라이브 방송 상태 (SOOP · CHZZK 공개 API)
  *
- *   { ok, at, liveCount, players: { doran: { live, platform, title, viewers, startedAt, url }, ... } }
+ *   { ok, at, liveCount, players: { doran: { live, platform, station, broadNo, title, viewers, startedAt, url }, ... } }
  *   ?lang=zh 처럼 화면 언어를 주면 방송 제목을 그 언어로 옮긴 titleTr 을 함께 돌려줍니다(v3.55.0).
+ *   v3.67.51 — SOOP 방송은 broadNo(방송 번호)를 함께 내려 멀티뷰 탭이 공식 임베드
+ *   https://play.sooplive.com/{station}/{broadNo}/embed 를 바로 띄웁니다. 새 함수 없이 기존 응답에 필드만 추가.
  *
  * 45초 캐시. 앱은 90초마다 자동 갱신하며, 라이브 배지와 '방송 시작' 푸시(/api/check)가 이 값을 씁니다.
  */

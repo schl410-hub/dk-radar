@@ -56,7 +56,16 @@ async function soopStream(userId) {
   const broad = data && data.broad;
   if (!broad) return { live: false };
   const station = (data && data.station) || {};
-  return {
+  /* v3.67.51 — 멀티뷰 탭이 SOOP 공식 임베드(play.sooplive.com/{id}/{broadNo}/embed)를 바로 띄우도록
+   *  방송 번호(broad.broad_no)만 함께 내려줍니다. 숫자가 아니면 값이 있을 때만 문자열로. */
+  const broadNo = (function (v) {
+    if (v == null || v === '') return null;
+    const n = Number(v);
+    if (isFinite(n) && n > 0) return n;
+    const s = String(v).trim();
+    return s ? s : null;
+  })(broad.broad_no != null ? broad.broad_no : broad.broadNo);
+  const out = {
     live: true,
     platform: 'soop',
     station: userId,
@@ -67,6 +76,8 @@ async function soopStream(userId) {
     category: categoryName(broad.broad_cate || broad.broad_cate_name || broad.category),
     url: 'https://ch.sooplive.co.kr/' + encodeURIComponent(userId)
   };
+  if (broadNo) out.broadNo = broadNo;
+  return out;
 }
 
 async function chzzkStream(channelId) {
@@ -114,6 +125,7 @@ async function checkPlayer(player) {
         /* 확인된 값만 내려보냅니다(썸네일·카테고리가 없으면 키 자체를 생략). */
         if (!r.thumb) delete r.thumb;
         if (!r.category) delete r.category;
+        if (!r.broadNo) delete r.broadNo;
         return Object.assign(out, r);
       }
     } catch (e) {
