@@ -9747,3 +9747,181 @@ html[data-base="white"] .si-item.av2, html[data-base="white"] .av2-detail {
 @media (max-width: 360px) {
   .av2-aug2 { display: none; }
 }
+
+/* ===== v3.67.52 🎥 멀티뷰 탭 출시 안내 팝업 (#mvNoticePop · 미리보기 카드형) =====
+   시안: downloads/dk-signal/v36752/popup-multiview-mobile.png · popup-multiview-desktop.png
+   · #aramNoticePop 톤(.up-sheet·.up-badge·.up-title·.up-row·.up-note·.up-actions·.up-hide·.up-ok)을
+     그대로 물려받고, 포인트 색만 시그널 민트(#88DBE1 · SOOP 틸 #43D9C8)로 바꿉니다.
+   · 미리보기 카드(.mvn-pv/.mvn-pv-grid/.mvn-tile)는 실제 멀티뷰 타일(.mv-frame-wrap/.mv-live/.mv-ph-av)의
+     톤을 그대로 축소해 5인 타일(3 + 가운데 2)로 보여 줍니다.
+   · 360×640(≤700px) 축소 규칙 · 긴 언어 압축(.mvn-tight) · 화이트 테마 보정 포함. */
+#mvNoticePop {
+  --pt: #88DBE1; --pt2: #43D9C8;
+  --accent: #88DBE1; --accent-2: #C4F3F6;
+  --accent-fill: #88DBE1; --accent-fill-2: #43D9C8;
+  --accent-on: #062026;
+  --accent-soft: rgba(136, 219, 225, .14);
+  --accent-line: rgba(136, 219, 225, .42);
+}
+html[data-base="white"] #mvNoticePop {
+  --pt: #0B6B75; --pt2: #0E8C9B;
+  --accent: #0B6B75; --accent-2: #0E8C9B;
+  --accent-fill: #88DBE1; --accent-fill-2: #43D9C8;
+  --accent-on: #04222A;
+}
+#mvNoticePop .up-sheet {
+  width: min(calc(100% - 24px), 436px);
+  margin: 0 12px calc(12px + env(safe-area-inset-bottom));
+  padding: 16px 15px 14px; border-radius: 26px;
+  background: linear-gradient(180deg, #111C22 0%, #0E161B 30%, #0B1115 100%);
+  border: 1px solid color-mix(in srgb, var(--pt) 22%, transparent);
+  box-shadow:
+    0 26px 60px -20px rgba(0, 0, 0, .95), 0 22px 60px -34px color-mix(in srgb, var(--pt) 55%, transparent),
+    0 1px 0 rgba(255, 255, 255, .06) inset;
+}
+#mvNoticePop .up-sheet::before {
+  content: ""; position: absolute; left: -22%; top: -104px; width: 144%; height: 172px; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pt) 14%, transparent), color-mix(in srgb, var(--pt) 3.5%, transparent) 60%, transparent 80%);
+}
+#mvNoticePop .up-sheet::after {
+  content: ""; position: absolute; left: 16%; right: 16%; top: 0; height: 1.4px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pt) 85%, transparent), transparent);
+}
+html[data-base="white"] #mvNoticePop .up-sheet {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FFFD 34%, #EFFCF9 100%);
+  border-color: rgba(14, 140, 155, .18);
+  box-shadow: 0 20px 46px -20px rgba(8, 46, 40, .38), 0 1px 0 rgba(255, 255, 255, .9) inset;
+}
+html[data-base="white"] #mvNoticePop .up-sheet::after { opacity: .55; }
+
+#mvNoticePop .mvn-em { color: var(--accent); }
+#mvNoticePop .up-title {
+  position: relative; margin: 11px 0 0;
+  font-size: calc(20.8px * var(--fs)); font-weight: 900; letter-spacing: -.04em; line-height: 1.24;
+  color: var(--ink); word-break: keep-all;
+}
+#mvNoticePop .up-sub {
+  position: relative; margin: 6px 0 0;
+  font-size: calc(11.2px * var(--fs)); font-weight: 700; letter-spacing: -.01em; line-height: 1.42;
+  color: var(--muted); word-break: keep-all;
+}
+#mvNoticePop .up-sub b { font-weight: 900; color: var(--accent); }
+
+/* 멀티뷰 미리보기 — #aramNoticePop 의 전적·기록 미리보기(.arn-pv)와 같은 톤, 안쪽 판은 항상 어둡게 */
+#mvNoticePop .mvn-pv {
+  position: relative; margin: 9px 0 0; padding: 8px 9px 9px; border-radius: 15px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+  border: 1px solid var(--line);
+}
+#mvNoticePop .mvn-pv-cap {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px;
+  margin: 0 2px 6px; font-size: calc(9.2px * var(--fs)); font-weight: 800; letter-spacing: -.005em; color: var(--muted);
+}
+#mvNoticePop .mvn-pv-cap b { color: var(--accent); font-weight: 900; }
+html[data-base="white"] #mvNoticePop .mvn-pv { background: linear-gradient(150deg, rgba(14, 140, 155, .05), rgba(14, 140, 155, .012)); }
+#mvNoticePop .mvn-pv-grid {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px;
+  padding: 6px; border-radius: 12px; background: #0A141E; border: 1px solid rgba(255, 255, 255, .075);
+}
+#mvNoticePop .mvn-tile {
+  position: relative; grid-column: span 2; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; padding-bottom: 10px; box-sizing: border-box;
+  background:
+    radial-gradient(120% 110% at 16% 8%, rgba(255, 255, 255, .12) 0%, transparent 46%),
+    radial-gradient(100% 100% at 84% 96%, color-mix(in srgb, var(--pc) 34%, transparent) 0%, transparent 62%),
+    linear-gradient(158deg, #13283A 0%, #0B1825 52%, #0A1A28 100%);
+  border: 1px solid rgba(255, 255, 255, .09);
+}
+#mvNoticePop .mvn-tile:nth-child(4) { grid-column: 2 / span 2; }
+#mvNoticePop .mvn-tile:nth-child(5) { grid-column: 4 / span 2; }
+#mvNoticePop .mvn-live {
+  position: absolute; left: 4px; top: 4px; height: 14px; padding: 0 4px 0 3px; border-radius: 4px;
+  display: inline-flex; align-items: center; gap: 2px;
+  font-style: normal; font-size: calc(6.4px * var(--fs)); font-weight: 800; letter-spacing: .04em; line-height: 1; color: #fff; background: #FF4D5E;
+}
+#mvNoticePop .mvn-live u { width: 3px; height: 3px; border-radius: 50%; background: #fff; display: block; }
+#mvNoticePop .mvn-av {
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-size: calc(10px * var(--fs)); font-weight: 800; line-height: 1; color: var(--pc);
+  background: color-mix(in srgb, var(--pc) 16%, rgba(6, 14, 22, .55));
+  border: 1.2px solid color-mix(in srgb, var(--pc) 60%, transparent);
+}
+#mvNoticePop .mvn-nm {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 7px 4px 2px;
+  font-size: calc(7.8px * var(--fs)); font-weight: 800; letter-spacing: -.01em; color: #EAF6F3;
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(180deg, rgba(3, 8, 12, 0), rgba(3, 8, 12, .82));
+}
+
+#mvNoticePop .up-list { margin: 12px 0 0; gap: 6px; }
+#mvNoticePop .up-row {
+  gap: 10px; padding: 8px; border-radius: 15px;
+  border-color: color-mix(in srgb, var(--pt) 17%, transparent); cursor: default;
+}
+#mvNoticePop .up-ic {
+  width: 34px; height: 34px; border-radius: 11px; font-size: calc(16px * var(--fs));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--pt) 20%, transparent), color-mix(in srgb, var(--pt) 4%, transparent));
+  border-color: color-mix(in srgb, var(--pt) 26%, transparent);
+}
+#mvNoticePop .up-tx b { font-size: calc(12.6px * var(--fs)); letter-spacing: -.025em; line-height: 1.32; }
+#mvNoticePop .up-tx span { font-size: calc(10px * var(--fs)); line-height: 1.45; }
+#mvNoticePop .up-note {
+  position: relative; margin: 11px 1px 0;
+  font-size: calc(9.6px * var(--fs)); font-weight: 700; line-height: 1.55; letter-spacing: -.005em;
+}
+#mvNoticePop .up-note em { font-style: normal; font-weight: 900; color: var(--accent); }
+
+#mvNoticePop .up-actions { display: flex; gap: 6px; margin-top: 10px; }
+#mvNoticePop .up-hide {
+  flex: 0 0 30%; min-width: 0; height: 48px; border-radius: 14px; cursor: pointer; font-family: inherit;
+  font-size: calc(12px * var(--fs)); font-weight: 800; letter-spacing: -.02em; color: var(--ink-2);
+  background: var(--chip-bg); border: 1px solid var(--line);
+}
+#mvNoticePop .up-ok.mvn-go {
+  flex: 1 1 auto; width: auto; height: 48px; border-radius: 14px; cursor: pointer; font-family: inherit;
+  font-size: calc(13.6px * var(--fs)); font-weight: 900; letter-spacing: -.015em;
+  color: var(--accent-on); border: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  background: linear-gradient(140deg, var(--accent-fill), var(--accent-fill-2));
+  box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--pt) 70%, transparent), 0 1px 0 rgba(255, 255, 255, .5) inset;
+}
+#mvNoticePop .mvn-go:active { transform: scale(.99); }
+#mvNoticePop .mvn-go-ic { font-size: calc(13px * var(--fs)); line-height: 1; }
+#mvNoticePop .mvn-go-arrow { font-size: calc(15px * var(--fs)); font-weight: 900; line-height: 1; opacity: .78; }
+
+@media (max-height: 700px) {
+  #mvNoticePop .up-sheet { padding: 10px 12px 9px; }
+  #mvNoticePop .up-title { margin-top: 7px; font-size: calc(17.2px * var(--fs)); }
+  #mvNoticePop .up-sub { margin-top: 3px; font-size: calc(10.4px * var(--fs)); line-height: 1.36; }
+  #mvNoticePop .mvn-pv { margin-top: 6px; padding: 5px 7px 6px; }
+  #mvNoticePop .mvn-pv-cap { margin-bottom: 4px; }
+  #mvNoticePop .mvn-pv-grid { gap: 3px; padding: 4px; }
+  #mvNoticePop .up-list { margin-top: 6px; gap: 4px; }
+  #mvNoticePop .up-row { padding: 4px 7px; gap: 8px; }
+  #mvNoticePop .up-ic { width: 26px; height: 26px; border-radius: 9px; font-size: calc(12.6px * var(--fs)); }
+  #mvNoticePop .up-tx b { font-size: calc(11.2px * var(--fs)); }
+  #mvNoticePop .up-tx span { font-size: calc(9px * var(--fs)); line-height: 1.3; }
+  #mvNoticePop .up-note { margin-top: 6px; font-size: calc(9px * var(--fs)); line-height: 1.34; }
+  #mvNoticePop .up-actions { gap: 5px; margin-top: 6px; }
+  #mvNoticePop .up-hide { height: 38px; border-radius: 12px; font-size: calc(11px * var(--fs)); }
+  #mvNoticePop .up-ok.mvn-go { height: 42px; border-radius: 13px; font-size: calc(13px * var(--fs)); }
+  #mvNoticePop .mvn-go-ic { font-size: calc(12px * var(--fs)); }
+}
+/* 긴 문장 언어(es·pt·vi·id·en …)나 중국어·태국어 문장이 길어 660px 상한을 넘으면
+   배율과 간격을 압축해 스크롤·잘림 없이 한 화면에 들어가게 합니다(app.js fitMvNoticePop()). */
+#mvNoticePop .up-sheet.mvn-tight { padding: 10px 12px 9px; }
+#mvNoticePop .mvn-tight .up-title { margin-top: 7px; font-size: calc(17.2px * var(--fs)); }
+#mvNoticePop .mvn-tight .up-sub { margin-top: 3px; font-size: calc(10.4px * var(--fs)); line-height: 1.36; }
+#mvNoticePop .mvn-tight .mvn-pv { margin-top: 6px; padding: 5px 7px 6px; }
+#mvNoticePop .mvn-tight .mvn-pv-cap { margin-bottom: 4px; }
+#mvNoticePop .mvn-tight .mvn-pv-grid { gap: 3px; padding: 4px; }
+#mvNoticePop .mvn-tight .up-list { margin-top: 6px; gap: 4px; }
+#mvNoticePop .mvn-tight .up-row { padding: 4px 7px; gap: 8px; }
+#mvNoticePop .mvn-tight .up-ic { width: 26px; height: 26px; border-radius: 9px; font-size: calc(12.6px * var(--fs)); }
+#mvNoticePop .mvn-tight .up-tx b { font-size: calc(11.2px * var(--fs)); }
+#mvNoticePop .mvn-tight .up-tx span { font-size: calc(9px * var(--fs)); line-height: 1.3; }
+#mvNoticePop .mvn-tight .up-note { margin-top: 6px; font-size: calc(9px * var(--fs)); line-height: 1.34; }
+#mvNoticePop .mvn-tight .up-actions { gap: 5px; margin-top: 6px; }
+#mvNoticePop .mvn-tight .up-hide { height: 38px; border-radius: 12px; font-size: calc(11px * var(--fs)); }
+#mvNoticePop .mvn-tight .up-ok.mvn-go { height: 42px; border-radius: 13px; font-size: calc(13px * var(--fs)); }
+#mvNoticePop .mvn-tight .mvn-go-ic { font-size: calc(12px * var(--fs)); }

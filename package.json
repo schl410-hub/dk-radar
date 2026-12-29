@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.51",
+  "version": "3.67.52",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.51 — 🎥 멀티뷰 탭(영상 ↔ 경기로그 사이, 7탭): 지금 켜진 5인 SOOP 방송을 한 화면에 — SOOP 공식 임베드(play.sooplive.com/{station}/{broadNo}/embed) · /api/live broadNo 추가 · 모바일 2분할(위·아래)/1인 크게·LIVE 칩·45초 자동 갱신·하단 고정 전환 바 / PC 바둑판 2×2/하나 크게·LIVE 도크·오른쪽 안내 패널(크롬 확장 준비 중·비교표·오프라인 선수 알림) · 치지직은 예외 fallback(새 창 카드) · 10개국어 · sw v185",
+  "description": "📱 딮기 시그널 v3.67.52 — 🎥 멀티뷰 탭 출시 안내 팝업(#mvNoticePop · 미리보기 카드형 · 5인 타일 미리보기): 진입 팝업 체인 마지막 순서(… → aramNoticePop → mvNoticePop) · 닫기(✕·닫기·배경·Esc) → dk.signal.mvnotice.seen = 'mv-26752' 버전당 1회 · [🎥 멀티뷰 보러 가기] → 멀티뷰 탭 이동 · 10개국어 15키 · sw v186", 
   "engines": {
     "node": ">=20"
   },

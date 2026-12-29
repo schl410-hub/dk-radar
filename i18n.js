@@ -32997,6 +32997,186 @@
     Object.keys(V36751[code]).forEach(function (k) { DICT[code][k] = V36751[code][k]; });
   });
 
+  /* ================= v3.67.52 🎥 멀티뷰 탭 출시 안내 팝업 (10개국어) =================
+   *  · 제목(title)·부제(sub)는 HTML 을 포함합니다(data-i18n-html).
+   *  · 미리보기 카드의 선수 이름·첫 글자는 app.js renderMvNoticePop() 이 pName()·mvInitial() 로 채웁니다. */
+  var V36752 = {
+    ko: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 <span class="mvn-em">멀티뷰</span> 탭이 새로 열렸어요!',
+      'mvNotice.sub': 'SOOP 5인 동시 시청 — 도란·카나비·쇼메이커·스매쉬·딜라이트의 <b>SOOP 방송을 앱 안에서 바로</b> 볼 수 있어요',
+      'mvNotice.pvCap': '멀티뷰 미리보기',
+      'mvNotice.pvAria': '멀티뷰 화면 미리보기 · 5인 SOOP 방송 타일',
+      'mvNotice.f1t': '지금 켜진 5인 방송을 한 화면에',
+      'mvNotice.f1s': 'SOOP 공식 플레이어로 앱 안에서 바로 재생돼요',
+      'mvNotice.f2t': '모바일 2분할 · 1인 크게 / PC 바둑판 2×2 · 하나 크게',
+      'mvNotice.f2s': '45초마다 자동 감지 — 볼 선수는 칩으로 골라요',
+      'mvNotice.f3t': 'PC 크롬 확장도 준비 중',
+      'mvNotice.f3s': '통합 채팅 · 번역 · 음량 · 싱크까지 한 번에',
+      'mvNotice.note1': '새 탭은 영상과 전적·기록 사이에 있어요',
+      'mvNotice.note2': '이 안내는 새 기능이 열릴 때 1번만 떠요',
+      'mvNotice.close': '닫기',
+      'mvNotice.go': '멀티뷰 보러 가기'
+    },
+    en: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 The <span class="mvn-em">Multiview</span> tab just opened!',
+      'mvNotice.sub': '5 SOOP streams at once — watch Doran · Kanavi · ShowMaker · Smash · Delight <b>right in the app</b>',
+      'mvNotice.pvCap': 'Multiview preview',
+      'mvNotice.pvAria': 'Preview of the Multiview screen — five SOOP stream tiles',
+      'mvNotice.f1t': 'All five live streams on one screen',
+      'mvNotice.f1s': 'Plays right inside the app with SOOP’s official player',
+      'mvNotice.f2t': 'Mobile split 2 · focus one / PC grid 2×2 · focus one',
+      'mvNotice.f2s': 'Auto-detected every 45s — pick players with the chips',
+      'mvNotice.f3t': 'PC Chrome extension coming soon',
+      'mvNotice.f3s': 'Unified chat · translation · volume · sync in one place',
+      'mvNotice.note1': 'The new tab sits between Videos and Records',
+      'mvNotice.note2': 'This notice appears once when a new feature opens',
+      'mvNotice.close': 'Close',
+      'mvNotice.go': 'Go to Multiview'
+    },
+    ja: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 <span class="mvn-em">マルチビュー</span>タブが新しくオープン！',
+      'mvNotice.sub': 'SOOPの5人同時視聴 — Doran · Kanavi · ShowMaker · Smash · Delightの<b>SOOP配信をアプリ内ですぐ</b>見られます',
+      'mvNotice.pvCap': 'マルチビューのプレビュー',
+      'mvNotice.pvAria': 'マルチビュー画面のプレビュー · 5人のSOOP配信タイル',
+      'mvNotice.f1t': '配信中の5人を1つの画面に',
+      'mvNotice.f1s': 'SOOP公式プレーヤーでアプリ内ですぐ再生',
+      'mvNotice.f2t': 'モバイル2分割・1人を大きく／PC 2×2・ひとつを大きく',
+      'mvNotice.f2s': '45秒ごとに自動検知 — 見る選手はチップで選択',
+      'mvNotice.f3t': 'PC Chrome拡張も準備中',
+      'mvNotice.f3s': '統合チャット・翻訳・音量・シンクをひとまとめに',
+      'mvNotice.note1': '新しいタブは動画と戦績・記録の間にあります',
+      'mvNotice.note2': 'この案内は新機能が追加されたときに1回だけ表示されます',
+      'mvNotice.close': '閉じる',
+      'mvNotice.go': 'マルチビューを見る'
+    },
+    zh: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 <span class="mvn-em">多画面</span>标签页全新上线！',
+      'mvNotice.sub': 'SOOP 五人同屏 — Doran · Kanavi · ShowMaker · Smash · Delight 的<b>SOOP 直播可在应用内直接观看</b>',
+      'mvNotice.pvCap': '多画面预览',
+      'mvNotice.pvAria': '多画面界面预览 · 五人 SOOP 直播画面',
+      'mvNotice.f1t': '五人的直播一屏看全',
+      'mvNotice.f1s': '用 SOOP 官方播放器在应用内直接播放',
+      'mvNotice.f2t': '手机双分屏 · 单人放大 / PC 2×2 网格 · 单个放大',
+      'mvNotice.f2s': '每 45 秒自动检测 — 点选手标签选择要看的人',
+      'mvNotice.f3t': 'PC Chrome 扩展也在准备中',
+      'mvNotice.f3s': '统一聊天 · 翻译 · 音量 · 同步一站式',
+      'mvNotice.note1': '新标签页位于视频和战绩·记录之间',
+      'mvNotice.note2': '新功能上线时，本提示只显示一次',
+      'mvNotice.close': '关闭',
+      'mvNotice.go': '前往多画面'
+    },
+    tw: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 <span class="mvn-em">多畫面</span>分頁全新上線！',
+      'mvNotice.sub': 'SOOP 五人同屏 — Doran · Kanavi · ShowMaker · Smash · Delight 的<b>SOOP 直播可在應用內直接觀看</b>',
+      'mvNotice.pvCap': '多畫面預覽',
+      'mvNotice.pvAria': '多畫面介面預覽 · 五人 SOOP 直播畫面',
+      'mvNotice.f1t': '五人的直播一屏看全',
+      'mvNotice.f1s': '用 SOOP 官方播放器在應用內直接播放',
+      'mvNotice.f2t': '手機雙分割 · 單人放大 / PC 2×2 網格 · 單個放大',
+      'mvNotice.f2s': '每 45 秒自動偵測 — 點選手標籤選擇要看的人',
+      'mvNotice.f3t': 'PC Chrome 擴充功能也在準備中',
+      'mvNotice.f3s': '整合聊天 · 翻譯 · 音量 · 同步一站搞定',
+      'mvNotice.note1': '新分頁位於影片和戰績·紀錄之間',
+      'mvNotice.note2': '新功能上線時，本提示只顯示一次',
+      'mvNotice.close': '關閉',
+      'mvNotice.go': '前往多畫面'
+    },
+    vi: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 Tab <span class="mvn-em">Multiview</span> vừa mở rồi!',
+      'mvNotice.sub': '5 người cùng lúc trên SOOP — xem buổi live SOOP của Doran · Kanavi · ShowMaker · Smash · Delight <b>ngay trong app</b>',
+      'mvNotice.pvCap': 'Xem trước Multiview',
+      'mvNotice.pvAria': 'Xem trước màn hình Multiview · 5 ô live SOOP',
+      'mvNotice.f1t': '5 buổi live đang bật trên một màn hình',
+      'mvNotice.f1s': 'Trình phát chính thức của SOOP chạy ngay trong app',
+      'mvNotice.f2t': 'Mobile chia 2 · một người lớn / PC lưới 2×2 · một màn lớn',
+      'mvNotice.f2s': 'Tự động nhận diện mỗi 45 giây — chọn người xem bằng chip',
+      'mvNotice.f3t': 'Tiện ích Chrome trên PC cũng sắp ra mắt',
+      'mvNotice.f3s': 'Chat hợp nhất · dịch · âm lượng · đồng bộ trong một',
+      'mvNotice.note1': 'Tab mới nằm giữa Video và Thành tích',
+      'mvNotice.note2': 'Thông báo này chỉ hiện 1 lần khi tính năng mới ra mắt',
+      'mvNotice.close': 'Đóng',
+      'mvNotice.go': 'Xem Multiview ngay'
+    },
+    es: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 ¡La pestaña <span class="mvn-em">Multivista</span> ya está abierta!',
+      'mvNotice.sub': '5 directos de SOOP a la vez — mira a Doran · Kanavi · ShowMaker · Smash · Delight <b>directo en la app</b>',
+      'mvNotice.pvCap': 'Vista previa de Multivista',
+      'mvNotice.pvAria': 'Vista previa de la pantalla Multivista · 5 mosaicos de directos SOOP',
+      'mvNotice.f1t': 'Los 5 directos en una sola pantalla',
+      'mvNotice.f1s': 'El reproductor oficial de SOOP se reproduce dentro de la app',
+      'mvNotice.f2t': 'Móvil 2 divisiones · uno en grande / PC cuadrícula 2×2 · uno grande',
+      'mvNotice.f2s': 'Detección automática cada 45 s — elige jugadores con los chips',
+      'mvNotice.f3t': 'Extensión Chrome de PC también en preparación',
+      'mvNotice.f3s': 'Chat unificado · traducción · volumen · sincronía en uno',
+      'mvNotice.note1': 'La nueva pestaña está entre Vídeos y Récords',
+      'mvNotice.note2': 'Este aviso aparece una vez cuando se abre una función nueva',
+      'mvNotice.close': 'Cerrar',
+      'mvNotice.go': 'Ver Multivista'
+    },
+    pt: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 A aba <span class="mvn-em">Multivisão</span> acabou de abrir!',
+      'mvNotice.sub': '5 lives da SOOP ao mesmo tempo — assista Doran · Kanavi · ShowMaker · Smash · Delight <b>direto no app</b>',
+      'mvNotice.pvCap': 'Prévia da Multivisão',
+      'mvNotice.pvAria': 'Prévia da tela Multivisão · 5 mosaicos de lives SOOP',
+      'mvNotice.f1t': 'As 5 lives numa só tela',
+      'mvNotice.f1s': 'O player oficial da SOOP toca dentro do app',
+      'mvNotice.f2t': 'Celular 2 divisões · um em destaque / PC grade 2×2 · um grande',
+      'mvNotice.f2s': 'Detecção automática a cada 45 s — escolha os jogadores nos chips',
+      'mvNotice.f3t': 'Extensão do Chrome para PC também em breve',
+      'mvNotice.f3s': 'Chat unificado · tradução · volume · sincronia num só lugar',
+      'mvNotice.note1': 'A nova aba fica entre Vídeos e Recordes',
+      'mvNotice.note2': 'Este aviso aparece uma vez quando uma função nova abre',
+      'mvNotice.close': 'Fechar',
+      'mvNotice.go': 'Ver Multivisão'
+    },
+    th: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 แท็บ <span class="mvn-em">มัลติวิว</span> เปิดใหม่แล้ว!',
+      'mvNotice.sub': 'ดูพร้อมกัน 5 คนบน SOOP — ดูไลฟ์ SOOP ของ Doran · Kanavi · ShowMaker · Smash · Delight <b>ได้ในแอปเลย</b>',
+      'mvNotice.pvCap': 'ตัวอย่างมัลติวิว',
+      'mvNotice.pvAria': 'ตัวอย่างหน้าจอมัลติวิว · 5 ช่องไลฟ์ SOOP',
+      'mvNotice.f1t': 'ดูไลฟ์ 5 คนได้ในจอเดียว',
+      'mvNotice.f1s': 'เล่นในแอปได้เลยด้วยตัวเล่นทางการของ SOOP',
+      'mvNotice.f2t': 'มือถือแบ่ง 2 · ขยายคนเดียว / PC ตาราง 2×2 · ขยายจอเดียว',
+      'mvNotice.f2s': 'ตรวจอัตโนมัติทุก 45 วินาที — เลือกคนที่อยากดูด้วยชิป',
+      'mvNotice.f3t': 'ส่วนขยาย Chrome บน PC ก็เตรียมไว้แล้ว',
+      'mvNotice.f3s': 'แชตรวม · แปล · ระดับเสียง · ซิงก์ ในที่เดียว',
+      'mvNotice.note1': 'แท็บใหม่อยู่ระหว่าง วิดีโอ และ สถิติ',
+      'mvNotice.note2': 'ข้อความนี้จะขึ้นครั้งเดียวเมื่อมีฟีเจอร์ใหม่',
+      'mvNotice.close': 'ปิด',
+      'mvNotice.go': 'ไปที่มัลติวิว'
+    },
+    id: {
+      'mvNotice.badge': 'NEW · MULTIVIEW',
+      'mvNotice.title': '🎥 Tab <span class="mvn-em">Multiview</span> baru saja dibuka!',
+      'mvNotice.sub': '5 siaran SOOP sekaligus — tonton Doran · Kanavi · ShowMaker · Smash · Delight <b>langsung di aplikasi</b>',
+      'mvNotice.pvCap': 'Pratinjau Multiview',
+      'mvNotice.pvAria': 'Pratinjau layar Multiview · 5 ubin siaran SOOP',
+      'mvNotice.f1t': '5 siaran live dalam satu layar',
+      'mvNotice.f1s': 'Pemutar resmi SOOP diputar langsung di aplikasi',
+      'mvNotice.f2t': 'HP bagi 2 · satu besar / PC kisi 2×2 · satu layar',
+      'mvNotice.f2s': 'Terdeteksi otomatis tiap 45 detik — pilih pemain lewat chip',
+      'mvNotice.f3t': 'Ekstensi Chrome PC juga segera hadir',
+      'mvNotice.f3s': 'Chat terpadu · terjemahan · volume · sinkron jadi satu',
+      'mvNotice.note1': 'Tab baru ada di antara Video dan Rekor',
+      'mvNotice.note2': 'Pemberitahuan ini muncul sekali saat fitur baru dibuka',
+      'mvNotice.close': 'Tutup',
+      'mvNotice.go': 'Buka Multiview'
+    }
+  };
+  Object.keys(V36752).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V36752[code]).forEach(function (k) { DICT[code][k] = V36752[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

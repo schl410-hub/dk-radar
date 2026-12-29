@@ -8,6 +8,7 @@
  *         - bstageVote    : 2026 b.stage Awards 대상 본선 · 도란 순위/득표 (10분 자동 갱신)
  *         - heartChoiceVote: 최애돌셀럽 2026 Heart Choice Awards · 도란·스매시 순위/득표 (10분 자동 갱신 · v3.67.32 · secondVotes v3.67.40)
  *         - androidApp    : 안드로이드 앱 최신 버전·APK 다운로드 주소 (v3.67.36 · 구버전 앱에만 업데이트 팝업)
+ *  v3.67.52 — 앱: 🎥 멀티뷰 탭 출시 안내 팝업(#mvNoticePop · 미리보기 카드형 · 5인 타일 미리보기 · 시그널 민트) · 진입 팝업 체인 마지막 순서(… → aramNoticePop → mvNoticePop) · 닫기 버전당 1회(dk.signal.mvnotice.seen=mv-26752) · 멀티뷰 보러 가기 → switchTab('multiview') · 10개국어 · sw v186
  *  v3.67.51 — 앱: 🎥 멀티뷰 탭(영상 ↔ 경기로그 사이, 7탭) — 지금 켜진 5인 SOOP 방송을 한 화면에: SOOP 공식 임베드(play.sooplive.com/{station}/{broadNo}/embed) · /api/live 에 broadNo 추가(새 함수 없이 필드만) · 모바일 2분할/1인 크게·LIVE 칩·45초 자동 갱신·하단 전환 바 / PC 바둑판 2×2/하나 크게·LIVE 도크·오른쪽 안내 패널(크롬 확장 준비 중·비교표·오프라인 알림) · 치지직은 예외 fallback(새 창 카드) · 10개국어 · sw v185
  *  v3.67.50 — 앱: ⏰ 팬 서포트 마감 1시간 전 재노출 팝업(SUPPORTS 의 fund·messagebook·fanart 를 KST 23:59 마감으로 보고 0 < 남은시간 ≤ 60분이면 재노출 · 쇼메이커 9주년은 모금·팬아트·사진 통합 문구 1회 · dk.signal.supPop.lastHour 구간당 1회 · '오늘 하루 보지 않기' 무시 · 2.5초 뒤 + 15초 간격 + visibilitychange · 다른 팝업 있으면 다음 틱) · 10개국어 · sw v184
  *  v3.67.49 — 앱: 🏟️ 아레나 OP.GG형 v2(목록 카드 등수·팀·증강·아이템 · 18인 상세 6팀 등수순 아코디언 · 2줄 62px 행) · api/_lib/arena.js(증강·팀 표) · Match-V5 요약 v2 캐시(아레나) · 10개국어 · sw v183
@@ -69,7 +70,7 @@ const subidx = require('./_lib/subidx');
 const riot = require('./_lib/riot');
 const { PLAYERS } = require('./_lib/players');
 
-const VERSION = '3.67.51';
+const VERSION = '3.67.52';
 /* v3.67.36 — 안드로이드 앱(APK) 최신 버전 안내. 앱은 이 값과 DKAndroid.getAppVersion()을 비교해
  * 구버전일 때만 업데이트 팝업을 띄웁니다. 웹·iOS·최신 버전에는 노출되지 않습니다. */
 const ANDROID_APP = {

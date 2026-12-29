@@ -2207,6 +2207,49 @@
   </div>
 </div>
 
+<!-- v3.67.52 🎥 멀티뷰 탭 출시 안내 팝업 (#mvNoticePop · 모든 사용자 · 버전당 1회)
+     시안: downloads/dk-signal/v36752/popup-multiview-mobile.png · popup-multiview-desktop.png
+     · 별도 모달(#mvNoticePop) — 진입 팝업 체인 마지막 순서로 한 번에 하나씩:
+       wkPop → supPop → votePop → upPop → apkUpPop → apkLaunchPop → aramNoticePop → mvNoticePop
+     · 닫기(✕·닫기·배경·Esc) → dk.signal.mvnotice.seen = 'mv-26752' (이 버전 안내를 봤음 — 다시 띄우지 않음)
+     · [🎥 멀티뷰 보러 가기] → seen 저장 후 멀티뷰 탭(switchTab('multiview'))으로 이동
+     · 미리보기 카드의 선수 이름·첫 글자(data-mvn-name · data-mvn-av)는 app.js renderMvNoticePop() 이 화면 언어로 채웁니다. -->
+<div class="lg-modal vote-pop up-pop" id="mvNoticePop" hidden>
+  <div class="lg-veil" id="mvNoticeVeil"></div>
+  <div class="lg-sheet vp-sheet up-sheet mvn-sheet" id="mvNoticeSheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mvnTitle" aria-describedby="mvnSub">
+    <div class="up-top">
+      <span class="up-badge"><i aria-hidden="true">🆕</i><span data-i18n="mvNotice.badge">NEW · MULTIVIEW</span></span>
+      <button class="up-x" id="mvNoticeX" type="button" data-i18n-attr="aria-label:up.close" aria-label="닫기">✕</button>
+    </div>
+    <h2 class="up-title" id="mvnTitle" data-i18n-html="mvNotice.title">🎥 <span class="mvn-em">멀티뷰</span> 탭이 새로 열렸어요!</h2>
+    <p class="up-sub" id="mvnSub" data-i18n-html="mvNotice.sub">SOOP 5인 동시 시청 — 도란·카나비·쇼메이커·스매쉬·딜라이트의 <b>SOOP 방송을 앱 안에서 바로</b> 볼 수 있어요</p>
+
+    <div class="mvn-pv" role="img" data-i18n-attr="aria-label:mvNotice.pvAria" aria-label="멀티뷰 화면 미리보기 · 5인 SOOP 방송 타일">
+      <div class="mvn-pv-cap"><span data-i18n="mvNotice.pvCap">멀티뷰 미리보기</span><b data-i18n="mv.autoRefresh">45초마다 자동 갱신</b></div>
+      <div class="mvn-pv-grid">
+        <span class="mvn-tile" style="--pc:#F6C544"><i class="mvn-live" aria-hidden="true"><u></u><span data-i18n="live.badge">LIVE</span></i><span class="mvn-av" data-mvn-av="doran">도</span><b class="mvn-nm" data-mvn-name="doran">도란</b></span>
+        <span class="mvn-tile" style="--pc:#58ABF7"><i class="mvn-live" aria-hidden="true"><u></u><span data-i18n="live.badge">LIVE</span></i><span class="mvn-av" data-mvn-av="kanavi">카</span><b class="mvn-nm" data-mvn-name="kanavi">카나비</b></span>
+        <span class="mvn-tile" style="--pc:#88DBE1"><i class="mvn-live" aria-hidden="true"><u></u><span data-i18n="live.badge">LIVE</span></i><span class="mvn-av" data-mvn-av="showmaker">쇼</span><b class="mvn-nm" data-mvn-name="showmaker">쇼메이커</b></span>
+        <span class="mvn-tile" style="--pc:#B18CFF"><i class="mvn-live" aria-hidden="true"><u></u><span data-i18n="live.badge">LIVE</span></i><span class="mvn-av" data-mvn-av="smash">스</span><b class="mvn-nm" data-mvn-name="smash">스매쉬</b></span>
+        <span class="mvn-tile" style="--pc:#FF8FBA"><i class="mvn-live" aria-hidden="true"><u></u><span data-i18n="live.badge">LIVE</span></i><span class="mvn-av" data-mvn-av="delight">딜</span><b class="mvn-nm" data-mvn-name="delight">딜라이트</b></span>
+      </div>
+    </div>
+
+    <ul class="up-list mvn-list">
+      <li class="up-row"><span class="up-ic" aria-hidden="true">📺</span><span class="up-tx"><b data-i18n="mvNotice.f1t">지금 켜진 5인 방송을 한 화면에</b><span data-i18n="mvNotice.f1s">SOOP 공식 플레이어로 앱 안에서 바로 재생돼요</span></span></li>
+      <li class="up-row"><span class="up-ic" aria-hidden="true">📱</span><span class="up-tx"><b data-i18n="mvNotice.f2t">모바일 2분할 · 1인 크게 / PC 바둑판 2×2 · 하나 크게</b><span data-i18n="mvNotice.f2s">45초마다 자동 감지 — 볼 선수는 칩으로 골라요</span></span></li>
+      <li class="up-row"><span class="up-ic" aria-hidden="true">🧩</span><span class="up-tx"><b data-i18n="mvNotice.f3t">PC 크롬 확장도 준비 중</b><span data-i18n="mvNotice.f3s">통합 채팅 · 번역 · 음량 · 싱크까지 한 번에</span></span></li>
+    </ul>
+
+    <p class="up-note mvn-note"><em aria-hidden="true">•</em> <span data-i18n="mvNotice.note1">새 탭은 영상과 전적·기록 사이에 있어요</span><br><em aria-hidden="true">•</em> <span data-i18n="mvNotice.note2">이 안내는 새 기능이 열릴 때 1번만 떠요</span></p>
+
+    <div class="up-actions mvn-actions">
+      <button class="up-hide" id="mvNoticeClose" type="button" data-i18n="mvNotice.close">닫기</button>
+      <button class="up-ok mvn-go" id="mvNoticeGo" type="button"><span class="mvn-go-ic" aria-hidden="true">🎥</span><span data-i18n="mvNotice.go">멀티뷰 보러 가기</span><span class="mvn-go-arrow" aria-hidden="true">›</span></button>
+    </div>
+  </div>
+</div>
+
 <!-- v3.64.0 🔒 주간 한정 히든 — 월 19:30~19:59 '오픈 30분 전' 안내 · v3.67.3 부터 20:00~24:00 '지금 오픈' 안내도 같은 팝업을 씁니다.
      · 제목·본문·버튼·안내 줄은 app.js 의 paintWeeklyPop() 이 상태(오픈 전/오픈/완판)에 맞게 채웁니다 → data-i18n 을 두지 않습니다.
      · 카운트다운(#wkPopCd) 은 오픈 전, 오픈 뒤에는 '⚡ 지금 오픈' 칩(#wkPopNow) 으로 바뀝니다. -->
