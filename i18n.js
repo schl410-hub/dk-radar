@@ -33177,6 +33177,117 @@
     Object.keys(V36752[code]).forEach(function (k) { DICT[code][k] = V36752[code][k]; });
   });
 
+
+  /* ================= v3.67.53 🎉 2027 새해 인사 팝업 (#nyPop · 10개국어) =================
+   *  · 제목(title)·본문(sub)은 HTML 을 포함합니다(data-i18n-html).
+   *  · 노출: KST 2027-01-01 00:00:00 ~ 2027-01-03 23:59:59 3일간 · '오늘 하루 보지 않기' → dk.signal.ny.hide = KST 날짜(YYYY-MM-DD). */
+  var V2027NY = {
+  ko: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': '2027년에는 도란 · 카나비 · 쇼메이커 · 스매쉬 · 딜라이트 · 씨맥(cvMax) 감독님, 그리고 <b>딮기 시그널</b>과 함께 더 즐겁고 행복한 한 해 보내요! 🩵',
+    'nyNotice.note1': '2027-01-01 ~ 01-03 · 3일간만 보여요',
+    'nyNotice.note2': '기간이 지나면 자동으로 닫혀요',
+    'nyNotice.hide': '오늘 하루 보지 않기',
+    'nyNotice.close': '닫기',
+      'nyNotice.alt': '2027 새해 인사 — 도란 · 카나비 · 쇼메이커 · 스매쉬 · 딜라이트 · 씨맥(cvMax) 감독 6인 콜라주'
+  },
+  en: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': 'Let’s spend an even happier, more joyful 2027 together with Doran · Kanavi · ShowMaker · Smash · Delight, Coach cvMax, and <b>DK SIGNAL</b>! 🩵',
+    'nyNotice.note1': 'Jan 1 – 3, 2027 · shown for 3 days only',
+    'nyNotice.note2': 'Closes automatically when it ends',
+    'nyNotice.hide': 'Don’t show today',
+    'nyNotice.close': 'Close',
+      'nyNotice.alt': '2027 New Year greeting — collage of Doran · Kanavi · ShowMaker · Smash · Delight and Coach cvMax'
+  },
+  ja: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': '2027年は Doran · Kanavi · ShowMaker · Smash · Delight、コーチのcvMax、そして<b>DK SIGNAL</b>と一緒に、もっと楽しくて幸せな一年を過ごしましょう！ 🩵',
+    'nyNotice.note1': '2027-01-01 ~ 01-03 · 3日間だけ表示',
+    'nyNotice.note2': '期間が終わると自動で閉じます',
+    'nyNotice.hide': '今日は表示しない',
+    'nyNotice.close': '閉じる',
+      'nyNotice.alt': '2027年 新年のご挨拶 — Doran · Kanavi · ShowMaker · Smash · Delight・コーチ cvMax の6人コラージュ'
+  },
+  zh: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': '2027 年，和 Doran · Kanavi · ShowMaker · Smash · Delight、cvMax 教练以及 <b>DK SIGNAL</b> 一起，度过更开心、更幸福的一年吧！ 🩵',
+    'nyNotice.note1': '2027-01-01 ~ 01-03 · 仅显示 3 天',
+    'nyNotice.note2': '到期后会自动关闭',
+    'nyNotice.hide': '今天不再显示',
+    'nyNotice.close': '关闭',
+      'nyNotice.alt': '2027 新年问候 — Doran · Kanavi · ShowMaker · Smash · Delight 与 cvMax 教练六人拼图'
+  },
+  tw: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': '2027 年，和 Doran · Kanavi · ShowMaker · Smash · Delight、cvMax 教練以及 <b>DK SIGNAL</b> 一起，度過更開心、更幸福的一年吧！ 🩵',
+    'nyNotice.note1': '2027-01-01 ~ 01-03 · 僅顯示 3 天',
+    'nyNotice.note2': '到期後會自動關閉',
+    'nyNotice.hide': '今天不再顯示',
+    'nyNotice.close': '關閉',
+      'nyNotice.alt': '2027 新年問候 — Doran · Kanavi · ShowMaker · Smash · Delight 與 cvMax 教練六人拼圖'
+  },
+  vi: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': 'Năm 2027, hãy cùng Doran · Kanavi · ShowMaker · Smash · Delight, HLV cvMax và <b>DK SIGNAL</b> đón một năm thật vui vẻ và hạnh phúc hơn nhé! 🩵',
+    'nyNotice.note1': '01/01 – 03/01/2027 · chỉ hiển thị 3 ngày',
+    'nyNotice.note2': 'Hết thời gian sẽ tự động đóng',
+    'nyNotice.hide': 'Hôm nay không hiện',
+    'nyNotice.close': 'Đóng',
+      'nyNotice.alt': 'Lời chúc năm mới 2027 — ảnh ghép Doran · Kanavi · ShowMaker · Smash · Delight và HLV cvMax'
+  },
+  es: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': '¡En 2027 vivamos un año aún más divertido y feliz junto a Doran · Kanavi · ShowMaker · Smash · Delight, el entrenador cvMax y <b>DK SIGNAL</b>! 🩵',
+    'nyNotice.note1': '1 – 3 de enero de 2027 · solo se muestra 3 días',
+    'nyNotice.note2': 'Se cierra automáticamente al terminar',
+    'nyNotice.hide': 'No mostrar hoy',
+    'nyNotice.close': 'Cerrar',
+      'nyNotice.alt': 'Saludo de Año Nuevo 2027 — collage de Doran · Kanavi · ShowMaker · Smash · Delight y el entrenador cvMax'
+  },
+  pt: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': 'Em 2027, vamos viver um ano ainda mais divertido e feliz com Doran · Kanavi · ShowMaker · Smash · Delight, o técnico cvMax e o <b>DK SIGNAL</b>! 🩵',
+    'nyNotice.note1': '1 a 3 de janeiro de 2027 · aparece só por 3 dias',
+    'nyNotice.note2': 'Fecha automaticamente quando termina',
+    'nyNotice.hide': 'Não mostrar hoje',
+    'nyNotice.close': 'Fechar',
+      'nyNotice.alt': 'Mensagem de Ano-Novo 2027 — colagem de Doran · Kanavi · ShowMaker · Smash · Delight e o técnico cvMax'
+  },
+  th: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': 'ปี 2027 นี้ มาใช้เวลาสนุกและมีความสุขยิ่งกว่าเดิมไปด้วยกันกับ Doran · Kanavi · ShowMaker · Smash · Delight, โค้ช cvMax และ <b>DK SIGNAL</b> นะ! 🩵',
+    'nyNotice.note1': '1 – 3 ม.ค. 2027 · แสดงแค่ 3 วัน',
+    'nyNotice.note2': 'หมดช่วงเวลาแล้วจะปิดอัตโนมัติ',
+    'nyNotice.hide': 'ไม่ต้องแสดงวันนี้',
+    'nyNotice.close': 'ปิด',
+      'nyNotice.alt': 'คำอวยพรปีใหม่ 2027 — ภาพรวม Doran · Kanavi · ShowMaker · Smash · Delight และโค้ช cvMax'
+  },
+  id: {
+    'nyNotice.badge': '2027 NEW YEAR',
+    'nyNotice.title': 'HAPPY NEW YEAR <span class="ny-em">2027</span>!',
+    'nyNotice.sub': 'Di 2027, yuk jalani tahun yang lebih seru dan bahagia bareng Doran · Kanavi · ShowMaker · Smash · Delight, pelatih cvMax, dan <b>DK SIGNAL</b>! 🩵',
+    'nyNotice.note1': '1 – 3 Jan 2027 · hanya tampil 3 hari',
+    'nyNotice.note2': 'Otomatis tertutup setelah periodenya berakhir',
+    'nyNotice.hide': 'Jangan tampilkan hari ini',
+    'nyNotice.close': 'Tutup',
+      'nyNotice.alt': 'Ucapan Tahun Baru 2027 — kolase Doran · Kanavi · ShowMaker · Smash · Delight dan pelatih cvMax'
+  }
+};
+  Object.keys(V2027NY).forEach(function (code) {
+    if (!DICT[code]) return;
+    Object.keys(V2027NY[code]).forEach(function (k) { DICT[code][k] = V2027NY[code][k]; });
+  });
+
   function setLang(code, opts) {
     if (!DICT[code]) code = 'ko';
     lang = code;

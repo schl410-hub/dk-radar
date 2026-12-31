@@ -2250,6 +2250,37 @@
   </div>
 </div>
 
+<!-- v3.67.53 🎉 2027 새해 인사 팝업 (#nyPop · 모든 사용자 · KST 2027-01-01 00:00:00 ~ 2027-01-03 23:59:59 3일간만)
+     시안: work/dk-radar/mockups/newyear-2027-ko-390.png · newyear-2027-en-390.png (10개국어 × 390×844·360×640 검증 ALL PASS)
+     · 별도 모달(#nyPop) — 진입 팝업 체인 마지막 순서로 한 번에 하나씩:
+       wkPop → supPop → votePop → upPop → apkUpPop → apkLaunchPop → aramNoticePop → mvNoticePop → nyPop
+     · 닫기(✕·닫기·배경·Esc) → 이번 세션만 닫힘(저장값 없음) · [오늘 하루 보지 않기] → dk.signal.ny.hide = KST 날짜(YYYY-MM-DD)
+     · 기간(KST 2027-01-01 00:00:00 ~ 2027-01-03 23:59:59)이 지나면 자동으로 뜨지 않습니다(app.js nyNoticeInPeriod()).
+     · 상단 사진은 6인 2027 콜라주 원본 비율(2048 / 1708) 그대로 — 크롭 0. -->
+<div class="lg-modal vote-pop up-pop" id="nyPop" hidden>
+  <div class="lg-veil" id="nyVeil"></div>
+  <div class="lg-sheet vp-sheet up-sheet ny-sheet" id="nySheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="nyTitle" aria-describedby="nySub">
+    <div class="up-top">
+      <span class="up-badge"><i aria-hidden="true">🎉</i><span data-i18n="nyNotice.badge">2027 NEW YEAR</span></span>
+      <button class="up-x" id="nyX" type="button" data-i18n-attr="aria-label:nyNotice.close" aria-label="닫기">✕</button>
+    </div>
+
+    <figure class="ny-hero">
+      <img src="./assets/newyear-2027-hero.jpg" width="2048" height="1708" data-i18n-attr="alt:nyNotice.alt" alt="2027 새해 인사 — 도란 · 카나비 · 쇼메이커 · 스매쉬 · 딜라이트 · 씨맥(cvMax) 감독 6인 콜라주">
+    </figure>
+
+    <h2 class="up-title" id="nyTitle" data-i18n-html="nyNotice.title">HAPPY NEW YEAR <span class="ny-em">2027</span>!</h2>
+    <p class="up-sub" id="nySub" data-i18n-html="nyNotice.sub">2027년에는 도란 · 카나비 · 쇼메이커 · 스매쉬 · 딜라이트 · 씨맥(cvMax) 감독님, 그리고 <b>딮기 시그널</b>과 함께 더 즐겁고 행복한 한 해 보내요! 🩵</p>
+
+    <p class="up-note"><em aria-hidden="true">•</em> <span data-i18n="nyNotice.note1">2027-01-01 ~ 01-03 · 3일간만 보여요</span><br><em aria-hidden="true">•</em> <span data-i18n="nyNotice.note2">기간이 지나면 자동으로 닫혀요</span></p>
+
+    <div class="up-actions">
+      <button class="up-hide" id="nyHide" type="button" data-i18n="nyNotice.hide">오늘 하루 보지 않기</button>
+      <button class="up-ok ny-ok" id="nyClose" type="button" data-i18n="nyNotice.close">닫기</button>
+    </div>
+  </div>
+</div>
+
 <!-- v3.64.0 🔒 주간 한정 히든 — 월 19:30~19:59 '오픈 30분 전' 안내 · v3.67.3 부터 20:00~24:00 '지금 오픈' 안내도 같은 팝업을 씁니다.
      · 제목·본문·버튼·안내 줄은 app.js 의 paintWeeklyPop() 이 상태(오픈 전/오픈/완판)에 맞게 채웁니다 → data-i18n 을 두지 않습니다.
      · 카운트다운(#wkPopCd) 은 오픈 전, 오픈 뒤에는 '⚡ 지금 오픈' 칩(#wkPopNow) 으로 바뀝니다. -->

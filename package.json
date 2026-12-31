@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.52",
+  "version": "3.67.53",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.52 — 🎥 멀티뷰 탭 출시 안내 팝업(#mvNoticePop · 미리보기 카드형 · 5인 타일 미리보기): 진입 팝업 체인 마지막 순서(… → aramNoticePop → mvNoticePop) · 닫기(✕·닫기·배경·Esc) → dk.signal.mvnotice.seen = 'mv-26752' 버전당 1회 · [🎥 멀티뷰 보러 가기] → 멀티뷰 탭 이동 · 10개국어 15키 · sw v186", 
+  "description": "📱 딮기 시그널 v3.67.53 — 🎉 2027 새해 인사 팝업(#nyPop · 6인 콜라주 사진 · 시그널 민트): 진입 팝업 체인 마지막 순서(… → mvNoticePop → nyPop) · KST 2027-01-01 00:00:00 ~ 2027-01-03 23:59:59 3일간만 노출 · 닫기(✕·닫기·배경·Esc) 이번 세션만 · 오늘 하루 보지 않기 → dk.signal.ny.hide = KST 날짜 · 10개국어 8키 · sw v187", 
   "engines": {
     "node": ">=20"
   },
