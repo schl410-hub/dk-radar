@@ -1,8 +1,8 @@
 {
   "name": "dk-signal",
-  "version": "3.67.53",
+  "version": "3.67.54",
   "private": true,
-  "description": "📱 딮기 시그널 v3.67.53 — 🎉 2027 새해 인사 팝업(#nyPop · 6인 콜라주 사진 · 시그널 민트): 진입 팝업 체인 마지막 순서(… → mvNoticePop → nyPop) · KST 2027-01-01 00:00:00 ~ 2027-01-03 23:59:59 3일간만 노출 · 닫기(✕·닫기·배경·Esc) 이번 세션만 · 오늘 하루 보지 않기 → dk.signal.ny.hide = KST 날짜 · 10개국어 8키 · sw v187", 
+  "description": "📱 딮기 시그널 v3.67.54 — 🗳️ 진행 중 투표 3종 추가: ① 최애돌셀럽 2026 Heart Choice Awards 대상 투표(하트픽 113 · 도란 · ~01-13 23:30 · heartGrandVote) ② b.stage+ b+PICK 막내편(스매쉬 1위 · ~01-13 23:55 · bstageMengnaeVote) ③ 최애돌셀럽 스포츠스타 실시간 랭킹(5인 · 매일 23:30 · sportStarVote) · 10개국어 · sw v188",
   "engines": {
     "node": ">=20"
   },

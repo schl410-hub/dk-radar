@@ -972,6 +972,140 @@ const EVENTS = [
  *  bstage:true  → 순위 바·광고 투표권 안내가 붙는 b.stage 카드로 그립니다.
  *  timed:true   → 기간을 '12.01 10:00 ~ 12.10 23:59'처럼 시각까지 표기합니다. */
 const VOTES = [
+  /* v3.67.54 — ① 최애돌셀럽 2026 Heart Choice Awards 대상 투표(하트픽 113 · 도란) · 2026-12-31 00:00 ~ 2027-01-13 23:30 KST · 서버 heartGrandVote */
+{
+    "id": "heart-choice-2026-grand",
+    "start": "2026-12-31T00:00:00+09:00",
+    "deadline": "2027-01-13T23:30:00+09:00",
+    "heart": true,
+    "live": "heartGrandVote",
+    "pinned": true,
+    "daily": 1,
+    "timed": true,
+    "dk": true,
+    "event": {ko: "최애돌셀럽 · 2026 Heart Choice Awards", en: "MyLoveCeleb · 2026 Heart Choice Awards", ja: "MyLoveCeleb · 2026 Heart Choice Awards", zh: "MyLoveCeleb · 2026 Heart Choice Awards", tw: "MyLoveCeleb · 2026 Heart Choice Awards", "vi": "MyLoveCeleb · 2026 Heart Choice Awards", es: "MyLoveCeleb · 2026 Heart Choice Awards", pt: "MyLoveCeleb · 2026 Heart Choice Awards", th: "MyLoveCeleb · 2026 Heart Choice Awards", id: "MyLoveCeleb · 2026 Heart Choice Awards"},
+    "title": {ko: "대상 투표", en: "Grand Prize vote", ja: "大賞投票", zh: "大奖投票", tw: "大獎投票", "vi": "Bình chọn Grand Prize", es: "Votación del Gran Premio", pt: "Votação do Grande Prêmio", th: "โหวตรางวัลใหญ่", id: "Voting Grand Prize"},
+    "popTitle": {ko: "대상 투표", en: "Grand Prize vote", ja: "大賞投票", zh: "大奖投票", tw: "大獎投票", "vi": "Bình chọn Grand Prize", es: "Votación del Gran Premio", pt: "Votação do Grande Prêmio", th: "โหวตรางวัลใหญ่", id: "Voting Grand Prize"},
+    "calLabel": {ko: "최애돌셀럽 대상 마감 · 도란", en: "MyLoveCeleb Grand Prize ends · Doran", ja: "MyLoveCeleb 大賞 締切 · Doran", zh: "MyLoveCeleb 大奖截止 · Doran", tw: "MyLoveCeleb 大獎截止 · Doran", "vi": "Hết hạn Grand Prize MyLoveCeleb · Doran", es: "Cierra el Gran Premio MyLoveCeleb · Doran", pt: "Encerra o Grande Prêmio MyLoveCeleb · Doran", th: "ปิดโหวตรางวัลใหญ่ MyLoveCeleb · Doran", id: "Penutupan Grand Prize MyLoveCeleb · Doran"},
+    "short": {ko: "최애돌셀럽 대상 투표", en: "MyLoveCeleb Grand Prize", ja: "MyLoveCeleb 大賞投票", zh: "MyLoveCeleb 大奖投票", tw: "MyLoveCeleb 大獎投票", "vi": "Grand Prize MyLoveCeleb", es: "Gran Premio MyLoveCeleb", pt: "Grande Prêmio MyLoveCeleb", th: "รางวัลใหญ่ MyLoveCeleb", id: "Grand Prize MyLoveCeleb"},
+    "calTitle": {ko: "최애돌셀럽 대상 투표 마감 · 도란", en: "MyLoveCeleb Grand Prize vote closes · Doran", ja: "MyLoveCeleb 大賞投票 締切 · Doran", zh: "MyLoveCeleb 大奖投票截止 · Doran", tw: "MyLoveCeleb 大獎投票截止 · Doran", "vi": "Hết hạn bình chọn Grand Prize MyLoveCeleb · Doran", es: "Cierra la votación del Gran Premio MyLoveCeleb · Doran", pt: "Encerra a votação do Grande Prêmio MyLoveCeleb · Doran", th: "ปิดโหวตรางวัลใหญ่ MyLoveCeleb · Doran", id: "Penutupan voting Grand Prize MyLoveCeleb · Doran"},
+    "calSub": {ko: "2026 Heart Choice Awards · 23:30까지", en: "2026 Heart Choice Awards · until 23:30", ja: "2026 Heart Choice Awards · 23:30まで", zh: "2026 Heart Choice Awards · 至 23:30", tw: "2026 Heart Choice Awards · 至 23:30", "vi": "2026 Heart Choice Awards · đến 23:30", es: "2026 Heart Choice Awards · hasta las 23:30", pt: "2026 Heart Choice Awards · até 23:30", th: "2026 Heart Choice Awards · ถึง 23:30", id: "2026 Heart Choice Awards · sampai 23:30"},
+    "candidate": {ko: "도란 (최현준)", en: "Doran (Choi Hyeon-jun)", ja: "Doran（チェ・ヒョンジュン）", zh: "Doran（崔玄准）", tw: "Doran（崔玄準）", "vi": "Doran (Choi Hyeon-jun)", es: "Doran (Choi Hyeon-jun)", pt: "Doran (Choi Hyeon-jun)", th: "Doran (Choi Hyeon-jun)", id: "Doran (Choi Hyeon-jun)"},
+    "candidateNote": {ko: "대상 후보 12인 · 올해의 엔터·스포츠 2위", en: "12 Grand Prize finalists · Entertainer & Sports runner-up", ja: "大賞候補12人・今年のエンタメ・スポーツ2位", zh: "大奖候选12人 · 年度娱乐·体育第2名", tw: "大獎候選12人 · 年度娛樂·體育第2名", "vi": "12 ứng viên Grand Prize · á quân Giải trí & Thể thao", es: "12 finalistas del Gran Premio · subcampeón de Entretenimiento y Deportes", pt: "12 finalistas do Grande Prêmio · vice-campeão de Entretenimento e Esportes", th: "12 ผู้เข้าชิงรางวัลใหญ่ · รองแชมป์บันเทิงและกีฬา", id: "12 finalis Grand Prize · runner-up Hiburan & Olahraga"},
+    "method": {ko: "하트 보내기 (하트픽)", en: "Send hearts (Heart Pick)", ja: "ハートを送る（ハートピック）", zh: "送心（爱心精选）", tw: "送心（愛心精選）", "vi": "Gửi tim (Heart Pick)", es: "Envía corazones (Heart Pick)", pt: "Envie corações (Heart Pick)", th: "ส่งหัวใจ (Heart Pick)", id: "Kirim hati (Heart Pick)"},
+    "rule": {ko: "매일 00:00~23:30 · 로그인 후 참여", en: "Daily 00:00–23:30 · log in to vote", ja: "毎日 00:00〜23:30・ログインして参加", zh: "每天 00:00~23:30 · 登录后参与", tw: "每天 00:00~23:30 · 登入後參加", "vi": "Hằng ngày 00:00–23:30 · đăng nhập để bình chọn", es: "Todos los días 00:00–23:30 · inicia sesión para votar", pt: "Todos os dias 00:00–23:30 · entre para votar", th: "ทุกวัน 00:00–23:30 · ล็อกอินแล้วร่วมโหวต", id: "Setiap hari 00:00–23:30 · masuk untuk voting"},
+    "dest": {ko: "myloveactor.com · 새 창에서 열려요", en: "myloveactor.com · opens in a new window", ja: "myloveactor.com · 新しいウィンドウで開きます", zh: "myloveactor.com · 将在新窗口打开", tw: "myloveactor.com · 將在新視窗開啟", "vi": "myloveactor.com · mở trong cửa sổ mới", es: "myloveactor.com · se abre en una ventana nueva", pt: "myloveactor.com · abre em nova janela", th: "myloveactor.com · เปิดในหน้าต่างใหม่", id: "myloveactor.com · terbuka di jendela baru"},
+    "cands": [
+      {
+        "key": "doran",
+        "name": {ko: "도란", en: "Doran", ja: "Doran", zh: "Doran", tw: "Doran", "vi": "Doran", es: "Doran", pt: "Doran", th: "Doran", id: "Doran"},
+        "color": "#F6C544",
+        "rank": 5,
+        "pct": 6.4,
+        "votes": 2482573
+      }
+    ],
+    "totalVotes": 39094349,
+    "topVotes": 18350328,
+    "secondVotes": 7740238,
+    "updatedAt": "01.02 05:25",
+    "url": "https://www.myloveactor.com/heartpick/113"
+  },
+  /* v3.67.54 — ② b.stage+ b+PICK [내 최애를 소개합니다] 막내편(스매쉬 1위) · 2026-12-31 10:00 ~ 2027-01-13 23:55 KST · 서버 bstageMengnaeVote */
+{
+    "id": "bstage-mengnae-smash-2027",
+    "start": "2026-12-31T10:00:00+09:00",
+    "deadline": "2027-01-13T23:55:00+09:00",
+    "bstage": true,
+    "live": "bstageMengnaeVote",
+    "fallback": { rank: 1, pct: 49.5, votes: 1540, totalVotes: 3114, updatedAt: "01.02 05:20" },
+    "timed": true,
+    "dk": true,
+    "event": {ko: "b.stage+ · b+PICK", en: "b.stage+ · b+PICK", ja: "b.stage+ · b+PICK", zh: "b.stage+ · b+PICK", tw: "b.stage+ · b+PICK", "vi": "b.stage+ · b+PICK", es: "b.stage+ · b+PICK", pt: "b.stage+ · b+PICK", th: "b.stage+ · b+PICK", id: "b.stage+ · b+PICK"},
+    "title": {ko: "[내 최애를 소개합니다] 막내편", en: "[Introduce My Bias] Youngest edition", ja: "【推しを紹介します】末っ子編", zh: "【介绍我的本命】老幺篇", tw: "【介紹我的本命】老么篇", "vi": "[Giới thiệu thần tượng của tôi] Phiên bản em út", es: "[Presenta a tu bias] Edición maknae", pt: "[Apresente seu bias] Edição maknae", th: "[แนะนำคนโปรดของฉัน] ฉบับน้องเล็ก", id: "[Kenalkan Bias-ku] Edisi si bungsu"},
+    "calLabel": {ko: "b+PICK 막내편 마감 · 스매쉬", en: "b+PICK Youngest ends · Smash", ja: "b+PICK 末っ子編 締切 · Smash", zh: "b+PICK 老幺篇截止 · Smash", tw: "b+PICK 老么篇截止 · Smash", "vi": "Hết hạn b+PICK Em út · Smash", es: "Cierra b+PICK Maknae · Smash", pt: "Encerra b+PICK Maknae · Smash", th: "ปิดโหวต b+PICK น้องเล็ก · Smash", id: "Penutupan b+PICK Si Bungsu · Smash"},
+    "short": {ko: "b+PICK 막내편 · 스매쉬", en: "b+PICK Youngest · Smash", ja: "b+PICK 末っ子編 · Smash", zh: "b+PICK 老幺篇 · Smash", tw: "b+PICK 老么篇 · Smash", "vi": "b+PICK Em út · Smash", es: "b+PICK Maknae · Smash", pt: "b+PICK Maknae · Smash", th: "b+PICK น้องเล็ก · Smash", id: "b+PICK Si Bungsu · Smash"},
+    "calTitle": {ko: "b+PICK 막내편 마감 · 스매쉬", en: "b+PICK Youngest vote closes · Smash", ja: "b+PICK 末っ子編 締切 · Smash", zh: "b+PICK 老幺篇投票截止 · Smash", tw: "b+PICK 老么篇投票截止 · Smash", "vi": "Hết hạn bình chọn b+PICK Em út · Smash", es: "Cierra la votación b+PICK Maknae · Smash", pt: "Encerra a votação b+PICK Maknae · Smash", th: "ปิดโหวต b+PICK น้องเล็ก · Smash", id: "Penutupan voting b+PICK Si Bungsu · Smash"},
+    "calSub": {ko: "b.stage+ b+PICK · 23:55까지", en: "b.stage+ b+PICK · until 23:55", ja: "b.stage+ b+PICK · 23:55まで", zh: "b.stage+ b+PICK · 至 23:55", tw: "b.stage+ b+PICK · 至 23:55", "vi": "b.stage+ b+PICK · đến 23:55", es: "b.stage+ b+PICK · hasta las 23:55", pt: "b.stage+ b+PICK · até 23:55", th: "b.stage+ b+PICK · ถึง 23:55", id: "b.stage+ b+PICK · sampai 23:55"},
+    "candidate": {ko: "스매쉬 (신금재)", en: "Smash (Shin Geum-jae)", ja: "Smash（シン・クムジェ）", zh: "Smash（申锦财）", tw: "Smash（申錦財）", "vi": "Smash (Shin Geum-jae)", es: "Smash (Shin Geum-jae)", pt: "Smash (Shin Geum-jae)", th: "Smash (Shin Geum-jae)", id: "Smash (Shin Geum-jae)"},
+    "candidateNote": {ko: "1위 · 후보 13명", en: "1st · 13 candidates", ja: "1位・候補13人", zh: "第1名 · 候选13人", tw: "第1名 · 候選13人", "vi": "Hạng 1 · 13 ứng viên", es: "1.º · 13 candidatos", pt: "1.º · 13 candidatos", th: "อันดับ 1 · 13 ผู้เข้าชิง", id: "Peringkat 1 · 13 kandidat"},
+    "method": {ko: "매일 투표권 받아 투표", en: "Get ballots daily and vote", ja: "毎日投票券を獲得して投票", zh: "每天领取投票券投票", tw: "每天領取投票券投票", "vi": "Nhận phiếu mỗi ngày để bình chọn", es: "Consigue votos cada día y vota", pt: "Pegue votos diários e vote", th: "รับสิทธิ์โหวตทุกวันแล้วโหวต", id: "Dapatkan suara harian lalu voting"},
+    "rule": {ko: "b.stage+ 로그인 필요", en: "b.stage+ login required", ja: "b.stage+ ログインが必要", zh: "需要 b.stage+ 登录", tw: "需要 b.stage+ 登入", "vi": "Cần đăng nhập b.stage+", es: "requiere iniciar sesión en b.stage+", pt: "requer login no b.stage+", th: "ต้องล็อกอิน b.stage+", id: "perlu masuk b.stage+"},
+    "lastHourSub": {ko: "마감까지 1시간! 스매쉬 막내편 투표, 지금 함께해 주세요 🗳️", en: "1 hour left! Vote for Smash in the Youngest edition now 🗳️", ja: "締切まで1時間！Smash 末っ子編投票、今すぐ一緒に 🗳️", zh: "距截止还有1小时！为 Smash 老幺篇投票，现在一起吧 🗳️", tw: "距截止還有1小時！為 Smash 老么篇投票，現在一起吧 🗳️", "vi": "Còn 1 giờ! Bình chọn cho Smash phiên bản em út ngay 🗳️", es: "¡Queda 1 hora! Vota por Smash en la edición maknae ahora 🗳️", pt: "Falta 1 hora! Vote no Smash da edição maknae agora 🗳️", th: "เหลือ 1 ชั่วโมง! โหวตให้ Smash ฉบับน้องเล็กเลย 🗳️", id: "Sisa 1 jam! Vote Smash di edisi si bungsu sekarang 🗳️"},
+    "url": "https://bstageplus.com/ranking/6b3491787895d86f04790d00"
+  },
+  /* v3.67.54 — ③ 최애돌셀럽 스포츠스타 실시간 랭킹(5인) · 매일 00:00~23:30 KST 자정 초기화(상시) · 서버 sportStarVote */
+{
+    "id": "myloveactor-sports-live",
+    "start": "2026-01-01T00:00:00+09:00",
+    "deadline": "2099-12-31T23:30:00+09:00",
+    "recurring": true,
+    "heart": true,
+    "live": "sportStarVote",
+    "daily": 1,
+    "dk": true,
+    "badge": {ko: "매일 23:30", en: "Daily 23:30", ja: "毎日23:30", zh: "每天23:30", tw: "每天23:30", "vi": "Hằng ngày 23:30", es: "Diario 23:30", pt: "Diário 23:30", th: "ทุกวัน 23:30", id: "Harian 23:30"},
+    "periodText": {ko: "매일 00:00 ~ 23:30 (KST) · 자정 초기화", en: "Daily 00:00–23:30 (KST) · resets at midnight", ja: "毎日 00:00〜23:30 (KST)・深夜0時にリセット", zh: "每天 00:00~23:30 (KST) · 午夜重置", tw: "每天 00:00~23:30 (KST) · 午夜重置", "vi": "Hằng ngày 00:00–23:30 (KST) · làm mới lúc nửa đêm", es: "Todos los días 00:00–23:30 (KST) · se reinicia a medianoche", pt: "Todos os dias 00:00–23:30 (KST) · reinicia à meia-noite", th: "ทุกวัน 00:00–23:30 (KST) · รีเซ็ตเที่ยงคืน", id: "Setiap hari 00:00–23:30 (KST) · direset tengah malam"},
+    "event": {ko: "최애돌셀럽 · 스포츠스타 실시간 랭킹", en: "MyLoveCeleb · Sports Star live ranking", ja: "MyLoveCeleb・スポーツスター リアルタイムランキング", zh: "MyLoveCeleb · 体育明星实时排名", tw: "MyLoveCeleb · 體育明星即時排名", "vi": "MyLoveCeleb · Bảng xếp hạng trực tiếp Ngôi sao Thể thao", es: "MyLoveCeleb · Ranking en vivo de Estrellas del Deporte", pt: "MyLoveCeleb · Ranking ao vivo de Estrelas do Esporte", th: "MyLoveCeleb · อันดับดาวกีฬาแบบเรียลไทม์", id: "MyLoveCeleb · Peringkat langsung Bintang Olahraga"},
+    "title": {ko: "스포츠스타 실시간 투표", en: "Sports Star live vote", ja: "スポーツスター リアルタイム投票", zh: "体育明星实时投票", tw: "體育明星即時投票", "vi": "Bình chọn trực tiếp Ngôi sao Thể thao", es: "Votación en vivo Estrellas del Deporte", pt: "Votação ao vivo Estrelas do Esporte", th: "โหวตสดดาวกีฬา", id: "Voting langsung Bintang Olahraga"},
+    "popTitle": {ko: "스포츠스타 실시간 투표", en: "Sports Star live vote", ja: "スポーツスター リアルタイム投票", zh: "体育明星实时投票", tw: "體育明星即時投票", "vi": "Bình chọn trực tiếp Ngôi sao Thể thao", es: "Votación en vivo Estrellas del Deporte", pt: "Votação ao vivo Estrelas do Esporte", th: "โหวตสดดาวกีฬา", id: "Voting langsung Bintang Olahraga"},
+    "calLabel": {ko: "최애돌셀럽 스포츠스타 실시간", en: "MyLoveCeleb Sports Star live", ja: "MyLoveCeleb スポーツスター リアルタイム", zh: "MyLoveCeleb 体育明星实时", tw: "MyLoveCeleb 體育明星即時", "vi": "MyLoveCeleb Ngôi sao Thể thao trực tiếp", es: "MyLoveCeleb Estrellas del Deporte en vivo", pt: "MyLoveCeleb Estrelas do Esporte ao vivo", th: "MyLoveCeleb ดาวกีฬาเรียลไทม์", id: "MyLoveCeleb Bintang Olahraga langsung"},
+    "short": {ko: "최애돌셀럽 스포츠스타", en: "MyLoveCeleb Sports Star", ja: "MyLoveCeleb スポーツスター", zh: "MyLoveCeleb 体育明星", tw: "MyLoveCeleb 體育明星", "vi": "MyLoveCeleb Ngôi sao Thể thao", es: "MyLoveCeleb Estrellas del Deporte", pt: "MyLoveCeleb Estrelas do Esporte", th: "MyLoveCeleb ดาวกีฬา", id: "MyLoveCeleb Bintang Olahraga"},
+    "calTitle": {ko: "최애돌셀럽 스포츠스타 실시간 랭킹 · 5인", en: "MyLoveCeleb Sports Star live ranking · 5 players", ja: "MyLoveCeleb スポーツスター リアルタイムランキング・5人", zh: "MyLoveCeleb 体育明星实时排名 · 5人", tw: "MyLoveCeleb 體育明星即時排名 · 5人", "vi": "Bảng xếp hạng trực tiếp Ngôi sao Thể thao MyLoveCeleb · 5 người", es: "Ranking en vivo Estrellas del Deporte MyLoveCeleb · 5 jugadores", pt: "Ranking ao vivo Estrelas do Esporte MyLoveCeleb · 5 jogadores", th: "อันดับดาวกีฬา MyLoveCeleb แบบเรียลไทม์ · 5 คน", id: "Peringkat langsung Bintang Olahraga MyLoveCeleb · 5 pemain"},
+    "calSub": {ko: "스포츠스타 차트 · 매일 23:30 마감", en: "Sports Star chart · daily until 23:30", ja: "スポーツスター チャート・毎日23:30まで", zh: "体育明星榜单 · 每天 23:30 截止", tw: "體育明星榜單 · 每天 23:30 截止", "vi": "Bảng Ngôi sao Thể thao · hằng ngày đến 23:30", es: "Ranking Estrellas del Deporte · todos los días hasta las 23:30", pt: "Ranking Estrelas do Esporte · todos os dias até 23:30", th: "อันดับดาวกีฬา · ทุกวันถึง 23:30", id: "Peringkat Bintang Olahraga · setiap hari sampai 23:30"},
+    "candidate": {ko: "도란 · 카나비 · 딜라이트 · 쇼메이커 · 스매쉬", en: "Doran · Kanavi · Delight · ShowMaker · Smash", ja: "Doran・Kanavi・Delight・ShowMaker・Smash", zh: "Doran · Kanavi · Delight · ShowMaker · Smash", tw: "Doran · Kanavi · Delight · ShowMaker · Smash", "vi": "Doran · Kanavi · Delight · ShowMaker · Smash", es: "Doran · Kanavi · Delight · ShowMaker · Smash", pt: "Doran · Kanavi · Delight · ShowMaker · Smash", th: "Doran · Kanavi · Delight · ShowMaker · Smash", id: "Doran · Kanavi · Delight · ShowMaker · Smash"},
+    "candidateNote": {ko: "매일 자정 초기화 · 오늘의 순위", en: "Resets at midnight · today’s ranking", ja: "毎日0時にリセット・今日の順位", zh: "每天午夜重置 · 今日排名", tw: "每天午夜重置 · 今日排名", "vi": "Làm mới lúc nửa đêm · thứ hạng hôm nay", es: "Se reinicia a medianoche · ranking de hoy", pt: "Reinicia à meia-noite · ranking de hoje", th: "รีเซ็ตเที่ยงคืน · อันดับวันนี้", id: "Direset tengah malam · peringkat hari ini"},
+    "method": {ko: "매일 무료 투표", en: "Free vote every day", ja: "毎日無料投票", zh: "每天免费投票", tw: "每天免費投票", "vi": "Bình chọn miễn phí mỗi ngày", es: "Voto gratis cada día", pt: "Voto grátis por dia", th: "โหวตฟรีทุกวัน", id: "Suara gratis setiap hari"},
+    "rule": {ko: "참여 앱 로그인 후 투표", en: "Log in to the app to vote", ja: "アプリにログインして投票", zh: "登录应用后投票", tw: "登入應用程式後投票", "vi": "Đăng nhập ứng dụng để bình chọn", es: "Inicia sesión en la app para votar", pt: "Entre no app para votar", th: "ล็อกอินแอปแล้วโหวต", id: "Masuk ke aplikasi untuk voting"},
+    "dest": {ko: "myloveactor.com · 새 창에서 열려요", en: "myloveactor.com · opens in a new window", ja: "myloveactor.com · 新しいウィンドウで開きます", zh: "myloveactor.com · 将在新窗口打开", tw: "myloveactor.com · 將在新視窗開啟", "vi": "myloveactor.com · mở trong cửa sổ mới", es: "myloveactor.com · se abre en una ventana nueva", pt: "myloveactor.com · abre em nova janela", th: "myloveactor.com · เปิดในหน้าต่างใหม่", id: "myloveactor.com · terbuka di jendela baru"},
+    "cands": [
+      {
+        "key": "doran",
+        "name": {ko: "도란", en: "Doran", ja: "Doran", zh: "Doran", tw: "Doran", "vi": "Doran", es: "Doran", pt: "Doran", th: "Doran", id: "Doran"},
+        "color": "#F6C544",
+        "rank": 2,
+        "pct": 4.1,
+        "votes": 39918
+      },
+      {
+        "key": "kanavi",
+        "name": {ko: "카나비", en: "Kanavi", ja: "Kanavi", zh: "Kanavi", tw: "Kanavi", "vi": "Kanavi", es: "Kanavi", pt: "Kanavi", th: "Kanavi", id: "Kanavi"},
+        "color": "#58ABF7",
+        "rank": 20,
+        "pct": 0,
+        "votes": 0
+      },
+      {
+        "key": "delight",
+        "name": {ko: "딜라이트", en: "Delight", ja: "Delight", zh: "Delight", tw: "Delight", "vi": "Delight", es: "Delight", pt: "Delight", th: "Delight", id: "Delight"},
+        "color": "#FF8FBA",
+        "rank": 21,
+        "pct": 0,
+        "votes": 0
+      },
+      {
+        "key": "showmaker",
+        "name": {ko: "쇼메이커", en: "ShowMaker", ja: "ShowMaker", zh: "ShowMaker", tw: "ShowMaker", "vi": "ShowMaker", es: "ShowMaker", pt: "ShowMaker", th: "ShowMaker", id: "ShowMaker"},
+        "color": "#88DBE1",
+        "rank": 23,
+        "pct": 0,
+        "votes": 0
+      },
+      {
+        "key": "smash",
+        "name": {ko: "스매쉬", en: "Smash", ja: "Smash", zh: "Smash", tw: "Smash", "vi": "Smash", es: "Smash", pt: "Smash", th: "Smash", id: "Smash"},
+        "color": "#B18CFF",
+        "rank": 24,
+        "pct": 0,
+        "votes": 0
+      }
+    ],
+    "totalVotes": 968800,
+    "topVotes": 895961,
+    "secondVotes": 39918,
+    "updatedAt": "01.02 05:25",
+    "url": "https://www.myloveactor.com/?locale=ko"
+  },
   {
     id: 'bstage-doran-2026-final',
     start: '2026-12-11T10:00:00+09:00',
