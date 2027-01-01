@@ -397,7 +397,7 @@ function startMockStreams() {
         return send(200, {
           station: { user_id: id, user_nick: row.title, station_title: row.title },
           broad: {
-            broad_no: 1,
+            broad_no: row.broadNo === undefined ? 1 : row.broadNo,   /* v3.67.53b — 새 방송은 새 방송 번호(broadNo) */
             broad_title: row.title,
             current_sum_viewer: row.viewers,
             broad_start: row.startedAt,
@@ -2270,8 +2270,10 @@ async function main() {
   check('subscribe counts both devices', subB.json.total === 2, subB.json.total);
 
   /* 새 방송 2건: 스매쉬(show 목록에 없음) · 도란(show 목록에 있음) */
-  streamState.soop['tlsrmawo'] = { title: 'DK Smash', viewers: 210, startedAt: '2026-11-27 17:10:00' };
-  streamState.soop['choi15778'] = { title: '도란 방송', viewers: 900, startedAt: '2026-11-27 17:12:00' };
+  /* v3.67.53b — 앞 기준선(run1)의 도란 방송은 broadNo 1 이었고 꺼졌다가 다시 켜진 '새 방송'이므로 새 번호를 씁니다.
+   *  (같은 broadNo 를 다시 보내면 같은 방송으로 보고 재알림을 막는 게 정상) */
+  streamState.soop['tlsrmawo'] = { title: 'DK Smash', viewers: 210, startedAt: '2026-11-27 17:10:00', broadNo: 299719651 };
+  streamState.soop['choi15778'] = { title: '도란 방송', viewers: 900, startedAt: '2026-11-27 17:12:00', broadNo: 299719650 };
   const showRun = await call(checkFn, { url: '/api/check?only=live&dry=1&fresh=1&token=smoke-secret' });
   const smLv = (showRun.json.live.pushes || []).filter(function (p) { return p.player === 'smash'; })[0];
   const drLv = (showRun.json.live.pushes || []).filter(function (p) { return p.player === 'doran'; })[0];

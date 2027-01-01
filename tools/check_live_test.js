@@ -25,6 +25,24 @@ function offOK(key) { return { [key]: { live: false, probed: [{ platform: 'soop'
 function offFail(key) { return { [key]: { live: false, probed: [{ platform: 'soop', ok: false, error: 'HTTP 503' }] } }; }
 function liveOf(key) { return { [key]: { live: true, platform: 'soop', probed: [{ platform: 'soop', ok: true, live: true }] } }; }
 
+/* v3.67.53b — 같은 방송(broadNo) 중복 알림 버그 시나리오용 가짜 응답 */
+function soopOn(key, broadNo) {
+  return { [key]: { live: true, platform: 'soop', broadNo: Number(broadNo), title: 'DK Doran', startedAt: null,
+    probed: [{ platform: 'soop', ok: true, live: true }] } };
+}
+function soopOffOK2(key) {
+  return { [key]: { live: false, probed: [{ platform: 'soop', ok: true, live: false }, { platform: 'chzzk', ok: true, live: false }] } };
+}
+/* SOOP 만 순간 실패(ok:false) · CHZZK 는 정상 응답이지만 꺼짐 */
+function soopFailChzzkOff(key) {
+  return { [key]: { live: false, probed: [{ platform: 'soop', ok: false, error: 'HTTP 503' }, { platform: 'chzzk', ok: true, live: false }] } };
+}
+function chzzkOn(key, startedAt) {
+  return { [key]: { live: true, platform: 'chzzk', startedAt: startedAt, title: 'DK Doran',
+    probed: [{ platform: 'soop', ok: true, live: false }, { platform: 'chzzk', ok: true, live: true }] } };
+}
+function minutesAgoIso(min) { return new Date(Date.now() - min * 60 * 1000).toISOString(); }
+
 const results = [];
 function check(name, ok, detail) {
   results.push([name, ok]);
@@ -73,6 +91,85 @@ function check(name, ok, detail) {
   fakeLive = data(liveOf(key));
   out = await checkLive(state, SUBS, true);
   check('31분 뒤에는 다시 알림', out.pushes.length === 1, out);
+
+  /* =====================================================================================
+   * v3.67.53b — 같은 방송(broadNo) 중복 알림 버그 시나리오 4가지 + 플랫폼 이동 쿨다운
+   * ===================================================================================== */
+  const st = {};
+  /* 기준값: 꺼짐 */
+  fakeLive = data(soopOffOK2(key));
+  await checkLive(st, SUBS, true);
+  check('시나리오 기준값 OFF', st.live[key].live === false, st.live[key]);
+
+  /* ① OFF → ON (새 broadNo 299719643): 발송 O */
+  fakeLive = data(soopOn(key, 299719643));
+  out = await checkLive(st, SUBS, true);
+  check('① OFF → ON(299719643) 발송 O', out.pushes.length === 1 && out.players[0].notified === true, out.players[0]);
+  check('① broadNo · lastBroadNo · lastPlatform 저장',
+    st.live[key].broadNo === '299719643' && st.live[key].lastBroadNo === '299719643' && st.live[key].lastPlatform === 'soop',
+    st.live[key]);
+
+  /* ② ON → SOOP fail + CHZZK ok:false → ON(같은 번호): unknown 유지 · 재발송 X */
+  fakeLive = data(soopFailChzzkOff(key));
+  out = await checkLive(st, SUBS, true);
+  check('② SOOP 만 실패하면 unknown 유지(라이브 유지)',
+    out.players[0].live === true && out.players[0].unconfirmed === true && st.live[key].live === true,
+    { rec: out.players[0], state: st.live[key] });
+  check('② unknown 회차 발송 없음', out.pushes.length === 0, out.pushes);
+  check('② unknown 중에도 lastBroadNo 보존', st.live[key].lastBroadNo === '299719643', st.live[key]);
+  fakeLive = data(soopOn(key, 299719643));
+  out = await checkLive(st, SUBS, true);
+  check('② 복귀(같은 방송)해도 재발송 없음', out.pushes.length === 0 && st.live[key].live === true, { rec: out.players[0], state: st.live[key] });
+
+  /* ③ ON → SOOP 만 순간 OFF(ok:true · live:false 깜빡임) → 30분 경과 → ON(같은 번호): same_broadcast 로 차단 */
+  fakeLive = data(soopOffOK2(key));
+  out = await checkLive(st, SUBS, true);
+  check('③ 순간 꺼짐 응답이면 OFF 로 내려가되 lastBroadNo · lastPlatform 보존',
+    st.live[key].live === false && st.live[key].lastBroadNo === '299719643' && st.live[key].lastPlatform === 'soop' && out.pushes.length === 0,
+    st.live[key]);
+  st.live[key].lastNotifiedAt = minutesAgoIso(31);   /* 30분 쿨다운이 지난 시점 */
+  fakeLive = data(soopOn(key, 299719643));
+  out = await checkLive(st, SUBS, true);
+  check('③ 30분 뒤 같은 방송(299719643) 재발송 X · same_broadcast',
+    out.pushes.length === 0 && out.players[0].skipped === 'same_broadcast', out.players[0]);
+  check('③ 같은 방송으로 다시 LIVE 상태 복구', st.live[key].live === true && st.live[key].broadNo === '299719643', st.live[key]);
+
+  /* ④ ON → OFF → 30분 경과 → ON(새 방송 299799999): 정상 발송 O */
+  fakeLive = data(soopOffOK2(key));
+  await checkLive(st, SUBS, true);
+  check('④ 정상 종료 감지 OFF · lastBroadNo 보존', st.live[key].live === false && st.live[key].lastBroadNo === '299719643', st.live[key]);
+  st.live[key].lastNotifiedAt = minutesAgoIso(31);
+  fakeLive = data(soopOn(key, 299799999));
+  out = await checkLive(st, SUBS, true);
+  check('④ 새 방송(299799999) 정상 발송 O', out.pushes.length === 1 && out.players[0].notified === true, out.players[0]);
+  check('④ 새 broadNo 로 갱신', st.live[key].broadNo === '299799999' && st.live[key].lastBroadNo === '299799999', st.live[key]);
+
+  /* ⑤ SOOP(299799999) → OFF → CHZZK 생방(번호 없음): 같은 방송 번호 비교 불가 → 기존 30분 쿨다운으로 보호 */
+  fakeLive = data(soopOffOK2(key));
+  await checkLive(st, SUBS, true);
+  fakeLive = data(chzzkOn(key, '2027-01-01T11:00:00.000Z'));
+  out = await checkLive(st, SUBS, true);
+  check('⑤ SOOP→CHZZK 이동은 30분 쿨다운으로 차단', out.pushes.length === 0 && out.players[0].skipped === 'cooldown', out.players[0]);
+  st.live[key].lastNotifiedAt = minutesAgoIso(31);
+  fakeLive = data(soopOffOK2(key));
+  await checkLive(st, SUBS, true);
+  st.live[key].lastNotifiedAt = minutesAgoIso(31);
+  fakeLive = data(chzzkOn(key, '2027-01-01T12:00:00.000Z'));
+  out = await checkLive(st, SUBS, true);
+  check('⑤ 번호 없는 CHZZK 새 방송은 30분 뒤 정상 발송 O', out.pushes.length === 1, out.players[0]);
+
+  /* ⑥ 기존 상태(방송 번호 필드 없음)와 호환 — 이전 코드가 저장한 dk:state 로도 같은 방송은 번호가 기록되고 재발송 없음 */
+  const legacy = { live: { initialized: true, [key]: { live: true, platform: 'soop', since: '2027-01-01T10:00:00.000Z', checkedAt: '2027-01-01T10:30:00.000Z', lastNotifiedAt: minutesAgoIso(31) } } };
+  fakeLive = data(soopOn(key, 299719643));
+  out = await checkLive(legacy, SUBS, true);
+  check('⑥ 이전 상태 호환 — 라이브 유지 · 발송 없음 · broadNo 기록',
+    out.pushes.length === 0 && legacy.live[key].live === true && legacy.live[key].lastBroadNo === '299719643' && legacy.live[key].lastPlatform === 'soop',
+    { rec: out.players[0], state: legacy.live[key] });
+  legacy.live[key].live = false;   /* 이전 코드에서 OFF 로 떨어졌지만 lastBroadNo 가 남아 있는 상태 */
+  legacy.live[key].lastNotifiedAt = minutesAgoIso(31);
+  fakeLive = data(soopOn(key, 299719643));
+  out = await checkLive(legacy, SUBS, true);
+  check('⑥ 보존된 lastBroadNo 로 같은 방송 재발송 차단', out.pushes.length === 0 && out.players[0].skipped === 'same_broadcast', out.players[0]);
 
   const bad = results.filter(r => !r[1]);
   console.log('\n' + (results.length - bad.length) + '/' + results.length + ' 통과');

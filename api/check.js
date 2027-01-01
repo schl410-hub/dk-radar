@@ -906,7 +906,12 @@ async function checkIngame(state, subs, dry, accountPlan) {
  *    1) 조회가 실패한 플랫폼만 있고(probed 전부 ok:false) live:false 가 온 경우 — 방송이 끝났다/안 켰다고
  *       단정하지 않고 이전 상태(prev)를 그대로 유지합니다. 잠깐의 네트워크 오류로 OFF 로 떨어지면
  *       다음 점검에서 “새로 켜졌다”고 잘못 판단해 알림이 또 나가기 때문입니다.
- *    2) 같은 선수의 라이브 알림은 마지막 발송(lastNotifiedAt) 기준 30분 동안 다시 보내지 않습니다. */
+ *    2) 같은 선수의 라이브 알림은 마지막 발송(lastNotifiedAt) 기준 30분 동안 다시 보내지 않습니다.
+ *  - v3.67.53b 안전장치 추가(같은 방송 중복 알림 버그)
+ *    3) SOOP 방송 번호(broadNo)가 직전에 알린 번호와 같으면 방송이 꺼졌다 다시 잡혀도 다시 보내지 않습니다.
+ *       (lastBroadNo · lastPlatform 은 방송이 꺼져도 보존 · rec.skipped = 'same_broadcast')
+ *    4) 직전에 방송 중이던 플랫폼의 조회가 실패(ok:false)하면 다른 플랫폼이 정상 응답이어도
+ *       '모른다'(unknown)로 보고 이전 라이브 상태를 유지합니다. */
 const LIVE_COOLDOWN_MS = 30 * 60 * 1000;
 
 /* v3.67.25 — 방송 시작 알림은 '방송이 켜진 순간'에 단 1건.
@@ -946,15 +951,41 @@ async function checkLive(state, subs, dry) {
     const prev = state.live[player.key] || {};
     const probes = Array.isArray(cur.probed) ? cur.probed : [];
     const anyOk = probes.some(function (p) { return p.ok; });
-    /* 전 플랫폼 조회 실패 — 이번 점검 결과는 '모른다' 로 보고 이전 상태를 지킵니다. */
-    const unknown = !cur.live && probes.length > 0 && !anyOk;
+    /* v3.67.53b — 직전에 방송 중이던 플랫폼(prev.platform)의 이번 조회가 실패했는지.
+     *  도란 SOOP 방송 중에 SOOP 응답만 순간 실패(ok:false)하고 CHZZK 는 정상 응답(live:false)이면
+     *  예전(anyOk)은 방송이 끝났다고 보고 prev.live 를 false 로 떨어뜨렸고, 30분 뒤 같은 방송(broadNo)으로
+     *  '방송 시작' 알림이 또 나갔습니다. 직전 플랫폼이 실패했으면 다른 플랫폼이 정상 응답이어도
+     *  '모른다'(unknown)로 봐 prev.live 를 지킵니다. 진짜로 방을 끄면 그 플랫폼이 ok:true · live:false 로
+     *  내려오므로 정상 종료 감지는 예전 그대로입니다. */
+    let prevPlatformFailed = false;
+    if (!cur.live && prev.live && prev.platform) {
+      prevPlatformFailed = probes.some(function (p) { return p.platform === prev.platform && p.ok === false; });
+    }
+    /* 전 플랫폼 조회 실패 또는 직전 방송 플랫폼 조회 실패 — 이번 점검 결과는 '모른다' 로 보고 이전 상태를 지킵니다. */
+    const unknown = !cur.live && probes.length > 0 && (!anyOk || prevPlatformFailed);
     const liveNow = cur.live ? true : (unknown ? !!prev.live : false);
-    const rec = { key: player.key, live: liveNow, was: !!prev.live, platform: cur.platform || (unknown ? prev.platform || null : null) };
+    const rec = { key: player.key, live: liveNow, was: !!prev.live, platform: cur.platform || (unknown ? prev.platform || prev.lastPlatform || null : null) };
     if (unknown) rec.unconfirmed = true;
+
+    /* v3.67.53b — 같은 방송 중복 알림 차단용 방송 번호.
+     *  SOOP 은 방송마다 고유한 broadNo(broad.broad_no)를 주고 같은 방송이면 번호가 같습니다.
+     *  방송이 꺼짐으로 떨어져도 lastBroadNo · lastPlatform 은 지우지 않고 보존해, 같은 번호의
+     *  '방송 시작' 은 30분이 지나도 다시 보내지 않습니다(rec.skipped = 'same_broadcast').
+     *  번호가 없는 플랫폼(CHZZK 등)이나 다른 플랫폼으로 옮겨 간 경우는 지금처럼 30분 쿨다운 + 자물쇠로 막습니다. */
+    const curBroadNo = cur.live && cur.broadNo != null && cur.broadNo !== '' ? String(cur.broadNo) : null;
+    const prevBroadNo = prev.lastBroadNo != null && prev.lastBroadNo !== ''
+      ? String(prev.lastBroadNo)
+      : (prev.broadNo != null && prev.broadNo !== '' ? String(prev.broadNo) : null);
+    const prevPlat = prev.lastPlatform || prev.platform || null;
+    const sameBroadcast = !!(curBroadNo && prevBroadNo && curBroadNo === prevBroadNo
+      && cur.platform && prevPlat === cur.platform);
+    if (curBroadNo) rec.broadNo = curBroadNo;
 
     if (!first && liveNow && !prev.live) {
       const lastAt = prev.lastNotifiedAt ? Date.parse(prev.lastNotifiedAt) : 0;
-      if (lastAt && (Date.now() - lastAt) < LIVE_COOLDOWN_MS) {
+      if (sameBroadcast) {
+        rec.skipped = 'same_broadcast';   /* 이미 알린 같은 방송 — 쿨다운과 상관없이 다시 보내지 않음 */
+      } else if (lastAt && (Date.now() - lastAt) < LIVE_COOLDOWN_MS) {
         rec.skipped = 'cooldown';   /* 30분 안에 같은 선수 알림을 보냈음 */
       } else if (!dry && !(await claimLiveLock(player.key))) {
         /* v3.67.25 — 다른 갈래(크론·PC 워처·클라우드 워처)가 같은 순간에 이 방송 시작을 잡았습니다.
@@ -987,11 +1018,20 @@ async function checkLive(state, subs, dry) {
     const next = liveNow
       ? {
           live: true,
-          platform: cur.platform || prev.platform || null,
+          platform: cur.platform || prev.platform || prev.lastPlatform || null,
           since: cur.live ? (cur.startedAt || prev.since || now) : (prev.since || now),
           checkedAt: now
         }
       : { live: false, checkedAt: now };
+    /* v3.67.53b — 방송 번호·플랫폼은 꺼짐으로 떨어져도 남겨 둡니다(같은 방송 재알림 차단). */
+    if (curBroadNo) { next.broadNo = curBroadNo; next.lastBroadNo = curBroadNo; }
+    else if (prevBroadNo) next.lastBroadNo = prevBroadNo;
+    if (liveNow) {
+      const lpNow = cur.platform || prev.platform || prev.lastPlatform || null;
+      if (lpNow) next.lastPlatform = lpNow;
+    } else if (prevPlat) {
+      next.lastPlatform = prevPlat;
+    }
     if (prev.lastNotifiedAt) next.lastNotifiedAt = prev.lastNotifiedAt;
     if (rec.notified) next.lastNotifiedAt = now;
     /* 자물쇠에 막혀 건너뛴 회차 — 다른 갈래가 방금 보냈으므로 쿨다운 시각을 같이 맞춰 둡니다.
